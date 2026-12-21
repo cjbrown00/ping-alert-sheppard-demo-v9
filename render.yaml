@@ -1,0 +1,17 @@
+services:
+  - type: web
+    name: ping-alert-sheppard-demo-v9
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    plan: free
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: HOST
+        value: "0.0.0.0"
+      - key: ROOM_TTL_MINUTES
+        value: "120"
+      - key: MAX_DEVICES
+        value: "10"
+      - key: NODE_ENV
+        value: production

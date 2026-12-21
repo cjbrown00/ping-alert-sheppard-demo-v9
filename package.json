@@ -1,0 +1,17 @@
+{
+  "name": "ping-alert-v9-pwa-companion",
+  "version": "9.0.0",
+  "private": true,
+  "description": "Stateless QR-paired relay and static server for Ping Alert Sheppard AFB Demo v9",
+  "main": "server/index.js",
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "scripts": {
+    "start": "node server/index.js",
+    "test": "node --test server/test/*.test.js"
+  },
+  "optionalDependencies": {
+    "web-push": "^3.6.7"
+  }
+}

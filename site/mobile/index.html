@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#0F172A" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Ping Alert" />
+  <title>Ping Alert</title>
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="icon" type="image/svg+xml" href="./icons/icon.svg" />
+  <link rel="apple-touch-icon" href="./icons/icon-192.png" />
+  <link rel="stylesheet" href="./mobile.css" />
+</head>
+<body>
+  <div class="mob-app">
+    <header class="mob-header">
+      <div class="mob-brand">
+        <span class="mob-radar" aria-hidden="true">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="2.2" fill="currentColor" stroke="none"/>
+            <path d="M16.24 7.76a6 6 0 0 1 0 8.48"/>
+            <path d="M7.76 16.24a6 6 0 0 1 0-8.48"/>
+            <path d="M19.07 4.93a10 10 0 0 1 0 14.14"/>
+            <path d="M4.93 19.07a10 10 0 0 1 0-14.14"/>
+          </svg>
+        </span>
+        <div class="mob-brand-text">
+          <h1 class="mob-title">Ping Alert</h1>
+          <span class="mob-subtitle">Sheppard AFB · 82d Training Wing · AETC</span>
+        </div>
+      </div>
+      <div class="mob-header-actions">
+        <span id="mob-conn-badge" class="mob-status-badge mob-status-idle">Not Paired</span>
+        <button id="mob-leave-btn" class="mob-btn-ghost hidden" type="button" aria-label="Leave registration session">Leave</button>
+      </div>
+    </header>
+
+    <main class="mob-main">
+      <!-- Unpaired: Manual 6-character code entry -->
+      <section id="mob-pair-view" class="mob-card" aria-label="Pair with registration session">
+        <div class="mob-chip-row">
+          <span class="mob-install-pill">Sheppard AFB · 82d Training Wing · AETC</span>
+          <span class="mob-sandbox-badge">Evaluator Sandbox</span>
+        </div>
+        <h2 class="mob-section-title">Register This Device</h2>
+        <p class="mob-body-copy">Enter the 6-character registration code shown on the Command Post console to pair this device. Zero personal information or account login is required.</p>
+        <form id="mob-pair-form" class="mob-form" novalidate>
+          <label for="mob-code-input" class="mob-label">6-Character Registration Code</label>
+          <input id="mob-code-input" class="mob-code-input" type="text" maxlength="6" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false" placeholder="e.g. A7K9P2" inputmode="text" />
+          <div id="mob-pair-err" class="mob-error hidden" role="alert"></div>
+          <button id="mob-pair-btn" class="mob-btn mob-btn-primary" type="submit">Continue</button>
+        </form>
+      </section>
+
+      <!-- Onboarding Step 1: Sandbox Enrollment Role Selection (Zero PII) -->
+      <section id="mob-onboard-role-view" class="mob-card mob-onboard-card hidden" aria-label="Step 1: Choose enrollment role">
+        <div class="mob-step-meta">
+          <span class="mob-step-pill">Step 1 of 2 · Sandbox Enrollment</span>
+          <span class="mob-sandbox-badge">Evaluator Sandbox</span>
+        </div>
+        <div class="mob-onboard-install">Sheppard AFB (82d Training Wing · AETC)</div>
+        <h2 class="mob-section-title">Choose Your Enrollment Role</h2>
+        <p class="mob-body-copy">Select how you want to experience alerts on this device. No personal information, email, phone number, or real credentials are collected.</p>
+
+        <div id="mob-onboard-pending-role" class="mob-pending-alert hidden" role="alert">
+          An active alert is waiting — complete setup to view and acknowledge.
+        </div>
+
+        <div class="mob-onboard-role-group" role="radiogroup" aria-label="Choose enrollment role">
+          <button id="mob-onboard-role-base" class="mob-onboard-role-btn active" type="button" role="radio" aria-checked="true" tabindex="0">
+            <div class="mob-onboard-role-top">
+              <span class="mob-onboard-role-title">Base Personnel</span>
+              <span class="mob-sandbox-badge">Evaluator Sandbox</span>
+            </div>
+            <span class="mob-onboard-role-sub">Simulated CAC / DoD SSO Enrollment · Zero PII</span>
+            <span class="mob-onboard-role-desc">Zone and shelter instructions, Acknowledge – Safe, and Need Assistance.</span>
+          </button>
+
+          <button id="mob-onboard-role-family" class="mob-onboard-role-btn" type="button" role="radio" aria-checked="false" tabindex="-1">
+            <div class="mob-onboard-role-top">
+              <span class="mob-onboard-role-title">Family Member</span>
+              <span class="mob-sandbox-badge">Evaluator Sandbox</span>
+            </div>
+            <span class="mob-onboard-role-sub">Simulated Sponsor Invite Code: SANDBOX-82TRW</span>
+            <span class="mob-onboard-role-desc">Plain-language updates, gate and base status, and Acknowledge – Safe.</span>
+          </button>
+        </div>
+
+        <button id="mob-onboard-role-continue" class="mob-btn mob-btn-primary mob-btn-lg" type="button">Continue to Alert Setup</button>
+      </section>
+
+      <!-- Onboarding Step 2: Critical Alerts & Web Push Opt-In -->
+      <section id="mob-onboard-notify-view" class="mob-card mob-onboard-card hidden" aria-label="Step 2: Critical Alerts and Notifications">
+        <div class="mob-step-meta">
+          <span class="mob-step-pill">Step 2 of 2 · Critical Alerts</span>
+          <span class="mob-sandbox-badge">Evaluator Sandbox</span>
+        </div>
+        <h2 class="mob-section-title">Critical Alerts &amp; Notifications</h2>
+        <p class="mob-body-copy mob-step2-lead">Configure how Ping Alert notifies you during emergencies. Opt-in is optional and never blocks testing.</p>
+
+        <div id="mob-onboard-pending-banner" class="mob-pending-alert hidden" role="alert">
+          An active alert is waiting — tap Continue to view instructions and acknowledge immediately.
+        </div>
+
+        <div class="mob-alert-explain-list">
+          <div class="mob-alert-explain-item">
+            <strong>iOS Critical Alerts</strong>
+            <span>Bypasses Silent Switch and Focus / DND (production native app).</span>
+          </div>
+          <div class="mob-alert-explain-item">
+            <strong>Android DND-Bypass</strong>
+            <span>High-priority channel overrides Do Not Disturb.</span>
+          </div>
+          <div class="mob-alert-explain-item">
+            <strong>Web Push (Installed PWA)</strong>
+            <span>Optional background push; in-app alerts deliver live while open.</span>
+          </div>
+        </div>
+
+        <div id="mob-onboard-push-status" class="mob-status-callout" role="status" aria-live="polite">
+          Checking notification capability for this browser…
+        </div>
+
+        <div class="mob-onboard-actions">
+          <button id="mob-onboard-btn-continue" class="mob-btn mob-btn-primary mob-btn-lg" type="button">Continue to Ping Alert</button>
+          <button id="mob-onboard-btn-enable-push" class="mob-btn mob-btn-secondary" type="button">Enable Notifications</button>
+          <button id="mob-onboard-btn-back" class="mob-btn-ghost mob-btn-back" type="button">Back to Role Selection</button>
+        </div>
+      </section>
+
+      <!-- Paired live view -->
+      <section id="mob-connected-view" class="mob-stack hidden" aria-label="Connected session">
+        <!-- Role toggle -->
+        <div class="mob-role-card">
+          <span class="mob-label">Recipient Role</span>
+          <div class="mob-role-toggle" role="group" aria-label="Recipient role">
+            <button id="mob-role-base" class="mob-role-btn active" type="button" aria-pressed="true">Base Personnel</button>
+            <button id="mob-role-family" class="mob-role-btn" type="button" aria-pressed="false">Family Member</button>
+          </div>
+        </div>
+
+        <!-- Idle state -->
+        <article id="mob-idle-card" class="mob-card mob-idle-card" role="status" aria-live="polite">
+          <div class="mob-pulse-ring" aria-hidden="true">
+            <span class="mob-pulse-dot"></span>
+          </div>
+          <h2 id="mob-idle-msg" class="mob-idle-title">Connected to evaluator session — waiting for an alert</h2>
+          <p id="mob-transport-note" class="mob-body-copy mob-text-center">Listening for real-time notifications from the Command Post console.</p>
+          <p class="mob-idle-meta">Role: <strong id="mob-idle-role">Base Personnel</strong> · Session <strong id="mob-idle-code">------</strong></p>
+        </article>
+
+        <!-- Active alert card -->
+        <article id="mob-alert-card" class="mob-alert-card hidden" role="alert" aria-live="assertive">
+          <div id="mob-alert-banner" class="mob-banner mob-banner-live">EMERGENCY ALERT</div>
+          <div class="mob-alert-body">
+            <h2 id="mob-alert-title" class="mob-alert-title">Alert Headline</h2>
+            <p id="mob-alert-meta" class="mob-alert-meta">ID -- · --Z</p>
+
+            <!-- Base Personnel view -->
+            <div id="mob-body-base" class="mob-guidance-box">
+              <div class="mob-guidance-label">Affected Zone / Shelter</div>
+              <p id="mob-base-zone" class="mob-guidance-strong">Installation-wide</p>
+              <div class="mob-guidance-label">Protective Action Instructions</div>
+              <p id="mob-base-instructions" class="mob-guidance-text">Follow Command Post and supervisor instructions immediately.</p>
+            </div>
+
+            <!-- Family Member view -->
+            <div id="mob-body-family" class="mob-guidance-box hidden">
+              <div class="mob-guidance-label">Plain-Language Family Update</div>
+              <p id="mob-family-text" class="mob-guidance-text">An installation alert has been issued. Follow official updates.</p>
+              <div class="mob-guidance-label">Gate &amp; Base Status</div>
+              <p id="mob-family-gate" class="mob-guidance-strong">Contact gate operations before traveling to base.</p>
+            </div>
+
+            <div class="mob-ack-actions">
+              <button id="mob-btn-safe" class="mob-btn mob-btn-safe" type="button">Acknowledge – Safe</button>
+              <button id="mob-btn-assist" class="mob-btn mob-btn-assist" type="button">Need Assistance</button>
+            </div>
+            <div id="mob-ack-status" class="mob-ack-status hidden" role="status" aria-live="polite"></div>
+          </div>
+        </article>
+
+        <!-- All Clear stand-down card -->
+        <article id="mob-allclear-card" class="mob-allclear-card hidden" role="status" aria-live="polite">
+          <div id="mob-allclear-banner" class="mob-banner mob-banner-clear">ALL CLEAR — STAND DOWN</div>
+          <div class="mob-alert-body">
+            <h2 id="mob-allclear-title" class="mob-alert-title">Stand-Down Issued</h2>
+            <p id="mob-allclear-meta" class="mob-alert-meta">--</p>
+            <p class="mob-guidance-text">The Command Post has ended the active notification. Normal operations resume unless otherwise directed.</p>
+            <button id="mob-btn-standby" class="mob-btn mob-btn-secondary" type="button">Return to Standby</button>
+          </div>
+        </article>
+
+        <!-- Optional Install & Push banner -->
+        <aside id="mob-install-banner" class="mob-card mob-install-card hidden" aria-label="Install app and notifications">
+          <div class="mob-install-head">
+            <strong>Add to Home Screen &amp; Enable Push</strong>
+            <button id="mob-install-dismiss" class="mob-btn-ghost" type="button" aria-label="Dismiss install banner">Dismiss</button>
+          </div>
+          <p id="mob-install-hint" class="mob-body-copy">Install Ping Alert for full-screen alerts. On iPhone/iPad: tap Share, then Add to Home Screen.</p>
+          <div class="mob-install-actions">
+            <button id="mob-btn-install" class="mob-btn mob-btn-secondary hidden" type="button">Install App</button>
+            <button id="mob-btn-push" class="mob-btn mob-btn-primary hidden" type="button">Enable Notifications</button>
+          </div>
+          <div id="mob-push-status" class="mob-body-copy hidden" role="status"></div>
+        </aside>
+      </section>
+    </main>
+
+    <footer class="mob-footer">
+      <span>Zero PII · Receive-only companion · Sheppard AFB (82 TRW)</span>
+    </footer>
+  </div>
+
+  <script src="./mobile.js"></script>
+</body>
+</html>

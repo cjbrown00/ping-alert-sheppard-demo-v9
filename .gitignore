@@ -1,0 +1,10 @@
+.DS_Store
+node_modules/
+__pycache__/
+*.log
+agy-*
+*-prompt.md
+verify-shots/
+verify-v9-results.json
+.env
+.env.*

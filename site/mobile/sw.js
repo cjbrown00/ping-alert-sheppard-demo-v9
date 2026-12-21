@@ -1,0 +1,100 @@
+/* Ping Alert Recipient PWA Service Worker */
+const CACHE_NAME = 'ping-alert-mobile-v9-3';
+const APP_SHELL = [
+  './',
+  './index.html',
+  './mobile.css',
+  './mobile.js',
+  './manifest.webmanifest',
+  './icons/icon.svg',
+  './icons/icon-192.png',
+  './icons/icon-512.png'
+];
+
+self.addEventListener('install', event => {
+  event.waitUntil(
+    caches.open(CACHE_NAME)
+      .then(cache => cache.addAll(APP_SHELL))
+      .then(() => self.skipWaiting())
+  );
+});
+
+self.addEventListener('activate', event => {
+  event.waitUntil(
+    caches.keys()
+      .then(keys => Promise.all(
+        keys.filter(key => key !== CACHE_NAME).map(key => caches.delete(key))
+      ))
+      .then(() => self.clients.claim())
+  );
+});
+
+self.addEventListener('fetch', event => {
+  const req = event.request;
+  if (req.method !== 'GET') return;
+  const url = new URL(req.url);
+  if (url.origin !== self.location.origin) return;
+  if (url.pathname.includes('/api/')) return;
+
+  event.respondWith(
+    caches.match(req).then(cached => {
+      if (cached) return cached;
+      return fetch(req).then(res => {
+        if (res && res.ok && res.type === 'basic') {
+          const clone = res.clone();
+          caches.open(CACHE_NAME).then(cache => cache.put(req, clone)).catch(() => {});
+        }
+        return res;
+      });
+    })
+  );
+});
+
+self.addEventListener('push', event => {
+  let data = {};
+  if (event.data) {
+    try {
+      data = event.data.json();
+    } catch (_) {
+      data = { title: 'Ping Alert', body: event.data.text() };
+    }
+  }
+  const isExercise = String(data.mode || '').toUpperCase() === 'EXERCISE';
+  let title = String(data.title || 'Ping Alert Notification').trim()
+    .replace(/^(?:EXERCISE\s*(?:—|–|-|:)\s*)+/i, '')
+    .replace(/(?:\s*(?:—|–|-|:)\s*EXERCISE)+$/i, '')
+    .replace(/\s*\(EXERCISE\)\s*$/i, '')
+    .trim() || 'Ping Alert Notification';
+  if (isExercise && !/\bEXERCISE\b/i.test(title)) {
+    title = 'EXERCISE — ' + title;
+  }
+  const body = isExercise
+    ? 'EXERCISE — NOT A REAL EMERGENCY. ' + (data.body || 'Open Ping Alert to acknowledge.')
+    : (data.body || 'Open Ping Alert to view instructions and acknowledge.');
+
+  const pairParam = data.pairCode ? '?pair=' + encodeURIComponent(data.pairCode) : '';
+  event.waitUntil(
+    self.registration.showNotification(title, {
+      body,
+      icon: './icons/icon-192.png',
+      badge: './icons/icon-192.png',
+      tag: data.id ? 'ping-alert-' + data.id : 'ping-alert',
+      requireInteraction: data.type !== 'allclear',
+      data: { url: './' + pairParam }
+    })
+  );
+});
+
+self.addEventListener('notificationclick', event => {
+  event.notification.close();
+  const targetUrl = (event.notification.data && event.notification.data.url) || './';
+  event.waitUntil(
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(clients => {
+      for (const client of clients) {
+        if ('focus' in client) return client.focus();
+      }
+      if (self.clients.openWindow) return self.clients.openWindow(targetUrl);
+      return undefined;
+    })
+  );
+});

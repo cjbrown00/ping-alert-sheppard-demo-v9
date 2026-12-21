@@ -1,0 +1,1015 @@
+/* ==========================================================================
+   Ping Alert — Mobile Recipient PWA Logic & Registration Onboarding
+   Zero PII · Zero Login · Receive-Only · Relay SSE + Local Simulator Sync
+   ========================================================================== */
+(function () {
+  'use strict';
+
+  var CODE_REGEX = /^[A-HJ-NP-Z2-9]{6}$/;
+  var IS_FILE = window.location.protocol === 'file:';
+  var PARAMS = new URLSearchParams(window.location.search || '');
+  var IS_SIM = PARAMS.get('sim') === '1';
+  var FORCE_ONBOARD = PARAMS.get('onboard') === '1';
+  var PARAM_ROLE = String(PARAMS.get('role') || '').toLowerCase() === 'family' ? 'family' : 'base';
+
+  function stripExerciseMarkers(raw) {
+    var s = String(raw || '').trim();
+    s = s.replace(/^(?:EXERCISE\s*(?:—|–|-|:)\s*)+/i, '');
+    s = s.replace(/(?:\s*(?:—|–|-|:)\s*EXERCISE)+$/i, '');
+    s = s.replace(/\s*\(EXERCISE\)\s*$/i, '');
+    return s.trim();
+  }
+
+  function formatAlertTitle(raw, isEx) {
+    var clean = stripExerciseMarkers(raw) || 'Sheppard AFB Alert';
+    if (!isEx) return clean;
+    return /\bEXERCISE\b/i.test(clean) ? clean : 'EXERCISE — ' + clean;
+  }
+
+  function normalizeCode(raw) {
+    return String(raw || '').trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
+  }
+
+  function isValidCode(code) {
+    return CODE_REGEX.test(code);
+  }
+
+  function randomHex(len) {
+    var out = '';
+    var chars = 'abcdef0123456789';
+    if (window.crypto && window.crypto.getRandomValues) {
+      var arr = new Uint8Array(len);
+      window.crypto.getRandomValues(arr);
+      for (var i = 0; i < len; i += 1) out += chars[arr[i] % chars.length];
+      return out;
+    }
+    for (var j = 0; j < len; j += 1) out += chars[Math.floor(Math.random() * chars.length)];
+    return out;
+  }
+
+  function getDeviceId() {
+    if (IS_SIM) return 'sim-phone';
+    try {
+      var key = 'ping_alert_mob_device_id';
+      var existing = window.sessionStorage.getItem(key);
+      if (existing) return existing;
+      var id = 'mob-' + randomHex(8);
+      window.sessionStorage.setItem(key, id);
+      return id;
+    } catch (_) {
+      return 'mob-' + randomHex(8);
+    }
+  }
+
+  function zuluStamp(iso) {
+    var d = iso ? new Date(iso) : new Date();
+    if (Number.isNaN(d.getTime())) d = new Date();
+    return String(d.getUTCHours()).padStart(2, '0') + String(d.getUTCMinutes()).padStart(2, '0') + 'Z';
+  }
+
+  function urlBase64ToUint8Array(base64String) {
+    var padding = '='.repeat((4 - (base64String.length % 4)) % 4);
+    var base64 = (base64String + padding).replace(/-/g, '+').replace(/_/g, '/');
+    var rawData = window.atob(base64);
+    var out = new Uint8Array(rawData.length);
+    for (var i = 0; i < rawData.length; i += 1) out[i] = rawData.charCodeAt(i);
+    return out;
+  }
+
+  var state = {
+    code: '',
+    role: PARAM_ROLE,
+    deviceId: getDeviceId(),
+    relayAvailable: false,
+    pushEnabled: false,
+    pushSubscribed: false,
+    vapidPublicKey: null,
+    onboardingDone: IS_SIM && !FORCE_ONBOARD,
+    pendingAlert: null,
+    activeAlertPayload: null,
+    installBannerEligible: false,
+    installDismissed: false,
+    sse: null,
+    bc: null,
+    swReg: null,
+    deferredPrompt: null,
+    activeAlert: null,
+    seenMsgs: new Set(),
+    ackLockUntil: 0,
+    sentAckStatus: ''
+  };
+
+  var el = {
+    connBadge: document.getElementById('mob-conn-badge'),
+    leaveBtn: document.getElementById('mob-leave-btn'),
+    pairView: document.getElementById('mob-pair-view'),
+    pairForm: document.getElementById('mob-pair-form'),
+    codeInput: document.getElementById('mob-code-input'),
+    pairErr: document.getElementById('mob-pair-err'),
+    onboardRoleView: document.getElementById('mob-onboard-role-view'),
+    onboardRoleBase: document.getElementById('mob-onboard-role-base'),
+    onboardRoleFamily: document.getElementById('mob-onboard-role-family'),
+    onboardRoleContinue: document.getElementById('mob-onboard-role-continue'),
+    onboardPendingRole: document.getElementById('mob-onboard-pending-role'),
+    onboardNotifyView: document.getElementById('mob-onboard-notify-view'),
+    onboardPendingBanner: document.getElementById('mob-onboard-pending-banner'),
+    onboardPushStatus: document.getElementById('mob-onboard-push-status'),
+    onboardBtnEnablePush: document.getElementById('mob-onboard-btn-enable-push'),
+    onboardBtnContinue: document.getElementById('mob-onboard-btn-continue'),
+    onboardBtnBack: document.getElementById('mob-onboard-btn-back'),
+    connectedView: document.getElementById('mob-connected-view'),
+    roleBase: document.getElementById('mob-role-base'),
+    roleFamily: document.getElementById('mob-role-family'),
+    idleCard: document.getElementById('mob-idle-card'),
+    idleMsg: document.getElementById('mob-idle-msg'),
+    idleRole: document.getElementById('mob-idle-role'),
+    idleCode: document.getElementById('mob-idle-code'),
+    transportNote: document.getElementById('mob-transport-note'),
+    alertCard: document.getElementById('mob-alert-card'),
+    alertBanner: document.getElementById('mob-alert-banner'),
+    alertTitle: document.getElementById('mob-alert-title'),
+    alertMeta: document.getElementById('mob-alert-meta'),
+    bodyBase: document.getElementById('mob-body-base'),
+    baseZone: document.getElementById('mob-base-zone'),
+    baseInstructions: document.getElementById('mob-base-instructions'),
+    bodyFamily: document.getElementById('mob-body-family'),
+    familyText: document.getElementById('mob-family-text'),
+    familyGate: document.getElementById('mob-family-gate'),
+    btnSafe: document.getElementById('mob-btn-safe'),
+    btnAssist: document.getElementById('mob-btn-assist'),
+    ackStatus: document.getElementById('mob-ack-status'),
+    allclearCard: document.getElementById('mob-allclear-card'),
+    allclearBanner: document.getElementById('mob-allclear-banner'),
+    allclearTitle: document.getElementById('mob-allclear-title'),
+    allclearMeta: document.getElementById('mob-allclear-meta'),
+    btnStandby: document.getElementById('mob-btn-standby'),
+    installBanner: document.getElementById('mob-install-banner'),
+    installDismiss: document.getElementById('mob-install-dismiss'),
+    installHint: document.getElementById('mob-install-hint'),
+    btnInstall: document.getElementById('mob-btn-install'),
+    btnPush: document.getElementById('mob-btn-push'),
+    pushStatus: document.getElementById('mob-push-status')
+  };
+
+  function setBadge(text, cls) {
+    el.connBadge.textContent = text;
+    el.connBadge.className = 'mob-status-badge ' + cls;
+  }
+
+  function showPairError(msg) {
+    if (!msg) {
+      el.pairErr.textContent = '';
+      el.pairErr.classList.add('hidden');
+      return;
+    }
+    el.pairErr.textContent = msg;
+    el.pairErr.classList.remove('hidden');
+  }
+
+  function playChime(isExercise) {
+    try {
+      var AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (!AudioCtx) return;
+      var ctx = new AudioCtx();
+      var osc = ctx.createOscillator();
+      var gain = ctx.createGain();
+      osc.type = isExercise ? 'triangle' : 'sine';
+      var now = ctx.currentTime;
+      osc.frequency.setValueAtTime(isExercise ? 660 : 880, now);
+      osc.frequency.setValueAtTime(isExercise ? 520 : 660, now + 0.16);
+      gain.gain.setValueAtTime(0.08, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.38);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + 0.4);
+      setTimeout(function () {
+        if (ctx && typeof ctx.close === 'function') ctx.close().catch(function () {});
+      }, 600);
+    } catch (_) { /* audio optional */ }
+  }
+
+  function vibrateAlert() {
+    try {
+      if (navigator.vibrate) navigator.vibrate([200, 100, 200]);
+    } catch (_) { /* vibrate optional */ }
+  }
+
+  function canOfferWebPush() {
+    return Boolean(
+      state.pushEnabled &&
+      state.vapidPublicKey &&
+      'Notification' in window &&
+      'PushManager' in window &&
+      state.swReg &&
+      !state.pushSubscribed
+    );
+  }
+
+  function updateOnboardingPushUI(customMsg, tone) {
+    if (!el.onboardPushStatus || !el.onboardBtnEnablePush || !el.onboardBtnContinue) return;
+    el.onboardPushStatus.classList.remove('is-ok', 'is-warn');
+
+    if (state.pushSubscribed) {
+      el.onboardPushStatus.classList.add('is-ok');
+      el.onboardPushStatus.textContent = customMsg || 'Web Push notifications are enabled for this session.';
+      el.onboardBtnEnablePush.disabled = true;
+      el.onboardBtnEnablePush.textContent = 'Notifications Enabled';
+      el.onboardBtnContinue.textContent = 'Continue to Ping Alert';
+      return;
+    }
+
+    if (customMsg) {
+      if (tone === 'ok') el.onboardPushStatus.classList.add('is-ok');
+      else if (tone === 'warn') el.onboardPushStatus.classList.add('is-warn');
+      el.onboardPushStatus.textContent = customMsg;
+    } else if (canOfferWebPush()) {
+      el.onboardPushStatus.textContent = 'Web Push is available. Enable notifications for background alerts or skip to continue immediately.';
+    } else if (!state.relayAvailable) {
+      el.onboardPushStatus.textContent = 'Local session mode active — Web Push is unavailable without a relay. Real-time in-app alerts still work immediately.';
+    } else if (!state.pushEnabled) {
+      el.onboardPushStatus.textContent = 'Web Push is not configured on this evaluator server (optional). Real-time alerts deliver immediately while Ping Alert is open.';
+    } else if (!('Notification' in window) || !('PushManager' in window)) {
+      el.onboardPushStatus.textContent = 'This browser does not support Web Push here (for iOS, Add to Home Screen first). Continue to receive real-time alerts.';
+    } else {
+      el.onboardPushStatus.textContent = 'Notification service worker is initializing. You can continue immediately without waiting.';
+    }
+
+    var offer = canOfferWebPush();
+    el.onboardBtnEnablePush.disabled = !offer;
+    el.onboardBtnEnablePush.textContent = offer ? 'Enable Notifications' : 'Enable Notifications (Optional / Unavailable)';
+    el.onboardBtnContinue.textContent = offer ? 'Skip for now — Continue' : 'Continue to Ping Alert';
+  }
+
+  function renderRoleUI() {
+    var isBase = state.role === 'base';
+    el.roleBase.classList.toggle('active', isBase);
+    el.roleBase.setAttribute('aria-pressed', String(isBase));
+    el.roleFamily.classList.toggle('active', !isBase);
+    el.roleFamily.setAttribute('aria-pressed', String(!isBase));
+    if (el.onboardRoleBase) {
+      el.onboardRoleBase.classList.toggle('active', isBase);
+      el.onboardRoleBase.setAttribute('aria-checked', String(isBase));
+      el.onboardRoleBase.tabIndex = isBase ? 0 : -1;
+    }
+    if (el.onboardRoleFamily) {
+      el.onboardRoleFamily.classList.toggle('active', !isBase);
+      el.onboardRoleFamily.setAttribute('aria-checked', String(!isBase));
+      el.onboardRoleFamily.tabIndex = !isBase ? 0 : -1;
+    }
+    el.idleRole.textContent = isBase ? 'Base Personnel' : 'Family Member';
+    el.bodyBase.classList.toggle('hidden', !isBase);
+    el.bodyFamily.classList.toggle('hidden', isBase);
+    el.btnAssist.classList.toggle('hidden', !isBase);
+  }
+
+  function syncInstallBannerVisibility() {
+    if (!el.installBanner) return;
+    var alertVis = el.alertCard && !el.alertCard.classList.contains('hidden');
+    var clearVis = el.allclearCard && !el.allclearCard.classList.contains('hidden');
+    var shouldShow = Boolean(
+      state.installBannerEligible &&
+      !state.installDismissed &&
+      state.onboardingDone &&
+      !state.activeAlert &&
+      !alertVis &&
+      !clearVis
+    );
+    el.installBanner.classList.toggle('hidden', !shouldShow);
+  }
+
+  function updatePendingBanners() {
+    var hasPending = Boolean(state.pendingAlert && !state.onboardingDone);
+    var isEx = Boolean(state.pendingAlert && String(state.pendingAlert.mode || '').toUpperCase() === 'EXERCISE');
+    if (el.onboardPendingRole) {
+      el.onboardPendingRole.classList.toggle('hidden', !hasPending);
+      el.onboardPendingRole.classList.toggle('is-exercise', hasPending && isEx);
+      if (hasPending) {
+        el.onboardPendingRole.textContent = isEx
+          ? 'An EXERCISE alert is waiting — EXERCISE — NOT A REAL EMERGENCY. Complete setup to view and acknowledge.'
+          : 'An active LIVE emergency alert is waiting — complete setup to view and acknowledge.';
+      }
+    }
+    if (el.onboardPendingBanner) {
+      el.onboardPendingBanner.classList.toggle('hidden', !hasPending);
+      el.onboardPendingBanner.classList.toggle('is-exercise', hasPending && isEx);
+      if (hasPending) {
+        el.onboardPendingBanner.textContent = isEx
+          ? 'An EXERCISE alert is waiting — EXERCISE — NOT A REAL EMERGENCY. Tap Continue to view and acknowledge.'
+          : 'An active LIVE emergency alert is waiting — tap Continue to view instructions and acknowledge immediately.';
+      }
+    }
+  }
+
+  function showView(viewName) {
+    el.pairView.classList.toggle('hidden', viewName !== 'pair');
+    el.onboardRoleView.classList.toggle('hidden', viewName !== 'onboard-role');
+    el.onboardNotifyView.classList.toggle('hidden', viewName !== 'onboard-notify');
+    el.connectedView.classList.toggle('hidden', viewName !== 'connected');
+    el.leaveBtn.classList.toggle('hidden', viewName === 'pair' || IS_SIM);
+    updatePendingBanners();
+  }
+
+  function renderIdleState() {
+    state.activeAlert = null;
+    state.activeAlertPayload = null;
+    el.idleCard.classList.remove('hidden');
+    el.alertCard.classList.add('hidden');
+    el.allclearCard.classList.add('hidden');
+    el.idleCode.textContent = state.code || '------';
+    el.idleMsg.textContent = 'Connected to evaluator session ' + state.code + ' — waiting for an alert';
+    if (state.relayAvailable) {
+      el.transportNote.textContent = 'Live relay connected. Real-time alerts will appear here automatically.';
+    } else if (IS_SIM) {
+      el.transportNote.textContent = 'Phone Simulator synced with the Command Post console.';
+    } else {
+      el.transportNote.textContent = 'Local session sync active (same browser tab/window).';
+    }
+    syncInstallBannerVisibility();
+  }
+
+  function resetAckButtons() {
+    state.ackLockUntil = 0;
+    state.sentAckStatus = '';
+    el.btnSafe.disabled = false;
+    el.btnAssist.disabled = false;
+    el.btnSafe.textContent = 'Acknowledge – Safe';
+    el.btnAssist.textContent = 'Need Assistance';
+    el.btnSafe.classList.remove('is-confirmed');
+    el.btnAssist.classList.remove('is-confirmed');
+    el.btnSafe.setAttribute('aria-pressed', 'false');
+    el.btnAssist.setAttribute('aria-pressed', 'false');
+    el.ackStatus.classList.add('hidden');
+    el.ackStatus.textContent = '';
+  }
+
+  function renderAlert(payload) {
+    if (!payload) return;
+    var msgId = payload.msgId || ('alert-' + (payload.id || '') + '-' + (payload.sentAt || ''));
+    if (state.seenMsgs.has(msgId)) return;
+
+    if (!state.onboardingDone) {
+      state.pendingAlert = payload;
+      updatePendingBanners();
+      return;
+    }
+
+    state.seenMsgs.add(msgId);
+    state.pendingAlert = null;
+    updatePendingBanners();
+
+    var isEx = String(payload.mode || '').toUpperCase() === 'EXERCISE';
+    var displayTitle = formatAlertTitle(payload.title || 'Sheppard AFB Alert', isEx);
+
+    state.activeAlertPayload = Object.assign({}, payload, { msgId: msgId });
+    state.activeAlert = {
+      id: payload.id || 'UNKNOWN',
+      title: displayTitle,
+      mode: isEx ? 'EXERCISE' : 'LIVE',
+      priority: payload.priority || (isEx ? 'Exercise' : 'P1'),
+      sentAt: payload.sentAt || new Date().toISOString()
+    };
+
+    el.idleCard.classList.add('hidden');
+    el.allclearCard.classList.add('hidden');
+    el.alertCard.classList.remove('hidden');
+    el.alertCard.classList.toggle('is-exercise', isEx);
+    syncInstallBannerVisibility();
+
+    el.alertBanner.textContent = isEx ? 'EXERCISE — NOT A REAL EMERGENCY' : 'EMERGENCY ALERT';
+    el.alertBanner.className = 'mob-banner ' + (isEx ? 'mob-banner-exercise' : 'mob-banner-live');
+    el.alertTitle.textContent = displayTitle;
+    el.alertMeta.textContent = (isEx ? 'EXERCISE' : 'LIVE OPS') + ' · ID ' + state.activeAlert.id +
+      ' · ' + zuluStamp(state.activeAlert.sentAt);
+
+    el.baseZone.textContent = payload.zone || 'Sheppard AFB — Affected Sector';
+    el.baseInstructions.textContent = payload.instructions ||
+      (isEx
+        ? 'Follow exercise controller protective action guidance and report accountability status.'
+        : 'Follow protective action instructions immediately, stay clear of hazard area, and check in below.');
+    el.familyText.textContent = payload.familyText ||
+      (isEx
+        ? 'This is a training exercise for Sheppard AFB families. No real-world action is required.'
+        : 'An official Sheppard AFB alert has been issued. Stay clear of affected gates and follow official updates.');
+    el.familyGate.textContent = payload.gateStatus ||
+      (isEx
+        ? 'Exercise mode — normal gate operations unaffected.'
+        : 'Verify gate status before traveling to the installation.');
+
+    resetAckButtons();
+    renderRoleUI();
+    playChime(isEx);
+    vibrateAlert();
+  }
+
+  function renderAllClear(payload) {
+    if (!payload) return;
+    var msgId = payload.msgId || ('allclear-' + (payload.id || '') + '-' + (payload.sentAt || ''));
+    if (state.seenMsgs.has(msgId)) return;
+    state.seenMsgs.add(msgId);
+
+    if (state.pendingAlert && state.pendingAlert.id === payload.id) {
+      state.pendingAlert = null;
+      updatePendingBanners();
+    }
+    if (!state.onboardingDone) return;
+
+    var isEx = String(payload.mode || '').toUpperCase() === 'EXERCISE';
+    state.activeAlert = null;
+    state.activeAlertPayload = null;
+    el.idleCard.classList.add('hidden');
+    el.alertCard.classList.add('hidden');
+    el.allclearCard.classList.remove('hidden');
+    syncInstallBannerVisibility();
+
+    el.allclearBanner.textContent = isEx ? 'EXERCISE ALL CLEAR — STAND DOWN' : 'ALL CLEAR — STAND DOWN';
+    el.allclearTitle.textContent = payload.title ? formatAlertTitle(payload.title, isEx) : 'Stand-Down Issued';
+    el.allclearMeta.textContent = (isEx ? 'EXERCISE' : 'LIVE OPS') + ' · ID ' + (payload.id || '--') + ' · ' + zuluStamp(payload.sentAt);
+  }
+
+  function deliverRoomActiveAlerts(room) {
+    if (!room) return;
+    if (Array.isArray(room.activeAlerts) && room.activeAlerts.length > 0) {
+      room.activeAlerts.forEach(function (a) {
+        if (a && a.type === 'alert') renderAlert(a);
+      });
+      return;
+    }
+    if (room.lastAlert && room.lastAlert.type === 'alert') {
+      renderAlert(room.lastAlert);
+    }
+  }
+
+  function handleSessionEnded(data) {
+    var msg = (data && data.message) ||
+      'Session ended — disconnected. Re-pair by scanning the new QR code or entering the new code.';
+    closeRelayStream();
+    if (state.bc) {
+      try { state.bc.close(); } catch (_) { /* ignore */ }
+      state.bc = null;
+    }
+    state.code = '';
+    state.activeAlert = null;
+    state.activeAlertPayload = null;
+    state.pendingAlert = null;
+    state.seenMsgs.clear();
+    state.onboardingDone = false;
+    if (el.codeInput) el.codeInput.value = '';
+    showView('pair');
+    setBadge('Disconnected', 'mob-status-error');
+    showPairError(msg);
+    syncInstallBannerVisibility();
+  }
+
+  function replayOnboarding() {
+    if (!state.code) return;
+    if (state.activeAlertPayload) {
+      state.pendingAlert = state.activeAlertPayload;
+      if (state.activeAlertPayload.msgId) state.seenMsgs.delete(state.activeAlertPayload.msgId);
+    }
+    state.activeAlert = null;
+    state.onboardingDone = false;
+    renderRoleUI();
+    updateOnboardingPushUI();
+    showView('onboard-role');
+    setBadge('Registering', 'mob-status-local');
+    syncInstallBannerVisibility();
+  }
+
+  function postLocal(payload) {
+    if (!state.code) return;
+    if (state.bc) {
+      try {
+        state.bc.postMessage(payload);
+      } catch (_) { /* ignore */ }
+    }
+    if (window.parent && window.parent !== window) {
+      try {
+        window.parent.postMessage({ __pingAlertPair: true, code: state.code, payload: payload }, '*');
+      } catch (_) { /* ignore */ }
+    }
+  }
+
+  function openLocalChannels() {
+    if (state.bc) {
+      try { state.bc.close(); } catch (_) { /* ignore */ }
+      state.bc = null;
+    }
+    if (!IS_FILE && typeof BroadcastChannel !== 'undefined') {
+      try {
+        state.bc = new BroadcastChannel('ping-alert-pair-' + state.code);
+        state.bc.onmessage = function (ev) {
+          handleIncomingMessage(ev.data);
+        };
+      } catch (_) { /* ignore */ }
+    }
+  }
+
+  function handleIncomingMessage(msg) {
+    if (!msg || typeof msg !== 'object') return;
+    if (msg.type === 'alert') {
+      renderAlert(msg);
+    } else if (msg.type === 'allclear') {
+      renderAllClear(msg);
+    } else if (msg.type === 'session_ended' || msg.type === 'session_reset') {
+      handleSessionEnded(msg);
+    } else if (msg.type === 'replay_onboarding') {
+      replayOnboarding();
+    }
+  }
+
+  function sendRoleJoin() {
+    var joinPayload = {
+      type: 'device_join',
+      deviceId: state.deviceId,
+      label: IS_SIM ? 'Phone Simulator' : undefined,
+      role: state.role,
+      connected: true,
+      at: new Date().toISOString()
+    };
+    postLocal(joinPayload);
+
+    if (state.relayAvailable && state.code) {
+      fetch('/api/pair/' + encodeURIComponent(state.code) + '/join', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ deviceId: state.deviceId, role: state.role })
+      }).catch(function () {});
+    }
+  }
+
+  function closeRelayStream() {
+    if (state.sse) {
+      try { state.sse.close(); } catch (_) { /* ignore */ }
+      state.sse = null;
+    }
+  }
+
+  function connectRelayStream() {
+    closeRelayStream();
+    var url = '/api/pair/' + encodeURIComponent(state.code) + '/stream?role=' +
+      encodeURIComponent(state.role) + '&device=' + encodeURIComponent(state.deviceId);
+    try {
+      var es = new EventSource(url);
+      state.sse = es;
+
+      es.addEventListener('state', function (ev) {
+        if (state.sse !== es || !state.code) return;
+        setBadge('Connected', 'mob-status-live');
+        try {
+          var snap = JSON.parse(ev.data);
+          deliverRoomActiveAlerts(snap);
+        } catch (_) { /* ignore */ }
+      });
+
+      es.addEventListener('alert', function (ev) {
+        try {
+          renderAlert(JSON.parse(ev.data));
+        } catch (_) { /* ignore */ }
+      });
+
+      es.addEventListener('allclear', function (ev) {
+        try {
+          renderAllClear(JSON.parse(ev.data));
+        } catch (_) { /* ignore */ }
+      });
+
+      es.addEventListener('session_ended', function (ev) {
+        var data = null;
+        try { data = JSON.parse(ev.data); } catch (_) { /* ignore */ }
+        handleSessionEnded(data);
+      });
+
+      es.addEventListener('session_reset', function (ev) {
+        var data = null;
+        try { data = JSON.parse(ev.data); } catch (_) { /* ignore */ }
+        handleSessionEnded(data);
+      });
+
+      es.addEventListener('expired', function () {
+        handleSessionEnded({
+          message: 'Session expired — disconnected. Re-pair by scanning the new QR code or entering the new code.'
+        });
+      });
+
+      es.onerror = function () {
+        if (state.sse !== es || !state.code) return;
+        if (state.relayAvailable) {
+          setBadge('Reconnecting', 'mob-status-local');
+        }
+      };
+    } catch (_) {
+      state.relayAvailable = false;
+      setBadge('Local Mode', 'mob-status-local');
+    }
+  }
+
+  function detectRelay() {
+    if (IS_FILE || IS_SIM) return Promise.resolve(false);
+    var controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    var timer = controller ? setTimeout(function () { controller.abort(); }, 1500) : null;
+    return fetch('./', { method: 'HEAD', cache: 'no-store', signal: controller ? controller.signal : undefined })
+      .then(function (res) {
+        if (timer) clearTimeout(timer);
+        return Boolean(res && res.headers && res.headers.get('X-Ping-Alert-Relay') === '1');
+      })
+      .catch(function () {
+        if (timer) clearTimeout(timer);
+        return false;
+      });
+  }
+
+  function checkPushSupport() {
+    if (IS_SIM || IS_FILE) return;
+    updateOnboardingPushUI();
+    var isDismissed = false;
+    try { isDismissed = window.sessionStorage.getItem('ping_alert_install_dismissed') === '1'; } catch (_) {}
+    state.installDismissed = isDismissed;
+    if (isDismissed && !state.pushEnabled) {
+      state.installBannerEligible = false;
+      syncInstallBannerVisibility();
+      return;
+    }
+
+    var showBanner = false;
+    if (canOfferWebPush()) {
+      el.btnPush.classList.remove('hidden');
+      showBanner = true;
+    }
+    if (state.deferredPrompt) {
+      el.btnInstall.classList.remove('hidden');
+      showBanner = true;
+    }
+    var isStandalone = window.matchMedia && window.matchMedia('(display-mode: standalone)').matches;
+    if (!isStandalone && !isDismissed) {
+      showBanner = true;
+    }
+    state.installBannerEligible = showBanner;
+    syncInstallBannerVisibility();
+  }
+
+  function joinSession(rawCode) {
+    var code = normalizeCode(rawCode);
+    if (!isValidCode(code)) {
+      showPairError('Enter a valid 6-character code (letters A-Z excluding O/I and digits 2-9).');
+      return;
+    }
+    showPairError('');
+    state.code = code;
+    state.seenMsgs.clear();
+    state.pendingAlert = null;
+    state.activeAlertPayload = null;
+    state.onboardingDone = IS_SIM && !FORCE_ONBOARD;
+
+    openLocalChannels();
+    renderRoleUI();
+
+    if (IS_SIM) {
+      state.relayAvailable = false;
+      if (FORCE_ONBOARD) {
+        setBadge('Registering', 'mob-status-local');
+        showView('onboard-role');
+        updateOnboardingPushUI();
+      } else {
+        setBadge('Simulator', 'mob-status-local');
+        showView('connected');
+        renderIdleState();
+      }
+      sendRoleJoin();
+      return;
+    }
+
+    showView('onboard-role');
+    setBadge('Registering', 'mob-status-local');
+
+    detectRelay().then(function (hasRelay) {
+      if (!hasRelay) {
+        state.relayAvailable = false;
+        setBadge('Local Mode', 'mob-status-local');
+        sendRoleJoin();
+        updateOnboardingPushUI();
+        checkPushSupport();
+        return;
+      }
+      state.relayAvailable = true;
+      fetch('/api/health', { cache: 'no-store' })
+        .then(function (r) { return r.json(); })
+        .then(function (h) {
+          state.pushEnabled = Boolean(h && h.pushEnabled && h.vapidPublicKey);
+          state.vapidPublicKey = (h && h.vapidPublicKey) || null;
+          updateOnboardingPushUI();
+          checkPushSupport();
+        })
+        .catch(function () {
+          updateOnboardingPushUI();
+        });
+
+      fetch('/api/pair/' + encodeURIComponent(code) + '/join', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ deviceId: state.deviceId, role: state.role })
+      })
+        .then(function (res) {
+          if (res.status === 404) {
+            showPairError('Session ' + code + ' not found or expired.');
+            leaveSession(true);
+            return null;
+          }
+          if (res.status === 409) {
+            showPairError('Session ' + code + ' is full (maximum 10 devices).');
+            leaveSession(true);
+            return null;
+          }
+          if (!res.ok) return null;
+          return res.json();
+        })
+        .then(function (data) {
+          if (!data) return;
+          setBadge('Connected', 'mob-status-live');
+          connectRelayStream();
+          if (data.room) deliverRoomActiveAlerts(data.room);
+        })
+        .catch(function () {
+          state.relayAvailable = false;
+          setBadge('Local Mode', 'mob-status-local');
+          sendRoleJoin();
+          updateOnboardingPushUI();
+        });
+    });
+  }
+
+  function finishOnboarding() {
+    state.onboardingDone = true;
+    if (IS_SIM) setBadge('Simulator', 'mob-status-local');
+    else if (state.relayAvailable) setBadge('Connected', 'mob-status-live');
+    else setBadge('Local Mode', 'mob-status-local');
+    showView('connected');
+    renderRoleUI();
+    renderIdleState();
+    sendRoleJoin();
+    if (state.pendingAlert) {
+      var pending = state.pendingAlert;
+      state.pendingAlert = null;
+      renderAlert(pending);
+    }
+  }
+
+  function leaveSession(keepError) {
+    closeRelayStream();
+    if (state.bc) {
+      try { state.bc.close(); } catch (_) { /* ignore */ }
+      state.bc = null;
+    }
+    state.code = '';
+    state.activeAlert = null;
+    state.activeAlertPayload = null;
+    state.pendingAlert = null;
+    state.onboardingDone = IS_SIM && !FORCE_ONBOARD;
+    showView('pair');
+    setBadge('Not Paired', 'mob-status-idle');
+    syncInstallBannerVisibility();
+    if (!keepError) showPairError('');
+  }
+
+  function sendAck(status) {
+    if (!state.activeAlert || !state.code) return;
+    var nowMs = Date.now();
+    // Double-tap / slip protection: ignore rapid repeats and already-confirmed same status
+    if (nowMs < state.ackLockUntil || state.sentAckStatus === status) return;
+    state.ackLockUntil = nowMs + 1500;
+    state.sentAckStatus = status;
+
+    var nowIso = new Date(nowMs).toISOString();
+    var ackPayload = {
+      type: 'ack',
+      ackId: 'ack-' + state.deviceId + '-' + state.activeAlert.id + '-' + status + '-' + nowMs,
+      deviceId: state.deviceId,
+      label: IS_SIM ? 'Phone Simulator' : undefined,
+      role: state.role,
+      status: status,
+      alertId: state.activeAlert.id,
+      mode: state.activeAlert.mode,
+      title: state.activeAlert.title,
+      at: nowIso
+    };
+
+    postLocal(ackPayload);
+
+    if (state.relayAvailable) {
+      fetch('/api/pair/' + encodeURIComponent(state.code) + '/ack', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(ackPayload)
+      }).catch(function () {});
+    }
+
+    var label = status === 'assist' ? 'Need Assistance' : 'Acknowledged – Safe';
+    el.ackStatus.textContent = '✓ ' + label + ' sent at ' + zuluStamp(nowIso);
+    el.ackStatus.className = 'mob-ack-status' + (status === 'assist' ? ' is-assist' : '');
+    el.ackStatus.classList.remove('hidden');
+
+    if (status === 'safe') {
+      el.btnSafe.textContent = '✓ Acknowledged – Safe';
+      el.btnSafe.classList.add('is-confirmed');
+      el.btnSafe.setAttribute('aria-pressed', 'true');
+      el.btnSafe.disabled = true;
+      el.btnAssist.classList.remove('is-confirmed');
+      el.btnAssist.textContent = 'Need Assistance';
+      el.btnAssist.setAttribute('aria-pressed', 'false');
+      el.btnAssist.disabled = false;
+    } else {
+      el.btnAssist.textContent = '✓ Need Assistance Sent';
+      el.btnAssist.classList.add('is-confirmed');
+      el.btnAssist.setAttribute('aria-pressed', 'true');
+      el.btnAssist.disabled = true;
+      el.btnSafe.classList.remove('is-confirmed');
+      el.btnSafe.textContent = 'Acknowledge – Safe';
+      el.btnSafe.setAttribute('aria-pressed', 'false');
+      el.btnSafe.disabled = false;
+    }
+  }
+
+  function registerServiceWorker() {
+    if (IS_FILE || !('serviceWorker' in navigator)) return;
+    if (window.location.protocol !== 'https:' && window.location.protocol !== 'http:') return;
+    navigator.serviceWorker.register('./sw.js', { scope: './' })
+      .then(function (reg) {
+        state.swReg = reg;
+        checkPushSupport();
+      })
+      .catch(function () {});
+  }
+
+  function enablePush() {
+    if (!canOfferWebPush()) {
+      updateOnboardingPushUI('Web Push is optional/unavailable on this browser. Tap Continue to proceed.', 'warn');
+      return;
+    }
+    el.pushStatus.classList.remove('hidden');
+    el.pushStatus.textContent = 'Requesting notification permission...';
+    updateOnboardingPushUI('Requesting notification permission...');
+    Notification.requestPermission().then(function (perm) {
+      if (perm !== 'granted') {
+        var deniedMsg = 'Notification permission was not granted. You can still continue and receive real-time in-app alerts.';
+        el.pushStatus.textContent = deniedMsg;
+        updateOnboardingPushUI(deniedMsg, 'warn');
+        return null;
+      }
+      return state.swReg.pushManager.subscribe({
+        userVisibleOnly: true,
+        applicationServerKey: urlBase64ToUint8Array(state.vapidPublicKey)
+      });
+    }).then(function (sub) {
+      if (!sub || !state.code) return null;
+      return fetch('/api/pair/' + encodeURIComponent(state.code) + '/subscribe', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ deviceId: state.deviceId, subscription: sub.toJSON ? sub.toJSON() : sub })
+      });
+    }).then(function (res) {
+      if (res && res.ok) {
+        state.pushSubscribed = true;
+        el.pushStatus.textContent = 'Push notifications enabled for this session.';
+        el.btnPush.classList.add('hidden');
+        updateOnboardingPushUI('Push notifications enabled for this session.', 'ok');
+      }
+    }).catch(function () {
+      var errMsg = 'Unable to enable push notifications on this browser. Tap Continue to proceed.';
+      el.pushStatus.textContent = errMsg;
+      updateOnboardingPushUI(errMsg, 'warn');
+    });
+  }
+
+  // Event bindings
+  el.pairForm.addEventListener('submit', function (ev) {
+    ev.preventDefault();
+    joinSession(el.codeInput.value);
+  });
+
+  el.codeInput.addEventListener('input', function () {
+    el.codeInput.value = normalizeCode(el.codeInput.value).slice(0, 6);
+  });
+
+  el.leaveBtn.addEventListener('click', function () {
+    leaveSession(false);
+  });
+
+  if (el.onboardRoleBase) {
+    el.onboardRoleBase.addEventListener('click', function () {
+      state.role = 'base';
+      renderRoleUI();
+    });
+  }
+  if (el.onboardRoleFamily) {
+    el.onboardRoleFamily.addEventListener('click', function () {
+      state.role = 'family';
+      renderRoleUI();
+    });
+  }
+  function handleMobileRoleKeydown(ev) {
+    var nextRole = null;
+    if (ev.key === 'ArrowRight' || ev.key === 'ArrowDown' || ev.key === 'ArrowLeft' || ev.key === 'ArrowUp') {
+      nextRole = state.role === 'base' ? 'family' : 'base';
+    } else if (ev.key === 'Home') {
+      nextRole = 'base';
+    } else if (ev.key === 'End') {
+      nextRole = 'family';
+    }
+    if (!nextRole) return;
+    ev.preventDefault();
+    state.role = nextRole;
+    renderRoleUI();
+    var target = nextRole === 'family' ? el.onboardRoleFamily : el.onboardRoleBase;
+    if (target) target.focus();
+  }
+  if (el.onboardRoleBase) el.onboardRoleBase.addEventListener('keydown', handleMobileRoleKeydown);
+  if (el.onboardRoleFamily) el.onboardRoleFamily.addEventListener('keydown', handleMobileRoleKeydown);
+  if (el.onboardRoleContinue) {
+    el.onboardRoleContinue.addEventListener('click', function () {
+      sendRoleJoin();
+      updateOnboardingPushUI();
+      showView('onboard-notify');
+    });
+  }
+  if (el.onboardBtnBack) {
+    el.onboardBtnBack.addEventListener('click', function () {
+      showView('onboard-role');
+    });
+  }
+  if (el.onboardBtnEnablePush) {
+    el.onboardBtnEnablePush.addEventListener('click', enablePush);
+  }
+  if (el.onboardBtnContinue) {
+    el.onboardBtnContinue.addEventListener('click', finishOnboarding);
+  }
+
+  el.roleBase.addEventListener('click', function () {
+    if (state.role === 'base') return;
+    state.role = 'base';
+    renderRoleUI();
+    sendRoleJoin();
+  });
+
+  el.roleFamily.addEventListener('click', function () {
+    if (state.role === 'family') return;
+    state.role = 'family';
+    renderRoleUI();
+    sendRoleJoin();
+  });
+
+  el.btnSafe.addEventListener('click', function () {
+    sendAck('safe');
+  });
+
+  el.btnAssist.addEventListener('click', function () {
+    sendAck('assist');
+  });
+
+  el.btnStandby.addEventListener('click', function () {
+    renderIdleState();
+  });
+
+  el.installDismiss.addEventListener('click', function () {
+    state.installDismissed = true;
+    state.installBannerEligible = false;
+    el.installBanner.classList.add('hidden');
+    try { window.sessionStorage.setItem('ping_alert_install_dismissed', '1'); } catch (_) {}
+  });
+
+  el.btnInstall.addEventListener('click', function () {
+    if (!state.deferredPrompt) return;
+    state.deferredPrompt.prompt();
+    state.deferredPrompt.userChoice.then(function () {
+      state.deferredPrompt = null;
+      el.btnInstall.classList.add('hidden');
+    }).catch(function () {});
+  });
+
+  el.btnPush.addEventListener('click', enablePush);
+
+  window.addEventListener('beforeinstallprompt', function (ev) {
+    ev.preventDefault();
+    state.deferredPrompt = ev;
+    checkPushSupport();
+  });
+
+  window.addEventListener('message', function (ev) {
+    var data = ev.data;
+    if (!data || !data.__pingAlertPair) return;
+    if (data.code && state.code && normalizeCode(data.code) !== state.code) return;
+    handleIncomingMessage(data.payload);
+  });
+
+  // Boot
+  registerServiceWorker();
+  renderRoleUI();
+  var initialCode = normalizeCode(PARAMS.get('pair'));
+  if (initialCode) {
+    el.codeInput.value = initialCode;
+    if (isValidCode(initialCode)) {
+      joinSession(initialCode);
+    } else {
+      showPairError('Pairing link code is invalid. Enter a valid 6-character code.');
+    }
+  }
+})();

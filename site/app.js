@@ -1,0 +1,5640 @@
+/* ==========================================================================
+   Ping Alert — Wing Command Post & Personnel Accountability Console
+   AFMAN 10-207 (AFGM2026-01) · DAFI 36-3802 · DAFMAN 36-3805 · DoDI 6055.17
+   Zero Third-Party CDNs — Keyless Google Maps / Earth GIS + Offline Fallback
+   ========================================================================== */
+
+const VIEW_TITLES = {
+  home: 'Command Home',
+  composer: 'New Alert',
+  accountability: 'Personnel Accountability',
+  events: 'Command Post Events Log',
+  scenarios: 'Scenarios & QRCs',
+  gis: 'GIS & Geofences',
+  drafts: 'Drafts',
+  templates: 'Templates',
+  history: 'Alert History',
+  directory: 'Users & Groups',
+  'admin-settings': 'Administration · Settings',
+  'admin-licenses': 'Administration · Licenses',
+  'admin-permissions': 'Administration · Permissions',
+  'admin-monitoring': 'Administration · Monitoring',
+  'admin-apiserver': 'Administration · API Server',
+  'admin-appearance': 'Administration · Appearance',
+  'admin-installation': 'Administration · Installation',
+  'admin-confirmations': 'Administration · Confirmation Messages'
+};
+
+const ROLES = {
+  controller: { key: 'controller', name: 'TSgt A. Morgan', avatar: 'AM', shortRole: 'Controller · Shift B', title: 'Command Post Controller' },
+  authority: { key: 'authority', name: 'Col R. Hayes', avatar: 'RH', shortRole: 'Alerting Authority', title: 'Wing Command Authority' },
+  sysadmin: { key: 'sysadmin', name: 'MSgt R. Alvarez', avatar: 'RA', shortRole: 'System Admin', title: 'Enterprise System Admin' }
+};
+
+/* AFMAN 10-207 Table 4.1 Complete Notification Scenarios (Initial 6: 4 P1 + 2 P2) */
+const SCENARIOS = [
+  { id: 'shooter', name: 'Active Shooter / Lockdown', priority: 'P1', scope: 'Building 420 Area (100-mi option)', targets: 2480, qrcId: '400-01', has100Mi: true, channels: ['Desktop Pop-Up', 'Mobile Push', 'Two-Way SMS', 'Outbound Voice', 'Email', 'Digital Signage', 'Giant / Small Voice'] },
+  { id: 'weather', name: 'Tornado / Severe Weather Warning', priority: 'P2', scope: 'Installation + 20-Mile Ring', targets: 5022, qrcId: '500-01', has100Mi: false, channels: ['Desktop Pop-Up', 'Mobile Push', 'Two-Way SMS', 'Outbound Voice', 'Email', 'Digital Signage', 'Giant / Small Voice'] },
+  { id: 'cbrn', name: 'CBRN / Hazmat Release', priority: 'P1', scope: 'Downwind Shelter-in-Place Sector', targets: 2146, qrcId: '100-01', has100Mi: false, channels: ['Desktop Pop-Up', 'Mobile Push', 'Two-Way SMS', 'Outbound Voice', 'Email', 'Digital Signage', 'Giant / Small Voice'] },
+  { id: 'recall', name: 'Recall / CAT / EOC Activation', priority: 'P1', scope: 'Crisis Action Team & EOC Roster', targets: 380, qrcId: '300-01', has100Mi: false, channels: ['Desktop Pop-Up', 'Mobile Push', 'Two-Way SMS', 'Outbound Voice', 'Email'] },
+  { id: 'security', name: 'Security Incident', priority: 'P1', scope: 'Installation Perimeter & Access Gates', targets: 2480, qrcId: '400-03', has100Mi: false, channels: ['Desktop Pop-Up', 'Mobile Push', 'Two-Way SMS', 'Digital Signage', 'Giant / Small Voice'] },
+  { id: 'fpcon', name: 'FPCON Change', priority: 'P2', scope: 'All Installation Personnel & Signage', targets: 5022, qrcId: '400-02', has100Mi: false, channels: ['Desktop Pop-Up', 'Mobile Push', 'Email', 'Digital Signage'] },
+  { id: 'afpaas', name: 'Personnel Accountability (AFPAAS)', priority: 'P2', scope: 'All Covered Personnel & Families', targets: 5340, qrcId: '300-02', has100Mi: false, channels: ['Desktop Pop-Up', 'Mobile Push', 'Two-Way SMS', 'Outbound Voice', 'Email'] },
+  { id: 'disaster', name: 'Natural Disaster', priority: 'P1', scope: 'Installation + 50-Mile GAOI', targets: 5340, qrcId: '100-03', has100Mi: false, channels: ['Desktop Pop-Up', 'Mobile Push', 'Two-Way SMS', 'Outbound Voice', 'Email', 'Digital Signage', 'Giant / Small Voice'] },
+  { id: 'closure', name: 'Base Closure', priority: 'P2', scope: 'All Installation Gates & Personnel', targets: 5022, qrcId: '100-02', has100Mi: false, channels: ['Desktop Pop-Up', 'Mobile Push', 'Two-Way SMS', 'Email', 'Digital Signage'] },
+  { id: 'delay', name: 'Delayed Reporting', priority: 'P2', scope: 'All Assigned & Tenant Personnel', targets: 5022, qrcId: '500-02', has100Mi: false, channels: ['Desktop Pop-Up', 'Mobile Push', 'Two-Way SMS', 'Email'] },
+  { id: 'hurcon', name: 'HURCON / TCCOR Posture Change', priority: 'P2', scope: 'Installation + Off-Base Families', targets: 5340, qrcId: '500-03', has100Mi: false, channels: ['Desktop Pop-Up', 'Mobile Push', 'Two-Way SMS', 'Email', 'Digital Signage'] }
+];
+
+/* QRC Series 100-700 (AFMAN 10-207) */
+const QRC_SERIES = [
+  { series: '100', title: '100 Emergency Management', qrcId: '100-01', name: 'QRC 100-01 · CBRN / Hazmat & Shelter-in-Place', ref: 'AFMAN 10-207 / DAFI 10-2501', rev: 'Rev 15 Jan 2026', scId: 'cbrn', notify: ['Wing Commander (WG/CC)', 'Emergency Operations Center (EOC)', 'Emergency Management Flight', 'Bioenvironmental Engineering'], steps: ['Verify hazard zone and downwind plume direction with Emergency Management.', 'Issue Giant Voice and multi-modal Shelter-in-Place alert within 2 minutes.', 'Notify WG/CC, EOC Director, and Installation EM.', 'Record all actions, timestamps, and notifications in Command Post Events Log (Mandatory).', 'Monitor 10-min (>=90%) and 1-hr (100%) notification timeliness benchmarks.'] },
+  { series: '200', title: '200 Aircraft', qrcId: '200-01', name: 'QRC 200-01 · In-Flight / Ground Aircraft Emergency', ref: 'AFMAN 10-207 · Ch. 4', rev: 'Rev 04 Feb 2026', scId: 'disaster', notify: ['Wing Commander (WG/CC)', 'Operations Group Commander (OG/CC)', 'Airfield Management', 'Wing Safety'], steps: ['Confirm tail number, souls on board, fuel remaining, and runway assignment with Tower.', 'Notify OG/CC, Airfield Management, and Wing Safety.', 'Stage flightline perimeter safety notification if hazard extends beyond ramp.', 'Log runway closure/reopening and notifications in Command Post Events Log (Mandatory).'] },
+  { series: '300', title: '300 Recalls', qrcId: '300-01', name: 'QRC 300-01 · CAT / EOC Activation & AFPAAS Accountability', ref: 'AFMAN 10-207 / DAFI 36-3802', rev: 'Rev 10 Jan 2026', scId: 'recall', notify: ['Crisis Action Team (CAT)', 'EOC Representatives', 'Unit CORs & First Sergeants', 'M&FRC Case Management Lead'], steps: ['Obtain WG/CC authorization to convene CAT / EOC or initiate AFPAAS event.', 'Dispatch recall notification to CAT/EOC roster and unit CORs.', 'Open Personnel Accountability tracker with GAOI and 48-hour duty-status marker.', 'Record activation time and COR acknowledgement in Command Post Events Log (Mandatory).'] },
+  { series: '400', title: '400 Security', qrcId: '400-01', name: 'QRC 400-01 · Active Shooter / Base Lockdown', ref: 'AFMAN 10-207 Table 4.1 (AFGM2026-01)', rev: 'Rev 01 Mar 2026', scId: 'shooter', notify: ['Wing Commander (WG/CC)', 'Installation Command Center', 'MAJCOM Command Center', 'Air Force Service Watch Cell (AFWSC)', 'Unit CSS / First Sergeants / CORs'], steps: ['Issue immediate Active Shooter / Lockdown alert across Giant Voice and all channels within 2 minutes.', 'Evaluate 100-mile off-base warning ring option if threat affects commuter corridors.', 'QRC step: Notify the Air Force Service Watch Cell (AFWSC) within the reporting window.', 'Notify WG/CC and MAJCOM Command Center via voice/secure net.', 'Route any Needs Assistance alert responses to unit CSS / First Sergeant / COR.', 'Maintain continuous Zulu entries in Command Post Events Log (Mandatory).'] },
+  { series: '500', title: '500 Weather', qrcId: '500-01', name: 'QRC 500-01 · Tornado / Severe Weather & HURCON', ref: 'AFMAN 10-207 / Local Weather Plan', rev: 'Rev 12 Feb 2026', scId: 'weather', notify: ['Installation Weather Flight', 'Wing Commander (WG/CC)', 'Airfield Operations', 'Public Affairs'], steps: ['Verify inbound NWS CAP v1.2 warning polygon and protective action guidance.', 'Release Tornado Warning across installation and 20-mile off-base family ring.', 'Ensure Giant Voice copy avoids numbers/acronyms for outdoor clarity.', 'Log warning issue, expiration, and All Clear in Command Post Events Log (Mandatory).'] },
+  { series: '600', title: '600 Nuclear', qrcId: '600-01', name: 'QRC 600-01 · Nuclear Surety / Broken Arrow Reporting', ref: 'AFMAN 10-207 / AFI 91-101', rev: 'Rev 20 Jan 2026', scId: 'security', notify: ['National Military Command Center (NMCC)', 'MAJCOM Command Center', 'Wing Commander (WG/CC)', 'Wing Weapons Safety'], steps: ['Authenticate initial report and verify two-person control notifications.', 'Transmit OPREP-3 PINNACLE / NUCFLASH voice and record messages per timeline.', 'Coordinate controlled installation protective posture with WG/CC.', 'Log every authentication and HHQ transmission in Command Post Events Log (Mandatory).'] },
+  { series: '700', title: '700 Miscellaneous', qrcId: '700-01', name: 'QRC 700-01 · Weekly EMNS Test & Continuity Failover', ref: 'AFMAN 10-207 / DoDI 6055.17', rev: 'Rev 05 Feb 2026', scId: 'closure', notify: ['Communications Squadron (CS)', 'Command Post Superintendent', 'Base Civil Engineer (PA/Signage)'], steps: ['Verify Cloud + Local Survivability Node synchronization before weekly test.', 'Execute scheduled EMNS test and verify Giant Voice / Signage supervisory return.', 'Document test pass/fail results in Command Post Events Log (Mandatory).'] }
+];
+
+const CHANNELS = [
+  { name: 'Desktop Pop-Up', scope: 'LAN', pct: 99.1, detail: '1,884 / 1,902', drillBlocked: false },
+  { name: 'Giant / Small Voice', scope: 'LAN', pct: 100.0, detail: '12/12 zones', drillBlocked: true },
+  { name: 'Digital Signage', scope: 'LAN', pct: 100.0, detail: '46/46 displays', drillBlocked: false },
+  { name: 'On-Base VoIP / Voice', scope: 'LAN', pct: 91.2, detail: '1,742 / 1,910', drillBlocked: false },
+  { name: 'Mobile Push', scope: 'WAN', pct: 98.7, detail: '2,371 / 2,402', drillBlocked: false },
+  { name: 'Two-Way SMS', scope: 'WAN', pct: 97.5, detail: '2,296 / 2,355', drillBlocked: true },
+  { name: 'External Email', scope: 'WAN', pct: 98.3, detail: '2,438 / 2,480', drillBlocked: false }
+];
+
+const COVERED_CATEGORIES = [
+  'All Categories', 'RegAF', 'Space Force', 'ANG', 'Reserve', 'DAF Civilian', 'NAF', 'DEERS Family Members', 'Overseas DoD Contractors'
+];
+
+const GROUP_TARGETS = [
+  { name: 'North Gate', duty: 520, byod: 145, fam: 65 },
+  { name: 'Wing Ops', duty: 222, byod: 86, fam: 46 },
+  { name: 'Wing-Wide', duty: 3724, byod: 980, fam: 318 },
+  { name: 'CAT / EOC', duty: 290, byod: 90, fam: 0 },
+  { name: 'Off-Base Families', duty: 0, byod: 0, fam: 318 }
+];
+
+const TRANSLATIONS = {
+  de: '[Deutsch] Für Sheppard AFB. Nordtor bis auf Weiteres geschlossen. Nutzen Sie Westtor oder Osttor.',
+  ja: '[日本語] Sheppard AFB 向け: 北ゲートは追って通知があるまで閉鎖されます。西または東ゲートをご利用ください。',
+  ko: '[한국어] Sheppard AFB 공지: 북문은 추후 공지 시까지 폐쇄됩니다. 서문 또는 동문을 이용해 주십시오.',
+  it: '[Italiano] Per Sheppard AFB. Ingresso Nord chiuso fino a nuovo avviso. Utilizzare Ingresso Ovest o Est.',
+  es: '[Español] Para Sheppard AFB. Puerta Norte cerrada hasta nuevo aviso. Utilice Puerta Oeste o Este.'
+};
+
+const SETTINGS_SWITCHES = [
+  { id: 'sw-pat', label: 'Access tokens for scenario execution', on: true },
+  { id: 'sw-ad-create', label: 'User creation with AD', on: true },
+  { id: 'sw-cancel-pop', label: 'Cancellation of pop-up', on: true },
+  { id: 'sw-optin', label: 'Opt-In Groups', on: true },
+  { id: 'sw-proj', label: 'Projected Devices', on: true },
+  { id: 'sw-preview', label: 'Preview', on: true },
+  { id: 'sw-dl-tab', label: 'Show client download tab', on: true },
+  { id: 'sw-int-ip', label: 'Internal IP Addresses in CAP / Relays', on: false },
+  { id: 'sw-bulletins', label: 'Bulletins', on: true },
+  { id: 'sw-links', label: 'Links', on: true }
+];
+
+const OPS_STATE_KEY = 'pingalert_ops_state_v8';
+const actionLocks = {};
+function acquireActionLock(key, ms) {
+  const dur = ms || 1500;
+  const now = Date.now();
+  if (actionLocks[key] && now < actionLocks[key]) return false;
+  actionLocks[key] = now + dur;
+  return true;
+}
+
+const state = {
+  view: 'home',
+  role: 'controller',
+  exerciseMode: false,
+  degradedMode: false,
+  showAllHomeScenarios: false,
+  homeDashTab: 'inbox',
+  scTab: 'qrcs',
+  activeQrcSeries: '400',
+  eventsLogTab: 'live',
+  histTab: 'sent',
+  dirTab: 'users',
+  permTab: 'users',
+  monTab: 'incident',
+  reportingSuspended: false,
+  accCategory: 'All Categories',
+  activeAlerts: [],
+  activeAlert: null,
+  alertSeqCounter: 42,
+  eventSeqCounter: 10,
+  elapsedSec: 0,
+  timerHandle: null,
+  modalScenario: null,
+  launchOverride: false,
+  composerPriority: 'Urgent',
+  composerOverride: false,
+  composerTargets: 1084,
+  composerGroups: new Set(['North Gate', 'Wing Ops']),
+  composerChannels: new Set(CHANNELS.map(c => c.name)),
+  composerDirty: false,
+  hasOperationalChanges: false,
+  pendingModeSwitch: null,
+  pendingRoleSwitch: null,
+  pendingAllClearId: null,
+  pendingAmendTarget: null,
+  bannerDetailsOpen: false,
+  logControllers: 'TSgt A. Morgan, SSgt K. Brooks',
+  logReviewedBy: 'Pending Shift Review',
+  overrideTarget: 'launch',
+  pendingDestructive: null,
+  accLive: { safeOn: 1412, safeOff: 386, assist: 47, unack: 635 },
+  accExercise: { safeOn: 892, safeOff: 214, assist: 12, unack: 122 },
+  acc: { safeOn: 1412, safeOff: 386, assist: 47, unack: 635 },
+  mfrc: { lodging: 12, medical: 9, transport: 6, financial: 4 },
+  mfrcExercise: { lodging: 3, medical: 2, transport: 1, financial: 1 },
+  qrcDoneSteps: { '400-01': [0, 1] },
+  competencies: ['Wing Command Post', 'EMNS Controller', 'AFPAAS Coordinator', 'NC3 / QRC Qualified'],
+  permMonIncluded: ['TSgt A. Morgan', 'MSgt R. Alvarez', 'Col R. Hayes'],
+  permMonExcluded: ['SSgt K. Brooks', 'Capt E. Grant'],
+  confIncluded: ['All Installation Personnel', 'Off-Base Family Companion'],
+  confExcluded: ['Automated Test Accounts', 'External Guest Kiosks']
+};
+state.acc = state.accLive;
+
+let recentAlerts = [
+  { id: 'PA-SPS-2026-1218-031', title: 'For Sheppard AFB. Wing Personnel Accountability Check', category: 'Accountability', author: 'MSgt R. Alvarez', sent: '18 Dec 1400Z', targets: 5022, status: 'Completed · 98.6%', pillCls: 'pill-p3' },
+  { id: 'PA-SPS-2026-1216-027', title: 'EXERCISE — For Sheppard AFB. Severe Weather Shelter Drill — EXERCISE', category: 'Exercise', author: 'TSgt A. Morgan', sent: '16 Dec 1515Z', targets: 5022, status: 'Exercise Closed', pillCls: 'pill-ex' },
+  { id: 'PA-SPS-2026-1215-019', title: 'For Sheppard AFB. FPCON Change to Bravo', category: 'FPCON', author: 'MSgt R. Alvarez', sent: '15 Dec 1130Z', targets: 5022, status: 'Completed · 99.2%', pillCls: 'pill-p3' }
+];
+
+let capQueue = [
+  { id: 'CAP-1', title: 'NWS Tornado Warning — Wichita County / Sheppard AFB', source: 'NWS / NOAA CAP v1.2', time: '1905Z', targets: 5022, scId: 'weather', duty: 'For Sheppard AFB. National Weather Service Tornado Warning is in effect for Sector North until further notice. Move immediately to designated interior storm shelters away from windows.', personal: 'For Sheppard AFB. Tornado Warning in effect. Seek interior shelter immediately.' },
+  { id: 'CAP-2', title: 'Lightning Within Five Miles — Flightline Advisory', source: 'Base Weather Sensor', time: '1912Z', targets: 1420, scId: 'weather', duty: 'For Sheppard AFB. Lightning has been detected within five nautical miles of the flightline. Suspend open-ramp operations and move indoors immediately.', personal: 'For Sheppard AFB. Lightning within five miles. Move indoors until All Clear.' }
+];
+
+let drafts = [
+  { id: 'DR-1', title: 'NWS Tornado Warning — Wichita County / Sheppard AFB', source: 'CAP Feed', author: 'NWS Feed', targets: 5022, created: '19 Dec 1905Z', priority: 'Urgent', duty: 'For Sheppard AFB. National Weather Service Tornado Warning is in effect. Move immediately to designated interior storm shelters.', personal: 'For Sheppard AFB. Tornado Warning. Seek interior shelter immediately.' },
+  { id: 'DR-2', title: 'Delayed Reporting — Winter Weather', source: 'Manual', author: 'TSgt A. Morgan', targets: 5022, created: '19 Dec 1620Z', priority: 'Advisory', duty: 'For Sheppard AFB. Two-hour delayed reporting is in effect tomorrow morning for non-mission-essential personnel. Use caution when commuting.', personal: 'For Sheppard AFB. Two-hour delayed reporting tomorrow due to road conditions.' },
+  { id: 'DR-3', title: 'AFPAAS Annual Readiness Check', source: 'Manual', author: 'Col R. Hayes', targets: 5340, created: '18 Dec 1745Z', priority: 'Routine', duty: 'For Sheppard AFB. Personnel accountability reporting is open in AFPAAS. Log in to verify your contact and family status within 48 hours.', personal: 'For Sheppard AFB. Verify personnel and family status in AFPAAS within 48 hours.' }
+];
+
+let templates = [
+  { id: 'TPL-1', name: 'Active Shooter / Lockdown', priority: 'Life Safety', langs: 'EN, DE, JA, KO', author: 'AFMAN 10-207', duty: 'For Sheppard AFB. Active shooter reported near Building Four Twenty. Lock and barricade doors, silence phones, and shelter in place until All Clear.', personal: 'For Sheppard AFB. Lockdown near Building Four Twenty. Stay clear and shelter in place.' },
+  { id: 'TPL-2', name: 'Tornado / Severe Weather Warning', priority: 'Urgent', langs: 'EN, ES', author: 'AFMAN 10-207', duty: 'For Sheppard AFB. Tornado Warning in effect for the installation. Move immediately to designated lowest interior storm shelters away from windows.', personal: 'For Sheppard AFB. Tornado Warning. Move immediately to interior storm shelter.' },
+  { id: 'TPL-3', name: 'AFPAAS Verbatim Broadcast (Long + Condensed)', priority: 'Advisory', langs: 'EN, ES', author: 'DAFI 36-3802', duty: 'For Sheppard AFB. Air Force Personnel Accountability and Assessment System (AFPAAS) accounting has been initiated for the designated Geographical Area of Interest. All RegAF, Space Force, ANG, Reserve, DAF Civilian, NAF, DEERS family members, and overseas contractors must report duty and safety status via AFPAAS or through their unit COR within 48 hours.', personal: 'For Sheppard AFB. AFPAAS accounting active for GAOI. Report duty/family status in AFPAAS or to unit COR within 48 hours.' },
+  { id: 'TPL-4', name: 'Base Closure / Delayed Reporting', priority: 'Advisory', langs: 'EN', author: 'AFMAN 10-207', duty: 'For Sheppard AFB. Installation operations are delayed by two hours due to severe winter weather. Follow supervisor reporting guidance.', personal: 'For Sheppard AFB. Two-hour delayed reporting in effect. Follow supervisor guidance.' }
+];
+
+let scheduledAlerts = [
+  { id: 'SCH-1', title: 'Weekly EMNS Giant Voice & Signage Test', audience: 'All Installation Personnel (5,022)', when: '24 Dec 2026 · 1400Z', author: 'MSgt R. Alvarez', targets: 5022 },
+  { id: 'SCH-2', title: 'Wing Command Post Shift Sync', audience: 'Command Post & CAT (86)', when: '20 Dec 2026 · 1200Z', author: 'TSgt A. Morgan', targets: 86 }
+];
+
+let recurringAlerts = [
+  { id: 'REC-1', name: 'Weekly EMNS Supervisory & Relay Test', cadence: 'Thursdays · 1400Z', nextRun: '24 Dec 2026', active: true },
+  { id: 'REC-2', name: 'Monthly Exercise Mode Accountability Drill', cadence: '1st Tuesday · 1500Z', nextRun: '05 Jan 2027', active: true },
+  { id: 'REC-3', name: 'Daily NWS CAP Feed Heartbeat', cadence: 'Daily · 1100Z', nextRun: '20 Dec 2026', active: true }
+];
+
+let archivedAlerts = [
+  { id: 'PA-SPS-2026-1210-011', title: 'For Sheppard AFB. Gate Two Construction Reroute', author: 'TSgt A. Morgan', closed: '10 Dec 2026', rate: '99.4%' },
+  { id: 'PA-SPS-2026-1204-005', title: 'EXERCISE — For Sheppard AFB. CBRN Shelter Drill — EXERCISE', author: 'Col R. Hayes', closed: '04 Dec 2026', rate: '98.1%' }
+];
+
+/* Needs Assistance Command Post Follow-Up Queue (Unit CSS / First Sergeant / COR) */
+let assistQueue = [
+  { id: 'AS-1', name: 'SrA J. Carter', unit: '82nd Civil Engineer Sq', cor: 'MSgt R. Alvarez (COR)', source: 'Two-Way SMS (Reply 3) · 1925Z', notified: false },
+  { id: 'AS-2', name: 'A1C M. Ortiz', unit: '82nd Medical Group', cor: 'SMSgt T. Brooks (First Sgt)', source: 'Mobile Check-In · 1926Z', notified: false },
+  { id: 'AS-3', name: 'SSgt H. Chen', unit: '82nd Logistics Readiness Sq', cor: 'MSgt D. Soto (CSS / COR)', source: 'Outbound Voice DTMF 3 · 1928Z', notified: false }
+];
+
+let assistQueueExercise = [
+  { id: 'ASEX-1', name: '[EXERCISE] SrA T. Bell (Drill Roleplayer)', unit: '82nd Training Group', cor: 'MSgt P. Nguyen (COR)', source: 'Exercise Mobile Check-In · 1522Z', notified: false },
+  { id: 'ASEX-2', name: '[EXERCISE] A1C R. Diaz (Drill Roleplayer)', unit: '82nd Communications Sq', cor: 'SMSgt J. Grant (COR)', source: 'Exercise Desktop Pop-Up · 1525Z', notified: false }
+];
+
+const UNIT_COR_ROLLUP = [
+  { unit: '82nd Civil Engineer Sq', cor: 'MSgt R. Alvarez', total: 620, accounted: 466, unack: 154 },
+  { unit: '82nd Training Group', cor: 'MSgt P. Nguyen', total: 480, accounted: 384, unack: 96 },
+  { unit: '82nd Logistics Readiness Sq', cor: 'MSgt D. Soto', total: 510, accounted: 379, unack: 131 },
+  { unit: '82nd Communications Sq', cor: 'SMSgt J. Grant', total: 490, accounted: 346, unack: 144 },
+  { unit: '82nd Medical Group', cor: 'SMSgt T. Brooks', total: 240, accounted: 170, unack: 70 },
+  { unit: '80th Flying Training Wing (Tenant)', cor: 'Maj L. Patel (Tenant COR)', total: 140, accounted: 100, unack: 40 }
+];
+
+const UNIT_COR_ROLLUP_EXERCISE = [
+  { unit: '82nd Training Group (Exercise)', cor: 'MSgt P. Nguyen', total: 420, accounted: 388, unack: 32 },
+  { unit: '82nd Communications Sq (Exercise)', cor: 'SMSgt J. Grant', total: 360, accounted: 324, unack: 36 },
+  { unit: '82nd Civil Engineer Sq (Exercise)', cor: 'MSgt R. Alvarez', total: 310, accounted: 278, unack: 32 },
+  { unit: '80th Flying Training Wing (Exercise Tenant)', cor: 'Maj L. Patel (Tenant COR)', total: 150, accounted: 128, unack: 22 }
+];
+
+const ROSTER = [
+  { name: 'SrA J. Carter', cat: 'RegAF', unit: '82nd Civil Engineer Sq', cor: 'MSgt R. Alvarez', resp: 'Needs Assistance', channel: 'SMS (Reply 3) · 1925Z', escalated: false },
+  { name: 'A1C M. Ortiz', cat: 'RegAF', unit: '82nd Medical Group', cor: 'SMSgt T. Brooks', resp: 'Needs Assistance', channel: 'Mobile App · 1926Z', escalated: false },
+  { name: 'SSgt H. Chen', cat: 'RegAF', unit: '82nd Logistics Readiness Sq', cor: 'MSgt D. Soto', resp: 'Needs Assistance', channel: 'Voice DTMF 3 · 1928Z', escalated: false },
+  { name: 'A1C D. Brooks', cat: 'RegAF', unit: '82nd Civil Engineer Sq', cor: 'MSgt R. Alvarez', resp: 'Unacknowledged', channel: 'Retry Queued', escalated: false },
+  { name: 'Ms. R. Alvarez (Civ)', cat: 'DAF Civilian', unit: '82nd Civil Engineer Sq', cor: 'MSgt R. Alvarez', resp: 'Safe On Base', channel: 'Desktop Pop-Up · 1923Z', escalated: false },
+  { name: 'Spc4 K. Nguyen', cat: 'Space Force', unit: '80th Flying Training Wing (Tenant)', cor: 'Maj L. Patel', resp: 'Safe Off Base', channel: 'Mobile Push · 1924Z', escalated: false },
+  { name: 'TSgt L. Fischer', cat: 'ANG', unit: '82nd Training Group', cor: 'MSgt P. Nguyen', resp: 'Safe On Base', channel: 'Voice DTMF 1 · 1926Z', escalated: false },
+  { name: 'MSgt E. Dawson', cat: 'Reserve', unit: '82nd Communications Sq', cor: 'SMSgt J. Grant', resp: 'Unacknowledged', channel: 'Retry Queued', escalated: false },
+  { name: 'J. Rivera (Spouse)', cat: 'DEERS Family Members', unit: '82nd Logistics Readiness Sq', cor: 'MSgt D. Soto', resp: 'Safe Off Base', channel: 'Family SMS · 1925Z', escalated: false },
+  { name: 'D. Kim (NAF)', cat: 'NAF', unit: '82nd Medical Group', cor: 'SMSgt T. Brooks', resp: 'Safe On Base', channel: 'Desktop Pop-Up · 1924Z', escalated: false },
+  { name: 'M. Vance (Contractor)', cat: 'Overseas DoD Contractors', unit: '80th Flying Training Wing (Tenant)', cor: 'Maj L. Patel', resp: 'Safe Off Base', channel: 'Email Ack · 1927Z', escalated: false }
+];
+
+const ROSTER_EXERCISE = [
+  { name: '[EXERCISE] SrA T. Bell', cat: 'RegAF', unit: '82nd Training Group', cor: 'MSgt P. Nguyen', resp: 'Needs Assistance', channel: 'Exercise App · 1522Z', escalated: false },
+  { name: '[EXERCISE] A1C R. Diaz', cat: 'RegAF', unit: '82nd Communications Sq', cor: 'SMSgt J. Grant', resp: 'Needs Assistance', channel: 'Exercise Desktop · 1525Z', escalated: false },
+  { name: '[EXERCISE] SSgt C. Ward', cat: 'RegAF', unit: '82nd Civil Engineer Sq', cor: 'MSgt R. Alvarez', resp: 'Safe On Base', channel: 'Exercise Desktop · 1518Z', escalated: false },
+  { name: '[EXERCISE] Ms. K. Flores (Civ)', cat: 'DAF Civilian', unit: '82nd Training Group', cor: 'MSgt P. Nguyen', resp: 'Safe Off Base', channel: 'Exercise Email · 1520Z', escalated: false },
+  { name: '[EXERCISE] Capt J. Cho', cat: 'Space Force', unit: '80th Flying Training Wing (Tenant)', cor: 'Maj L. Patel', resp: 'Unacknowledged', channel: 'Exercise Retry Queued', escalated: false }
+];
+
+/* Command Post Events Log (Live vs Exercise, Chronological 24-hr Zulu Day · AFMAN 10-207 4.2.4.3) */
+let liveEventsLog = [
+  { num: 1, isoDate: '2026-12-18', day: '18 DEC 2026 (ZULU)', time: '1400Z', cat: 'EMNS Test', op: 'MSgt R. Alvarez', text: 'Weekly EMNS supervisory test completed across 12 Giant Voice zones and 46 digital signage displays (PASS).' },
+  { num: 2, isoDate: '2026-12-19', day: '19 DEC 2026 (ZULU)', time: '1905Z', cat: 'CAP Feed', op: 'System', text: 'Inbound NWS CAP v1.2 Tornado Warning queued for Command Post controller review.' },
+  { num: 3, isoDate: '2026-12-19', day: '19 DEC 2026 (ZULU)', time: '1922Z', cat: 'Scenario Launch', op: 'TSgt A. Morgan', text: 'Launched Active Shooter / Lockdown (PA-SPS-2026-1219-042) to 2,480 targets across 7 channels.' },
+  { num: 4, isoDate: '2026-12-19', day: '19 DEC 2026 (ZULU)', time: '1923Z', cat: 'QRC 400-01', op: 'TSgt A. Morgan', text: 'Completed QRC 400-01 Step 2: Issued Active Shooter / Lockdown alert within 2-minute benchmark (01:12).' },
+  { num: 5, isoDate: '2026-12-19', day: '19 DEC 2026 (ZULU)', time: '1928Z', cat: 'Accountability', op: 'TSgt A. Morgan', text: '10-minute notification timeliness benchmark met: 96.4% personnel reached, 100% emergency responders reached.' }
+];
+
+let exerciseEventsLog = [
+  { num: 1, isoDate: '2026-12-16', day: '16 DEC 2026 (ZULU)', time: '1515Z', cat: 'EXERCISE', op: 'TSgt A. Morgan', text: 'EXERCISE — Launched QRC 500-01 Severe Weather Drill in isolated Exercise Mode (Physical PA & Public SMS blocked) — EXERCISE' },
+  { num: 2, isoDate: '2026-12-16', day: '16 DEC 2026 (ZULU)', time: '1545Z', cat: 'EXERCISE', op: 'TSgt A. Morgan', text: 'EXERCISE — Closed Severe Weather Shelter Drill; 97.1% exercise accountability recorded — EXERCISE' }
+];
+
+let users = [
+  { id: 'u1', name: 'TSgt A. Morgan', dir: 'AD', online: 'Online', role: 'Global Moderator', unit: '82nd Training Wing Command Post', device: 'GFE', deviceLabel: 'GFE (CAC/PKI)', loc: 'Always-On Low-Battery', note: 'Shift B Command Post Controller' },
+  { id: 'u2', name: 'MSgt R. Alvarez', dir: 'AD', online: 'Online', role: 'Global Moderator', unit: '82nd Civil Engineer Sq', device: 'GFE', deviceLabel: 'GFE (CAC/PKI)', loc: 'On-Device Geofence', note: 'Unit COR & System Admin' },
+  { id: 'u3', name: 'SSgt Jones', dir: 'AD', online: 'Online', role: 'Normal', unit: '82nd Civil Engineer Sq', device: 'GFE', deviceLabel: 'GFE + Personal', loc: 'On-Alert-Response', note: 'TDY follow-me active' },
+  { id: 'u4', name: 'TSgt Rivera', dir: 'AD', online: 'Offline', role: 'Group Moderator', unit: '82nd Logistics Readiness Sq', device: 'GFE', deviceLabel: 'GFE (CAC/PKI)', loc: 'Always-On Low-Battery', note: 'Remote tour · Independent Family Companion' },
+  { id: 'u5', name: 'ATC Console WS-ATC-04', dir: 'Local', online: 'Online', role: 'Normal', unit: '82nd Training Group', device: 'GFE', deviceLabel: 'GFE Workstation', loc: 'Fixed Console', note: 'Mission-critical non-blocking + room strobe' },
+  { id: 'u6', name: 'SrA J. Carter', dir: 'AD', online: 'Offline', role: 'Normal', unit: '82nd Civil Engineer Sq', device: 'BYOD', deviceLabel: 'BYOD Receive-Only', loc: 'Location Off', note: 'EDIPI-keyed · Work-center geofence fallback' },
+  { id: 'u7', name: 'Maj L. Patel', dir: 'AD', online: 'Online', role: 'Group Moderator', unit: '80th Flying Training Wing (Tenant)', device: 'GFE', deviceLabel: 'GFE Mobile', loc: 'Always-On Low-Battery', note: 'Tenant GSU Commanding Officer Representative (COR)' }
+];
+
+let groups = [
+  { id: 'G1', name: 'All Installation Personnel', type: 'Assigned', members: 5022, source: 'AD / Entra ID' },
+  { id: 'G2', name: 'Crisis Action Team (CAT) & EOC', type: 'Assigned', members: 380, source: 'AD / Entra ID' },
+  { id: 'G3', name: 'Unit CORs & First Sergeants', type: 'Assigned', members: 48, source: 'AFPAAS Sync' },
+  { id: 'G4', name: '80th Flying Training Wing (Tenant)', type: 'Assigned', members: 140, source: 'EDIPI Sync' },
+  { id: 'G5', name: 'Off-Base Family Companion', type: 'Opt-In', members: 318, source: 'Family Portal' },
+  { id: 'G6', name: 'Base Weather & Gate Notices', type: 'Opt-In', members: 1490, source: 'Self Opt-In' }
+];
+
+const API_COUNTRIES = [
+  { country: 'United States', code: '+1', sms: 1, land: 1, mob: 1, allow: true, def: true },
+  { country: 'Germany (OCONUS)', code: '+49', sms: 2, land: 2, mob: 3, allow: true, def: false },
+  { country: 'Japan (OCONUS)', code: '+81', sms: 2, land: 2, mob: 3, allow: true, def: false },
+  { country: 'South Korea (OCONUS)', code: '+82', sms: 2, land: 2, mob: 3, allow: true, def: false },
+  { country: 'United Kingdom (OCONUS)', code: '+44', sms: 1, land: 2, mob: 2, allow: true, def: false },
+  { country: 'Italy (OCONUS)', code: '+39', sms: 2, land: 2, mob: 3, allow: true, def: false }
+];
+
+let monEventLogs = [
+  { ts: '2026-12-19 19:28:14Z', lvl: 'Information', src: 'CAP-Ingest', msg: 'NWS CAP v1.2 Tornado Warning parsed and queued (Polygon valid)' },
+  { ts: '2026-12-19 19:22:03Z', lvl: 'Information', src: 'Alert-Engine', msg: 'Alert PA-SPS-2026-1219-042 dispatched to 7 channels (2,480 targets)' },
+  { ts: '2026-12-19 19:15:00Z', lvl: 'Information', src: 'Directory-Sync', msg: 'AD / Entra delta sync completed: 5,022 EDIPI accounts verified' },
+  { ts: '2026-12-19 18:45:10Z', lvl: 'Warning', src: 'SNMP-Agent', msg: 'Minor latency spike on external carrier relay 2 (auto-recovered in 1.2 s)' }
+];
+
+/* ==========================================================================
+   Core Helpers, Live Zulu Clock, Toast Queue, Persistence & Shell Controls
+   ========================================================================== */
+const MONTHS_UPPER = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
+function getRole() { return ROLES[state.role] || ROLES.controller; }
+function zuluNow() {
+  const d = new Date();
+  return `${String(d.getUTCHours()).padStart(2, '0')}${String(d.getUTCMinutes()).padStart(2, '0')}Z`;
+}
+function todayZuluInfo() {
+  const d = new Date();
+  const yyyy = d.getUTCFullYear();
+  const mm = String(d.getUTCMonth() + 1).padStart(2, '0');
+  const dd = String(d.getUTCDate()).padStart(2, '0');
+  return {
+    isoDate: `${yyyy}-${mm}-${dd}`,
+    day: `${dd} ${MONTHS_UPPER[d.getUTCMonth()]} ${yyyy} (ZULU)`,
+    time: zuluNow()
+  };
+}
+function generateAlertId() {
+  state.alertSeqCounter = Math.max(42, (state.alertSeqCounter || 42)) + 1;
+  const d = new Date();
+  const yyyy = d.getUTCFullYear();
+  const mm = String(d.getUTCMonth() + 1).padStart(2, '0');
+  const dd = String(d.getUTCDate()).padStart(2, '0');
+  return `PA-SPS-${yyyy}-${mm}${dd}-${String(state.alertSeqCounter).padStart(3, '0')}`;
+}
+function formatElapsed(sec) {
+  const s = Math.max(0, Math.floor(sec || 0));
+  return `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
+}
+
+function updateLiveClock() {
+  const clk = document.getElementById('topbar-clock');
+  if (!clk) return;
+  const d = new Date();
+  const lh = String(d.getHours()).padStart(2, '0');
+  const lm = String(d.getMinutes()).padStart(2, '0');
+  const ls = String(d.getSeconds()).padStart(2, '0');
+  const zh = String(d.getUTCHours()).padStart(2, '0');
+  const zm = String(d.getUTCMinutes()).padStart(2, '0');
+  const zs = String(d.getUTCSeconds()).padStart(2, '0');
+  const locEl = clk.querySelector('.clock-local');
+  const zEl = clk.querySelector('.clock-zulu');
+  if (locEl && zEl) {
+    locEl.textContent = `${lh}:${lm}:${ls} L / `;
+    zEl.textContent = `${zh}${zm}:${zs}Z`;
+  } else {
+    clk.textContent = `${lh}:${lm}:${ls} L / ${zh}${zm}:${zs}Z`;
+  }
+}
+
+function sortEventsChronologically(arr) {
+  return arr.slice().sort((a, b) => {
+    const da = a.isoDate || '2026-12-19';
+    const db = b.isoDate || '2026-12-19';
+    if (da !== db) return db.localeCompare(da); // Most recent Zulu day first
+    const ta = String(a.time || '0000Z').replace(/[^0-9]/g, '').padStart(4, '0');
+    const tb = String(b.time || '0000Z').replace(/[^0-9]/g, '').padStart(4, '0');
+    if (ta !== tb) return ta.localeCompare(tb); // Chronological ascending within each 24-hour Zulu day (AFMAN 10-207 4.2.4.3)
+    return (a.num || 0) - (b.num || 0);
+  });
+}
+
+function appendEventsLog(cat, text, forceMode) {
+  // forceMode may be boolean (true => EXERCISE, false => LIVE) or 'EXERCISE' / 'LIVE' or undefined (uses current toggle)
+  let isEx;
+  if (forceMode === true || forceMode === 'EXERCISE') isEx = true;
+  else if (forceMode === false || forceMode === 'LIVE') isEx = false;
+  else isEx = state.exerciseMode;
+
+  const z = todayZuluInfo();
+  const targetArr = isEx ? exerciseEventsLog : liveEventsLog;
+  const nextNum = targetArr.reduce((m, e) => Math.max(m, e.num || 0), 0) + 1;
+  const cleanText = isEx && !/^EXERCISE\s*—/.test(text) ? `EXERCISE — ${text} — EXERCISE` : text;
+  const entry = {
+    num: nextNum,
+    isoDate: z.isoDate,
+    day: z.day,
+    time: z.time,
+    cat: isEx ? 'EXERCISE' : cat,
+    op: getRole().name,
+    text: cleanText
+  };
+  targetArr.push(entry);
+  monEventLogs.unshift({ ts: `${z.isoDate} ${entry.time}`, lvl: 'Information', src: isEx ? 'Exercise' : cat, msg: entry.text });
+  state.hasOperationalChanges = true;
+  renderEventsLog();
+  renderPermissions();
+  renderMonitoringLogs();
+  scheduleSaveOpsState();
+  return entry;
+}
+
+/* Queued, Dismissible Toast Notification (HFE-10) */
+const toastQueue = [];
+let toastTimer = null;
+let toastLastMsg = '';
+let toastLastAt = 0;
+
+function renderActiveToast() {
+  const el = document.getElementById('toast');
+  const msgEl = document.getElementById('toast-msg');
+  const cntEl = document.getElementById('toast-queue-cnt');
+  if (!el || !msgEl) return;
+  if (toastQueue.length === 0) {
+    el.classList.add('hidden');
+    clearTimeout(toastTimer);
+    toastTimer = null;
+    return;
+  }
+  msgEl.textContent = toastQueue[0];
+  if (cntEl) {
+    const extra = toastQueue.length - 1;
+    cntEl.textContent = extra > 0 ? `+${extra} queued` : '';
+    cntEl.classList.toggle('hidden', extra <= 0);
+  }
+  el.classList.remove('hidden');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => {
+    toastQueue.shift();
+    renderActiveToast();
+  }, 3200);
+}
+
+function dismissCurrentToast() {
+  clearTimeout(toastTimer);
+  toastTimer = null;
+  if (toastQueue.length > 0) toastQueue.shift();
+  renderActiveToast();
+}
+
+function showToast(msg) {
+  const now = Date.now();
+  if (msg === toastLastMsg && now - toastLastAt < 350) return;
+  toastLastMsg = msg;
+  toastLastAt = now;
+  if (toastQueue.length >= 6) toastQueue.shift();
+  toastQueue.push(msg);
+  if (toastQueue.length === 1) renderActiveToast();
+  else {
+    const cntEl = document.getElementById('toast-queue-cnt');
+    if (cntEl) {
+      cntEl.textContent = `+${toastQueue.length - 1} queued`;
+      cntEl.classList.remove('hidden');
+    }
+  }
+}
+
+/* Operational State Persistence (HFE-06) */
+let _saveOpsTimer = null;
+let _restoringOps = false;
+function hasUnsavedOrActiveOps() {
+  return !!(
+    state.composerDirty ||
+    state.activeAlerts.length > 0 ||
+    state.hasOperationalChanges ||
+    (typeof gis !== 'undefined' && gis.polyPts && gis.polyPts.length > 0)
+  );
+}
+
+function saveOpsState() {
+  if (_restoringOps) return;
+  try {
+    const headEl = document.getElementById('comp-headline');
+    const dutyEl = document.getElementById('comp-msg-duty');
+    const persEl = document.getElementById('comp-msg-personal');
+    const ttlEl = document.getElementById('comp-signage-ttl');
+    const payload = {
+      v: 8,
+      exerciseMode: state.exerciseMode,
+      degradedMode: state.degradedMode,
+      role: state.role,
+      alertSeqCounter: state.alertSeqCounter,
+      logControllers: state.logControllers,
+      logReviewedBy: state.logReviewedBy,
+      hasOperationalChanges: state.hasOperationalChanges,
+      composerDirty: state.composerDirty,
+      composer: {
+        headline: headEl ? headEl.value : '',
+        duty: dutyEl ? dutyEl.value : '',
+        personal: persEl ? persEl.value : '',
+        priority: state.composerPriority,
+        groups: Array.from(state.composerGroups),
+        channels: Array.from(state.composerChannels),
+        signageTtl: ttlEl ? ttlEl.value : '2 hours'
+      },
+      drafts,
+      recentAlerts,
+      activeAlerts: state.activeAlerts,
+      liveEventsLog,
+      exerciseEventsLog,
+      accLive: state.accLive,
+      accExercise: state.accExercise,
+      assistQueue,
+      assistQueueExercise,
+      gis: typeof gis !== 'undefined' ? {
+        basemap: gis.basemap,
+        polyPts: gis.polyPts,
+        polyClosed: gis.polyClosed,
+        circle: gis.circle,
+        selected: Array.from(gis.selected),
+        zoneName: gis.zoneName,
+        zonePrio: gis.zonePrio,
+        zoneDesc: gis.zoneDesc,
+        activePreset: gis.activePreset,
+        opsecOn: gis.opsecOn,
+        layers: gis.layers,
+        saved: gis.saved
+      } : null
+    };
+    window.localStorage.setItem(OPS_STATE_KEY, JSON.stringify(payload));
+  } catch (e) { /* ignore storage quota errors */ }
+}
+
+function scheduleSaveOpsState() {
+  if (_restoringOps) return;
+  clearTimeout(_saveOpsTimer);
+  _saveOpsTimer = setTimeout(saveOpsState, 120);
+}
+
+function restoreOpsState() {
+  let raw = null;
+  try { raw = window.localStorage.getItem(OPS_STATE_KEY); } catch (e) { return false; }
+  if (!raw) return false;
+  let data = null;
+  try { data = JSON.parse(raw); } catch (e) { return false; }
+  if (!data || data.v !== 8) return false;
+
+  _restoringOps = true;
+  try {
+    if (typeof data.alertSeqCounter === 'number') state.alertSeqCounter = data.alertSeqCounter;
+    if (typeof data.logControllers === 'string') state.logControllers = data.logControllers;
+    if (typeof data.logReviewedBy === 'string') state.logReviewedBy = data.logReviewedBy;
+    if (typeof data.hasOperationalChanges === 'boolean') state.hasOperationalChanges = data.hasOperationalChanges;
+    if (typeof data.composerDirty === 'boolean') state.composerDirty = data.composerDirty;
+    if (Array.isArray(data.drafts)) drafts = data.drafts;
+    if (Array.isArray(data.recentAlerts)) recentAlerts = data.recentAlerts;
+    if (Array.isArray(data.liveEventsLog)) liveEventsLog = data.liveEventsLog;
+    if (Array.isArray(data.exerciseEventsLog)) exerciseEventsLog = data.exerciseEventsLog;
+    if (data.accLive) Object.assign(state.accLive, data.accLive);
+    if (data.accExercise) Object.assign(state.accExercise, data.accExercise);
+    if (Array.isArray(data.assistQueue)) assistQueue = data.assistQueue;
+    if (Array.isArray(data.assistQueueExercise)) assistQueueExercise = data.assistQueueExercise;
+    if (Array.isArray(data.activeAlerts)) {
+      const nowMs = Date.now();
+      state.activeAlerts = data.activeAlerts.map(a => ({
+        ...a,
+        elapsedSec: a.startedAt ? Math.max(0, Math.floor((nowMs - a.startedAt) / 1000)) : (a.elapsedSec || 0)
+      }));
+      state.activeAlert = state.activeAlerts[0] || null;
+      if (state.activeAlerts.length > 0) startAlertTimerLoop();
+    }
+    if (data.composer) {
+      const headEl = document.getElementById('comp-headline');
+      const dutyEl = document.getElementById('comp-msg-duty');
+      const persEl = document.getElementById('comp-msg-personal');
+      const ttlEl = document.getElementById('comp-signage-ttl');
+      if (headEl && typeof data.composer.headline === 'string') headEl.value = data.composer.headline;
+      if (dutyEl && typeof data.composer.duty === 'string') dutyEl.value = data.composer.duty;
+      if (persEl && typeof data.composer.personal === 'string') persEl.value = data.composer.personal;
+      if (ttlEl && data.composer.signageTtl) ttlEl.value = data.composer.signageTtl;
+      if (data.composer.priority) {
+        state.composerPriority = data.composer.priority;
+        document.querySelectorAll('#comp-prio-group .seg-btn').forEach(b => b.classList.toggle('active', b.dataset.prio === state.composerPriority));
+      }
+      if (Array.isArray(data.composer.groups) && data.composer.groups.length) state.composerGroups = new Set(data.composer.groups);
+      if (Array.isArray(data.composer.channels)) state.composerChannels = new Set(data.composer.channels);
+    }
+    if (data.gis && typeof gis !== 'undefined') {
+      if (data.gis.layers) Object.assign(gis.layers, data.gis.layers);
+      if (typeof data.gis.opsecOn === 'boolean') gis.opsecOn = data.gis.opsecOn;
+      if (Array.isArray(data.gis.saved)) gis.saved = data.gis.saved;
+      if (Array.isArray(data.gis.polyPts)) gis.polyPts = data.gis.polyPts;
+      if (typeof data.gis.polyClosed === 'boolean') gis.polyClosed = data.gis.polyClosed;
+      gis.circle = data.gis.circle || null;
+      gis.selected = new Set(Array.isArray(data.gis.selected) ? data.gis.selected : []);
+      if (typeof data.gis.zoneName === 'string') gis.zoneName = data.gis.zoneName;
+      if (typeof data.gis.zonePrio === 'string') gis.zonePrio = data.gis.zonePrio;
+      if (typeof data.gis.zoneDesc === 'string') gis.zoneDesc = data.gis.zoneDesc;
+      gis.activePreset = data.gis.activePreset || null;
+      if (data.gis.basemap && GIS_BASEMAP_META[data.gis.basemap]) gis.basemap = data.gis.basemap;
+      syncGisLayerCheckboxes();
+      syncGisPresetButtons();
+      setGisBasemap(gis.basemap, true);
+      updateGisBtns();
+      recomputeGis();
+      renderSavedGeofences();
+    }
+    if (data.role && ROLES[data.role]) setOperatorRole(data.role, true);
+    if (data.exerciseMode) setExerciseMode(true, true);
+    if (data.degradedMode) setDegradedMode(true, true, true);
+    const ctrlEl = document.getElementById('log-controllers');
+    if (ctrlEl) ctrlEl.textContent = state.logControllers;
+    const revEl = document.getElementById('log-reviewed-by');
+    if (revEl) revEl.textContent = state.logReviewedBy;
+  } finally {
+    _restoringOps = false;
+  }
+  return true;
+}
+
+function confirmResetDemoState() {
+  closeDrawer('drawer-account');
+  openDestructive('reset-demo', 'all', 'Reset Demo Operational State');
+}
+
+function downloadFile(filename, content, mime) {
+  const blob = new Blob([content], { type: mime || 'text/plain;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = filename;
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
+
+const modalFocusStack = [];
+
+function getFocusableElements(container) {
+  if (!container) return [];
+  return Array.from(container.querySelectorAll(
+    'button:not([disabled]):not(.hidden), [href], input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+  )).filter(el => el.offsetParent !== null && !el.closest('.hidden'));
+}
+
+function openModal(id) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  if (!el.classList.contains('open')) {
+    modalFocusStack.push({ id, prevFocus: document.activeElement });
+    el.classList.add('open');
+  }
+  const dialog = el.querySelector('.modal-dialog') || el;
+  const titleEl = dialog.querySelector('.modal-title');
+  if (titleEl) {
+    titleEl.setAttribute('tabindex', '-1');
+    titleEl.focus();
+    return;
+  }
+  const focusables = getFocusableElements(dialog);
+  if (focusables.length > 0) {
+    focusables[0].focus();
+  } else {
+    dialog.setAttribute('tabindex', '-1');
+    dialog.focus();
+  }
+}
+
+function closeModal(id) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  if (id === 'recipient-preview-modal') cleanupRecipientPreviewResources();
+  el.classList.remove('open');
+  const idx = modalFocusStack.map(x => x.id).lastIndexOf(id);
+  if (idx >= 0) {
+    const rec = modalFocusStack.splice(idx, 1)[0];
+    if (rec && rec.prevFocus && typeof rec.prevFocus.focus === 'function' && document.body.contains(rec.prevFocus)) {
+      rec.prevFocus.focus();
+    }
+  }
+}
+
+function openDrawer(id) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  if (!el.classList.contains('open')) {
+    modalFocusStack.push({ id, prevFocus: document.activeElement, isDrawer: true });
+    el.classList.add('open');
+  }
+  const panel = el.querySelector('.drawer-panel') || el;
+  const focusables = getFocusableElements(panel);
+  if (focusables.length > 0) focusables[0].focus();
+  else {
+    const titleEl = panel.querySelector('.modal-title');
+    if (titleEl) { titleEl.setAttribute('tabindex', '-1'); titleEl.focus(); }
+  }
+}
+
+function closeDrawer(id) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  el.classList.remove('open');
+  const idx = modalFocusStack.map(x => x.id).lastIndexOf(id);
+  if (idx >= 0) {
+    const rec = modalFocusStack.splice(idx, 1)[0];
+    if (rec && rec.prevFocus && typeof rec.prevFocus.focus === 'function' && document.body.contains(rec.prevFocus)) {
+      rec.prevFocus.focus();
+    }
+  }
+}
+
+function toggleMobileSidebar(open) {
+  document.getElementById('app-sidebar').classList.toggle('open', open);
+  document.getElementById('sidebar-backdrop').classList.toggle('open', open);
+}
+
+function toggleAdminMenu() {
+  const btn = document.getElementById('btn-admin-collapse');
+  const list = document.getElementById('nav-admin-sublist');
+  const exp = btn.getAttribute('aria-expanded') === 'true';
+  btn.setAttribute('aria-expanded', String(!exp));
+  list.classList.toggle('collapsed', exp);
+}
+
+function switchView(viewId) {
+  state.view = viewId;
+  document.querySelectorAll('.view-panel').forEach(p => p.classList.toggle('active', p.id === 'view-' + viewId));
+  document.querySelectorAll('.nav-item').forEach(btn => {
+    const active = btn.dataset.view === viewId;
+    btn.classList.toggle('active', active);
+    btn.setAttribute('aria-selected', String(active));
+  });
+  if (viewId.startsWith('admin-')) {
+    const btn = document.getElementById('btn-admin-collapse');
+    const list = document.getElementById('nav-admin-sublist');
+    if (btn && list) { btn.setAttribute('aria-expanded', 'true'); list.classList.remove('collapsed'); }
+  }
+  document.getElementById('topbar-view-title').textContent = VIEW_TITLES[viewId] || 'Command Home';
+  toggleMobileSidebar(false);
+  window.scrollTo({ top: 0, behavior: 'instant' });
+  if (viewId === 'gis') {
+    renderGisSvg();
+    syncGisBasemap(true);
+  }
+  if (viewId === 'admin-settings') {
+    renderGmapsKeyStatus();
+  }
+}
+
+function requestOperatorRoleSwitch(key) {
+  if (key === state.role) return;
+  if (key === 'authority') {
+    state.pendingRoleSwitch = key;
+    document.getElementById('role-auth-target-name').textContent = `${ROLES.authority.name} · ${ROLES.authority.shortRole}`;
+    document.getElementById('role-auth-pin').value = '';
+    document.getElementById('role-auth-err').classList.add('hidden');
+    openModal('modal-role-auth');
+    return;
+  }
+  setOperatorRole(key);
+}
+
+function cancelRoleAuth() {
+  state.pendingRoleSwitch = null;
+  const sel = document.getElementById('role-select');
+  if (sel) sel.value = state.role;
+  closeModal('modal-role-auth');
+}
+
+function confirmRoleAuth() {
+  const pin = ((document.getElementById('role-auth-pin') || {}).value || '').trim();
+  if (pin !== '8282') {
+    document.getElementById('role-auth-err').classList.remove('hidden');
+    document.getElementById('role-auth-pin').focus();
+    return;
+  }
+  const target = state.pendingRoleSwitch || 'authority';
+  state.pendingRoleSwitch = null;
+  closeModal('modal-role-auth');
+  setOperatorRole(target);
+  appendEventsLog('Role Elevation', `Authenticated switch to ${getRole().name} (${getRole().shortRole}) via CAC PIN.`);
+}
+
+function setOperatorRole(key, silent) {
+  state.role = ROLES[key] ? key : 'controller';
+  const r = getRole();
+  document.getElementById('sb-avatar').textContent = r.avatar;
+  document.getElementById('sb-op-name').textContent = r.name;
+  document.getElementById('sb-op-role').textContent = r.shortRole;
+  document.getElementById('ov-op-id').textContent = `${r.name} · ${r.title}`;
+  const sel = document.getElementById('role-select');
+  if (sel) sel.value = state.role;
+  if (!silent) {
+    showToast(`Switched active role to ${r.name} (${r.shortRole})`);
+    scheduleSaveOpsState();
+  }
+}
+
+function setConsoleLanguage(lang) { showToast(`Console language set to ${lang}`); }
+
+function requestModeSwitch(on) {
+  if (on === state.exerciseMode) return;
+  const activeCnt = Array.isArray(state.activeAlerts) ? state.activeAlerts.length : (state.activeAlert ? 1 : 0);
+  if (state.composerDirty || activeCnt > 0) {
+    state.pendingModeSwitch = on;
+    const box = document.getElementById('mode-switch-box');
+    const pill = document.getElementById('mode-switch-pill');
+    const desc = document.getElementById('mode-switch-desc');
+    const note = document.getElementById('mode-switch-note');
+    const btn = document.getElementById('mode-switch-confirm-btn');
+    if (box) box.className = on ? 'modal-dialog modal-ex' : 'modal-dialog';
+    if (pill) { pill.textContent = on ? 'TO EXERCISE' : 'TO LIVE OPS'; pill.className = on ? 'pill pill-ex' : 'pill pill-p1-solid'; }
+    if (desc) {
+      const parts = [];
+      if (activeCnt > 0) parts.push(activeCnt === 1 ? 'an alert is active' : activeCnt + ' alerts are active');
+      if (state.composerDirty) parts.push('an unsaved composer draft is open');
+      desc.textContent = (on ? 'Switch console to Exercise Mode' : 'Return console to Live Operations') + ' while ' + parts.join(' and ') + '?';
+    }
+    if (note) {
+      const notes = [];
+      if (activeCnt > 0) notes.push((activeCnt === 1 ? 'The active alert keeps' : 'Active alerts keep') + ' the original dispatch mode: banner color and label, All Clear, and Events Log routing stay tied to each alert, while only the console view switches.');
+      if (state.composerDirty) notes.push('Your draft text will be preserved.');
+      note.textContent = notes.join(' ');
+    }
+    if (btn) { btn.textContent = on ? 'Switch to Exercise Mode' : 'Switch to Live Ops'; btn.className = on ? 'btn btn-ex btn-safety' : 'btn btn-p1 btn-safety'; }
+    openModal('modal-mode-switch');
+    return;
+  }
+  setExerciseMode(on);
+}
+
+function confirmPendingModeSwitch() {
+  const target = state.pendingModeSwitch;
+  state.pendingModeSwitch = null;
+  closeModal('modal-mode-switch');
+  if (typeof target === 'boolean') setExerciseMode(target);
+}
+
+function setExerciseMode(on, silent) {
+  state.exerciseMode = !!on;
+  state.acc = state.exerciseMode ? state.accExercise : state.accLive;
+  document.body.classList.toggle('mode-exercise', state.exerciseMode);
+  const liveBtn = document.getElementById('btn-mode-live');
+  const exBtn = document.getElementById('btn-mode-ex');
+  if (liveBtn) { liveBtn.classList.toggle('active', !state.exerciseMode); liveBtn.setAttribute('aria-pressed', String(!state.exerciseMode)); }
+  if (exBtn) { exBtn.classList.toggle('ex-active', state.exerciseMode); exBtn.setAttribute('aria-pressed', String(state.exerciseMode)); }
+  document.getElementById('comp-ex-format-note').classList.toggle('hidden', !state.exerciseMode);
+
+  /* Update Exercise Incident Demo button label & styling (HFE-16) */
+  const demoBtn = document.getElementById('btn-live-demo');
+  if (demoBtn) {
+    demoBtn.textContent = state.exerciseMode ? 'Run Exercise Incident Demo' : 'Exercise Incident Demo';
+    demoBtn.className = state.exerciseMode ? 'btn btn-ex btn-sm' : 'btn btn-sm';
+  }
+  /* Update GIS Launch Alert for Zone mode styling (HFE-02) */
+  const gisLaunchBtn = document.getElementById('gis-btn-launch-zone');
+  if (gisLaunchBtn) {
+    gisLaunchBtn.textContent = state.exerciseMode ? 'Launch EXERCISE Alert for Zone' : 'Launch Alert for Zone';
+    gisLaunchBtn.className = state.exerciseMode ? 'btn btn-ex btn-safety' : 'btn btn-p1 btn-safety';
+  }
+
+  if (state.exerciseMode) setEventsLogTab('exercise');
+  else setEventsLogTab('live');
+
+  renderBanners();
+  refreshAll();
+  if (!silent) {
+    state.hasOperationalChanges = true;
+    saveOpsState();
+    const activeNote = state.activeAlerts.length > 0
+      ? ` Active ${state.activeAlerts[0].mode} alert remains locked to its original mode & log.`
+      : '';
+    showToast(state.exerciseMode
+      ? `Exercise Mode active — Messages wrapped with EXERCISE & logged to Exercise Events Log.${activeNote}`
+      : `Returned to Live Operations.${activeNote}`);
+  }
+}
+
+function toggleBannerDetails() {
+  state.bannerDetailsOpen = !state.bannerDetailsOpen;
+  renderBanners();
+}
+
+function renderBanners() {
+  const liveStrip = document.getElementById('banner-live-strip');
+  const exBanner = document.getElementById('banner-exercise');
+  const ddilBanner = document.getElementById('banner-degraded');
+  const alertBanner = document.getElementById('banner-active-alert');
+  const drawer = document.getElementById('banner-expanded-drawer');
+  const detailsBtn = document.getElementById('btn-banner-details');
+  const ctxChips = document.getElementById('active-alert-ctx-chips');
+
+  const hasAlerts = state.activeAlerts.length > 0;
+  const primary = hasAlerts ? state.activeAlerts[0] : null;
+  state.activeAlert = primary;
+
+  if (hasAlerts) {
+    if (liveStrip) liveStrip.classList.add('hidden');
+    if (exBanner) exBanner.classList.add('hidden');
+    if (ddilBanner) ddilBanner.classList.add('hidden');
+    if (alertBanner) {
+      alertBanner.classList.remove('hidden', 'alert-mode-live', 'alert-mode-exercise');
+      alertBanner.classList.add(primary.mode === 'EXERCISE' ? 'alert-mode-exercise' : 'alert-mode-live');
+    }
+    const modeLbl = document.getElementById('active-alert-mode-label');
+    if (modeLbl) modeLbl.textContent = primary.mode === 'EXERCISE' ? 'EXERCISE' : 'LIVE';
+    const titleEl = document.getElementById('active-alert-title');
+    if (titleEl) titleEl.textContent = primary.title;
+    const metaEl = document.getElementById('active-alert-meta');
+    if (metaEl) metaEl.innerHTML = `ID ${primary.id} · Elapsed <strong id="active-alert-timer">${formatElapsed(primary.elapsedSec)}</strong> · ${primary.targets.toLocaleString()} recipients`;
+    const ovEl = document.getElementById('active-alert-ov');
+    if (ovEl) ovEl.classList.toggle('hidden', !primary.override);
+    const acBtn = document.getElementById('banner-all-clear-btn');
+    if (acBtn) acBtn.setAttribute('onclick', `openCancelModal('${primary.id}')`);
+
+    /* Compact merged context chips (keeps topbar + banners <= 108px <= 130px!) */
+    const chips = [];
+    if (state.exerciseMode) {
+      chips.push(`<span class="banner-ctx-chip banner-ctx-ex">EXERCISE MODE</span>`);
+      chips.push(`<button class="btn btn-ex btn-sm" style="min-height:28px; padding:2px 8px;" type="button" onclick="requestModeSwitch(false)">Exit Exercise</button>`);
+    }
+    if (state.degradedMode) {
+      chips.push(`<span class="banner-ctx-chip banner-ctx-ddil">DDIL Failover</span>`);
+    }
+    if (state.activeAlerts.length > 1) {
+      chips.push(`<span class="banner-ctx-chip banner-ctx-count">+${state.activeAlerts.length - 1} Active</span>`);
+    }
+    if (ctxChips) ctxChips.innerHTML = chips.join('');
+    const needsDetails = state.exerciseMode || state.degradedMode || state.activeAlerts.length > 1;
+    if (detailsBtn) {
+      detailsBtn.classList.toggle('hidden', !needsDetails);
+      detailsBtn.setAttribute('aria-expanded', String(state.bannerDetailsOpen && needsDetails));
+      detailsBtn.textContent = (state.bannerDetailsOpen && needsDetails) ? 'Hide Details' : `Details (${state.activeAlerts.length + (state.exerciseMode ? 1 : 0) + (state.degradedMode ? 1 : 0)})`;
+    }
+    if (drawer) {
+      if (needsDetails && state.bannerDetailsOpen) {
+        const rows = [];
+        state.activeAlerts.forEach(a => {
+          const mCls = a.mode === 'EXERCISE' ? 'alert-mode-exercise' : 'alert-mode-live';
+          rows.push(`<div class="expanded-alert-row ${mCls}">
+            <div class="row-gap">
+              <span class="banner-mode-chip">${a.mode}</span>
+              <strong>${a.title}</strong>
+              <span>ID ${a.id} · Elapsed <strong data-alert-timer="${a.id}">${formatElapsed(a.elapsedSec)}</strong> · ${a.targets.toLocaleString()} recipients</span>
+            </div>
+            <button class="btn btn-ghost-white btn-safety-banner" type="button" onclick="openCancelModal('${a.id}')">Issue All Clear</button>
+          </div>`);
+        });
+        if (state.exerciseMode) {
+          rows.push(`<div class="card-subtle row-between" style="background:var(--ex-bg); border-color:var(--ex-border); color:var(--ex-ink);">
+            <span><strong>EXERCISE Mode Active:</strong> New dispatches wrap with EXERCISE, isolate Exercise Log &amp; accountability, and block PA/Public SMS.</span>
+            <button class="btn btn-ex btn-sm" type="button" onclick="requestModeSwitch(false)">Exit Exercise</button>
+          </div>`);
+        }
+        if (state.degradedMode) {
+          rows.push(`<div class="card-subtle row-between" style="background:var(--p2-bg); border-color:var(--p2-border); color:var(--p2-ink);">
+            <span><strong>DDIL Failover Active:</strong> Local Survivability Node active (&lt; 1s failover). Base LAN 100% operational; WAN SMS/Email queued.</span>
+            <div class="row-gap"><button class="btn btn-sm" type="button" onclick="openFailoverModal()">Failover Control</button><button class="btn btn-p2 btn-sm" type="button" onclick="restoreWanResync()">Restore WAN &amp; Resync</button></div>
+          </div>`);
+        }
+        drawer.innerHTML = rows.join('');
+        drawer.classList.remove('hidden');
+      } else {
+        drawer.classList.add('hidden');
+        drawer.innerHTML = '';
+      }
+    }
+  } else {
+    state.bannerDetailsOpen = false;
+    if (alertBanner) alertBanner.classList.add('hidden');
+    if (drawer) { drawer.classList.add('hidden'); drawer.innerHTML = ''; }
+    if (state.exerciseMode && state.degradedMode) {
+      if (liveStrip) liveStrip.classList.add('hidden');
+      if (ddilBanner) ddilBanner.classList.add('hidden');
+      if (exBanner) {
+        exBanner.classList.remove('hidden');
+        const left = exBanner.querySelector('.ops-banner-left');
+        if (left) left.innerHTML = `<span class="pill pill-ex">EXERCISE</span><strong>Exercise Mode Active</strong><span class="banner-ctx-chip banner-ctx-ddil">DDIL Failover · Local Node</span><span class="banner-detail-copy">PA &amp; Public SMS Blocked · WAN Queued</span>`;
+      }
+    } else if (state.exerciseMode) {
+      if (liveStrip) liveStrip.classList.add('hidden');
+      if (ddilBanner) ddilBanner.classList.add('hidden');
+      if (exBanner) {
+        exBanner.classList.remove('hidden');
+        const left = exBanner.querySelector('.ops-banner-left');
+        if (left) left.innerHTML = `<span class="pill pill-ex">EXERCISE</span><strong>Exercise Mode Active</strong><span class="banner-detail-copy">Wraps messages with <code>EXERCISE</code> · Isolates Exercise Log &amp; accountability · PA &amp; Public SMS: <strong id="drill-gw-text">Blocked</strong></span>`;
+      }
+    } else if (state.degradedMode) {
+      if (liveStrip) liveStrip.classList.add('hidden');
+      if (exBanner) exBanner.classList.add('hidden');
+      if (ddilBanner) ddilBanner.classList.remove('hidden');
+    } else {
+      if (exBanner) exBanner.classList.add('hidden');
+      if (ddilBanner) ddilBanner.classList.add('hidden');
+      if (liveStrip) liveStrip.classList.remove('hidden');
+    }
+  }
+
+  /* Synchronize Command Home Incident-State Header & Accountability All Clear Button (HFE-04, HFE-08) */
+  renderIncidentStateHeader();
+  const accAllClearBtn = document.getElementById('btn-acc-all-clear');
+  if (accAllClearBtn) {
+    const noActive = state.activeAlerts.length === 0;
+    accAllClearBtn.disabled = noActive;
+    accAllClearBtn.setAttribute('aria-disabled', String(noActive));
+    accAllClearBtn.title = noActive
+      ? 'Disabled: no active alert is currently broadcasting'
+      : `Issue All Clear for ${primary.id} (${primary.mode})`;
+  }
+}
+
+function renderIncidentStateHeader() {
+  const bar = document.getElementById('home-incident-state');
+  const dot = document.getElementById('home-state-dot');
+  const head = document.getElementById('home-state-heading');
+  const det = document.getElementById('home-state-detail');
+  const right = document.getElementById('home-state-right');
+  const tTitle = document.getElementById('home-timeliness-title');
+  const tSub = document.getElementById('home-incident-sub');
+  if (!bar) return;
+
+  const primary = state.activeAlerts[0] || null;
+  if (!primary) {
+    bar.className = 'incident-state-bar state-standby';
+    if (dot) dot.className = 'status-dot';
+    if (head) head.textContent = 'NO ACTIVE INCIDENT';
+    if (det) det.textContent = state.exerciseMode
+      ? 'Exercise Mode standing by · Drills isolated from Live Ops'
+      : 'Console standing by · All 7 notification channels armed';
+    if (right) right.textContent = 'Last closed: PA-SPS-2026-1219-042';
+    if (tTitle) tTitle.textContent = 'Last Incident Timeliness & Accountability Benchmarks (After-Action)';
+    if (tSub && !liveDemo.running) {
+      tSub.textContent = 'Last closed incident: Active Shooter / Lockdown (PA-SPS-2026-1219-042) · Closed · Target milestones per DoDI 6055.17 / AFMAN 10-207';
+    }
+  } else {
+    const isEx = primary.mode === 'EXERCISE';
+    bar.className = `incident-state-bar ${isEx ? 'state-active-ex' : 'state-active-live'}`;
+    if (dot) dot.className = isEx ? 'status-dot ex' : 'status-dot p1';
+    if (head) head.textContent = `ACTIVE ${isEx ? 'EXERCISE' : 'P1'}: ${primary.title} (${primary.id})`;
+    if (det) det.innerHTML = `Elapsed <strong id="home-state-timer">${formatElapsed(primary.elapsedSec)}</strong> · ${primary.targets.toLocaleString()} recipients${state.activeAlerts.length > 1 ? ` · +${state.activeAlerts.length - 1} concurrent` : ''}`;
+    if (right) right.textContent = isEx ? 'Isolated Exercise Broadcast' : 'Live Command Post Incident';
+    if (tTitle) tTitle.textContent = 'Active Incident Notification Timeliness & Accountability Progress';
+    if (tSub && !liveDemo.running) {
+      tSub.textContent = `${primary.title} (${primary.id}) · Elapsed ${formatElapsed(primary.elapsedSec)} · Target milestones per DoDI 6055.17 / AFMAN 10-207`;
+    }
+  }
+}
+
+function setDegradedMode(on, silentLog, silentToast) {
+  state.degradedMode = !!on;
+  const syncBtn = document.getElementById('btn-sync-toggle');
+  if (syncBtn) syncBtn.classList.toggle('degraded', state.degradedMode);
+  const syncDot = document.getElementById('sync-dot');
+  if (syncDot) {
+    syncDot.classList.remove('p1');
+    syncDot.classList.toggle('p2', state.degradedMode);
+  }
+  document.getElementById('sync-label').textContent = state.degradedMode ? 'Local Node · DDIL' : 'Cloud + Local Sync';
+
+  document.getElementById('ring-surv-arc').setAttribute('stroke', state.degradedMode ? '#D97706' : '#16A34A');
+  document.getElementById('ring-surv-pct').textContent = state.degradedMode ? 'DDIL' : '100%';
+  document.getElementById('kpi-surv-val').textContent = state.degradedMode ? 'Local Node (< 1s failover)' : 'Cloud + Local';
+  document.getElementById('kpi-surv-meta').textContent = state.degradedMode
+    ? `WAN cut · ${ddilState.queued} queued`
+    : `Synced ${zuluNow()} · Ready`;
+  document.getElementById('ring-chan-arc').setAttribute('stroke', state.degradedMode ? '#D97706' : '#16A34A');
+  document.getElementById('ring-chan-arc').setAttribute('stroke-dashoffset', state.degradedMode ? '51' : '0');
+  document.getElementById('ring-chan-pct').textContent = state.degradedMode ? '4/7' : '7/7';
+  document.getElementById('kpi-chan-val').textContent = state.degradedMode ? '4 LAN · 2 Queued' : 'All Operational';
+  document.getElementById('kpi-chan-meta').textContent = state.degradedMode ? 'Desktop, PA, Signage, VoIP active' : '12 Giant Voice · 46 signage';
+
+  /* HFE-13: Auto-switch GIS to Tactical Vector (Offline) on WAN Cut; offer return on restore */
+  if (typeof gis !== 'undefined') {
+    const offBanner = document.getElementById('gis-offline-banner');
+    const offTitle = document.getElementById('gis-offline-banner-title');
+    const offText = document.getElementById('gis-offline-banner-text');
+    const retBtn = document.getElementById('gis-btn-return-basemap');
+    if (state.degradedMode) {
+      if (gis.basemap !== 'vector') {
+        gis.priorBasemapBeforeDdil = gis.basemap;
+        setGisBasemap('vector', true);
+      }
+      if (offBanner) offBanner.classList.remove('hidden');
+      if (offTitle) offTitle.textContent = 'Offline Basemap Active (WAN Cut · DDIL)';
+      if (offText) offText.textContent = `Auto-switched from ${(GIS_BASEMAP_META[gis.priorBasemapBeforeDdil] || { label: 'Google Satellite' }).label} to Tactical Vector (Offline). Base LAN targeting remains 100% operational.`;
+      if (retBtn) retBtn.classList.add('hidden');
+    } else {
+      if (gis.priorBasemapBeforeDdil && gis.basemap === 'vector') {
+        const priorLbl = (GIS_BASEMAP_META[gis.priorBasemapBeforeDdil] || { label: 'Google Satellite' }).label;
+        if (offBanner) offBanner.classList.remove('hidden');
+        if (offTitle) offTitle.textContent = 'WAN Connectivity Restored';
+        if (offText) offText.textContent = `Cloud + Local Sync restored. You may return from Tactical Vector (Offline) to ${priorLbl}.`;
+        if (retBtn) { retBtn.textContent = `Return to ${priorLbl}`; retBtn.classList.remove('hidden'); }
+      } else if (offBanner) {
+        offBanner.classList.add('hidden');
+      }
+    }
+    syncGisBasemap(true);
+  }
+
+  if (!silentLog) {
+    appendEventsLog('Survivability', state.degradedMode
+      ? 'WAN Cut (DDIL Failover) — Local Survivability Node active (< 1s failover); GIS switched to Tactical Vector (Offline).'
+      : 'WAN Restored & Resynced — Cloud + Local Survivability Node sync restored.');
+  }
+  renderBanners();
+  refreshAll();
+  renderFailoverModalState();
+  scheduleSaveOpsState();
+  if (!silentToast) {
+    showToast(state.degradedMode ? 'DDIL Failover active — Local Survivability Node (< 1s failover)' : 'WAN restored & resynced — Cloud + Local Sync active');
+  }
+}
+
+function returnToPriorGisBasemap() {
+  const target = (typeof gis !== 'undefined' && gis.priorBasemapBeforeDdil) ? gis.priorBasemapBeforeDdil : 'satellite';
+  if (typeof gis !== 'undefined') gis.priorBasemapBeforeDdil = null;
+  setGisBasemap(target, false);
+  const offBanner = document.getElementById('gis-offline-banner');
+  if (offBanner) offBanner.classList.add('hidden');
+}
+
+function getChannelState(ch) {
+  if (state.exerciseMode && ch.drillBlocked) return { status: 'Blocked (Exercise)', blocked: true, cls: 'pill-ex' };
+  if (state.degradedMode) return ch.scope === 'LAN' ? { status: 'LAN Active', blocked: false, cls: 'pill-p3' } : { status: 'WAN Queued', blocked: false, cls: 'pill-p2' };
+  return { status: 'Ready', blocked: false, cls: 'pill-p3' };
+}
+
+/* ==========================================================================
+   1. Command Home & Scenarios / QRCs
+   ========================================================================== */
+function formatExerciseSubject(title) {
+  return state.exerciseMode ? `EXERCISE — ${title} — EXERCISE` : title;
+}
+
+function renderScenarioCard(sc) {
+  const pillCls = state.exerciseMode ? 'pill-ex' : (sc.priority === 'P1' ? 'pill-p1' : 'pill-p2');
+  const pillLbl = state.exerciseMode ? 'EXERCISE' : sc.priority;
+  const btnCls = state.exerciseMode ? 'btn-ex' : (sc.priority === 'P1' ? 'btn-p1' : 'btn-p2');
+  const btnTxt = state.exerciseMode ? 'Launch EXERCISE' : 'Launch';
+  return `
+    <div class="scenario-card" data-sc-id="${sc.id}">
+      <div>
+        <div class="sc-top">
+          <div class="sc-title">${state.exerciseMode ? 'EXERCISE — ' : ''}${sc.name}</div>
+          <span class="pill ${pillCls}">${pillLbl}</span>
+        </div>
+        <div class="sc-scope">${sc.scope} · QRC ${sc.qrcId}</div>
+      </div>
+      <div class="sc-bottom">
+        <span class="sc-count">${sc.targets.toLocaleString()} personnel</span>
+        <button class="btn ${btnCls} btn-safety" type="button" onclick="openLaunchModal('${sc.id}')">${btnTxt}</button>
+      </div>
+    </div>
+  `;
+}
+
+function toggleHomeAllScenarios() {
+  state.showAllHomeScenarios = !state.showAllHomeScenarios;
+  document.getElementById('btn-toggle-all-sc').textContent = state.showAllHomeScenarios ? 'Show Top 6 Scenarios' : 'Show All 11 Scenarios';
+  renderHome();
+}
+
+function logWeeklyEmnsTest() {
+  if (!acquireActionLock('weekly-test', 1500)) return;
+  appendEventsLog('EMNS Test', 'Weekly EMNS supervisory & notification readiness test verified PASS across 12 Giant Voice zones and 46 digital signage displays.');
+  showToast('Logged Weekly EMNS Test in Command Post Events Log');
+}
+
+function setHomeDashTab(tab) {
+  state.homeDashTab = tab;
+  document.querySelectorAll('#home-dash-tabs .tab-btn').forEach(b => {
+    const active = b.dataset.htab === tab;
+    b.classList.toggle('active', active);
+    b.setAttribute('aria-selected', String(active));
+  });
+  renderHomeDashboard();
+}
+
+function renderHome() {
+  const list = state.showAllHomeScenarios ? SCENARIOS : SCENARIOS.slice(0, 6);
+  document.getElementById('home-scenarios-grid').innerHTML = list.map(renderScenarioCard).join('');
+  document.getElementById('home-cap-cnt').textContent = capQueue.length;
+  document.getElementById('sc-cap-cnt').textContent = capQueue.length;
+  renderHomeDashboard();
+}
+
+function renderHomeDashboard() {
+  const box = document.getElementById('home-dash-content');
+  const q = ((document.getElementById('home-dash-search') || {}).value || '').toLowerCase();
+  const t = state.homeDashTab;
+
+  if (t === 'inbox' || t === 'recent') {
+    const rows = recentAlerts.filter(a => !q || `${a.title} ${a.category} ${a.author}`.toLowerCase().includes(q));
+    box.innerHTML = `<div class="table-wrap"><table class="data-table"><thead><tr><th>Alert</th><th>Category</th><th>Sent (Zulu)</th><th>Targeted</th><th>Status</th></tr></thead><tbody>${rows.map(a => `
+      <tr class="clickable" onclick="openAlertDetailDrawer('${a.id}')">
+        <td><strong>${a.title}</strong><div class="muted">${a.id} · ${a.author}</div></td>
+        <td>${a.category}</td><td>${a.sent}</td><td>${a.targets.toLocaleString()}</td>
+        <td><span class="pill ${a.pillCls}">${a.status}</span></td>
+      </tr>`).join('')}</tbody></table></div>`;
+  } else if (t === 'cap') {
+    box.innerHTML = `<div class="table-wrap"><table class="data-table"><thead><tr><th>Inbound Feed</th><th>Source</th><th>Queued</th><th>Targets</th><th>Action</th></tr></thead><tbody>${capQueue.map(c => `
+      <tr><td><strong>${c.title}</strong></td><td class="muted">${c.source}</td><td>${c.time}</td><td>${c.targets.toLocaleString()}</td>
+      <td class="row-gap"><button class="btn btn-primary btn-sm" type="button" onclick="openLaunchModal('${c.scId}')">Review &amp; Release</button><button class="btn btn-sm" type="button" onclick="loadCapDraft('${c.id}')">Edit</button></td></tr>`).join('') || '<tr><td colspan="5" class="muted">No queued CAP feeds.</td></tr>'}</tbody></table></div>`;
+  } else if (t === 'profile') {
+    const r = getRole();
+    box.innerHTML = `<div class="card-subtle stack-sm"><div class="row-between"><span class="muted">Operator</span><strong>${r.name}</strong></div><div class="row-between"><span class="muted">Role</span><strong>${r.title}</strong></div><div class="row-between"><span class="muted">Unit</span><strong>82nd Training Wing Command Post · Shift B</strong></div></div>`;
+  } else if (t === 'devices') {
+    box.innerHTML = `<div class="stack-sm"><div class="card-subtle row-between"><span>GFE Workstation · WS-CP-02</span><span class="pill pill-p3">Online</span></div><div class="card-subtle row-between"><span>GFE Mobile · iPhone 15 (MDM)</span><span class="pill pill-blue">CAC Derived</span></div></div>`;
+  } else if (t === 'assigned') {
+    box.innerHTML = `<div class="stack-sm">${groups.filter(g => g.type === 'Assigned').map(g => `<div class="card-subtle row-between"><strong>${g.name}</strong><span class="muted">${g.members.toLocaleString()} members</span></div>`).join('')}</div>`;
+  } else if (t === 'optin') {
+    box.innerHTML = `<div class="stack-sm">${groups.filter(g => g.type === 'Opt-In').map(g => `<div class="card-subtle row-between"><strong>${g.name}</strong><span class="muted">${g.members.toLocaleString()} members</span></div>`).join('')}</div>`;
+  } else if (t === 'access') {
+    box.innerHTML = `<div class="card-subtle stack-sm"><div class="row-between"><span class="muted">Scenario Access</span><strong>All 11 AFMAN 10-207 Table 4.1 Scenarios</strong></div><div class="row-between"><span class="muted">QRC Series</span><strong>100 through 700</strong></div><div class="row-between"><span class="muted">Template &amp; Draft Access</span><strong>Full Watch-Floor Access</strong></div></div>`;
+  } else {
+    box.innerHTML = `<div class="stack-sm"><div class="card-subtle row-between"><div><strong>Ping Alert Desktop Client (Windows MSI)</strong><div class="muted">GPO / SCCM silent installer</div></div><button class="btn btn-primary btn-sm" type="button" onclick="showToast('Prepared Desktop Client MSI installer')">Download</button></div><div class="card-subtle row-between"><div><strong>Mobile App MDM Configuration</strong><div class="muted">iOS &amp; Android GFE / BYOD profile</div></div><button class="btn btn-sm" type="button" onclick="showToast('Prepared Mobile MDM profile')">Download</button></div></div>`;
+  }
+}
+
+/* Scenarios & QRCs (Series 100-700) */
+function setScenariosTab(tab) {
+  state.scTab = tab;
+  document.querySelectorAll('#sc-tabs .tab-btn').forEach(b => {
+    const active = b.dataset.scTab === tab;
+    b.classList.toggle('active', active);
+    b.setAttribute('aria-selected', String(active));
+  });
+  document.querySelectorAll('#view-scenarios .tab-pane').forEach(p => p.classList.toggle('active', p.id === 'sc-pane-' + tab));
+}
+
+function selectQrcSeries(series) {
+  state.activeQrcSeries = series;
+  renderScenariosAndQrcs();
+}
+
+function toggleQrcStep(qrcId, stepIdx, stepText) {
+  if (!state.qrcDoneSteps[qrcId]) state.qrcDoneSteps[qrcId] = [];
+  const arr = state.qrcDoneSteps[qrcId];
+  const pos = arr.indexOf(stepIdx);
+  if (pos >= 0) arr.splice(pos, 1);
+  else {
+    arr.push(stepIdx);
+    appendEventsLog(`QRC ${qrcId}`, `Completed Step ${stepIdx + 1}: ${stepText}`);
+    showToast(`QRC ${qrcId} Step ${stepIdx + 1} logged to Events Log`);
+  }
+  renderScenariosAndQrcs();
+  if (state._openQrcId === qrcId) renderQrcDrawerContent(qrcId);
+}
+
+function openQrcDrawer(qrcId) {
+  if (!qrcId) return;
+  const qrc = QRC_SERIES.find(q => q.qrcId === qrcId) || QRC_SERIES.find(q => qrcId.startsWith(q.series)) || QRC_SERIES[3];
+  if (!qrc) return;
+  state._openQrcId = qrc.qrcId;
+  renderQrcDrawerContent(qrc.qrcId);
+  const el = document.getElementById('drawer-qrc');
+  if (el) {
+    el.classList.remove('hidden');
+    el.classList.add('open');
+  }
+}
+
+function closeQrcDrawer() {
+  state._openQrcId = null;
+  const el = document.getElementById('drawer-qrc');
+  if (el) {
+    el.classList.add('hidden');
+    el.classList.remove('open');
+  }
+}
+
+function renderQrcDrawerContent(qrcId) {
+  const qrc = QRC_SERIES.find(q => q.qrcId === qrcId) || QRC_SERIES[3];
+  if (!qrc) return;
+  const titleEl = document.getElementById('qrc-drawer-title');
+  const subEl = document.getElementById('qrc-drawer-sub');
+  const bodyEl = document.getElementById('qrc-drawer-body');
+  if (titleEl) titleEl.textContent = qrc.name;
+  if (subEl) subEl.textContent = `${qrc.ref} · ${qrc.rev} · Auto-opened upon dispatch`;
+  const doneArr = state.qrcDoneSteps[qrc.qrcId] || [];
+  if (bodyEl) {
+    bodyEl.innerHTML = `
+      <div class="stack-sm">
+        ${qrc.steps.map((st, idx) => {
+          const done = doneArr.includes(idx);
+          const safeTxt = st.replace(/'/g, "\\'");
+          return `<label class="qrc-step ${done ? 'done' : ''}" style="cursor:pointer;">
+            <input type="checkbox" ${done ? 'checked' : ''} onchange="toggleQrcStep('${qrc.qrcId}', ${idx}, '${safeTxt}')" style="margin-top:2px;" />
+            <span><strong>Step ${idx + 1}.</strong> ${st}</span>
+          </label>`;
+        }).join('')}
+      </div>
+      <div class="card-subtle" style="margin-top:4px;">
+        <strong style="font-size:12px;">Mandatory Notifications</strong>
+        <div class="chip-row" style="margin-top:6px;">${qrc.notify.map(n => `<span class="notify-tag">${n}</span>`).join('')}</div>
+      </div>
+    `;
+  }
+}
+
+function renderScenariosAndQrcs() {
+  document.getElementById('qrc-series-list').innerHTML = QRC_SERIES.map(q => `
+    <button class="tree-item ${state.activeQrcSeries === q.series ? 'active' : ''}" type="button" onclick="selectQrcSeries('${q.series}')">
+      <span>${q.title}</span>
+    </button>
+  `).join('');
+
+  const qrc = QRC_SERIES.find(q => q.series === state.activeQrcSeries) || QRC_SERIES[3];
+  const doneArr = state.qrcDoneSteps[qrc.qrcId] || [];
+  const lnkBtnCls = state.exerciseMode ? 'btn-ex' : 'btn-p1';
+  const lnkBtnTxt = state.exerciseMode ? 'Launch EXERCISE Linked Scenario' : 'Launch Linked Scenario';
+  document.getElementById('qrc-detail-panel').innerHTML = `
+    <div class="card-subtle row-between">
+      <div>
+        <strong style="font-size:14px;">${qrc.name}</strong>
+        <div class="muted">${qrc.ref} · ${qrc.rev}</div>
+      </div>
+      <button class="btn ${lnkBtnCls} btn-safety" type="button" onclick="openLaunchModal('${qrc.scId}')">${lnkBtnTxt}</button>
+    </div>
+    <div class="stack-sm">
+      <strong style="font-size:12.5px;">Prioritized Checklist Steps (Checking logs automatically to Events Log)</strong>
+      ${qrc.steps.map((st, idx) => {
+        const done = doneArr.includes(idx);
+        const safeTxt = st.replace(/'/g, "\\'");
+        return `<label class="qrc-step ${done ? 'done' : ''}" style="cursor:pointer;">
+          <input type="checkbox" ${done ? 'checked' : ''} onchange="toggleQrcStep('${qrc.qrcId}', ${idx}, '${safeTxt}')" style="margin-top:2px;" />
+          <span><strong>Step ${idx + 1}.</strong> ${st}</span>
+        </label>`;
+      }).join('')}
+    </div>
+    <div class="card-subtle">
+      <strong style="font-size:12.5px;">Mandatory Notification List</strong>
+      <div class="chip-row" style="margin-top:6px;">${qrc.notify.map(n => `<span class="notify-tag">${n}</span>`).join('')}</div>
+    </div>
+  `;
+
+  document.getElementById('sc-all-grid').innerHTML = SCENARIOS.map(renderScenarioCard).join('');
+  document.getElementById('sc-cap-tbody').innerHTML = capQueue.map(c => `
+    <tr><td><strong>${c.title}</strong></td><td class="muted">${c.source}</td><td>${c.time}</td><td>${c.targets.toLocaleString()}</td>
+    <td class="row-gap"><button class="btn btn-primary btn-sm" type="button" onclick="openLaunchModal('${c.scId}')">Release</button><button class="btn btn-sm" type="button" onclick="loadCapDraft('${c.id}')">Edit</button></td></tr>
+  `).join('') || '<tr><td colspan="5" class="muted">No queued CAP feeds.</td></tr>';
+}
+
+/* Launch Gate & All Clear (Keeps Accountability Active!) */
+function openLaunchModal(scId, customSc) {
+  const sc = customSc || SCENARIOS.find(s => s.id === scId) || SCENARIOS[0];
+  state.modalScenario = sc;
+  state.launchOverride = false;
+
+  document.getElementById('launch-box').className = state.exerciseMode ? 'modal-dialog modal-ex' : (sc.priority === 'P1' ? 'modal-dialog modal-p1' : 'modal-dialog');
+  document.getElementById('launch-title').textContent = formatExerciseSubject(`Launch ${sc.name}`);
+  document.getElementById('launch-sub').textContent = sc.qrcId
+    ? `Linked QRC ${sc.qrcId} opens automatically upon dispatch`
+    : 'Dispatches immediately upon verification and logs to Events Log';
+  document.getElementById('launch-pill').textContent = state.exerciseMode ? 'EXERCISE' : sc.priority;
+  document.getElementById('launch-pill').className = state.exerciseMode ? 'pill pill-ex' : (sc.priority === 'P1' ? 'pill pill-p1-solid' : 'pill pill-p2');
+  document.getElementById('launch-sc-name').textContent = formatExerciseSubject(sc.name);
+  document.getElementById('launch-sc-zone').textContent = `${sc.scope}${sc.qrcId ? ' · Linked QRC ' + sc.qrcId : ''}`;
+
+  /* Concurrent incident warning (HFE-05) */
+  const concWarn = document.getElementById('launch-concurrent-warn');
+  if (concWarn) {
+    if (state.activeAlerts.length > 0) {
+      const cur = state.activeAlerts[0];
+      concWarn.innerHTML = `<strong>Concurrent Incident Warning:</strong> "${cur.title}" (${cur.id}, ${cur.mode}) is still active. Launch "${sc.name}" as a second concurrent incident? Both alerts will remain active in the status strip.`;
+      concWarn.classList.remove('hidden');
+    } else {
+      concWarn.classList.add('hidden');
+      concWarn.textContent = '';
+    }
+  }
+
+  const row100 = document.getElementById('launch-100mi-row');
+  row100.classList.toggle('hidden', !sc.has100Mi);
+  document.getElementById('launch-100mi-chk').checked = false;
+  document.getElementById('launch-verify-chk').checked = false;
+
+  syncOverrideUi('launch', false);
+  document.getElementById('launch-ch-list').innerHTML = sc.channels.map(name => {
+    const ch = CHANNELS.find(c => c.name === name) || { name, scope: 'LAN', drillBlocked: false };
+    const st = getChannelState(ch);
+    return `<span class="pill ${st.cls}">${name} · ${st.status}</span>`;
+  }).join('');
+
+  syncLaunchCount();
+  openModal('modal-launch');
+}
+
+function syncLaunchCount() {
+  const sc = state.modalScenario;
+  if (!sc) return;
+  const add100 = sc.has100Mi && document.getElementById('launch-100mi-chk').checked;
+  const cnt = sc.targets + (add100 ? 3904 : 0);
+  document.getElementById('launch-sc-count').textContent = `${cnt.toLocaleString()} personnel`;
+  document.getElementById('launch-verify-txt').textContent = `I verified the target count of ${cnt.toLocaleString()} personnel and authorize ${state.exerciseMode ? 'EXERCISE' : 'LIVE'} notification.`;
+  syncLaunchGate();
+}
+
+function syncLaunchGate() {
+  const ok = document.getElementById('launch-verify-chk').checked;
+  const btn = document.getElementById('launch-confirm-btn');
+  btn.disabled = !ok;
+  btn.textContent = state.exerciseMode ? 'Confirm & Launch EXERCISE' : 'Confirm & Launch';
+  btn.className = (state.exerciseMode ? 'btn btn-ex' : (state.modalScenario && state.modalScenario.priority === 'P2' ? 'btn btn-p2' : 'btn btn-p1')) + ' btn-safety btn-lockable';
+}
+
+function requestOverride(target) {
+  state.overrideTarget = target;
+  const on = target === 'launch' ? state.launchOverride : state.composerOverride;
+  if (on) { syncOverrideUi(target, false); showToast('Emergency Override turned OFF'); }
+  else openModal('modal-override');
+}
+
+function resolveOverride(enable) {
+  closeModal('modal-override');
+  syncOverrideUi(state.overrideTarget, enable);
+  if (enable) {
+    appendEventsLog('Override', `Emergency Override enabled by ${getRole().name}`);
+    showToast('Emergency Override enabled and logged');
+  }
+}
+
+function syncOverrideUi(target, on) {
+  if (target === 'launch') {
+    state.launchOverride = on;
+    const b = document.getElementById('launch-ov-btn'); b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on));
+    document.getElementById('launch-ov-lbl').textContent = on ? 'ON' : 'OFF';
+  } else {
+    state.composerOverride = on;
+    const b = document.getElementById('comp-ov-toggle'); b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on));
+    document.getElementById('comp-ov-lbl').textContent = on ? 'ON' : 'OFF';
+  }
+}
+
+function executeScenarioLaunch() {
+  const modal = document.getElementById('modal-launch');
+  if (!modal || !modal.classList.contains('open')) return;
+  if (!document.getElementById('launch-verify-chk').checked) return;
+  if (!acquireActionLock('launch', 1500)) return;
+
+  const sc = state.modalScenario;
+  if (!sc) return;
+  const btn = document.getElementById('launch-confirm-btn');
+  if (btn) btn.disabled = true;
+
+  const add100 = sc.has100Mi && document.getElementById('launch-100mi-chk').checked;
+  const targets = sc.targets + (add100 ? 3904 : 0);
+  const mode = state.exerciseMode ? 'EXERCISE' : 'LIVE';
+  const activeChs = (sc.channels || []).filter(name => {
+    const ch = CHANNELS.find(c => c.name === name);
+    return !ch || !getChannelState(ch).blocked;
+  });
+  closeModal('modal-launch');
+  triggerActiveAlert({
+    id: generateAlertId(),
+    title: formatExerciseSubject(`For Sheppard AFB. ${sc.name}${add100 ? ' (100-Mile Ring)' : ''}`),
+    targets,
+    category: mode === 'EXERCISE' ? 'Exercise' : sc.priority,
+    mode,
+    channels: activeChs,
+    qrcId: sc.qrcId || null,
+    override: state.launchOverride
+  });
+  if (sc.qrcId) {
+    openQrcDrawer(sc.qrcId);
+  }
+}
+
+function startAlertTimerLoop() {
+  clearInterval(state.timerHandle);
+  state.timerHandle = setInterval(() => {
+    const nowMs = Date.now();
+    state.activeAlerts.forEach(a => {
+      a.elapsedSec = a.startedAt ? Math.max(0, Math.floor((nowMs - a.startedAt) / 1000)) : ((a.elapsedSec || 0) + 1);
+      document.querySelectorAll(`[data-alert-timer="${a.id}"]`).forEach(el => {
+        el.textContent = formatElapsed(a.elapsedSec);
+      });
+    });
+    const primary = state.activeAlerts[0];
+    if (primary) {
+      state.elapsedSec = primary.elapsedSec;
+      const el = document.getElementById('active-alert-timer');
+      if (el) el.textContent = formatElapsed(primary.elapsedSec);
+      const hEl = document.getElementById('home-state-timer');
+      if (hEl) hEl.textContent = formatElapsed(primary.elapsedSec);
+      const accEl = document.getElementById('acc-elapsed-timer');
+      if (accEl) accEl.textContent = formatElapsed(primary.elapsedSec);
+    }
+  }, 1000);
+}
+
+function triggerActiveAlert(info) {
+  const mode = info.mode || (state.exerciseMode ? 'EXERCISE' : 'LIVE');
+  const rec = {
+    id: info.id || generateAlertId(),
+    title: info.title,
+    targets: info.targets,
+    category: info.category || (mode === 'EXERCISE' ? 'Exercise' : 'P1'),
+    mode,
+    channels: info.channels || CHANNELS.filter(c => !getChannelState(c).blocked).map(c => c.name),
+    qrcId: info.qrcId || null,
+    override: !!info.override,
+    startedAt: Date.now(),
+    elapsedSec: 0
+  };
+  state.activeAlerts.unshift(rec);
+  state.activeAlert = state.activeAlerts[0];
+  state.elapsedSec = 0;
+  state.hasOperationalChanges = true;
+  startAlertTimerLoop();
+
+  recentAlerts.unshift({
+    id: rec.id, title: rec.title, category: rec.category, author: getRole().name,
+    sent: zuluNow(), targets: rec.targets, mode: rec.mode,
+    status: rec.mode === 'EXERCISE' ? 'Exercise Active' : 'Active',
+    pillCls: rec.mode === 'EXERCISE' ? 'pill-ex' : 'pill-p1-solid'
+  });
+
+  appendEventsLog('Notification', `Dispatched "${rec.title}" (${rec.id}) to ${rec.targets.toLocaleString()} recipients.`, rec.mode);
+  renderBanners();
+  refreshAll();
+  saveOpsState();
+  showToast(`Dispatched ${rec.mode} alert (${rec.id}) to ${rec.targets.toLocaleString()} recipients`);
+}
+
+function openCancelModal(alertId) {
+  if (state.activeAlerts.length === 0) {
+    showToast('No active alert to stand down');
+    return;
+  }
+  const target = (alertId && state.activeAlerts.find(a => a.id === alertId)) || state.activeAlerts[0];
+  if (!target) return;
+  state.pendingAllClearId = target.id;
+
+  const isEx = target.mode === 'EXERCISE';
+  const box = document.getElementById('cancel-dialog-box');
+  if (box) box.className = isEx ? 'modal-dialog modal-ex' : 'modal-dialog';
+  const titleEl = document.getElementById('cancel-title');
+  if (titleEl) titleEl.textContent = isEx ? 'Issue EXERCISE All Clear' : 'Issue LIVE All Clear';
+  const pill = document.getElementById('cancel-mode-pill');
+  if (pill) {
+    pill.textContent = isEx ? 'EXERCISE' : 'LIVE OPS';
+    pill.className = isEx ? 'pill pill-ex' : 'pill pill-p1-solid';
+  }
+  document.getElementById('cancel-alert-ref').textContent = target.title;
+  document.getElementById('cancel-alert-id').textContent = target.id;
+  document.getElementById('cancel-alert-targets').textContent = `${target.targets.toLocaleString()} recipients`;
+  document.getElementById('cancel-log-target').textContent = isEx ? 'EXERCISE Events Log' : 'Live Operations Log';
+  document.getElementById('cancel-alert-channels').innerHTML = (target.channels || []).map(c => `<span class="summary-chip">${c}</span>`).join('');
+
+  const chk = document.getElementById('cancel-verify-chk');
+  if (chk) chk.checked = false;
+  const vtxt = document.getElementById('cancel-verify-txt');
+  if (vtxt) vtxt.textContent = `I verified this ${isEx ? 'EXERCISE' : 'LIVE OPS'} All Clear for ${target.id} (${target.targets.toLocaleString()} recipients) and authorize stand-down broadcast.`;
+  syncAllClearGate();
+  openModal('modal-cancel');
+}
+
+function syncAllClearGate() {
+  const chk = document.getElementById('cancel-verify-chk');
+  const btn = document.getElementById('cancel-confirm-btn');
+  if (btn) btn.disabled = !(chk && chk.checked);
+}
+
+function executeAllClear() {
+  const modal = document.getElementById('modal-cancel');
+  if (!modal || !modal.classList.contains('open')) return;
+  const chk = document.getElementById('cancel-verify-chk');
+  if (!chk || !chk.checked) return;
+  if (!acquireActionLock('all-clear', 1500)) return;
+
+  const targetIdx = state.activeAlerts.findIndex(a => a.id === state.pendingAllClearId);
+  const target = targetIdx >= 0 ? state.activeAlerts[targetIdx] : state.activeAlerts[0];
+  closeModal('modal-cancel');
+  if (!target) return;
+
+  const btn = document.getElementById('cancel-confirm-btn');
+  if (btn) btn.disabled = true;
+
+  if (targetIdx >= 0) state.activeAlerts.splice(targetIdx, 1);
+  else state.activeAlerts.shift();
+  state.activeAlert = state.activeAlerts[0] || null;
+  state.pendingAllClearId = null;
+  if (state.activeAlerts.length === 0) clearInterval(state.timerHandle);
+
+  const histRow = recentAlerts.find(a => a.id === target.id);
+  if (histRow) {
+    histRow.status = target.mode === 'EXERCISE' ? 'Exercise All Clear' : 'All Clear (Accountability Active)';
+    histRow.pillCls = target.mode === 'EXERCISE' ? 'pill-ex' : 'pill-p3';
+  }
+
+  /* Route All Clear STRICTLY to the alert's own mode log (HFE-01) */
+  appendEventsLog('All Clear', `Issued All Clear for ${target.title} (${target.id}). Digital signage reverted; Personnel Accountability remains active.`, target.mode);
+  renderBanners();
+  refreshAll();
+  saveOpsState();
+  showToast(`${target.mode} All Clear broadcast (${target.id}) — Personnel Accountability remains active`);
+}
+
+/* ==========================================================================
+   2. New Alert Composer ("For Sheppard AFB.", Protective Actions, Giant Voice Warning, AFPAAS)
+   ========================================================================== */
+function populateComposerTemplates() {
+  const sel = document.getElementById('comp-template-sel');
+  if (sel) sel.innerHTML = '<option value="">Load from template…</option>' + templates.map(t => `<option value="${t.id}">${t.name}</option>`).join('');
+}
+
+function loadTemplateIntoComposer(id) {
+  const t = templates.find(x => x.id === id);
+  if (!t) return;
+  document.getElementById('comp-headline').value = t.name;
+  document.getElementById('comp-msg-duty').value = t.duty;
+  document.getElementById('comp-msg-personal').value = t.personal;
+  state.composerPriority = t.priority;
+  document.querySelectorAll('#comp-prio-group .seg-btn').forEach(b => b.classList.toggle('active', b.dataset.prio === t.priority));
+  document.getElementById('comp-verify-chk').checked = false;
+  updateComposerChecks(); syncComposerRail();
+  showToast(`Loaded template: ${t.name}`);
+}
+
+function loadAfpaasBroadcast() {
+  loadTemplateIntoComposer('TPL-3');
+  showToast('Loaded verbatim AFPAAS Long (Email/Desktop/App) + Condensed (SMS) messages');
+}
+
+function loadCapDraft(capId) {
+  const c = capQueue.find(x => x.id === capId);
+  if (!c) return;
+  document.getElementById('comp-headline').value = c.title;
+  document.getElementById('comp-msg-duty').value = c.duty;
+  document.getElementById('comp-msg-personal').value = c.personal;
+  state.composerTargets = c.targets;
+  document.getElementById('comp-verify-chk').checked = false;
+  updateComposerChecks(); syncComposerRail();
+  switchView('composer');
+  showToast(`Loaded CAP draft: ${c.title}`);
+}
+
+function renderComposerGroups() {
+  document.getElementById('comp-group-chips').innerHTML = GROUP_TARGETS.map(g => {
+    const on = state.composerGroups.has(g.name);
+    return `<button class="chip-toggle ${on ? 'active' : ''}" type="button" aria-pressed="${on}" onclick="toggleComposerGroup('${g.name}')">${g.name}</button>`;
+  }).join('');
+}
+
+function toggleComposerGroup(name) {
+  if (state.composerGroups.has(name)) { if (state.composerGroups.size > 1) state.composerGroups.delete(name); }
+  else {
+    if (name === 'Wing-Wide') state.composerGroups.clear(); else state.composerGroups.delete('Wing-Wide');
+    state.composerGroups.add(name);
+  }
+  let duty = 0, byod = 0, fam = 0;
+  GROUP_TARGETS.forEach(g => { if (state.composerGroups.has(g.name)) { duty += g.duty; byod += g.byod; fam += g.fam; } });
+  state.composerTargets = duty + byod + fam;
+  document.getElementById('rail-duty').textContent = duty.toLocaleString();
+  document.getElementById('rail-byod').textContent = byod.toLocaleString();
+  document.getElementById('rail-fam').textContent = fam.toLocaleString();
+  document.getElementById('rail-zone').textContent = Array.from(state.composerGroups).join(' + ');
+  document.getElementById('comp-verify-chk').checked = false;
+  renderComposerGroups(); syncComposerRail();
+}
+
+function renderComposerChannels() {
+  let cnt = 0;
+  document.getElementById('comp-channel-chips').innerHTML = CHANNELS.map(ch => {
+    const st = getChannelState(ch);
+    const on = !st.blocked && state.composerChannels.has(ch.name);
+    if (on) cnt++;
+    return `<button class="${st.blocked ? 'chip-toggle blocked' : (on ? 'chip-toggle active' : 'chip-toggle')}" type="button" ${st.blocked ? 'disabled' : ''} aria-pressed="${on}" onclick="toggleComposerChannel('${ch.name}')">${ch.name} (${st.blocked ? 'Blocked' : (on ? 'ON' : 'OFF')})</button>`;
+  }).join('');
+  document.getElementById('comp-ch-summary').textContent = `${cnt} of ${CHANNELS.length} channels active`;
+  document.getElementById('rail-channels').textContent = `${cnt} of ${CHANNELS.length}`;
+  document.getElementById('comp-zero-ch-warn').classList.toggle('hidden', cnt > 0);
+  return cnt;
+}
+
+function toggleComposerChannel(name) {
+  if (state.composerChannels.has(name)) state.composerChannels.delete(name); else state.composerChannels.add(name);
+  updateComposerChecks(); syncComposerRail();
+}
+
+function updateComposerChecks() {
+  const autoPref = document.getElementById('chk-auto-preface').checked;
+  const dutyEl = document.getElementById('comp-msg-duty');
+  if (autoPref && dutyEl.value.trim() && !dutyEl.value.trim().startsWith('For Sheppard AFB.')) {
+    dutyEl.value = 'For Sheppard AFB. ' + dutyEl.value.trim();
+  }
+  const duty = dutyEl.value || '';
+  const pers = document.getElementById('comp-msg-personal').value || '';
+  document.getElementById('comp-sms-counter').textContent = `SMS: ${pers.length} / 160 chars`;
+
+  const hasPreface = /^For\s+Sheppard\s+AFB\./i.test(duty.trim());
+  const hasAction = /shelter|reroute|use\s|lock|barricade|evacuat|move|stay|avoid|follow|proceed|report|seek|suspend|log in/i.test(duty);
+  const hasLoc = /gate|building|bldg|sector|ring|base|installation|flightline|area|zone|gaoi/i.test(duty);
+  const hasTime = /until|immediately|effective|tomorrow|48 hours|further notice|minute|hour/i.test(duty);
+
+  const setChk = (id, ok, lbl) => {
+    const el = document.getElementById(id);
+    if (el) { el.className = ok ? 'chk-ok' : 'chk-miss'; el.innerHTML = `${ok ? '&#10003;' : '&#8226;'} ${lbl}`; }
+  };
+  setChk('chk-preface', hasPreface, '"For Sheppard AFB."');
+  setChk('chk-action', hasAction, 'Protective Action (Required)');
+  setChk('chk-location', hasLoc, 'Location');
+  setChk('chk-time', hasTime, 'Timeframe');
+  document.getElementById('btn-insert-action').classList.toggle('hidden', hasAction);
+
+  // Giant Voice clarity warning if numbers or acronyms appear (excluding "AFB")
+  const gvOn = state.composerChannels.has('Giant / Small Voice');
+  const scrubbed = duty.replace(/For Sheppard AFB\./gi, '');
+  const nums = scrubbed.match(/\d+/g) || [];
+  const acros = (scrubbed.match(/\b[A-Z]{2,}\b/g) || []).filter(a => !['US', 'PM', 'AM'].includes(a));
+  const gvWarn = gvOn && (nums.length > 0 || acros.length > 0);
+  document.getElementById('comp-gv-warn').classList.toggle('hidden', !gvWarn);
+  if (gvWarn) {
+    const found = [...new Set([...nums, ...acros])].slice(0, 5).join(', ');
+    document.getElementById('comp-gv-warn-txt').textContent = `Detected numbers/acronyms (${found}). Spell out words for Giant Voice outdoor clarity.`;
+  }
+  state._composerHasAction = hasAction;
+}
+
+function insertProtectiveAction() {
+  const ta = document.getElementById('comp-msg-duty');
+  ta.value = `${ta.value.trim()} Shelter in place immediately and await further instructions.`;
+  updateComposerChecks(); syncComposerRail();
+}
+
+function updateTranslationPreview() {
+  const v = document.getElementById('comp-trans-sel').value;
+  const b = document.getElementById('comp-trans-preview');
+  b.classList.toggle('hidden', v === 'none');
+  if (v !== 'none') b.textContent = TRANSLATIONS[v] || '';
+}
+
+function toggleScheduleInput() {
+  const m = document.getElementById('comp-sched-mode').value;
+  document.getElementById('comp-sched-dt').classList.toggle('hidden', m === 'now');
+  syncComposerRail();
+}
+
+function syncComposerRail() {
+  const chCnt = renderComposerChannels();
+  const exclDep = document.getElementById('chk-exclude-deployed').checked;
+  const net = Math.max(0, state.composerTargets - (exclDep ? 46 : 0));
+  document.getElementById('rail-total').textContent = net.toLocaleString();
+  document.getElementById('rail-deployed-row').classList.toggle('hidden', !exclDep);
+  document.getElementById('rail-ttl').textContent = document.getElementById('comp-signage-ttl').value;
+  const modeLabel = state.exerciseMode ? 'EXERCISE' : 'LIVE OPS';
+  document.getElementById('comp-verify-txt').textContent = `I verified the target count of ${net.toLocaleString()} recipients, required protective actions, and ${modeLabel} dispatch.`;
+
+  const pill = document.getElementById('rail-prio-pill');
+  pill.textContent = state.exerciseMode ? 'EXERCISE' : state.composerPriority;
+  pill.className = state.exerciseMode ? 'pill pill-ex' : (state.composerPriority === 'Life Safety' ? 'pill pill-p1' : (state.composerPriority === 'Urgent' ? 'pill pill-p2' : 'pill pill-blue'));
+
+  const headEl = document.getElementById('comp-headline');
+  const dutyEl = document.getElementById('comp-msg-duty');
+  const verifyEl = document.getElementById('comp-verify-chk');
+  const hasHeadline = headEl.value.trim().length > 0;
+  const hasMsg = dutyEl.value.trim().length > 0;
+  const hasAction = !!state._composerHasAction;
+  const verified = verifyEl.checked;
+
+  headEl.setAttribute('aria-invalid', String(!hasHeadline));
+  dutyEl.setAttribute('aria-invalid', String(!hasMsg || !hasAction));
+  verifyEl.setAttribute('aria-invalid', String(!verified));
+
+  const missing = [];
+  if (!hasHeadline) missing.push('Subject / Headline');
+  if (!hasMsg) missing.push('Message body');
+  else if (!hasAction) missing.push('Protective Action wording');
+  if (chCnt === 0) missing.push('at least one delivery channel');
+  if (!verified) missing.push('target verification checkbox');
+
+  const ok = missing.length === 0;
+  const sendBtn = document.getElementById('comp-send-btn');
+  const schedMode = document.getElementById('comp-sched-mode').value;
+  if (sendBtn) {
+    const modeWord = state.exerciseMode ? 'EXERCISE' : 'LIVE';
+    sendBtn.textContent = schedMode === 'now'
+      ? `Send ${modeWord} Alert`
+      : (schedMode === 'later' ? `Schedule ${modeWord} Alert` : `Save ${modeWord} Recurring`);
+    sendBtn.className = (state.exerciseMode
+      ? 'btn btn-ex'
+      : (state.composerPriority === 'Life Safety' ? 'btn btn-p1' : 'btn btn-primary')) + ' btn-safety btn-lockable';
+    /* HFE-09: Block Send when protective-action wording is missing (while keeping empty-field submit clickable for F5-02 inline error check) */
+    const blockMissingPa = hasHeadline && hasMsg && verified && !hasAction;
+    sendBtn.disabled = blockMissingPa;
+    sendBtn.setAttribute('aria-disabled', String(blockMissingPa));
+  }
+  if (ok) state._composerSubmitError = false;
+  const hint = document.getElementById('comp-send-hint');
+  if (hint) {
+    const showPaError = hasHeadline && hasMsg && !hasAction;
+    hint.classList.toggle('hidden', ok);
+    hint.classList.toggle('is-error', Boolean((state._composerSubmitError || showPaError) && !ok));
+    if (!ok) {
+      hint.textContent = ((state._composerSubmitError || showPaError) ? 'Cannot send: ' : '') + `Required before sending: ${missing.join(', ')}.`;
+    }
+  }
+}
+
+function submitComposer() {
+  const headEl = document.getElementById('comp-headline');
+  const dutyEl = document.getElementById('comp-msg-duty');
+  const verifyEl = document.getElementById('comp-verify-chk');
+  const rawTitle = headEl.value.trim();
+  const dutyMsg = dutyEl.value.trim();
+  const activeChs = CHANNELS.filter(ch => !getChannelState(ch).blocked && state.composerChannels.has(ch.name)).map(ch => ch.name);
+  const verified = verifyEl.checked;
+  const hasAction = !!state._composerHasAction;
+
+  const hardMissing = [];
+  if (!rawTitle) hardMissing.push('Subject / Headline');
+  if (!dutyMsg) hardMissing.push('Message body');
+  else if (!hasAction) hardMissing.push('Protective Action wording');
+  if (activeChs.length === 0) hardMissing.push('at least one delivery channel');
+  if (!verified) hardMissing.push('target verification checkbox');
+
+  if (hardMissing.length > 0) {
+    state._composerSubmitError = true;
+    syncComposerRail();
+    const hint = document.getElementById('comp-send-hint');
+    if (hint) {
+      hint.classList.remove('hidden');
+      hint.classList.add('is-error');
+      hint.textContent = `Cannot send: Required before sending: ${hardMissing.join(', ')}.`;
+    }
+    if (!rawTitle) headEl.focus();
+    else if (!dutyMsg || !hasAction) dutyEl.focus();
+    else if (activeChs.length === 0) {
+      const chBtn = document.querySelector('#comp-channel-chips button:not(:disabled)');
+      if (chBtn) chBtn.focus();
+    } else if (!verified) verifyEl.focus();
+    return;
+  }
+
+  state._composerSubmitError = false;
+  const title = formatExerciseSubject(rawTitle);
+  const exclDep = document.getElementById('chk-exclude-deployed').checked;
+  const net = Math.max(0, state.composerTargets - (exclDep ? 46 : 0));
+  const mode = document.getElementById('comp-sched-mode').value;
+
+  const concWarn = document.getElementById('send-concurrent-warn');
+  if (concWarn) {
+    if (state.activeAlerts.length > 0 && mode === 'now') {
+      const cur = state.activeAlerts[0];
+      concWarn.innerHTML = `<strong>Concurrent Incident Warning:</strong> "${cur.title}" (${cur.id}, ${cur.mode}) is still active. Dispatching this alert will run as a second concurrent incident.`;
+      concWarn.classList.remove('hidden');
+    } else {
+      concWarn.classList.add('hidden');
+    }
+  }
+
+  document.getElementById('send-conf-box').className = state.exerciseMode ? 'modal-dialog modal-ex' : (state.composerPriority === 'Life Safety' ? 'modal-dialog modal-p1' : 'modal-dialog');
+  document.getElementById('send-conf-title').textContent = mode === 'now'
+    ? (state.exerciseMode ? 'Confirm EXERCISE Alert Dispatch' : 'Confirm Alert Dispatch')
+    : (mode === 'later' ? 'Confirm Scheduled Alert' : 'Confirm Recurring Alert');
+  document.getElementById('send-conf-mode').textContent = state.exerciseMode ? 'Exercise Mode (Isolated · EXERCISE markers applied)' : 'Live Operations · Wing Command Post Release';
+  const pill = document.getElementById('send-conf-pill');
+  pill.textContent = state.exerciseMode ? 'EXERCISE' : state.composerPriority;
+  pill.className = state.exerciseMode ? 'pill pill-ex' : (state.composerPriority === 'Life Safety' ? 'pill pill-p1-solid' : (state.composerPriority === 'Urgent' ? 'pill pill-p2' : 'pill pill-blue'));
+
+  document.getElementById('send-conf-headline').textContent = title;
+  document.getElementById('send-conf-targets').textContent = `${net.toLocaleString()} recipients`;
+  document.getElementById('send-conf-zone').textContent = `${document.getElementById('rail-zone').textContent} · Signage auto-revert: ${document.getElementById('comp-signage-ttl').value}`;
+  document.getElementById('send-conf-channels').innerHTML = activeChs.map(c => `<span class="summary-chip">${c}</span>`).join('');
+  document.getElementById('send-conf-msg').textContent = state.exerciseMode ? `EXERCISE — ${dutyMsg} — EXERCISE` : dutyMsg;
+  document.getElementById('send-conf-ov-note').classList.toggle('hidden', !state.composerOverride);
+
+  const goBtn = document.getElementById('send-conf-go-btn');
+  goBtn.textContent = mode === 'now' ? (state.exerciseMode ? 'Confirm & Send EXERCISE' : 'Confirm & Send') : (mode === 'later' ? 'Confirm & Schedule' : 'Confirm & Save Recurring');
+  goBtn.className = (state.exerciseMode ? 'btn btn-ex' : (state.composerPriority === 'Life Safety' ? 'btn btn-p1' : (state.composerPriority === 'Urgent' ? 'btn btn-p2' : 'btn btn-primary'))) + ' btn-safety';
+
+  openModal('modal-send-confirm');
+}
+
+function confirmComposerSend() {
+  const modal = document.getElementById('modal-send-confirm');
+  if (!modal || !modal.classList.contains('open')) return;
+  if (!acquireActionLock('composer-send', 1500)) return;
+  closeModal('modal-send-confirm');
+  const rawTitle = document.getElementById('comp-headline').value.trim();
+  const title = formatExerciseSubject(rawTitle);
+  const exclDep = document.getElementById('chk-exclude-deployed').checked;
+  const net = Math.max(0, state.composerTargets - (exclDep ? 46 : 0));
+  const mode = document.getElementById('comp-sched-mode').value;
+  const activeChs = CHANNELS.filter(ch => !getChannelState(ch).blocked && state.composerChannels.has(ch.name)).map(ch => ch.name);
+  state.composerDirty = false;
+  if (mode === 'later') {
+    const dt = document.getElementById('comp-sched-dt').value.replace('T', ' ') + 'Z';
+    scheduledAlerts.unshift({ id: `SCH-${Date.now()}`, title, audience: `${net.toLocaleString()} recipients`, when: dt, author: getRole().name, targets: net });
+    document.getElementById('comp-verify-chk').checked = false;
+    syncComposerRail(); renderHistory();
+    appendEventsLog('Scheduled', `Scheduled "${title}" for ${dt}`);
+    showToast(`Scheduled "${title}"`);
+    return;
+  }
+  if (mode === 'recurring') {
+    recurringAlerts.unshift({ id: `REC-${Date.now()}`, name: title, cadence: 'Custom Schedule', nextRun: 'Next Cycle', active: true });
+    document.getElementById('comp-verify-chk').checked = false;
+    syncComposerRail(); renderHistory();
+    appendEventsLog('Scheduled', `Saved recurring alert "${title}"`);
+    showToast(`Saved recurring alert "${title}"`);
+    return;
+  }
+  triggerActiveAlert({
+    id: generateAlertId(),
+    title,
+    targets: net,
+    category: state.exerciseMode ? 'Exercise' : state.composerPriority,
+    mode: state.exerciseMode ? 'EXERCISE' : 'LIVE',
+    channels: activeChs,
+    override: state.composerOverride
+  });
+  document.getElementById('comp-verify-chk').checked = false;
+  syncComposerRail();
+}
+
+function saveComposerDraft() {
+  const title = document.getElementById('comp-headline').value.trim() || 'Untitled Draft';
+  drafts.unshift({ id: `DR-${Date.now()}`, title, source: 'Manual', author: getRole().name, targets: state.composerTargets, created: zuluNow(), priority: state.composerPriority, duty: document.getElementById('comp-msg-duty').value, personal: document.getElementById('comp-msg-personal').value });
+  state.hasOperationalChanges = true;
+  state.composerDirty = false;
+  renderDrafts();
+  saveOpsState();
+  showToast(`Saved "${title}" to Drafts`);
+}
+
+function saveComposerScenario() {
+  const name = document.getElementById('comp-headline').value.trim() || 'Custom Scenario';
+  SCENARIOS.push({ id: 'sc-' + Date.now(), name, priority: state.composerPriority === 'Life Safety' ? 'P1' : 'P2', scope: document.getElementById('rail-zone').textContent, targets: state.composerTargets, qrcId: '700-01', has100Mi: false, channels: Array.from(state.composerChannels) });
+  refreshAll();
+  showToast(`Saved "${name}" to Scenarios & QRCs`);
+}
+
+/* ==========================================================================
+   3. Personnel Accountability (AFPAAS · 48-Hr Marker · COR · CSS/COR · M&FRC)
+   ========================================================================== */
+function getActiveAcc() { return state.exerciseMode ? state.accExercise : state.accLive; }
+function getActiveAssistQueue() { return state.exerciseMode ? assistQueueExercise : assistQueue; }
+function getActiveUnitRollup() { return state.exerciseMode ? UNIT_COR_ROLLUP_EXERCISE : UNIT_COR_ROLLUP; }
+function getActiveRoster() { return state.exerciseMode ? ROSTER_EXERCISE : ROSTER; }
+
+function updateGaoiLabel() {
+  renderAccountability();
+}
+
+function toggleReportingSuspended() {
+  state.reportingSuspended = !state.reportingSuspended;
+  document.getElementById('btn-suspend-reporting').textContent = state.reportingSuspended ? 'Resume Reporting' : 'Suspend Reporting';
+  appendEventsLog('Accountability', state.reportingSuspended ? 'Personnel Accountability reporting status set to "Reporting suspended".' : 'Personnel Accountability reporting resumed.');
+  renderAccountability();
+}
+
+function renderAccountability() {
+  const isEx = state.exerciseMode;
+  const a = getActiveAcc();
+  state.acc = a;
+  const queue = getActiveAssistQueue();
+  const units = getActiveUnitRollup();
+  const total = a.safeOn + a.safeOff + a.assist + a.unack;
+  const acc = a.safeOn + a.safeOff + a.assist;
+  const pct = ((acc / total) * 100).toFixed(1);
+
+  const g = (document.getElementById('gaoi-select') || {}).value || 'Sheppard AFB + 50-Mile Radius';
+  const primary = state.activeAlerts.find(al => (isEx ? al.mode === 'EXERCISE' : al.mode === 'LIVE')) || state.activeAlerts[0] || null;
+  const titleEl = document.getElementById('acc-event-title');
+  const subEl = document.getElementById('acc-event-sub');
+  if (titleEl && subEl) {
+    if (isEx) {
+      titleEl.textContent = primary && primary.mode === 'EXERCISE'
+        ? `EXERCISE — ${primary.title} (${primary.id}) — Exercise Accountability`
+        : 'EXERCISE — Isolated Drill Personnel Accountability (Training Data)';
+      subEl.innerHTML = primary && primary.mode === 'EXERCISE'
+        ? `EXERCISE MODE (ISOLATED DRILL DATA) · Elapsed <strong id="acc-elapsed-timer">${formatElapsed(primary.elapsedSec)}</strong> · GAOI: ${g} · 48-Hour Duty-Status Reporting Window: 47h 50m remaining`
+        : `EXERCISE MODE (ISOLATED DRILL DATA) · Drill elapsed: 18:00 · GAOI: ${g} · 48-Hour Duty-Status Reporting Window: 47h 42m remaining`;
+    } else if (primary && primary.mode === 'LIVE') {
+      titleEl.textContent = `ACTIVE INCIDENT: ${primary.title} (${primary.id}) — Personnel Accountability`;
+      subEl.innerHTML = `Active Live Incident · Elapsed <strong id="acc-elapsed-timer">${formatElapsed(primary.elapsedSec)}</strong> · GAOI: ${g} · 48-Hour Duty-Status Reporting Window: 47h 24m remaining`;
+    } else {
+      titleEl.textContent = 'Last Incident (After-Action) — Active Shooter / Lockdown — Personnel Accountability';
+      subEl.innerHTML = `No active alert · Last event elapsed: 07:14 · GAOI: ${g} · 48-Hour Duty-Status Reporting Window: 47h 24m remaining`;
+    }
+  }
+
+  const pill = document.getElementById('acc-status-pill');
+  if (state.reportingSuspended) {
+    pill.textContent = isEx ? 'EXERCISE · Reporting suspended' : 'Reporting suspended';
+    pill.className = 'pill pill-p2';
+  } else {
+    pill.textContent = `${isEx ? 'EXERCISE · ' : ''}${pct}% Accounted (${acc.toLocaleString()} / ${total.toLocaleString()})`;
+    pill.className = isEx ? 'pill pill-ex' : 'pill pill-p3';
+  }
+  const hasLiveActive = state.activeAlerts.length > 0;
+  document.getElementById('home-acc-progress').textContent = state.reportingSuspended
+    ? 'Accountability: Reporting suspended'
+    : `${hasLiveActive ? (isEx ? 'Exercise Accountability' : 'Accountability') : 'Last Event Accountability'}: ${pct}% toward 100%`;
+
+  document.getElementById('cnt-safe-on').textContent = a.safeOn.toLocaleString();
+  document.getElementById('cnt-safe-off').textContent = a.safeOff.toLocaleString();
+  document.getElementById('cnt-assist').textContent = a.assist.toLocaleString();
+  document.getElementById('cnt-unack').textContent = a.unack.toLocaleString();
+  document.getElementById('pct-safe-on').textContent = `${((a.safeOn / total) * 100).toFixed(1)}%`;
+  document.getElementById('pct-safe-off').textContent = `${((a.safeOff / total) * 100).toFixed(1)}%`;
+  document.getElementById('pct-assist').textContent = `${((a.assist / total) * 100).toFixed(1)}%`;
+  document.getElementById('pct-unack').textContent = `${((a.unack / total) * 100).toFixed(1)}%`;
+  document.getElementById('seg-on').style.width = `${(a.safeOn / total) * 100}%`;
+  document.getElementById('seg-off').style.width = `${(a.safeOff / total) * 100}%`;
+  document.getElementById('seg-ast').style.width = `${(a.assist / total) * 100}%`;
+  document.getElementById('seg-un').style.width = `${(a.unack / total) * 100}%`;
+  const pending = queue.filter(x => !x.notified).length;
+  const routed = Math.max(0, a.assist - pending);
+  const dotEl = document.getElementById('nav-assist-dot');
+  if (dotEl) {
+    dotEl.textContent = a.assist;
+    dotEl.title = `${a.assist} total Needs Assistance (${routed} routed to unit CSS/COR, ${pending} pending initial routing)`;
+  }
+
+  // Covered Categories Chips
+  document.getElementById('acc-category-chips').innerHTML = COVERED_CATEGORIES.map(c => `
+    <button class="chip-toggle ${state.accCategory === c ? 'active' : ''}" type="button" onclick="setAccCategory('${c}')">${c}</button>
+  `).join('');
+
+  // Needs Assistance Command Post Follow-Up Routing (explains 47 total vs 3 Pending split · HFE-08)
+  document.getElementById('assist-open-pill').textContent = `${pending} Pending CSS / COR`;
+  const splitEl = document.getElementById('assist-split-explain');
+  if (splitEl) {
+    splitEl.textContent = `${a.assist} total ${isEx ? 'EXERCISE ' : ''}Needs Assistance responses: ${routed} already routed to unit CSS/COR, ${pending} pending initial Command Post routing below`;
+  }
+  document.getElementById('assist-queue-tbody').innerHTML = queue.map(x => `
+    <tr class="${x.notified ? 'row-p2' : 'row-p1'}">
+      <td><span class="pill ${isEx ? 'pill-ex' : 'pill-p1-solid'}">${isEx ? 'EXERCISE · ' : ''}Needs Assistance</span></td>
+      <td><strong>${x.name}</strong></td>
+      <td>${x.unit}<div class="muted">${x.cor}</div></td>
+      <td class="muted">${x.source}</td>
+      <td>${x.notified ? '<span class="pill pill-p2">CSS / COR Notified</span>' : '<span class="pill pill-p1">Awaiting Coordination</span>'}</td>
+      <td>${x.notified ? '<span class="muted">Follow-Up Active</span>' : `<button class="btn ${isEx ? 'btn-ex' : 'btn-p1'} btn-sm" type="button" onclick="notifyCssCor('${x.id}')">Notify CSS / COR</button>`}</td>
+    </tr>
+  `).join('');
+
+  // Unit & Tenant/GSU COR Roll-Up
+  document.getElementById('acc-units-tbody').innerHTML = units.map(u => `
+    <tr class="clickable" onclick="filterAccUnit('${u.unit}')">
+      <td><strong>${u.unit}</strong></td>
+      <td class="muted">${u.cor}</td>
+      <td>${u.total}</td>
+      <td style="color:var(--p3-ink); font-weight:600;">${u.accounted}</td>
+      <td style="color:var(--p2-ink); font-weight:600;">${u.unack}</td>
+    </tr>
+  `).join('');
+
+  // M&FRC Needs Assessment Counters
+  const m = isEx ? state.mfrcExercise : state.mfrc;
+  document.getElementById('mfrc-lodging').textContent = m.lodging;
+  document.getElementById('mfrc-medical').textContent = m.medical;
+  document.getElementById('mfrc-transport').textContent = m.transport;
+  document.getElementById('mfrc-financial').textContent = m.financial;
+  const sumM = m.lodging + m.medical + m.transport + m.financial;
+  document.getElementById('mfrc-summary').textContent = `${sumM} active ${isEx ? 'exercise ' : ''}assessments handed off to M&FRC Case Managers for follow-up.`;
+
+  renderRoster();
+}
+
+function setAccCategory(cat) { state.accCategory = cat; renderAccountability(); }
+
+function notifyCssCor(id) {
+  const queue = getActiveAssistQueue();
+  const item = queue.find(x => x.id === id);
+  if (item) {
+    item.notified = true;
+    appendEventsLog('CSS / COR Coordination', `Notified ${item.cor} for Needs Assistance follow-up on ${item.name} (${item.unit}).`);
+    renderAccountability();
+    showToast(`Notified ${item.cor} for ${item.name}`);
+  }
+}
+
+function notifyCssCorByName(name) {
+  const queue = getActiveAssistQueue();
+  const item = queue.find(x => x.name === name);
+  if (item) notifyCssCor(item.id);
+  else { appendEventsLog('CSS / COR Coordination', `Notified unit CSS / COR for ${name}.`); showToast(`Notified unit CSS / COR for ${name}`); }
+}
+
+function filterAccStatus(st) {
+  const sel = document.getElementById('roster-status-sel');
+  sel.value = sel.value === st ? 'all' : st;
+  document.querySelectorAll('[data-acc-tile]').forEach(t => t.classList.toggle('active-filter', t.dataset.accTile === sel.value));
+  renderRoster();
+}
+
+function filterAccUnit(unit) {
+  const sel = document.getElementById('roster-unit-sel');
+  if ([...sel.options].some(o => o.value === unit)) sel.value = unit;
+  else sel.value = 'all';
+  renderRoster();
+}
+
+function renderRoster() {
+  const q = ((document.getElementById('roster-search') || {}).value || '').toLowerCase();
+  const st = document.getElementById('roster-status-sel').value;
+  const un = document.getElementById('roster-unit-sel').value;
+  const rosterSrc = getActiveRoster();
+  const queue = getActiveAssistQueue();
+  const rows = rosterSrc.filter(r => {
+    if (state.accCategory !== 'All Categories' && r.cat !== state.accCategory) return false;
+    if (st !== 'all' && r.resp !== st) return false;
+    if (un !== 'all' && r.unit !== un) return false;
+    if (q && !`${r.name} ${r.unit} ${r.cor} ${r.cat} ${r.resp}`.toLowerCase().includes(q)) return false;
+    return true;
+  });
+
+  document.getElementById('roster-tbody').innerHTML = rows.map(r => {
+    let pill = 'pill-p3', rowCls = '';
+    if (r.resp === 'Safe Off Base') pill = 'pill-teal';
+    if (r.resp === 'Needs Assistance') { pill = 'pill-p1-solid'; rowCls = 'row-p1'; }
+    if (r.resp === 'Unacknowledged') { pill = 'pill-p2'; rowCls = 'row-p2'; }
+    const notified = queue.some(x => x.name === r.name && x.notified);
+    let act = '<span class="muted">—</span>';
+    if (r.resp === 'Needs Assistance') act = notified ? '<span class="pill pill-p2">CSS / COR Notified</span>' : `<button class="btn btn-p1 btn-sm" type="button" onclick="notifyCssCorByName('${r.name}')">Notify CSS / COR</button>`;
+    else if (r.resp === 'Unacknowledged') act = r.escalated ? '<span class="muted">Escalated ✓</span>' : `<button class="btn btn-sm" type="button" onclick="escalateSingle('${r.name}')">Escalate</button>`;
+    return `<tr class="${rowCls}"><td><strong>${r.name}</strong></td><td class="muted">${r.cat}</td><td>${r.unit}<div class="muted">COR: ${r.cor}</div></td><td><span class="pill ${pill}">${r.resp}</span></td><td class="muted">${r.channel}</td><td>${act}</td></tr>`;
+  }).join('') || '<tr><td colspan="6" class="muted">No matching personnel records.</td></tr>';
+}
+
+function escalateSingle(name) {
+  const r = getActiveRoster().find(x => x.name === name);
+  if (r) { r.escalated = true; renderRoster(); showToast(`Escalated unacknowledged contact to ${name} and unit COR`); }
+}
+
+function escalateUnacknowledged() {
+  const a = getActiveAcc();
+  getActiveRoster().forEach(r => { if (r.resp === 'Unacknowledged') r.escalated = true; });
+  appendEventsLog('Accountability', `Escalated ${a.unack} unacknowledged personnel via SMS, Voice, and unit COR notification.`);
+  renderRoster();
+  showToast(`Escalated ${a.unack} unacknowledged personnel`);
+}
+
+function simulateCheckinWave() {
+  const a = getActiveAcc();
+  if (a.unack < 20) { showToast('Accountability nearing 100%'); return; }
+  const deltaOn = Math.min(26, a.unack - 8);
+  const deltaOff = Math.min(8, a.unack - deltaOn);
+  a.safeOn += deltaOn; a.safeOff += deltaOff; a.unack -= (deltaOn + deltaOff);
+  renderAccountability();
+  scheduleSaveOpsState();
+  showToast(`Recorded +${deltaOn + deltaOff} live check-ins`);
+}
+
+function openNeedsModal() { document.getElementById('mneeds-who').value = ''; openModal('modal-needs'); }
+function submitNeeds() {
+  const cat = document.getElementById('mneeds-cat').value;
+  const who = document.getElementById('mneeds-who').value.trim() || 'Affected Member';
+  const m = state.exerciseMode ? state.mfrcExercise : state.mfrc;
+  if (m[cat] !== undefined) m[cat] += 1;
+  closeModal('modal-needs');
+  appendEventsLog('M&FRC Needs', `Handed off ${cat} Needs Assessment for ${who} to M&FRC Case Managers.`);
+  renderAccountability();
+  showToast(`Needs Assessment handed off to M&FRC Case Managers (${who})`);
+}
+
+function exportCommanderMetrics() {
+  const rows = [
+    ['Unit_or_Tenant', 'COR', 'Total', 'Accounted', 'Unacknowledged', 'Percent_Accounted'],
+    ...getActiveUnitRollup().map(u => [u.unit, u.cor, u.total, u.accounted, u.unack, ((u.accounted / u.total) * 100).toFixed(1) + '%'])
+  ];
+  const csv = rows.map(r => r.map(v => `"${v}"`).join(',')).join('\n');
+  downloadFile(`Commander_${state.exerciseMode ? 'EXERCISE_' : ''}Accountability_Metrics_NonPII.csv`, csv, 'text/csv;charset=utf-8;');
+  showToast('Downloaded non-PII Commander Accountability Metrics CSV');
+}
+
+function exportAfpaasCsv() {
+  const evId = (state.activeAlerts[0] && state.activeAlerts[0].id) || 'PA-SPS-2026-1219-042';
+  const rows = [
+    ['Event_ID', 'Mode', 'GAOI', 'Covered_Category', 'Name', 'Unit', 'Unit_COR', 'Alert_Response_NonAFPAAS', 'Channel_Time'],
+    ...getActiveRoster().map(r => [evId, state.exerciseMode ? 'EXERCISE' : 'LIVE', document.getElementById('gaoi-select').value, r.cat, r.name, r.unit, r.cor, r.resp, r.channel])
+  ];
+  const csv = rows.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\n');
+  downloadFile(`AFPAAS_Compatible_Accountability_${evId}.csv`, csv, 'text/csv;charset=utf-8;');
+  showToast('Downloaded AFPAAS-compatible CSV');
+}
+
+/* ==========================================================================
+   4. Command Post Events Log (AFMAN 10-207: Chronological Zulu, #, Amend, Review, Handover)
+   ========================================================================== */
+function setEventsLogTab(tab) {
+  state.eventsLogTab = tab;
+  document.querySelectorAll('#events-log-tabs .tab-btn').forEach(b => {
+    const active = b.dataset.evtab === tab;
+    b.classList.toggle('active', active);
+    b.setAttribute('aria-selected', String(active));
+  });
+  renderEventsLog();
+}
+
+function renderEventsLog() {
+  document.getElementById('ex-log-cnt').textContent = exerciseEventsLog.length;
+  const isExTab = state.eventsLogTab === 'exercise';
+  const rawSrc = isExTab ? exerciseEventsLog : liveEventsLog;
+  const q = ((document.getElementById('events-log-search') || {}).value || '').trim().toLowerCase();
+  const catFlt = (document.getElementById('events-log-cat-flt') || {}).value || 'all';
+
+  const sorted = sortEventsChronologically(rawSrc).filter(e => {
+    if (catFlt !== 'all') {
+      if (catFlt === 'QRC') { if (!String(e.cat || '').startsWith('QRC')) return false; }
+      else if (e.cat !== catFlt) return false;
+    }
+    if (q && !`#${e.num || ''} ${e.time} ${e.cat} ${e.op} ${e.text}`.toLowerCase().includes(q)) return false;
+    return true;
+  });
+
+  const byDay = {};
+  sorted.forEach(e => { (byDay[e.day] = byDay[e.day] || []).push(e); });
+
+  const box = document.getElementById('events-log-container');
+  const days = Object.keys(byDay);
+  if (days.length === 0) {
+    box.innerHTML = '<div class="card-subtle muted">No events log entries match the current search or category filter.</div>';
+    return;
+  }
+  box.innerHTML = days.map(day => `
+    <div class="stack-sm">
+      <div class="zulu-day-head">${day} ${isExTab ? '· EXERCISE LOG (ISOLATED)' : '· CHRONOLOGICAL ZULU ORDER (AFMAN 10-207)'}</div>
+      <div class="table-wrap"><table class="data-table"><thead><tr><th style="width:52px;">#</th><th style="width:74px;">Zulu</th><th style="width:130px;">Category</th><th style="width:140px;">Controller</th><th>Event Description</th><th style="width:84px;">Trail</th></tr></thead><tbody>
+        ${byDay[day].map(e => {
+          const trailTag = e.amendedBy ? ` <span class="status-tag status-tag-p2">Amended by #${e.amendedBy}</span>` : '';
+          const amendsTag = e.amendsNum ? `<span class="status-tag status-tag-blue">Amends #${e.amendsNum}</span> ` : '';
+          return `<tr>
+            <td><strong>#${e.num || 1}</strong></td>
+            <td><strong>${e.time}</strong></td>
+            <td><span class="pill ${e.cat === 'EXERCISE' ? 'pill-ex' : (e.cat === 'Amendment' ? 'pill-p2' : '')}">${e.cat}</span></td>
+            <td class="muted">${e.op}</td>
+            <td>${amendsTag}${e.text}${trailTag}</td>
+            <td><button class="btn btn-sm" type="button" onclick="openAmendLogModal('${isExTab ? 'exercise' : 'live'}', ${e.num || 1})">Amend</button></td>
+          </tr>`;
+        }).join('')}
+      </tbody></table></div>
+    </div>
+  `).join('');
+}
+
+function addManualEventEntry() {
+  const inp = document.getElementById('manual-log-input');
+  const txt = inp.value.trim();
+  if (!txt) { showToast('Enter an event description first'); inp.focus(); return; }
+  if (!acquireActionLock('manual-log', 1500)) return;
+  appendEventsLog('Controller Entry', txt, state.eventsLogTab === 'exercise');
+  inp.value = '';
+  showToast('Added chronological Zulu entry to Command Post Events Log');
+}
+
+function openAmendLogModal(tab, entryNum) {
+  const src = tab === 'exercise' ? exerciseEventsLog : liveEventsLog;
+  const orig = src.find(e => e.num === entryNum);
+  if (!orig) return;
+  state.pendingAmendTarget = { tab, num: entryNum };
+  document.getElementById('amend-orig-box').innerHTML = `<strong>Original Entry #${orig.num} (${orig.day} · ${orig.time} · ${orig.op}):</strong><div style="margin-top:4px;">${orig.text}</div>`;
+  document.getElementById('amend-text-input').value = '';
+  openModal('modal-amend-log');
+}
+
+function confirmAmendLogEntry() {
+  const t = state.pendingAmendTarget;
+  if (!t) return;
+  const txt = (document.getElementById('amend-text-input').value || '').trim();
+  if (!txt) { showToast('Enter amendment or late-entry clarification text'); document.getElementById('amend-text-input').focus(); return; }
+  const src = t.tab === 'exercise' ? exerciseEventsLog : liveEventsLog;
+  const orig = src.find(e => e.num === t.num);
+  const newEntry = appendEventsLog('Amendment', `AMENDMENT to Entry #${t.num}: ${txt}`, t.tab === 'exercise');
+  if (newEntry) newEntry.amendsNum = t.num;
+  if (orig && newEntry) orig.amendedBy = newEntry.num;
+  state.pendingAmendTarget = null;
+  closeModal('modal-amend-log');
+  renderEventsLog();
+  saveOpsState();
+  showToast(`Appended immutable amendment #${newEntry ? newEntry.num : ''} linked to Entry #${t.num}`);
+}
+
+function recordShiftChangeover() {
+  document.getElementById('shift-outgoing-input').value = getRole().name;
+  document.getElementById('shift-incoming-input').value = '';
+  document.querySelectorAll('#modal-shift-changeover .shift-chk').forEach(c => { c.checked = false; });
+  syncShiftChangeoverGate();
+  openModal('modal-shift-changeover');
+}
+
+function syncShiftChangeoverGate() {
+  const incoming = (document.getElementById('shift-incoming-input') || {}).value || '';
+  const chks = Array.from(document.querySelectorAll('#modal-shift-changeover .shift-chk'));
+  const allChecked = chks.length > 0 && chks.every(c => c.checked);
+  const btn = document.getElementById('btn-confirm-shift-changeover');
+  if (btn) btn.disabled = !(incoming && allChecked);
+}
+
+function confirmShiftChangeover() {
+  if (!acquireActionLock('shift-changeover', 1500)) return;
+  const outgoing = document.getElementById('shift-outgoing-input').value || getRole().name;
+  const incoming = document.getElementById('shift-incoming-input').value;
+  if (!incoming) return;
+  closeModal('modal-shift-changeover');
+  state.logControllers = `${incoming} (relieved ${outgoing})`;
+  document.getElementById('log-controllers').textContent = state.logControllers;
+  appendEventsLog('Shift Changeover', `Completed AFMAN 10-207 4.2.6 handover checklist: Outgoing ${outgoing} briefed Incoming ${incoming} on open QRCs, Events Log, DDIL survivability, and GAOI accountability.`);
+  saveOpsState();
+  showToast(`Recorded Shift Changeover: ${outgoing} -> ${incoming}`);
+}
+
+const SUPERVISOR_REVIEWERS = [
+  'TSgt A. Morgan · Controller',
+  'MSgt R. Alvarez · Command Post Superintendent',
+  'SMSgt J. Grant · Operations NCOIC',
+  'Col R. Hayes · Wing Command Authority'
+];
+
+function getCurrentLogAuthors() {
+  const src = state.eventsLogTab === 'exercise' ? exerciseEventsLog : liveEventsLog;
+  const authors = new Set([getRole().name]);
+  src.forEach(e => { if (e.op && e.op !== 'System') authors.add(e.op); });
+  return authors;
+}
+
+function signOffEventsLog() {
+  const authors = getCurrentLogAuthors();
+  const curName = getRole().name;
+  document.getElementById('log-review-authors').textContent = Array.from(authors).join(', ');
+  const sel = document.getElementById('log-reviewer-select');
+  sel.innerHTML = '<option value="">Select independent reviewing supervisor…</option>' + SUPERVISOR_REVIEWERS.map(r => {
+    const baseName = r.split(' · ')[0];
+    const isSelf = baseName === curName;
+    return `<option value="${r}" ${isSelf ? 'disabled' : ''}>${r}${isSelf ? ' (Ineligible — Current Controller / Author)' : ''}</option>`;
+  }).join('');
+  document.getElementById('log-review-verify-chk').checked = false;
+  document.getElementById('log-review-error').classList.add('hidden');
+  syncLogReviewGate();
+  openModal('modal-log-review');
+}
+
+function syncLogReviewGate() {
+  const val = (document.getElementById('log-reviewer-select') || {}).value || '';
+  const chk = (document.getElementById('log-review-verify-chk') || {}).checked;
+  const errEl = document.getElementById('log-review-error');
+  const curName = getRole().name;
+  const baseName = val.split(' · ')[0];
+  const selfConflict = !!val && baseName === curName;
+  if (errEl) {
+    errEl.classList.toggle('hidden', !selfConflict);
+    if (selfConflict) errEl.textContent = 'Self-review blocked (AFMAN 10-207 2.6.12): Reviewer must be a different supervisor than the controller who made entries.';
+  }
+  const btn = document.getElementById('btn-confirm-log-review');
+  if (btn) btn.disabled = !(val && chk && !selfConflict);
+}
+
+function confirmSignOffEventsLog() {
+  if (!acquireActionLock('sign-off', 1500)) return;
+  const val = (document.getElementById('log-reviewer-select') || {}).value || '';
+  const baseName = val.split(' · ')[0];
+  if (!val || baseName === getRole().name) {
+    syncLogReviewGate();
+    return;
+  }
+  closeModal('modal-log-review');
+  const stamp = `${baseName} · ${zuluNow()}`;
+  state.logReviewedBy = stamp;
+  document.getElementById('log-reviewed-by').textContent = stamp;
+  appendEventsLog('Log Review', `24-hour Zulu Events Log independently reviewed and signed by ${val} at ${zuluNow()} (AFMAN 10-207 2.6.12).`, state.eventsLogTab === 'exercise');
+  saveOpsState();
+  showToast(`Signed "Reviewed by ${stamp}"`);
+}
+
+function exportEventsLogCsv() {
+  const src = sortEventsChronologically(state.eventsLogTab === 'exercise' ? exerciseEventsLog : liveEventsLog);
+  const rows = [['Entry_Num', 'Zulu_Day', 'Time_Z', 'Category', 'Controller', 'Entry'], ...src.map(e => [e.num || '', e.day, e.time, e.cat, e.op, e.text])];
+  const csv = rows.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\n');
+  downloadFile(`CommandPost_${state.eventsLogTab === 'exercise' ? 'EXERCISE_' : ''}EventsLog.csv`, csv, 'text/csv;charset=utf-8;');
+  showToast('Exported Command Post Events Log CSV');
+}
+
+/* ==========================================================================
+   5. Drafts, Templates, History, Users & Groups + All 8 Admin Sub-Pages
+   ========================================================================== */
+function renderDrafts() {
+  document.getElementById('nav-drafts-cnt').textContent = drafts.length;
+  const q = ((document.getElementById('drafts-search') || {}).value || '').toLowerCase();
+  const rows = drafts.filter(d => !q || `${d.title} ${d.source} ${d.author}`.toLowerCase().includes(q));
+  document.getElementById('drafts-tbody').innerHTML = rows.map(d => `
+    <tr><td><strong>${d.title}</strong></td><td><span class="pill ${d.source === 'CAP Feed' ? 'pill-p2' : ''}">${d.source}</span></td><td class="muted">${d.author}</td><td>${d.targets.toLocaleString()}</td><td class="muted">${d.created}</td>
+    <td class="row-gap"><button class="btn btn-primary btn-sm" type="button" onclick="resumeDraft('${d.id}')">Edit</button><button class="btn btn-sm" type="button" onclick="deleteDraft('${d.id}')">Remove</button></td></tr>
+  `).join('') || '<tr><td colspan="6" class="muted">No saved drafts.</td></tr>';
+}
+function resumeDraft(id) {
+  const d = drafts.find(x => x.id === id); if (!d) return;
+  document.getElementById('comp-headline').value = d.title;
+  document.getElementById('comp-msg-duty').value = d.duty;
+  document.getElementById('comp-msg-personal').value = d.personal;
+  state.composerTargets = d.targets;
+  updateComposerChecks(); syncComposerRail(); switchView('composer');
+}
+function deleteDraft(id) {
+  const d = drafts.find(x => x.id === id);
+  if (!d) return;
+  openDestructive('draft-del', id, `Delete Draft: ${d.title}`);
+}
+
+function renderTemplates() {
+  populateComposerTemplates();
+  const q = ((document.getElementById('tpl-search') || {}).value || '').toLowerCase();
+  const rows = templates.filter(t => !q || `${t.name} ${t.priority}`.toLowerCase().includes(q));
+  document.getElementById('templates-tbody').innerHTML = rows.map(t => `
+    <tr><td><strong>${t.name}</strong><div class="muted">${t.duty.slice(0, 74)}…</div></td><td><span class="pill ${t.priority === 'Life Safety' ? 'pill-p1' : (t.priority === 'Urgent' ? 'pill-p2' : 'pill-blue')}">${t.priority}</span></td><td class="muted">${t.langs}</td><td class="muted">${t.author}</td>
+    <td><button class="btn btn-primary btn-sm" type="button" onclick="loadTemplateIntoComposer('${t.id}'); switchView('composer');">Use Template</button></td></tr>
+  `).join('');
+}
+function openTemplateEditor() { openModal('modal-template'); }
+function saveTemplate() {
+  const name = document.getElementById('mtpl-name').value.trim(), duty = document.getElementById('mtpl-duty').value.trim();
+  if (!name || !duty) { showToast('Enter template name and message'); return; }
+  templates.unshift({ id: 'TPL-' + Date.now(), name, priority: document.getElementById('mtpl-prio').value, langs: 'EN', author: getRole().name, duty, personal: document.getElementById('mtpl-pers').value.trim() || duty });
+  closeModal('modal-template'); renderTemplates(); showToast(`Saved template "${name}"`);
+}
+function openScenarioEditor() { openModal('modal-scenario'); }
+function saveScenario() {
+  const name = document.getElementById('msc-name').value.trim();
+  if (!name) { showToast('Enter scenario name'); return; }
+  SCENARIOS.push({ id: 'sc-' + Date.now(), name, priority: document.getElementById('msc-prio').value, scope: document.getElementById('msc-zone').value, targets: parseInt(document.getElementById('msc-cnt').value, 10) || 1200, qrcId: '700-01', has100Mi: false, channels: CHANNELS.map(c => c.name) });
+  closeModal('modal-scenario'); refreshAll(); showToast(`Saved scenario "${name}"`);
+}
+function exportScenariosJson() { downloadFile('PingAlert_Scenarios_QRCs.json', JSON.stringify({ scenarios: SCENARIOS, qrcs: QRC_SERIES }, null, 2), 'application/json'); showToast('Exported Scenarios & QRCs JSON'); }
+
+function setHistoryTab(tab) {
+  state.histTab = tab;
+  document.querySelectorAll('#hist-tabs .tab-btn').forEach(b => b.classList.toggle('active', b.dataset.histTab === tab));
+  document.querySelectorAll('#view-history .tab-pane').forEach(p => p.classList.toggle('active', p.id === 'hist-pane-' + tab));
+  renderHistory();
+}
+function renderHistory() {
+  document.getElementById('hist-sched-cnt').textContent = `(${scheduledAlerts.length})`;
+  const q = ((document.getElementById('hist-search') || {}).value || '').toLowerCase();
+  document.getElementById('hist-sent-tbody').innerHTML = recentAlerts.filter(a => !q || `${a.title} ${a.id}`.toLowerCase().includes(q)).map(a => `
+    <tr class="clickable" onclick="openAlertDetailDrawer('${a.id}')"><td><strong>${a.title}</strong><div class="muted">${a.id}</div></td><td class="muted">${a.author}</td><td>${a.sent}</td><td>${a.targets.toLocaleString()}</td><td><span class="pill ${a.pillCls}">${a.status}</span></td><td><button class="btn btn-sm" type="button" onclick="event.stopPropagation(); archiveAlert('${a.id}')">Archive</button></td></tr>
+  `).join('');
+  document.getElementById('hist-sched-tbody').innerHTML = scheduledAlerts.map(s => `<tr><td><strong>${s.title}</strong></td><td class="muted">${s.audience}</td><td>${s.when}</td><td class="muted">${s.author}</td><td><button class="btn btn-sm" type="button" onclick="cancelScheduled('${s.id}')">Cancel</button></td></tr>`).join('') || '<tr><td colspan="5" class="muted">No scheduled alerts.</td></tr>';
+  document.getElementById('hist-recur-tbody').innerHTML = recurringAlerts.map(r => `<tr><td><strong>${r.name}</strong></td><td>${r.cadence}</td><td class="muted">${r.nextRun}</td><td><span class="pill ${r.active ? 'pill-p3' : 'pill-p2'}">${r.active ? 'Active' : 'Paused'}</span></td><td><button class="btn btn-sm" type="button" onclick="toggleRecurring('${r.id}')">${r.active ? 'Pause' : 'Resume'}</button></td></tr>`).join('');
+  document.getElementById('hist-arch-tbody').innerHTML = archivedAlerts.map(ar => `<tr><td><strong>${ar.title}</strong><div class="muted">${ar.id}</div></td><td class="muted">${ar.author}</td><td>${ar.closed}</td><td>${ar.rate}</td><td><button class="btn btn-sm" type="button" onclick="restoreArchived('${ar.id}')">Restore</button></td></tr>`).join('');
+  document.getElementById('hist-conf-tbody').innerHTML = `<tr><td><strong>Active Shooter / Lockdown</strong></td><td style="color:var(--p3-ink);font-weight:600;">${state.acc.safeOn.toLocaleString()}</td><td style="color:var(--teal-ink);font-weight:600;">${state.acc.safeOff.toLocaleString()}</td><td style="color:var(--p1-ink);font-weight:600;">${state.acc.assist}</td><td style="color:var(--p2-ink);font-weight:600;">${state.acc.unack}</td><td class="muted">Desktop · Mobile · SMS</td></tr>`;
+}
+function archiveAlert(id) { const i = recentAlerts.findIndex(a => a.id === id); if (i >= 0) { const x = recentAlerts.splice(i, 1)[0]; archivedAlerts.unshift({ id: x.id, title: x.title, author: x.author, closed: zuluNow(), rate: x.status }); refreshAll(); } }
+function restoreArchived(id) { const i = archivedAlerts.findIndex(a => a.id === id); if (i >= 0) { const x = archivedAlerts.splice(i, 1)[0]; recentAlerts.push({ id: x.id, title: x.title, category: 'Restored', author: x.author, sent: x.closed, targets: 5022, status: x.rate, pillCls: 'pill-p3' }); refreshAll(); } }
+function cancelScheduled(id) { scheduledAlerts = scheduledAlerts.filter(s => s.id !== id); renderHistory(); }
+function toggleRecurring(id) { const r = recurringAlerts.find(x => x.id === id); if (r) { r.active = !r.active; renderHistory(); } }
+
+function setDirectoryTab(tab) {
+  state.dirTab = tab;
+  document.querySelectorAll('#dir-tabs .tab-btn').forEach(b => b.classList.toggle('active', b.dataset.dirTab === tab));
+  document.querySelectorAll('#view-directory .tab-pane').forEach(p => p.classList.toggle('active', p.id === 'dir-pane-' + tab));
+}
+function renderUsers() {
+  const q = ((document.getElementById('dir-search') || {}).value || '').toLowerCase();
+  const dev = document.getElementById('dir-dev-filter').value;
+  const rows = users.filter(u => (dev === 'all' || u.device === dev) && (!q || `${u.name} ${u.unit} ${u.note}`.toLowerCase().includes(q)));
+  document.getElementById('dir-count-txt').textContent = `${rows.length} of ${users.length} sample records`;
+  document.getElementById('dir-users-tbody').innerHTML = rows.map(u => `
+    <tr class="clickable" onclick="openUserDrawer('${u.id}')">
+      <td><strong>${u.name}</strong></td><td>${u.unit}</td><td><span class="pill ${u.device === 'GFE' ? 'pill-blue' : ''}">${u.deviceLabel}</span></td><td class="muted">${u.loc}</td><td class="muted">${u.note}</td>
+      <td class="overflow-cell" onclick="event.stopPropagation()">
+        <button class="btn btn-sm" type="button" onclick="toggleOverflow(event, 'ov-${u.id}')">&#8943;</button>
+        <div class="overflow-menu" id="ov-${u.id}">
+          <button class="overflow-item" type="button" onclick="openUserDrawer('${u.id}')">View Details</button>
+          <button class="overflow-item destructive" type="button" onclick="openDestructive('user-del', '${u.id}', '${u.name}')">Delete…</button>
+        </div>
+      </td>
+    </tr>`).join('');
+  renderGroups();
+}
+function renderGroups() {
+  const q = ((document.getElementById('grp-search') || {}).value || '').toLowerCase();
+  document.getElementById('dir-groups-tbody').innerHTML = groups.filter(g => !q || g.name.toLowerCase().includes(q)).map(g => `<tr><td><strong>${g.name}</strong></td><td><span class="pill ${g.type === 'Assigned' ? 'pill-blue' : 'pill-p3'}">${g.type}</span></td><td>${g.members.toLocaleString()}</td><td class="muted">${g.source}</td><td><button class="btn btn-sm" type="button" onclick="switchView('composer')">Alert Group</button></td></tr>`).join('');
+  document.getElementById('dir-endpoints-tbody').innerHTML = `
+    <tr><td><strong>WS-ATC-04 (Tower Cab)</strong></td><td class="muted">Bldg 430</td><td><span class="pill pill-p1">Mission-Critical</span></td><td class="muted">Non-blocking strip + visual strobe</td><td><span class="pill pill-p3">Online</span></td></tr>
+    <tr><td><strong>WS-CP-02 (Command Post)</strong></td><td class="muted">Bldg 420</td><td><span class="pill pill-blue">GFE Desktop</span></td><td class="muted">Priority console banner</td><td><span class="pill pill-p3">Online</span></td></tr>
+    <tr><td><strong>Personal BYOD Pool (2,734)</strong></td><td class="muted">Off-Base / Mobile</td><td><span class="pill">Receive-Only</span></td><td class="muted">Location Off default</td><td><span class="pill pill-p3">91.8% Healthy</span></td></tr>
+  `;
+}
+function runDeltaSync() { document.getElementById('dir-sync-sub').textContent = `AD / Entra ID delta sync healthy (${zuluNow()} · 5,022 records · 0 duplicates)`; showToast('Directory delta sync completed'); }
+function openAddUserModal() { openModal('modal-user'); }
+function saveUser() { const n = document.getElementById('musr-name').value.trim(); if (!n) return; const d = document.getElementById('musr-dev').value; users.unshift({ id: 'u' + Date.now(), name: n, dir: 'Local', online: 'Offline', role: 'Normal', unit: document.getElementById('musr-unit').value, device: d, deviceLabel: d === 'GFE' ? 'GFE (CAC/PKI)' : 'BYOD Receive-Only', loc: document.getElementById('musr-loc').value, note: 'Added manually' }); closeModal('modal-user'); renderUsers(); renderPermissions(); showToast(`Added ${n}`); }
+function openAddGroupModal() { openModal('modal-group'); }
+function saveGroup() { const n = document.getElementById('mgrp-name').value.trim(); if (!n) return; groups.unshift({ id: 'G' + Date.now(), name: n, type: document.getElementById('mgrp-type').value, members: 25, source: 'Manual' }); closeModal('modal-group'); renderGroups(); showToast(`Created group "${n}"`); }
+
+/* ==========================================================================
+   All 8 Administration Sub-Pages Logic
+   ========================================================================== */
+function renderAdminSettings() {
+  document.getElementById('competency-tags').innerHTML = state.competencies.map((t, i) => `<span class="token-item">${t}<button type="button" onclick="removeCompetencyTag(${i})" aria-label="Remove ${t}">&times;</button></span>`).join('');
+  document.getElementById('settings-10-switches').innerHTML = SETTINGS_SWITCHES.map(sw => `
+    <label class="switch-row"><span>${sw.label}</span><input type="checkbox" id="${sw.id}" ${sw.on ? 'checked' : ''} /></label>
+  `).join('');
+  renderGmapsKeyStatus();
+}
+function addCompetencyTag() {
+  const inp = document.getElementById('comp-tag-input');
+  const v = inp.value.trim();
+  if (!v) return;
+  state.competencies.push(v); inp.value = ''; renderAdminSettings();
+}
+function removeCompetencyTag(i) { state.competencies.splice(i, 1); renderAdminSettings(); }
+function saveAdminSettings() { appendEventsLog('Settings', 'Saved Administration Settings (expiry defaults, ASVS L2 session controls, and feature switches).'); showToast('Saved System Settings'); }
+function openRotateKeyModal() { document.getElementById('rot-inp').value = ''; document.getElementById('rot-btn').disabled = true; openModal('modal-rotate-key'); }
+function executeRotateKey() { closeModal('modal-rotate-key'); appendEventsLog('Security', 'Rotated Master Crypto Key and replicated key envelope to Local Survivability Node.'); showToast('Master Crypto Key rotated and replicated'); }
+
+function setPermTab(tab) {
+  state.permTab = tab;
+  document.querySelectorAll('#perm-tabs .tab-btn').forEach(b => b.classList.toggle('active', b.dataset.ptab === tab));
+  document.querySelectorAll('#view-admin-permissions .tab-pane').forEach(p => p.classList.toggle('active', p.id === 'perm-pane-' + tab));
+}
+function terminateUserSession() {
+  const uid = document.getElementById('term-userid-inp').value.trim();
+  if (!uid) { showToast('Enter a User ID to terminate'); return; }
+  appendEventsLog('Session Revoked', `Terminated active session for User ID "${uid}".`);
+  showToast(`Terminated active sessions for "${uid}"`);
+}
+function renderDualPicker(containerId, incArr, excArr, kind) {
+  const el = document.getElementById(containerId);
+  if (!el) return;
+  el.innerHTML = `
+    <div class="picker-col">
+      <strong style="font-size:12px;">Included (${incArr.length})</strong>
+      ${incArr.map(name => `<div class="picker-item"><span>${name}</span><button class="btn btn-sm" type="button" onclick="movePickerItem('${kind}','exc','${name}')">Exclude &rarr;</button></div>`).join('') || '<span class="muted">None</span>'}
+    </div>
+    <div class="picker-col">
+      <strong style="font-size:12px;">Excluded (${excArr.length})</strong>
+      ${excArr.map(name => `<div class="picker-item"><span>${name}</span><button class="btn btn-sm" type="button" onclick="movePickerItem('${kind}','inc','${name}')">&larr; Include</button></div>`).join('') || '<span class="muted">None</span>'}
+    </div>
+  `;
+}
+function movePickerItem(kind, dir, name) {
+  const inc = kind === 'perm' ? state.permMonIncluded : state.confIncluded;
+  const exc = kind === 'perm' ? state.permMonExcluded : state.confExcluded;
+  if (dir === 'exc') { const i = inc.indexOf(name); if (i >= 0) { inc.splice(i, 1); exc.push(name); } }
+  else { const i = exc.indexOf(name); if (i >= 0) { exc.splice(i, 1); inc.push(name); } }
+  renderPermissions(); renderConfirmations();
+}
+function renderPermissions() {
+  const d = document.getElementById('perm-dir-flt').value, on = document.getElementById('perm-on-flt').value, r = document.getElementById('perm-role-flt').value;
+  const q = ((document.getElementById('perm-usr-search') || {}).value || '').toLowerCase();
+  const rows = users.filter(u => (d === 'all' || u.dir === d) && (on === 'all' || u.online === on) && (r === 'all' || u.role === r) && (!q || u.name.toLowerCase().includes(q)));
+  document.getElementById('perm-users-tbody').innerHTML = rows.map(u => `<tr><td><strong>${u.name}</strong></td><td>${u.dir}</td><td><span class="pill ${u.online === 'Online' ? 'pill-p3' : ''}">${u.online}</span></td><td>${u.role}</td><td><button class="btn btn-sm" type="button" onclick="openUserDrawer('${u.id}')">Edit</button></td></tr>`).join('');
+  document.getElementById('perm-audit-tbody').innerHTML = liveEventsLog.slice(0, 8).map(e => `<tr><td><code>${e.time}</code></td><td>${e.op}</td><td><span class="pill">${e.cat}</span></td><td class="muted">${e.text}</td></tr>`).join('');
+  renderDualPicker('perm-mon-picker', state.permMonIncluded, state.permMonExcluded, 'perm');
+}
+
+function setMonTab(tab) {
+  state.monTab = tab;
+  document.querySelectorAll('#mon-tabs .tab-btn').forEach(b => b.classList.toggle('active', b.dataset.mtab === tab));
+  document.querySelectorAll('#view-admin-monitoring .tab-pane').forEach(p => p.classList.toggle('active', p.id === 'mon-pane-' + tab));
+}
+function renderMonitoringLogs() {
+  document.getElementById('mon-evlogs-tbody').innerHTML = monEventLogs.slice(0, 12).map(l => `<tr><td><code>${l.ts}</code></td><td><span class="pill ${l.lvl === 'Warning' ? 'pill-p2' : 'pill-blue'}">${l.lvl}</span></td><td>${l.src}</td><td class="muted">${l.msg}</td></tr>`).join('');
+}
+function downloadMib() { downloadFile('PING-ALERT-MIB.txt', '-- Ping Alert Enterprise MIB\n-- Base OID: 1.3.6.1.4.1.65945\nPING-ALERT-MIB DEFINITIONS ::= BEGIN\nEND\n', 'text/plain'); showToast('Downloaded PING-ALERT-MIB.txt (OID 1.3.6.1.4.1.65945)'); }
+function exportMonitoringCsv(ext) {
+  const csv = [['Timestamp', 'Level', 'Source', 'Message'], ...monEventLogs.map(l => [l.ts, l.lvl, l.src, l.msg])].map(r => r.map(v => `"${v}"`).join(',')).join('\n');
+  downloadFile(`PingAlert_EventLogs.${ext === 'xls' ? 'xls' : 'csv'}`, csv, 'text/csv;charset=utf-8;');
+  showToast(`Exported Event Logs (${ext.toUpperCase()})`);
+}
+function simulateInboundCap() {
+  capQueue.unshift({ id: 'CAP-' + Date.now(), title: 'Severe Thunderstorm Warning — South Sector', source: 'NWS / NOAA CAP v1.2', time: zuluNow(), targets: 3410, scId: 'weather', duty: 'For Sheppard AFB. Severe Thunderstorm Warning in effect. Move indoors immediately.', personal: 'For Sheppard AFB. Thunderstorm Warning. Move indoors.' });
+  appendEventsLog('CAP Feed', 'Simulated inbound NWS CAP v1.2 Thunderstorm Warning queued.');
+  refreshAll(); showToast('Simulated inbound CAP alert queued');
+}
+
+function renderApiServer() {
+  document.getElementById('api-countries-tbody').innerHTML = API_COUNTRIES.map((c, idx) => `
+    <tr><td><strong>${c.country}</strong></td><td><code>${c.code}</code></td><td>${c.sms}</td><td>${c.land}</td><td>${c.mob}</td>
+    <td><label class="chk-target"><input type="checkbox" ${c.allow ? 'checked' : ''} onchange="API_COUNTRIES[${idx}].allow=this.checked" aria-label="Allow ${c.country}" /></label></td>
+    <td><label class="chk-target"><input type="radio" name="def-country" ${c.def ? 'checked' : ''} onchange="API_COUNTRIES.forEach((x,i)=>x.def=(i===${idx}))" aria-label="Default ${c.country}" /></label></td></tr>
+  `).join('');
+}
+
+function saveAppearance() {
+  const site = document.getElementById('app-site-name').value.trim() || 'Ping Alert';
+  const copy = document.getElementById('app-copy').value.trim() || 'Ping Alert · Sheppard AFB (82nd Training Wing) · Sample Data';
+  document.getElementById('brand-site-name').textContent = site;
+  document.getElementById('app-footer').textContent = copy;
+  document.documentElement.style.setProperty('--nav-bg', document.getElementById('col-theme').value);
+  document.documentElement.style.setProperty('--blue', document.getElementById('col-btn').value);
+  showToast('Saved Appearance settings');
+}
+function restoreAppearance() {
+  document.getElementById('app-site-name').value = 'Ping Alert';
+  document.getElementById('app-copy').value = 'Ping Alert · Sheppard AFB (82nd Training Wing) · Sample Data';
+  document.getElementById('col-theme').value = '#0F172A';
+  document.getElementById('col-btn').value = '#2563EB';
+  saveAppearance();
+}
+function renderConfirmations() { renderDualPicker('conf-recip-picker', state.confIncluded, state.confExcluded, 'conf'); }
+
+/* Drawers & Destructive Modal */
+function openAccountDrawer() { document.getElementById('role-select').value = state.role; openDrawer('drawer-account'); }
+function openPreviewDrawer() {
+  openRecipientPreview('composer');
+}
+function simSmsReply(code) {
+  const box = document.getElementById('prev-sms-box');
+  const msg = document.getElementById('conf-body-inp').value;
+  box.innerHTML += `<div class="sms-msg sms-out">${code}</div><div class="sms-msg sms-in">${msg}</div>`;
+  box.scrollTop = box.scrollHeight;
+}
+function openUserDrawer(id) {
+  closeOverflows(); const u = users.find(x => x.id === id); if (!u) return;
+  document.getElementById('detail-drawer-title').textContent = u.name;
+  document.getElementById('detail-drawer-sub').textContent = u.unit;
+  document.getElementById('detail-drawer-body').innerHTML = `<div class="card-subtle stack-sm"><div class="row-between"><span class="muted">Role</span><strong>${u.role}</strong></div><div class="row-between"><span class="muted">Device</span><strong>${u.deviceLabel}</strong></div><div class="row-between"><span class="muted">Location Mode</span><strong>${u.loc}</strong></div><div class="row-between"><span class="muted">Notes</span><strong>${u.note}</strong></div></div>`;
+  openDrawer('drawer-detail');
+}
+function openAlertDetailDrawer(id) {
+  const a = recentAlerts.find(x => x.id === id); if (!a) return;
+  document.getElementById('detail-drawer-title').textContent = a.title;
+  document.getElementById('detail-drawer-sub').textContent = `${a.id} · ${a.sent}`;
+  document.getElementById('detail-drawer-body').innerHTML = `<div class="card-subtle stack-sm"><div class="row-between"><span class="muted">Author</span><strong>${a.author}</strong></div><div class="row-between"><span class="muted">Targeted</span><strong>${a.targets.toLocaleString()}</strong></div><div class="row-between"><span class="muted">Status</span><span class="pill ${a.pillCls}">${a.status}</span></div></div>`;
+  openDrawer('drawer-detail');
+}
+function toggleOverflow(ev, id) { ev.stopPropagation(); const m = document.getElementById(id); const w = m.classList.contains('open'); closeOverflows(); if (!w) m.classList.add('open'); }
+function closeOverflows() { document.querySelectorAll('.overflow-menu.open').forEach(m => m.classList.remove('open')); }
+function openDestructive(kind, id, name) {
+  closeOverflows(); state.pendingDestructive = { kind, id, name };
+  document.getElementById('dest-title').textContent = `Confirm: ${name}`;
+  document.getElementById('dest-desc').textContent = `Confirm action for "${name}". This event is recorded in the Events Log.`;
+  document.getElementById('dest-input').value = ''; document.getElementById('dest-btn').disabled = true;
+  openModal('modal-destructive');
+}
+function executeDestructive() {
+  const p = state.pendingDestructive; if (!p) return;
+  if (p.kind === 'reset-demo') {
+    closeModal('modal-destructive');
+    try { window.localStorage.removeItem(OPS_STATE_KEY); } catch (e) { /* ignore */ }
+    state.composerDirty = false;
+    state.hasOperationalChanges = false;
+    state.activeAlerts = [];
+    if (typeof gis !== 'undefined') gis.polyPts = [];
+    window.location.reload();
+    return;
+  }
+  if (p.kind === 'user-del') users = users.filter(u => u.id !== p.id);
+  if (p.kind === 'draft-del') { drafts = drafts.filter(d => d.id !== p.id); renderDrafts(); saveOpsState(); }
+  if (p.kind === 'geo-del') { gis.saved = gis.saved.filter(g => g.id !== p.id); renderSavedGeofences(); saveOpsState(); }
+  if (p.kind === 'term-all') appendEventsLog('Security', 'Terminated all active user sessions across installation.');
+  closeModal('modal-destructive'); renderUsers(); renderPermissions(); showToast(`Completed: ${p.name}`);
+}
+
+/* ==========================================================================
+   6. True-Scale Geodetic GIS & Geofences (Google Maps / Earth + Offline SVG)
+   ========================================================================== */
+/* Sheppard AFB, TX (82nd Training Wing · AETC) installation anchor (33.9888 N, 98.4919 W) */
+const BASE_ANCHOR = {
+  lat: 33.9888,
+  lng: -98.4919,
+  altMeters: 310,
+  label: 'Sheppard AFB, TX'
+};
+const BASE_VIEW = {
+  lat: 33.9856,
+  lng: -98.5030,
+  zoom: 14
+};
+const METERS_PER_DEG_LAT = 111132.92;
+const METERS_PER_DEG_LNG = 111319.49 * Math.cos((BASE_ANCHOR.lat * Math.PI) / 180);
+const GMAPS_KEY_STORAGE = 'pingalert_gmaps_api_key';
+
+const GIS_BASEMAP_META = {
+  satellite: { label: 'Google Satellite', embedType: 'k', jsType: 'satellite', imagery: true },
+  hybrid: { label: 'Google Hybrid', embedType: 'h', jsType: 'hybrid', imagery: true },
+  roadmap: { label: 'Google Roadmap', embedType: 'm', jsType: 'roadmap', imagery: false },
+  earth3d: { label: 'Google Earth 3D', embedType: 'k', jsType: 'hybrid', imagery: true },
+  vector: { label: 'Tactical Vector (Offline)', embedType: null, jsType: null, imagery: false }
+};
+
+function worldToLatLng(wx, wy) {
+  return {
+    lat: BASE_ANCHOR.lat - wy / METERS_PER_DEG_LAT,
+    lng: BASE_ANCHOR.lng + wx / METERS_PER_DEG_LNG
+  };
+}
+
+function latLngToWorld(lat, lng) {
+  return {
+    x: (lng - BASE_ANCHOR.lng) * METERS_PER_DEG_LNG,
+    y: (BASE_ANCHOR.lat - lat) * METERS_PER_DEG_LAT
+  };
+}
+
+function latLngToMercatorPx(lat, lng, zoom) {
+  const s = 256 * Math.pow(2, zoom);
+  const clamped = Math.max(-85.05112878, Math.min(85.05112878, lat));
+  const sinLat = Math.sin((clamped * Math.PI) / 180);
+  return {
+    x: ((lng + 180) / 360) * s,
+    y: (0.5 - Math.log((1 + sinLat) / (1 - sinLat)) / (4 * Math.PI)) * s
+  };
+}
+
+function mercatorPxToLatLng(px, py, zoom) {
+  const s = 256 * Math.pow(2, zoom);
+  const lng = (px / s) * 360 - 180;
+  const n = Math.PI - (2 * Math.PI * py) / s;
+  const lat = (180 / Math.PI) * Math.atan(0.5 * (Math.exp(n) - Math.exp(-n)));
+  return { lat, lng };
+}
+
+function metersPerPxAt(lat, zoom) {
+  return (156543.03392 * Math.cos((lat * Math.PI) / 180)) / Math.pow(2, zoom);
+}
+
+function getGisViewportSize() {
+  const wrap = document.getElementById('gis-canvas-wrap');
+  if (wrap && wrap.clientWidth > 100 && wrap.clientHeight > 100) {
+    return { w: wrap.clientWidth, h: wrap.clientHeight };
+  }
+  return { w: 552, h: 560 };
+}
+
+const BASE_PERIMETER_LL = [
+  { lat: 34.0028, lng: -98.5214 },
+  { lat: 34.0028, lng: -98.4820 },
+  { lat: 33.9672, lng: -98.4820 },
+  { lat: 33.9672, lng: -98.5214 }
+];
+const OPSEC_POLY_LL = [
+  { lat: 33.9820, lng: -98.5070 },
+  { lat: 33.9820, lng: -98.5022 },
+  { lat: 33.9792, lng: -98.5022 },
+  { lat: 33.9792, lng: -98.5070 }
+];
+const OPSEC_POLY = OPSEC_POLY_LL.map(p => latLngToWorld(p.lat, p.lng));
+
+function formatLatLngLabel(lat, lng) {
+  const ns = lat >= 0 ? 'N' : 'S';
+  const ew = lng >= 0 ? 'E' : 'W';
+  return `${BASE_ANCHOR.label}: ${Math.abs(lat).toFixed(4)}° ${ns}, ${Math.abs(lng).toFixed(4)}° ${ew}`;
+}
+
+function getStoredGmapsApiKey() {
+  try {
+    return (window.localStorage.getItem(GMAPS_KEY_STORAGE) || '').trim();
+  } catch (e) {
+    return '';
+  }
+}
+
+function renderGmapsKeyStatus() {
+  const key = getStoredGmapsApiKey();
+  const pill = document.getElementById('gmaps-key-status-pill');
+  const inp = document.getElementById('gmaps-api-key-input');
+  if (pill) {
+    if (key) {
+      pill.textContent = 'API Key Active (Maps JS + 3D Earth)';
+      pill.className = 'pill pill-p3';
+    } else {
+      pill.textContent = 'Keyless Mode (Embed + KML)';
+      pill.className = 'pill pill-blue';
+    }
+  }
+  if (inp && document.activeElement !== inp) {
+    inp.value = key;
+  }
+}
+
+function saveGmapsApiKey() {
+  const inp = document.getElementById('gmaps-api-key-input');
+  const val = ((inp && inp.value) || '').trim();
+  if (!val) {
+    showToast('Enter a Google Maps Platform API key first, or click Clear Key for Keyless Mode');
+    return;
+  }
+  try {
+    window.localStorage.setItem(GMAPS_KEY_STORAGE, val);
+  } catch (e) {
+    showToast('Unable to write API key to browser localStorage');
+    return;
+  }
+  gis.mapsApiFailed = false;
+  gis.mapsApiFailReason = '';
+  renderGmapsKeyStatus();
+  appendEventsLog('Settings', 'Saved local Google Maps Platform API key for GIS Maps JS / 3D Earth mode.');
+  showToast('Saved Google Maps API key (localStorage only)');
+  if (gis.basemap !== 'vector') {
+    ensureGoogleMapsJsLoaded(val);
+    syncGisBasemap(true);
+  }
+}
+
+function clearGmapsApiKey() {
+  try {
+    window.localStorage.removeItem(GMAPS_KEY_STORAGE);
+  } catch (e) {
+    /* ignore storage errors */
+  }
+  const inp = document.getElementById('gmaps-api-key-input');
+  if (inp) inp.value = '';
+  gis.mapsApiFailed = false;
+  gis.mapsApiFailReason = '';
+  gis.jsMap = null;
+  gis.earth3dEl = null;
+  const jsHost = document.getElementById('gis-gmaps-js-host');
+  const d3Host = document.getElementById('gis-gmaps-3d-host');
+  if (jsHost) { jsHost.innerHTML = ''; jsHost.classList.add('hidden'); }
+  if (d3Host) { d3Host.innerHTML = ''; d3Host.classList.add('hidden'); }
+  renderGmapsKeyStatus();
+  appendEventsLog('Settings', 'Cleared local Google Maps Platform API key; GIS returned to Keyless Mode (Embed + KML).');
+  showToast('Cleared Google Maps API key — returned to Keyless Mode');
+  syncGisBasemap(true);
+}
+
+function openGisApiKeySettings() {
+  switchView('admin-settings');
+  setTimeout(() => {
+    const card = document.getElementById('admin-gis-settings-card');
+    const inp = document.getElementById('gmaps-api-key-input');
+    if (card) card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    if (inp) inp.focus();
+  }, 60);
+}
+
+/* 9 Georeferenced Tactical Facility & Airfield Polygons (Sheppard AFB 33.9888 N, 98.4919 W) */
+const STRUCTURES = [
+  {
+    id: 'flightline',
+    label: 'Runway 15R/33L & Flightline Apron',
+    kind: 'flightline',
+    llPts: [
+      { lat: 34.0012, lng: -98.5014 },
+      { lat: 34.0022, lng: -98.4970 },
+      { lat: 33.9695, lng: -98.4824 },
+      { lat: 33.9685, lng: -98.4868 }
+    ],
+    labelLL: { lat: 33.9922, lng: -98.4955 },
+    duty: 512, byod: 124, tdy: 28, fam: 0,
+    accPct: 96.4, needsAssist: 0,
+    nearestGv: 'GV-1 · Operational (78 dB)'
+  },
+  {
+    id: 'bldg-420',
+    label: 'Bldg 420 · 82 TRW Command Post',
+    kind: 'bldg',
+    llPts: [
+      { lat: 33.9852, lng: -98.5076 },
+      { lat: 33.9852, lng: -98.5024 },
+      { lat: 33.9826, lng: -98.5024 },
+      { lat: 33.9826, lng: -98.5076 }
+    ],
+    labelLL: { lat: 33.9839, lng: -98.5048 },
+    duty: 412, byod: 118, tdy: 26, fam: 0,
+    accPct: 96.2, needsAssist: 0,
+    nearestGv: 'GV-2 · Operational (76 dB)'
+  },
+  {
+    id: 'bldg-402',
+    label: 'Bldg 402 · Wing HQ',
+    kind: 'bldg',
+    llPts: [
+      { lat: 33.9906, lng: -98.5062 },
+      { lat: 33.9906, lng: -98.5024 },
+      { lat: 33.9876, lng: -98.5024 },
+      { lat: 33.9876, lng: -98.5062 }
+    ],
+    labelLL: { lat: 33.9891, lng: -98.5043 },
+    duty: 218, byod: 54, tdy: 14, fam: 0,
+    accPct: 97.9, needsAssist: 0,
+    nearestGv: 'GV-1 · Operational (78 dB)'
+  },
+  {
+    id: 'clinic',
+    label: '82d Medical Group Clinic',
+    kind: 'bldg',
+    llPts: [
+      { lat: 33.9874, lng: -98.5164 },
+      { lat: 33.9874, lng: -98.5136 },
+      { lat: 33.9838, lng: -98.5136 },
+      { lat: 33.9838, lng: -98.5164 }
+    ],
+    labelLL: { lat: 33.9863, lng: -98.5150 },
+    duty: 246, byod: 82, tdy: 8, fam: 0,
+    accPct: 95.5, needsAssist: 0,
+    nearestGv: 'GV-2 · Operational (76 dB)'
+  },
+  {
+    id: 'hangars',
+    label: 'Logistics & Hangar Row',
+    kind: 'bldg',
+    llPts: [
+      { lat: 34.0005, lng: -98.5066 },
+      { lat: 34.0012, lng: -98.5042 },
+      { lat: 33.9942, lng: -98.5018 },
+      { lat: 33.9935, lng: -98.5042 }
+    ],
+    labelLL: { lat: 33.9972, lng: -98.5043 },
+    duty: 268, byod: 78, tdy: 16, fam: 0,
+    accPct: 88.4, needsAssist: 0,
+    nearestGv: 'GV-1 · Operational (78 dB)'
+  },
+  {
+    id: 'dorms',
+    label: 'Training Dorms & Cantonment',
+    kind: 'bldg',
+    llPts: [
+      { lat: 33.9772, lng: -98.5122 },
+      { lat: 33.9772, lng: -98.5034 },
+      { lat: 33.9690, lng: -98.5034 },
+      { lat: 33.9690, lng: -98.5122 }
+    ],
+    labelLL: { lat: 33.9732, lng: -98.5078 },
+    duty: 642, byod: 214, tdy: 36, fam: 0,
+    accPct: 71.4, needsAssist: 3,
+    nearestGv: 'GV-2 · Operational (76 dB)'
+  },
+  {
+    id: 'gate-north',
+    label: 'North Gate',
+    kind: 'gate',
+    llPts: [
+      { lat: 34.0010, lng: -98.5115 },
+      { lat: 34.0014, lng: -98.5082 },
+      { lat: 33.9988, lng: -98.5076 },
+      { lat: 33.9984, lng: -98.5108 }
+    ],
+    labelLL: { lat: 33.9990, lng: -98.5105 },
+    duty: 64, byod: 18, tdy: 4, fam: 0,
+    accPct: 98.8, needsAssist: 0,
+    nearestGv: 'GV-1 · Operational (78 dB)'
+  },
+  {
+    id: 'gate-west',
+    label: 'West Gate',
+    kind: 'gate',
+    llPts: [
+      { lat: 33.9830, lng: -98.5210 },
+      { lat: 33.9830, lng: -98.5180 },
+      { lat: 33.9808, lng: -98.5180 },
+      { lat: 33.9808, lng: -98.5210 }
+    ],
+    labelLL: { lat: 33.9819, lng: -98.5195 },
+    duty: 38, byod: 12, tdy: 2, fam: 0,
+    accPct: 84.6, needsAssist: 0,
+    nearestGv: 'GV-2 · Operational (76 dB)'
+  },
+  {
+    id: 'bldg-426',
+    label: 'OPSEC Exclusion · Bldg 426',
+    kind: 'bldg',
+    opsec: true,
+    llPts: [
+      { lat: 33.9818, lng: -98.5068 },
+      { lat: 33.9818, lng: -98.5024 },
+      { lat: 33.9794, lng: -98.5024 },
+      { lat: 33.9794, lng: -98.5068 }
+    ],
+    labelLL: { lat: 33.9804, lng: -98.5046 },
+    duty: 146, byod: 0, tdy: 6, fam: 0,
+    accPct: 100.0, needsAssist: 0,
+    nearestGv: 'GV-2 · Operational (76 dB)'
+  }
+].map(s => {
+  const pts = s.llPts.map(p => latLngToWorld(p.lat, p.lng));
+  const lbl = latLngToWorld(s.labelLL.lat, s.labelLL.lng);
+  return { ...s, pts, labelX: lbl.x, labelY: lbl.y };
+});
+
+const COMMUNITIES = [
+  { id: 'c-wf', label: 'Wichita Falls, TX', dist: '4.8 mi S', lat: 33.9137, lng: -98.4934, r: 2400, duty: 28, byod: 46, tdy: 0, fam: 164 },
+  { id: 'c-bk', label: 'Burkburnett, TX', dist: '8.8 mi NNW', lat: 34.0979, lng: -98.5706, r: 2200, duty: 24, byod: 42, tdy: 0, fam: 154 },
+  { id: 'c-ip', label: 'Iowa Park, TX', dist: '10.2 mi WSW', lat: 33.9515, lng: -98.6687, r: 2200, duty: 22, byod: 36, tdy: 0, fam: 112 },
+  { id: 'c-lc', label: 'Lakeside City / Holliday', dist: '12.8 mi SSW', lat: 33.8295, lng: -98.5439, r: 2400, duty: 24, byod: 38, tdy: 0, fam: 98 },
+  { id: 'c-pt', label: 'Petrolia, TX', dist: '15.2 mi E', lat: 34.0148, lng: -98.2317, r: 2000, duty: 18, byod: 28, tdy: 0, fam: 84 },
+  { id: 'c-lw', label: 'Lawton, OK', dist: '43 mi N', lat: 34.6036, lng: -98.3959, r: 6000, duty: 28, byod: 40, tdy: 0, fam: 94 },
+  { id: 'c-vn', label: 'Vernon, TX', dist: '47 mi WNW', lat: 34.1545, lng: -99.2651, r: 5500, duty: 18, byod: 26, tdy: 0, fam: 72 },
+  { id: 'c-dn', label: 'Duncan, OK', dist: '47 mi NE', lat: 34.5023, lng: -97.9578, r: 5500, duty: 32, byod: 10, tdy: 10, fam: 18 },
+  { id: 'c-bw', label: 'Bowie, TX', dist: '48 mi SE', lat: 33.5593, lng: -97.8498, r: 5500, duty: 34, byod: 48, tdy: 0, fam: 136 }
+].map(c => {
+  const w = latLngToWorld(c.lat, c.lng);
+  return { ...c, x: w.x, y: w.y };
+});
+
+const GV_TOWERS = [
+  { id: 'GV-1', label: 'GV-1 78 dB', lat: 33.9936, lng: -98.5126, rOuter: 820, rInner: 440 },
+  { id: 'GV-2', label: 'GV-2 76 dB', lat: 33.9776, lng: -98.5162, rOuter: 760, rInner: 410 }
+].map(t => {
+  const w = latLngToWorld(t.lat, t.lng);
+  return { ...t, x: w.x, y: w.y };
+});
+const SIGNAGE = [
+  { id: 'North Gate', count: 8, lat: 33.9986, lng: -98.5090 },
+  { id: 'West Gate', count: 6, lat: 33.9819, lng: -98.5184 },
+  { id: 'Bldg 420 / HQ', count: 10, lat: 33.9844, lng: -98.5048 },
+  { id: 'Dorms / Clinic', count: 12, lat: 33.9760, lng: -98.5095 },
+  { id: 'Hangar Line', count: 10, lat: 33.9960, lng: -98.5046 }
+].map(s => {
+  const w = latLngToWorld(s.lat, s.lng);
+  return { ...s, x: w.x, y: w.y };
+});
+
+const BLDG420_CENTER_W = latLngToWorld(33.9839, -98.5048);
+const GIS_PRESETS = {
+  bldg420: { name: 'Building 420 — 500 m Cordon', prio: 'P1', type: 'radius', circle: { cx: BLDG420_CENTER_W.x, cy: BLDG420_CENTER_W.y, meters: 500 } },
+  northgate: {
+    name: 'North Gate Corridor', prio: 'P2', type: 'polygon',
+    pts: [
+      { lat: 34.0022, lng: -98.5130 },
+      { lat: 34.0024, lng: -98.5040 },
+      { lat: 33.9956, lng: -98.5040 },
+      { lat: 33.9956, lng: -98.5130 }
+    ].map(p => latLngToWorld(p.lat, p.lng))
+  },
+  flightline: {
+    name: 'Flightline & Runway 15R/33L', prio: 'P1', type: 'polygon',
+    pts: [
+      { lat: 34.0022, lng: -98.5026 },
+      { lat: 34.0032, lng: -98.4960 },
+      { lat: 33.9685, lng: -98.4820 },
+      { lat: 33.9675, lng: -98.4888 }
+    ].map(p => latLngToWorld(p.lat, p.lng))
+  },
+  ring20: { name: '20-Mile Weather Ring', prio: 'P2', type: 'radius', circle: { cx: 0, cy: 0, meters: 32187 } },
+  ring100: { name: '100-Mile Active Shooter Ring', prio: 'P1', type: 'radius', circle: { cx: 0, cy: 0, meters: 160934 } },
+  cap_nws: {
+    name: 'NWS Tornado Warning — Wichita County CAP v1.2', prio: 'P2', type: 'polygon',
+    pts: [
+      { lat: 33.9080, lng: -98.6900 },
+      { lat: 34.1540, lng: -98.3020 },
+      { lat: 34.0690, lng: -98.2360 },
+      { lat: 33.8220, lng: -98.6060 }
+    ].map(p => latLngToWorld(p.lat, p.lng))
+  }
+};
+
+const GIS_DEFAULT_LAYERS = {
+  facilities: true,
+  facilityLabels: true,
+  ring20: true,
+  ring100: true,
+  gvRings: true,
+  heatmap: false,
+  hardware: true,
+  communities: true
+};
+const GIS_DEFAULT_OPSEC = true;
+
+const GIS_LAYER_CHECKBOX_MAP = {
+  facilities: 'chk-gis-facilities',
+  facilityLabels: 'chk-gis-facility-labels',
+  ring20: 'chk-gis-ring20',
+  ring100: 'chk-gis-ring100',
+  gvRings: 'chk-gis-gv-rings',
+  heatmap: 'chk-gis-heatmap',
+  hardware: 'chk-gis-hardware',
+  communities: 'chk-gis-communities'
+};
+
+const GIS_HINTS = {
+  select: 'Drag to pan · Scroll to zoom · Click facility polygons or press Enter to inspect',
+  polygon: 'Click to add vertices · Click 1st point, double-click, press Enter, or click Complete Polygon (≥3 pts) · Esc to cancel',
+  radius: 'Click or drag on map to place radius · Or enter a Custom Radius on the left · Esc to cancel'
+};
+
+const gis = {
+  basemap: 'satellite',
+  tool: 'select',
+  cam: { lat: BASE_VIEW.lat, lng: BASE_VIEW.lng, zoom: BASE_VIEW.zoom },
+  layers: { ...GIS_DEFAULT_LAYERS },
+  opsecOn: GIS_DEFAULT_OPSEC, activePreset: null,
+  selected: new Set(), inspectedFacilityId: 'bldg-420',
+  polyPts: [], polyClosed: false, hoverPt: null, hoverNearFirst: false, lastPolyClick: null,
+  circle: null,
+  panning: false, panMoved: false, panStart: null, panCam: null, panTarget: null,
+  dragRad: false, radMoved: false, radStart: null, radStartScreen: null,
+  zoneName: 'Building 420 — 500 m Cordon', zonePrio: 'P1', zoneDesc: '500 m radius · 0.79 km²',
+  last: { duty: 0, byod: 0, tdy: 0, fam: 0, excluded: 0, total: 0, gv: [], sigCount: 0, matched: [] },
+  lastEmbedSig: '',
+  embedTimer: null,
+  mapsJsState: 'idle',
+  mapsJsLoadedKey: '',
+  mapsApiFailed: false,
+  mapsApiFailReason: '',
+  jsMap: null,
+  earth3dEl: null,
+  saved: [
+    { id: 'geo-1', name: 'Bldg 420 Lockdown (500 m)', prio: 'P1', type: 'radius', circle: { cx: BLDG420_CENTER_W.x, cy: BLDG420_CENTER_W.y, meters: 500 } },
+    { id: 'geo-2', name: '100-Mile Active Shooter Ring', prio: 'P1', type: 'radius', circle: { cx: 0, cy: 0, meters: 160934 } }
+  ]
+};
+window.gis = gis;
+
+function ll2s(lat, lng) {
+  const { w, h } = getGisViewportSize();
+  const c = latLngToMercatorPx(gis.cam.lat, gis.cam.lng, gis.cam.zoom);
+  const p = latLngToMercatorPx(lat, lng, gis.cam.zoom);
+  return { sx: w / 2 + (p.x - c.x), sy: h / 2 + (p.y - c.y) };
+}
+function s2ll(sx, sy) {
+  const { w, h } = getGisViewportSize();
+  const c = latLngToMercatorPx(gis.cam.lat, gis.cam.lng, gis.cam.zoom);
+  return mercatorPxToLatLng(c.x + (sx - w / 2), c.y + (sy - h / 2), gis.cam.zoom);
+}
+const w2s = (wx, wy) => {
+  const ll = worldToLatLng(wx, wy);
+  return ll2s(ll.lat, ll.lng);
+};
+const s2w = (sx, sy) => {
+  const ll = s2ll(sx, sy);
+  return latLngToWorld(ll.lat, ll.lng);
+};
+function ptInPoly(pt, poly) { let inside = false; for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) { const xi = poly[i].x, yi = poly[i].y, xj = poly[j].x, yj = poly[j].y; if (((yi > pt.y) !== (yj > pt.y)) && (pt.x < ((xj - xi) * (pt.y - yi)) / ((yj - yi) || 1e-9) + xi)) inside = !inside; } return inside; }
+function polyCentroid(pts) {
+  let sx = 0, sy = 0;
+  pts.forEach(p => { sx += p.x; sy += p.y; });
+  return { x: sx / Math.max(1, pts.length), y: sy / Math.max(1, pts.length) };
+}
+function polyHitsCircle(s, c) {
+  const pts = s.pts || [];
+  if (ptInPoly({ x: c.cx, y: c.cy }, pts)) return true;
+  const ctr = { x: s.labelX, y: s.labelY };
+  if (Math.hypot(ctr.x - c.cx, ctr.y - c.cy) <= c.meters) return true;
+  return pts.some(p => Math.hypot(p.x - c.cx, p.y - c.cy) <= c.meters);
+}
+function polyHitsPoly(s, poly) {
+  if (poly.length < 3) return false;
+  const pts = s.pts || [];
+  const ctr = { x: s.labelX, y: s.labelY };
+  return ptInPoly(ctr, poly) || pts.some(p => ptInPoly(p, poly)) || poly.some(p => ptInPoly(p, pts));
+}
+function polyAreaSqMeters(pts) {
+  if (!pts || pts.length < 3) return 0;
+  let sum = 0;
+  for (let i = 0; i < pts.length; i++) {
+    const a = pts[i], b = pts[(i + 1) % pts.length];
+    if (!a || !b || !isFinite(a.x) || !isFinite(a.y) || !isFinite(b.x) || !isFinite(b.y)) continue;
+    sum += a.x * b.y - b.x * a.y;
+  }
+  const area = Math.abs(sum) * 0.5;
+  return isFinite(area) ? area : 0;
+}
+function fmtMeters(m) {
+  const v = isFinite(m) && m >= 0 ? m : 0;
+  return v >= 1609 ? `${(v / 1609.34).toFixed(v > 16000 ? 0 : 1)} mi` : `${Math.round(v)} m`;
+}
+function fmtArea(sqM) {
+  const v = isFinite(sqM) && sqM >= 0 ? sqM : 0;
+  const mi = v / 2589988.11;
+  return mi >= 0.5 ? `${mi >= 100 ? Math.round(mi).toLocaleString() : mi.toFixed(1)} mi²` : `${(v / 1e6).toFixed(2)} km²`;
+}
+
+function setGisBasemap(mode, silent) {
+  if (!GIS_BASEMAP_META[mode]) return;
+  gis.basemap = mode;
+  if (!silent && mode !== 'vector') gis.priorBasemapBeforeDdil = null;
+  document.querySelectorAll('#gis-basemap-group .gis-mode-btn').forEach(b => {
+    const active = b.dataset.basemap === mode;
+    b.classList.toggle('active', active);
+    b.setAttribute('aria-checked', String(active));
+  });
+  updateGisStageClasses();
+  renderGisSvg();
+  syncGisBasemap(true);
+  if (!silent) {
+    scheduleSaveOpsState();
+    showToast(`Basemap switched to ${GIS_BASEMAP_META[mode].label}`);
+  }
+}
+
+function updateGisStageClasses() {
+  const stage = document.getElementById('gis-stage');
+  if (!stage) return;
+  const meta = GIS_BASEMAP_META[gis.basemap] || GIS_BASEMAP_META.satellite;
+  stage.className = `gis-stage ${gis.tool === 'select' ? 'tool-select' : 'tool-draw'} ${gis.basemap === 'vector' ? 'gis-mode-vector' : (meta.imagery ? 'gis-mode-imagery' : 'gis-mode-roadmap')}`;
+}
+
+function getGisActiveCenterWorld() {
+  if (gis.circle) return { x: gis.circle.cx, y: gis.circle.cy };
+  if (gis.polyClosed && gis.polyPts.length >= 3) {
+    const xs = gis.polyPts.map(p => p.x), ys = gis.polyPts.map(p => p.y);
+    return { x: (Math.min(...xs) + Math.max(...xs)) / 2, y: (Math.min(...ys) + Math.max(...ys)) / 2 };
+  }
+  return latLngToWorld(gis.cam.lat, gis.cam.lng);
+}
+
+function computeGoogleZoom() {
+  return Math.max(4, Math.min(19, Math.round(gis.cam.zoom)));
+}
+
+function buildGoogleEarthUrl() {
+  const cWorld = getGisActiveCenterWorld();
+  const ll = worldToLatLng(cWorld.x, cWorld.y);
+  const { w } = getGisViewportSize();
+  const mpp = metersPerPxAt(gis.cam.lat, gis.cam.zoom);
+  let dist = Math.round(Math.max(850, mpp * w * 1.45));
+  if (gis.circle) dist = Math.round(Math.max(900, gis.circle.meters * 3.8));
+  return `https://earth.google.com/web/@${ll.lat.toFixed(6)},${ll.lng.toFixed(6)},${BASE_ANCHOR.altMeters}a,${dist}d,35y,0h,45t,0r`;
+}
+
+function updateGoogleEarthLinks() {
+  const url = buildGoogleEarthUrl();
+  const mainLink = document.getElementById('gis-btn-open-earth');
+  const bannerLink = document.getElementById('gis-banner-open-earth');
+  if (mainLink) mainLink.href = url;
+  if (bannerLink) bannerLink.href = url;
+  return url;
+}
+
+function ensureGoogleMapsJsLoaded(apiKey) {
+  if (!apiKey) return;
+  if (gis.mapsJsState === 'ready' && gis.mapsJsLoadedKey === apiKey && window.google && window.google.maps) {
+    syncGisBasemap(true);
+    return;
+  }
+  if (gis.mapsJsState === 'loading' && gis.mapsJsLoadedKey === apiKey) return;
+
+  gis.mapsJsState = 'loading';
+  gis.mapsJsLoadedKey = apiKey;
+  gis.mapsApiFailed = false;
+  gis.mapsApiFailReason = '';
+
+  window.gm_authFailure = () => {
+    gis.mapsJsState = 'error';
+    gis.mapsApiFailed = true;
+    gis.mapsApiFailReason = 'Google Maps API key authentication failed — using Keyless Embed fallback.';
+    syncGisBasemap(true);
+  };
+
+  const oldScript = document.getElementById('gmaps-js-dynamic-script');
+  if (oldScript) oldScript.remove();
+
+  const s = document.createElement('script');
+  s.id = 'gmaps-js-dynamic-script';
+  s.async = true;
+  s.defer = true;
+  s.src = `https://maps.googleapis.com/maps/api/js?key=${encodeURIComponent(apiKey)}&v=beta&libraries=maps3d`;
+  s.onload = () => {
+    if (window.google && window.google.maps && !gis.mapsApiFailed) {
+      gis.mapsJsState = 'ready';
+      syncGisBasemap(true);
+    } else {
+      gis.mapsJsState = 'error';
+      gis.mapsApiFailed = true;
+      gis.mapsApiFailReason = 'Google Maps JS did not initialize — using Keyless Embed fallback.';
+      syncGisBasemap(true);
+    }
+  };
+  s.onerror = () => {
+    gis.mapsJsState = 'error';
+    gis.mapsApiFailed = true;
+    gis.mapsApiFailReason = 'Unable to load Google Maps JS — using Keyless Embed fallback.';
+    syncGisBasemap(true);
+  };
+  document.head.appendChild(s);
+}
+
+function syncGisBasemap(immediate) {
+  updateGoogleEarthLinks();
+  const iframe = document.getElementById('gis-gmaps-iframe');
+  const jsHost = document.getElementById('gis-gmaps-js-host');
+  const d3Host = document.getElementById('gis-gmaps-3d-host');
+  const baseLayer = document.getElementById('gis-basemap-layer');
+  const banner = document.getElementById('gis-earth-banner');
+  const bannerTitle = document.getElementById('gis-earth-banner-title');
+  const bannerText = document.getElementById('gis-earth-banner-text');
+  const enginePill = document.getElementById('gis-engine-pill');
+  if (!iframe || !baseLayer) return;
+
+  const meta = GIS_BASEMAP_META[gis.basemap] || GIS_BASEMAP_META.satellite;
+  const apiKey = getStoredGmapsApiKey();
+  const camLL = { lat: gis.cam.lat, lng: gis.cam.lng };
+  const z = computeGoogleZoom();
+
+  const linkStatusLabel = state.degradedMode ? 'Link: Local Node (DDIL)' : 'Link: Cloud + Local Sync';
+
+  if (gis.basemap === 'vector') {
+    baseLayer.classList.add('hidden');
+    baseLayer.classList.remove('earth-tilted');
+    if (jsHost) jsHost.classList.add('hidden');
+    if (d3Host) d3Host.classList.add('hidden');
+    if (banner) banner.classList.add('hidden');
+    if (enginePill) enginePill.textContent = `Basemap: Tactical Vector (Offline) · ${linkStatusLabel}`;
+    return;
+  }
+
+  baseLayer.classList.remove('hidden');
+
+  if (apiKey && !gis.mapsApiFailed) {
+    if (gis.mapsJsState !== 'ready' || gis.mapsJsLoadedKey !== apiKey) {
+      ensureGoogleMapsJsLoaded(apiKey);
+    }
+  }
+
+  const useLiveJs = !!(apiKey && !gis.mapsApiFailed && gis.mapsJsState === 'ready' && window.google && window.google.maps);
+  const has3dCustomEl = !!(useLiveJs && window.customElements && window.customElements.get('gmp-map-3d'));
+
+  if (gis.basemap === 'earth3d' && has3dCustomEl && d3Host) {
+    iframe.classList.add('hidden');
+    if (jsHost) jsHost.classList.add('hidden');
+    baseLayer.classList.remove('earth-tilted');
+    d3Host.classList.remove('hidden');
+    if (!gis.earth3dEl) {
+      d3Host.innerHTML = '';
+      const el = document.createElement('gmp-map-3d');
+      el.setAttribute('mode', 'hybrid');
+      d3Host.appendChild(el);
+      gis.earth3dEl = el;
+    }
+    const { w } = getGisViewportSize();
+    const mpp = metersPerPxAt(gis.cam.lat, z);
+    const rangeM = Math.round(Math.max(850, mpp * w * 1.45));
+    gis.earth3dEl.setAttribute('center', `${camLL.lat.toFixed(6)},${camLL.lng.toFixed(6)},${BASE_ANCHOR.altMeters}`);
+    gis.earth3dEl.setAttribute('range', String(rangeM));
+    gis.earth3dEl.setAttribute('tilt', '45');
+    gis.earth3dEl.setAttribute('heading', '0');
+    if (banner) banner.classList.add('hidden');
+    if (enginePill) enginePill.textContent = 'API Key · Google Earth 3D';
+    return;
+  }
+
+  if (gis.basemap !== 'earth3d' && useLiveJs && jsHost) {
+    iframe.classList.add('hidden');
+    if (d3Host) d3Host.classList.add('hidden');
+    baseLayer.classList.remove('earth-tilted');
+    jsHost.classList.remove('hidden');
+    try {
+      if (!gis.jsMap) {
+        gis.jsMap = new window.google.maps.Map(jsHost, {
+          center: { lat: camLL.lat, lng: camLL.lng },
+          zoom: z,
+          mapTypeId: meta.jsType || 'satellite',
+          disableDefaultUI: true,
+          gestureHandling: 'none',
+          keyboardShortcuts: false
+        });
+      } else {
+        gis.jsMap.setMapTypeId(meta.jsType || 'satellite');
+        gis.jsMap.setCenter({ lat: camLL.lat, lng: camLL.lng });
+        gis.jsMap.setZoom(z);
+      }
+      if (banner) banner.classList.add('hidden');
+      if (enginePill) enginePill.textContent = `API Key · ${meta.label}`;
+      return;
+    } catch (e) {
+      gis.mapsApiFailed = true;
+      gis.mapsApiFailReason = 'Maps JS initialization failed — using Keyless Embed fallback.';
+    }
+  }
+
+  /* Keyless Google Maps Embed Mode (default & automatic fallback) */
+  if (jsHost) jsHost.classList.add('hidden');
+  if (d3Host) d3Host.classList.add('hidden');
+  iframe.classList.remove('hidden');
+  baseLayer.classList.toggle('earth-tilted', gis.basemap === 'earth3d');
+
+  const embedType = meta.embedType || 'k';
+  const sig = `${camLL.lat.toFixed(6)},${camLL.lng.toFixed(6)},${embedType},${z}`;
+  const applyEmbed = () => {
+    if (gis.lastEmbedSig === sig && iframe.getAttribute('src')) return;
+    gis.lastEmbedSig = sig;
+    iframe.src = `https://maps.google.com/maps?ll=${camLL.lat.toFixed(6)},${camLL.lng.toFixed(6)}&t=${embedType}&z=${z}&ie=UTF8&iwloc=&output=embed`;
+  };
+
+  if (immediate || !iframe.getAttribute('src')) {
+    clearTimeout(gis.embedTimer);
+    applyEmbed();
+  } else {
+    clearTimeout(gis.embedTimer);
+    gis.embedTimer = setTimeout(applyEmbed, 180);
+  }
+
+  if (enginePill) {
+    enginePill.textContent = gis.mapsApiFailed
+      ? `Basemap: ${meta.label} (Keyless Fallback) · ${linkStatusLabel}`
+      : (gis.basemap === 'earth3d' ? `Basemap: Earth 3D Preview (Keyless) · ${linkStatusLabel}` : `Basemap: ${meta.label} (Keyless) · ${linkStatusLabel}`);
+  }
+
+  if (banner && bannerTitle && bannerText) {
+    if (gis.mapsApiFailed) {
+      bannerTitle.textContent = 'Keyless Embed Fallback Active';
+      bannerText.textContent = gis.mapsApiFailReason || 'Saved Google Maps API key could not load. Keyless Google Maps embed remains active.';
+      banner.classList.remove('hidden');
+    } else if (gis.basemap === 'earth3d' && !apiKey) {
+      bannerTitle.textContent = 'Google Earth 3D Preview (Keyless)';
+      bannerText.textContent = 'Tilted satellite preview active. Add a Google Maps Platform API key in Settings for live Photorealistic 3D Tiles, or open directly in Google Earth.';
+      banner.classList.remove('hidden');
+    } else {
+      banner.classList.add('hidden');
+    }
+  }
+}
+
+function xmlEscape(str) {
+  return String(str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+
+function circleWorldPoints(cx, cy, radiusMeters, steps) {
+  const n = steps || 64;
+  const pts = [];
+  for (let i = 0; i <= n; i++) {
+    const ang = (i / n) * Math.PI * 2;
+    pts.push({ x: cx + Math.cos(ang) * radiusMeters, y: cy + Math.sin(ang) * radiusMeters });
+  }
+  return pts;
+}
+
+function worldPointsToKmlCoords(pts) {
+  const closed = pts.slice();
+  if (closed.length > 0) {
+    const first = closed[0], last = closed[closed.length - 1];
+    if (first.x !== last.x || first.y !== last.y) closed.push(first);
+  }
+  return closed.map(p => {
+    const ll = worldToLatLng(p.x, p.y);
+    return `${ll.lng.toFixed(6)},${ll.lat.toFixed(6)},0`;
+  }).join(' ');
+}
+
+function buildGisKml() {
+  const placemarks = [];
+
+  if (gis.circle) {
+    const coords = worldPointsToKmlCoords(circleWorldPoints(gis.circle.cx, gis.circle.cy, gis.circle.meters, 64));
+    const styleId = gis.zonePrio === 'P2' ? 'p2ZoneStyle' : 'p1ZoneStyle';
+    placemarks.push(`    <Placemark>
+      <name>${xmlEscape(gis.zoneName)}</name>
+      <description>${xmlEscape(`${gis.zoneDesc} · Net verified targets: ${gis.last.total.toLocaleString()} (${BASE_ANCHOR.label})`)}</description>
+      <styleUrl>#${styleId}</styleUrl>
+      <Polygon>
+        <tessellate>1</tessellate>
+        <outerBoundaryIs><LinearRing><coordinates>${coords}</coordinates></LinearRing></outerBoundaryIs>
+      </Polygon>
+    </Placemark>`);
+  } else if (gis.polyPts.length >= 3) {
+    const coords = worldPointsToKmlCoords(gis.polyPts);
+    const styleId = gis.zonePrio === 'P2' ? 'p2ZoneStyle' : 'p1ZoneStyle';
+    placemarks.push(`    <Placemark>
+      <name>${xmlEscape(gis.zoneName)}</name>
+      <description>${xmlEscape(`${gis.zoneDesc} · Net verified targets: ${gis.last.total.toLocaleString()} (${BASE_ANCHOR.label})`)}</description>
+      <styleUrl>#${styleId}</styleUrl>
+      <Polygon>
+        <tessellate>1</tessellate>
+        <outerBoundaryIs><LinearRing><coordinates>${coords}</coordinates></LinearRing></outerBoundaryIs>
+      </Polygon>
+    </Placemark>`);
+  }
+
+  /* Export tactical facility polygons */
+  STRUCTURES.forEach(s => {
+    if (s.opsec) return;
+    const isHit = gis.selected.has(s.id) || gis.last.matched.includes(s.id);
+    const occ = s.duty + s.byod + s.tdy + s.fam;
+    placemarks.push(`    <Placemark>
+      <name>${xmlEscape(s.label)}</name>
+      <description>${xmlEscape(`Occupancy: ${occ} · Accountability: ${s.accPct}% · Nearest GV: ${s.nearestGv} (${BASE_ANCHOR.label})`)}</description>
+      <styleUrl>#${isHit ? 'p1ZoneStyle' : 'p2ZoneStyle'}</styleUrl>
+      <Polygon>
+        <tessellate>1</tessellate>
+        <outerBoundaryIs><LinearRing><coordinates>${worldPointsToKmlCoords(s.pts)}</coordinates></LinearRing></outerBoundaryIs>
+      </Polygon>
+    </Placemark>`);
+  });
+
+  if (gis.layers.ring20) {
+    const coords20 = worldPointsToKmlCoords(circleWorldPoints(0, 0, 32187, 64));
+    placemarks.push(`    <Placemark>
+      <name>20-Mile Weather &amp; Family Ring</name>
+      <description>20-mile radius ring centered on ${BASE_ANCHOR.label} (${BASE_ANCHOR.lat.toFixed(4)} N, ${Math.abs(BASE_ANCHOR.lng).toFixed(4)} W)</description>
+      <styleUrl>#ring20Style</styleUrl>
+      <LineString>
+        <tessellate>1</tessellate>
+        <coordinates>${coords20}</coordinates>
+      </LineString>
+    </Placemark>`);
+  }
+
+  if (gis.layers.ring100) {
+    const coords100 = worldPointsToKmlCoords(circleWorldPoints(0, 0, 160934, 64));
+    placemarks.push(`    <Placemark>
+      <name>100-Mile Active Shooter Ring</name>
+      <description>100-mile regional warning ring centered on ${BASE_ANCHOR.label}</description>
+      <styleUrl>#ring100Style</styleUrl>
+      <LineString>
+        <tessellate>1</tessellate>
+        <coordinates>${coords100}</coordinates>
+      </LineString>
+    </Placemark>`);
+  }
+
+  if (gis.opsecOn) {
+    placemarks.push(`    <Placemark>
+      <name>OPSEC Exclusion Boundary (Bldg 426)</name>
+      <description>Geospatial tracking excluded; routed via unit roster only.</description>
+      <styleUrl>#opsecStyle</styleUrl>
+      <Polygon>
+        <tessellate>1</tessellate>
+        <outerBoundaryIs><LinearRing><coordinates>${worldPointsToKmlCoords(OPSEC_POLY)}</coordinates></LinearRing></outerBoundaryIs>
+      </Polygon>
+    </Placemark>`);
+  }
+
+  const slug = (gis.zoneName || 'active-zone').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'active-zone';
+  const filename = `pingalert-geofence-${slug}.kml`;
+  const kml = `<?xml version="1.0" encoding="UTF-8"?>
+<kml xmlns="http://www.opengis.net/kml/2.2">
+  <Document>
+    <name>${xmlEscape(`Ping Alert — ${gis.zoneName}`)}</name>
+    <description>${xmlEscape(`Exported from Ping Alert GIS & Geofences (${BASE_ANCHOR.label}: ${BASE_ANCHOR.lat.toFixed(4)} N, ${Math.abs(BASE_ANCHOR.lng).toFixed(4)} W)`)}</description>
+    <Style id="p1ZoneStyle">
+      <LineStyle><color>ff2626dc</color><width>2.5</width></LineStyle>
+      <PolyStyle><color>382626dc</color></PolyStyle>
+    </Style>
+    <Style id="p2ZoneStyle">
+      <LineStyle><color>ff0677d9</color><width>2.5</width></LineStyle>
+      <PolyStyle><color>380677d9</color></PolyStyle>
+    </Style>
+    <Style id="ring20Style">
+      <LineStyle><color>ff0677d9</color><width>2</width></LineStyle>
+    </Style>
+    <Style id="ring100Style">
+      <LineStyle><color>ff2626dc</color><width>2</width></LineStyle>
+    </Style>
+    <Style id="opsecStyle">
+      <LineStyle><color>ffed3a7c</color><width>2</width></LineStyle>
+      <PolyStyle><color>44ed3a7c</color></PolyStyle>
+    </Style>
+${placemarks.join('\n')}
+  </Document>
+</kml>
+`;
+  return { filename, kml };
+}
+
+function exportGisKml() {
+  const { filename, kml } = buildGisKml();
+  downloadFile(filename, kml, 'application/vnd.google-earth.kml+xml;charset=utf-8;');
+  appendEventsLog('GIS Export', `Exported Google Earth KML (${filename}) for "${gis.zoneName}".`);
+  showToast(`Exported ${filename} for Google Earth`);
+}
+
+function setGisScale(v) {
+  if (v === 'base') {
+    gis.cam = { lat: BASE_VIEW.lat, lng: BASE_VIEW.lng, zoom: BASE_VIEW.zoom };
+  } else if (v === 'regional') {
+    gis.cam = { lat: BASE_ANCHOR.lat, lng: BASE_ANCHOR.lng, zoom: 10 };
+  } else {
+    gis.cam = { lat: BASE_ANCHOR.lat, lng: BASE_ANCHOR.lng, zoom: 7 };
+  }
+  renderGisSvg();
+  syncGisBasemap(true);
+}
+function fitCamera(minX, minY, maxX, maxY, maxZoom) {
+  const { w, h } = getGisViewportSize();
+  const cLL = worldToLatLng((minX + maxX) / 2, (minY + maxY) / 2);
+  const spanX = Math.max(400, (maxX - minX) * 1.38);
+  const spanY = Math.max(400, (maxY - minY) * 1.42);
+  const targetMpp = Math.max(spanX / Math.max(200, w), spanY / Math.max(200, h));
+  const mppZ0 = 156543.03392 * Math.cos((cLL.lat * Math.PI) / 180);
+  const rawZ = Math.floor(Math.log2(mppZ0 / Math.max(0.25, targetMpp)));
+  const z = Math.max(5, Math.min(maxZoom || 16, rawZ));
+  gis.cam = { lat: cLL.lat, lng: cLL.lng, zoom: z };
+}
+function fitGisToZone() {
+  if (gis.circle) {
+    fitCamera(gis.circle.cx - gis.circle.meters, gis.circle.cy - gis.circle.meters, gis.circle.cx + gis.circle.meters, gis.circle.cy + gis.circle.meters, 15);
+  } else if (gis.polyClosed && gis.polyPts.length >= 3) {
+    const xs = gis.polyPts.map(p => p.x), ys = gis.polyPts.map(p => p.y);
+    fitCamera(Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys), 15);
+  } else {
+    setGisScale('base');
+    return;
+  }
+  renderGisSvg();
+  syncGisBasemap(true);
+}
+function zoomGisBy(factor, anchor) {
+  const delta = factor < 1 ? 1 : -1;
+  const nextZ = Math.max(4, Math.min(18, gis.cam.zoom + delta));
+  if (nextZ === gis.cam.zoom) return;
+  if (anchor) {
+    const { w, h } = getGisViewportSize();
+    const anchorLL = s2ll(anchor.sx, anchor.sy);
+    gis.cam.zoom = nextZ;
+    const pNew = latLngToMercatorPx(anchorLL.lat, anchorLL.lng, nextZ);
+    const cNew = mercatorPxToLatLng(pNew.x - (anchor.sx - w / 2), pNew.y - (anchor.sy - h / 2), nextZ);
+    gis.cam.lat = cNew.lat;
+    gis.cam.lng = cNew.lng;
+  } else {
+    gis.cam.zoom = nextZ;
+  }
+  renderGisSvg();
+  syncGisBasemap(true);
+}
+function areAnyGisLayersOn() {
+  return !!gis.opsecOn || Object.keys(GIS_DEFAULT_LAYERS).some(k => !!gis.layers[k]);
+}
+
+function syncGisLayerCheckboxes() {
+  Object.keys(GIS_LAYER_CHECKBOX_MAP).forEach(k => {
+    const el = document.getElementById(GIS_LAYER_CHECKBOX_MAP[k]);
+    if (el) el.checked = !!gis.layers[k];
+  });
+  const opsecEl = document.getElementById('chk-gis-opsec');
+  if (opsecEl) opsecEl.checked = !!gis.opsecOn;
+  const opsecRailEl = document.getElementById('chk-gis-opsec-rail');
+  if (opsecRailEl) opsecRailEl.checked = !!gis.opsecOn;
+  const hmLegend = document.getElementById('gis-heatmap-legend');
+  if (hmLegend) hmLegend.classList.toggle('hidden', !gis.layers.heatmap);
+  const toggleBtn = document.getElementById('gis-btn-toggle-layers');
+  if (toggleBtn) {
+    const anyOn = areAnyGisLayersOn();
+    toggleBtn.textContent = anyOn ? 'Hide All Layers' : 'Show Default Layers';
+    toggleBtn.setAttribute('aria-pressed', String(!anyOn));
+  }
+}
+
+function toggleAllGisLayers() {
+  if (areAnyGisLayersOn()) {
+    Object.keys(GIS_DEFAULT_LAYERS).forEach(k => { gis.layers[k] = false; });
+    gis.opsecOn = false;
+    syncGisLayerCheckboxes();
+    recomputeGis();
+    showToast('All map layers hidden');
+  } else {
+    Object.keys(GIS_DEFAULT_LAYERS).forEach(k => { gis.layers[k] = GIS_DEFAULT_LAYERS[k]; });
+    gis.opsecOn = GIS_DEFAULT_OPSEC;
+    syncGisLayerCheckboxes();
+    recomputeGis();
+    showToast('Default map layers restored');
+  }
+}
+
+function syncGisPresetButtons() {
+  document.querySelectorAll('[data-gis-preset]').forEach(b => {
+    const isActive = b.dataset.gisPreset === gis.activePreset;
+    b.classList.toggle('active', isActive);
+    b.setAttribute('aria-pressed', String(isActive));
+  });
+}
+
+function clearGisRadiusError() {
+  const errEl = document.getElementById('gis-rad-error');
+  const valEl = document.getElementById('gis-rad-val');
+  if (errEl) { errEl.textContent = ''; errEl.classList.add('hidden'); }
+  if (valEl) valEl.setAttribute('aria-invalid', 'false');
+}
+
+function showGisRadiusError(msg) {
+  const errEl = document.getElementById('gis-rad-error');
+  const valEl = document.getElementById('gis-rad-val');
+  if (errEl) { errEl.textContent = msg; errEl.classList.remove('hidden'); }
+  if (valEl) valEl.setAttribute('aria-invalid', 'true');
+}
+
+function updateDrawingPolygonReadout() {
+  if (gis.polyClosed) return;
+  const n = gis.polyPts.length;
+  if (n === 0) {
+    if (!gis.circle && gis.selected.size === 0) {
+      gis.zoneName = 'No Active Geometry';
+      gis.zoneDesc = 'Click features or draw a zone';
+    }
+  } else {
+    gis.zoneName = `Drawing Polygon (${n} pt${n === 1 ? '' : 's'})`;
+    gis.zoneDesc = n < 3
+      ? `${n} / 3 vertices placed — add ${3 - n} more to complete`
+      : `${n} vertices — click 1st point, double-click, Enter, or Complete Polygon`;
+  }
+  const nameEl = document.getElementById('gis-zone-name');
+  const descEl = document.getElementById('gis-zone-desc');
+  if (nameEl) nameEl.textContent = gis.zoneName;
+  if (descEl) descEl.textContent = gis.zoneDesc;
+}
+
+function setGisTool(tool) {
+  const prevTool = gis.tool;
+  if (prevTool === 'polygon' && tool !== 'polygon' && !gis.polyClosed && gis.polyPts.length > 0) {
+    gis.polyPts = [];
+    gis.polyClosed = false;
+    gis.hoverPt = null;
+    gis.hoverNearFirst = false;
+    gis.lastPolyClick = null;
+    if (!gis.circle && gis.selected.size === 0) {
+      gis.zoneName = 'No Active Geometry';
+      gis.zoneDesc = 'Click features or draw a zone';
+    }
+  }
+  gis.tool = tool;
+  document.querySelectorAll('#gis-tool-group .seg-btn').forEach(b => {
+    const active = b.dataset.tool === tool;
+    b.classList.toggle('active', active);
+    b.setAttribute('aria-pressed', String(active));
+  });
+  updateGisStageClasses();
+  const radBox = document.getElementById('gis-radius-box');
+  if (radBox) radBox.classList.toggle('hidden', tool !== 'radius');
+  if (tool !== 'radius') clearGisRadiusError();
+  const hintEl = document.getElementById('gis-hint-txt');
+  if (hintEl) hintEl.textContent = GIS_HINTS[tool] || GIS_HINTS.select;
+  updateGisBtns();
+  recomputeGis();
+}
+
+function updateGisBtns() {
+  const polyControls = document.getElementById('gis-poly-controls');
+  const finishBtn = document.getElementById('gis-btn-finish');
+  const undoBtn = document.getElementById('gis-btn-undo');
+  const cancelBtn = document.getElementById('gis-btn-cancel');
+  const statusEl = document.getElementById('gis-poly-status');
+  const inPoly = gis.tool === 'polygon';
+  const n = gis.polyPts.length;
+  const canComplete = inPoly && !gis.polyClosed && n >= 3;
+  const canUndo = inPoly && !gis.polyClosed && n > 0;
+
+  if (polyControls) polyControls.classList.toggle('hidden', !inPoly);
+  if (finishBtn) {
+    finishBtn.disabled = !canComplete;
+    finishBtn.title = canComplete
+      ? 'Finish and complete polygon (Enter)'
+      : 'Add at least 3 vertices to finish and complete polygon';
+  }
+  if (undoBtn) undoBtn.disabled = !canUndo;
+  if (cancelBtn) cancelBtn.disabled = !inPoly;
+  if (statusEl) {
+    if (gis.polyClosed && n >= 3) {
+      statusEl.textContent = `Completed (${n} pts) — click map to start a new polygon`;
+    } else if (n === 0) {
+      statusEl.textContent = '0 / 3 vertices — click map to add points';
+    } else if (n < 3) {
+      statusEl.textContent = `${n} / 3 vertices — add ${3 - n} more to complete`;
+    } else {
+      statusEl.textContent = `${n} vertices — ready to complete`;
+    }
+  }
+}
+
+function loadGisPreset(key, silent) {
+  const p = GIS_PRESETS[key];
+  if (!p) return;
+  gis.selected.clear();
+  gis.hoverPt = null;
+  gis.hoverNearFirst = false;
+  gis.lastPolyClick = null;
+  gis.activePreset = key;
+  gis.zoneName = p.name;
+  gis.zonePrio = p.prio;
+  if (p.type === 'radius') {
+    gis.circle = { ...p.circle };
+    gis.polyPts = [];
+    gis.polyClosed = false;
+    gis.zoneDesc = `${fmtMeters(p.circle.meters)} radius · ${fmtArea(Math.PI * p.circle.meters * p.circle.meters)}`;
+  } else {
+    gis.polyPts = p.pts.map(pt => ({ ...pt }));
+    gis.polyClosed = true;
+    gis.circle = null;
+    gis.zoneDesc = `Polygon (${p.pts.length} vertices) · ${fmtArea(polyAreaSqMeters(gis.polyPts))}`;
+  }
+  syncGisPresetButtons();
+  updateGisBtns();
+  if (key === 'bldg420' || key === 'northgate' || key === 'flightline') {
+    setGisScale('base');
+    inspectGisFacility(key === 'bldg420' ? 'bldg-420' : (key === 'northgate' ? 'gate-north' : 'flightline'));
+  } else {
+    fitGisToZone();
+  }
+  recomputeGis();
+  syncGisBasemap(true);
+  if (!silent) showToast(`Loaded zone: ${p.name}`);
+}
+
+function toggleGisLayer(k, on) {
+  gis.layers[k] = !!on;
+  syncGisLayerCheckboxes();
+  renderGisSvg();
+}
+
+function toggleGisOpsec(on) {
+  gis.opsecOn = !!on;
+  syncGisLayerCheckboxes();
+  recomputeGis();
+  showToast(on ? 'OPSEC Exclusion ON — Bldg 426 subtracted from geospatial target count' : 'OPSEC Exclusion OFF — Bldg 426 included in count');
+}
+
+function applyCustomGisRadius() {
+  const valEl = document.getElementById('gis-rad-val');
+  const unitEl = document.getElementById('gis-rad-unit');
+  const raw = valEl ? String(valEl.value || '').trim() : '';
+  const u = unitEl ? unitEl.value : 'mi';
+  if (!raw) {
+    showGisRadiusError('Enter a positive radius value.');
+    return;
+  }
+  if (!/^[+-]?(?:\d+\.?\d*|\.\d+)$/.test(raw)) {
+    showGisRadiusError('Enter a valid numeric radius (e.g., 5).');
+    return;
+  }
+  const v = parseFloat(raw);
+  if (!isFinite(v) || v <= 0) {
+    showGisRadiusError('Radius must be greater than 0.');
+    return;
+  }
+  clearGisRadiusError();
+  const m = Math.max(50, Math.min(200000, u === 'mi' ? v * 1609.34 : v));
+  const ctr = gis.circle
+    ? { x: gis.circle.cx, y: gis.circle.cy }
+    : (gis.polyClosed && gis.polyPts.length >= 3 ? polyCentroid(gis.polyPts) : { x: 0, y: 0 });
+  gis.selected.clear();
+  gis.polyPts = [];
+  gis.polyClosed = false;
+  gis.hoverPt = null;
+  gis.hoverNearFirst = false;
+  gis.lastPolyClick = null;
+  gis.activePreset = null;
+  gis.circle = { cx: ctr.x, cy: ctr.y, meters: m };
+  gis.zoneName = `${v} ${u} Radius Buffer`;
+  gis.zonePrio = m >= 15000 ? 'P2' : 'P1';
+  gis.zoneDesc = `${fmtMeters(m)} radius · ${fmtArea(Math.PI * m * m)}`;
+  syncGisPresetButtons();
+  updateGisBtns();
+  fitGisToZone();
+  recomputeGis();
+  syncGisBasemap(true);
+}
+
+function finishGisPolygon() {
+  if (gis.polyClosed || gis.polyPts.length < 3) return false;
+  gis.polyClosed = true;
+  gis.hoverPt = null;
+  gis.hoverNearFirst = false;
+  gis.lastPolyClick = null;
+  gis.activePreset = null;
+  const areaSqM = polyAreaSqMeters(gis.polyPts);
+  gis.zoneName = `Custom Polygon (${gis.polyPts.length} pts)`;
+  gis.zonePrio = 'P1';
+  gis.zoneDesc = `Drawn zone · ${gis.polyPts.length} vertices · ${fmtArea(areaSqM)}`;
+  syncGisPresetButtons();
+  updateGisBtns();
+  recomputeGis();
+  updateGoogleEarthLinks();
+  state.hasOperationalChanges = true;
+  saveOpsState();
+  return true;
+}
+
+function undoGisVertex() {
+  if (gis.polyClosed || gis.polyPts.length === 0) return;
+  gis.polyPts.pop();
+  gis.lastPolyClick = null;
+  gis.hoverNearFirst = false;
+  if (gis.polyPts.length === 0) {
+    gis.hoverPt = null;
+    if (!gis.circle && gis.selected.size === 0) {
+      gis.zoneName = 'No Active Geometry';
+      gis.zoneDesc = 'Click features or draw a zone';
+    }
+    updateGisBtns();
+    recomputeGis();
+  } else {
+    updateDrawingPolygonReadout();
+    updateGisBtns();
+    renderGisSvg();
+  }
+}
+
+function cancelGisPolygonDraw() {
+  if (gis.dragRad) {
+    gis.dragRad = false;
+    gis.radMoved = false;
+    gis.radStart = null;
+    gis.radStartScreen = null;
+  }
+  if (!gis.polyClosed && gis.polyPts.length > 0) {
+    gis.polyPts = [];
+    gis.polyClosed = false;
+    gis.hoverPt = null;
+    gis.hoverNearFirst = false;
+    gis.lastPolyClick = null;
+    if (!gis.circle && gis.selected.size === 0) {
+      gis.zoneName = 'No Active Geometry';
+      gis.zoneDesc = 'Click features or draw a zone';
+    }
+    updateGisBtns();
+    recomputeGis();
+    updateGoogleEarthLinks();
+  }
+}
+
+function clearGisGeometry() {
+  gis.selected.clear();
+  gis.polyPts = [];
+  gis.polyClosed = false;
+  gis.hoverPt = null;
+  gis.hoverNearFirst = false;
+  gis.lastPolyClick = null;
+  gis.circle = null;
+  gis.dragRad = false;
+  gis.radMoved = false;
+  gis.radStart = null;
+  gis.radStartScreen = null;
+  gis.activePreset = null;
+  gis.zoneName = 'No Active Geometry';
+  gis.zoneDesc = 'Click features or draw a zone';
+  gis.zonePrio = 'P1';
+  clearGisRadiusError();
+  syncGisPresetButtons();
+  setGisTool('select');
+  updateGoogleEarthLinks();
+}
+
+function inspectGisFacility(fid) {
+  const f = STRUCTURES.find(s => s.id === fid);
+  if (!f) return;
+  gis.inspectedFacilityId = f.id;
+  const occ = f.duty + f.byod + f.tdy + f.fam;
+  const accCount = Math.round((occ * f.accPct) / 100);
+  const nameEl = document.getElementById('gis-fac-name');
+  const occEl = document.getElementById('gis-fac-occ');
+  const accEl = document.getElementById('gis-fac-acc');
+  const gvEl = document.getElementById('gis-fac-gv');
+  const pillEl = document.getElementById('gis-fac-acc-pill');
+  if (nameEl) nameEl.textContent = f.label;
+  if (occEl) occEl.textContent = `${occ.toLocaleString()} personnel`;
+  if (accEl) accEl.textContent = `${f.accPct.toFixed(1)}% (${accCount.toLocaleString()} / ${occ.toLocaleString()})${f.needsAssist ? ` · ${f.needsAssist} Assist` : ''}`;
+  if (gvEl) gvEl.textContent = f.nearestGv;
+  if (pillEl) {
+    pillEl.textContent = f.needsAssist ? `${f.accPct.toFixed(1)}% · Assist` : `${f.accPct.toFixed(1)}%`;
+    pillEl.className = (f.accPct < 75 || f.needsAssist > 0) ? 'pill pill-p1' : (f.accPct < 95 ? 'pill pill-p2' : 'pill pill-p3');
+  }
+}
+
+/* Live Target Computation with REAL OPSEC Exclusion Zone Subtraction */
+function recomputeGis() {
+  const matchedS = [], matchedC = [];
+  STRUCTURES.forEach(s => { if (gis.selected.has(s.id) || (gis.circle && polyHitsCircle(s, gis.circle)) || (gis.polyClosed && polyHitsPoly(s, gis.polyPts))) matchedS.push(s); });
+  COMMUNITIES.forEach(c => { if (gis.selected.has(c.id) || (gis.circle && Math.hypot(c.x - gis.circle.cx, c.y - gis.circle.cy) <= gis.circle.meters + c.r * 0.5) || (gis.polyClosed && ptInPoly({ x: c.x, y: c.y }, gis.polyPts))) matchedC.push(c); });
+
+  let duty = 0, byod = 0, tdy = 0, fam = 0, excluded = 0;
+  [...matchedS, ...matchedC].forEach(f => {
+    if (f.opsec && gis.opsecOn) {
+      excluded += f.duty + f.byod + f.tdy + f.fam;
+    } else {
+      duty += f.duty; byod += f.byod; tdy += f.tdy; fam += f.fam;
+    }
+  });
+  const total = duty + byod + tdy + fam;
+
+  const gv = GV_TOWERS.filter(t => (gis.circle && Math.hypot(t.x - gis.circle.cx, t.y - gis.circle.cy) <= gis.circle.meters + 260) || (gis.polyClosed && ptInPoly(t, gis.polyPts)) || matchedS.some(s => Math.hypot(s.labelX - t.x, s.labelY - t.y) < 900));
+  const sigs = SIGNAGE.filter(s => (gis.circle && Math.hypot(s.x - gis.circle.cx, s.y - gis.circle.cy) <= gis.circle.meters + 220) || (gis.polyClosed && ptInPoly(s, gis.polyPts)) || matchedS.some(b => Math.hypot(b.labelX - s.x, b.labelY - s.y) < 700));
+  const sigCount = sigs.reduce((acc, x) => acc + x.count, 0);
+
+  gis.last = { duty, byod, tdy, fam, excluded, total, gv, sigCount, matched: [...matchedS.map(x => x.id), ...matchedC.map(x => x.id)] };
+  document.getElementById('gis-zone-name').textContent = gis.zoneName;
+  document.getElementById('gis-zone-desc').textContent = gis.zoneDesc;
+  document.getElementById('gis-zone-pill').textContent = `${gis.zonePrio} Zone`;
+  document.getElementById('gis-zone-pill').className = gis.zonePrio === 'P1' ? 'pill pill-p1' : 'pill pill-p2';
+  document.getElementById('gis-cnt-duty').textContent = duty.toLocaleString();
+  document.getElementById('gis-cnt-byod').textContent = byod.toLocaleString();
+  document.getElementById('gis-cnt-tdy').textContent = tdy.toLocaleString();
+  document.getElementById('gis-cnt-fam').textContent = fam.toLocaleString();
+  const beforeExcl = total + excluded;
+  document.getElementById('gis-cnt-total').textContent = total.toLocaleString();
+  document.getElementById('gis-opsec-row').classList.toggle('hidden', excluded === 0);
+  document.getElementById('gis-cnt-excluded').textContent = `-${excluded}`;
+  const sumEl = document.getElementById('gis-opsec-summary');
+  if (sumEl) {
+    sumEl.classList.toggle('hidden', excluded === 0);
+    if (excluded > 0) {
+      sumEl.textContent = `Targeted personnel: ${beforeExcl.toLocaleString()} before exclusion, ${total.toLocaleString()} after (-${excluded.toLocaleString()} OPSEC)`;
+    }
+  }
+  document.getElementById('gis-opsec-note').classList.toggle('hidden', excluded === 0);
+  document.getElementById('gis-hw-count').textContent = `${gv.length} GV · ${sigCount} Signage`;
+  document.getElementById('gis-hw-list').textContent = gv.length || sigs.length ? [...gv.map(g => g.id), ...sigs.map(s => `${s.id} (${s.count})`)].join(' · ') : 'None inside geometry';
+  renderGisSvg();
+}
+
+let _pillMeasureCtx = null;
+function measurePillTextWidth(text, fontSizePx) {
+  try {
+    if (!_pillMeasureCtx) {
+      const c = document.createElement('canvas');
+      _pillMeasureCtx = c.getContext('2d');
+    }
+    if (_pillMeasureCtx) {
+      _pillMeasureCtx.font = `700 ${fontSizePx}px Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif`;
+      return Math.ceil(_pillMeasureCtx.measureText(text).width);
+    }
+  } catch (e) { /* fallback below */ }
+  return Math.ceil(text.length * fontSizePx * 0.58);
+}
+
+function renderSvgPillTag(cx, cy, text, viewW, viewH, opts) {
+  const o = opts || {};
+  const fs = Math.max(11, o.fontSize || 11.5);
+  const padX = o.padX || 8;
+  const h = o.height || 22;
+  if (cy < h / 2 + 2 || cy > viewH - h / 2 - 2 || cx < -40 || cx > viewW + 40) return '';
+  const dotW = o.dotColor ? 10 : 0;
+  const txtW = measurePillTextWidth(text, fs) + 4;
+  const w = txtW + padX * 2 + dotW;
+  const margin = 6;
+  const clampedCx = Math.max(margin + w / 2, Math.min(viewW - margin - w / 2, cx));
+  const clampedCy = cy;
+  const rx = clampedCx - w / 2;
+  const ry = clampedCy - h / 2;
+  const stroke = o.stroke || 'rgba(248, 250, 252, 0.35)';
+  const cls = o.fid ? 'gis-pill-tag gis-pill-btn' : 'gis-pill-tag';
+  const layerAttr = o.layer ? ` data-layer="${xmlEscape(o.layer)}"` : '';
+  const attrs = o.fid
+    ? ` class="${cls}" data-fid="${xmlEscape(o.fid)}"${layerAttr}`
+    : ` class="${cls}"${layerAttr} pointer-events="none"`;
+  const dotHtml = o.dotColor
+    ? `<circle cx="${(rx + padX + 3).toFixed(1)}" cy="${clampedCy.toFixed(1)}" r="3" fill="${o.dotColor}"/>`
+    : '';
+  const textX = o.dotColor ? (rx + padX + dotW + txtW / 2) : clampedCx;
+  return `<g${attrs}><rect x="${rx.toFixed(1)}" y="${ry.toFixed(1)}" width="${w.toFixed(1)}" height="${h}" rx="5" fill="rgba(15, 23, 42, 0.90)" stroke="${stroke}" stroke-width="1"/>${dotHtml}<text x="${textX.toFixed(1)}" y="${(clampedCy + 0.5).toFixed(1)}" text-anchor="middle" dominant-baseline="central" fill="#F8FAFC" font-size="${fs}" font-weight="700" font-family="Inter, -apple-system, BlinkMacSystemFont, sans-serif">${xmlEscape(text)}</text></g>`;
+}
+
+function gisRectsOverlap(a, b, gap) {
+  const g = gap || 0;
+  return !(a.x + a.w + g <= b.x || b.x + b.w + g <= a.x || a.y + a.h + g <= b.y || b.y + b.h + g <= a.y);
+}
+
+function gisRectCrossesCircleRing(r, ring, tol) {
+  if (!ring || !isFinite(ring.r) || ring.r < 12) return false;
+  const nearX = Math.max(r.x, Math.min(ring.cx, r.x + r.w));
+  const nearY = Math.max(r.y, Math.min(ring.cy, r.y + r.h));
+  const minDist = Math.hypot(nearX - ring.cx, nearY - ring.cy);
+  const d1 = Math.hypot(r.x - ring.cx, r.y - ring.cy);
+  const d2 = Math.hypot(r.x + r.w - ring.cx, r.y - ring.cy);
+  const d3 = Math.hypot(r.x - ring.cx, r.y + r.h - ring.cy);
+  const d4 = Math.hypot(r.x + r.w - ring.cx, r.y + r.h - ring.cy);
+  const maxDist = Math.max(d1, d2, d3, d4);
+  return minDist <= ring.r + tol && maxDist >= ring.r - tol;
+}
+
+function getGisControlObstacles(svg, viewW, viewH, scaleBarRect) {
+  const obstacles = [];
+  const pad = 10;
+  if (scaleBarRect) {
+    obstacles.push({
+      x: scaleBarRect.x - pad,
+      y: scaleBarRect.y - pad,
+      w: scaleBarRect.w + pad * 2,
+      h: scaleBarRect.h + pad * 2
+    });
+  }
+  const svgRect = svg ? svg.getBoundingClientRect() : null;
+  if (svgRect && svgRect.width > 10 && svgRect.height > 10) {
+    const sx = viewW / svgRect.width;
+    const sy = viewH / svgRect.height;
+    const selectors = ['.gis-float-tr', '#gis-lod-pill', '#gis-scale-group', '.gis-zoom-stack', '#gis-heatmap-legend'];
+    selectors.forEach(sel => {
+      const el = document.querySelector(sel);
+      if (!el || el.classList.contains('hidden')) return;
+      const r = el.getBoundingClientRect();
+      if (r.width <= 0 || r.height <= 0) return;
+      obstacles.push({
+        x: (r.left - svgRect.left) * sx - pad,
+        y: (r.top - svgRect.top) * sy - pad,
+        w: r.width * sx + pad * 2,
+        h: r.height * sy + pad * 2
+      });
+    });
+  } else {
+    obstacles.push({ x: viewW - 290, y: 0, w: 290, h: 175 });
+    if (gis.layers.heatmap) {
+      obstacles.push({ x: 0, y: viewH - 68, w: 245, h: 68 });
+    }
+  }
+  return obstacles;
+}
+
+function layoutAndRenderGisLabels(items, viewW, viewH, obstacles, circleRing, isImagery) {
+  if (!items || items.length === 0) return '';
+  const sorted = items.slice().sort((a, b) => (a.priority || 50) - (b.priority || 50));
+  const placed = [];
+  let leadersHtml = '';
+  let pillsHtml = '';
+  const margin = 8;
+  const dirs = [];
+  for (let i = 0; i < 16; i++) {
+    const ang = (i / 16) * Math.PI * 2;
+    dirs.push([Math.cos(ang), Math.sin(ang)]);
+  }
+  const radii = [16, 30, 46, 64, 82, 102, 124, 148, 176, 210];
+  const minTrLeft = obstacles.reduce((m, o) => (o.y < 180 && o.x > viewW * 0.35 ? Math.min(m, o.x) : m), viewW - 12);
+
+  sorted.forEach(item => {
+    const { ax, ay, text, opts } = item;
+    if (!isFinite(ax) || !isFinite(ay)) return;
+    if (ax < -36 || ax > viewW + 36 || ay < -24 || ay > viewH + 24) return;
+    const o = opts || {};
+    const fs = Math.max(11, o.fontSize || 11.5);
+    const padX = o.padX || 8;
+    const h = o.height || 22;
+    const dotW = o.dotColor ? 10 : 0;
+    const txtW = measurePillTextWidth(text, fs) + 4;
+    const w = txtW + padX * 2 + dotW;
+
+    const minCx = margin + w / 2;
+    const maxCx = viewW - margin - w / 2;
+    const minCy = margin + h / 2;
+    const maxCy = viewH - margin - h / 2;
+    if (maxCx < minCx || maxCy < minCy) return;
+
+    const clampPt = (cx, cy) => ({
+      cx: Math.max(minCx, Math.min(maxCx, cx)),
+      cy: Math.max(minCy, Math.min(maxCy, cy))
+    });
+
+    const evalCandidate = (cx, cy) => {
+      const c = clampPt(cx, cy);
+      const r = { x: c.cx - w / 2, y: c.cy - h / 2, w, h };
+      for (let i = 0; i < obstacles.length; i++) {
+        if (gisRectsOverlap(r, obstacles[i], 0)) return null;
+      }
+      let score = Math.hypot(c.cx - ax, c.cy - ay);
+      for (let i = 0; i < placed.length; i++) {
+        if (gisRectsOverlap(r, placed[i], 4)) score += 10000;
+      }
+      if (circleRing && gisRectCrossesCircleRing(r, circleRing, 6)) {
+        score += 5000;
+      }
+      return { cx: c.cx, cy: c.cy, r, score };
+    };
+
+    let best = evalCandidate(ax, ay);
+    if (minTrLeft - w / 2 - 6 >= minCx) {
+      const slideLeft = evalCandidate(minTrLeft - w / 2 - 6, ay);
+      if (slideLeft && (!best || slideLeft.score < best.score)) best = slideLeft;
+    }
+
+    for (let ri = 0; ri < radii.length; ri++) {
+      const rad = radii[ri];
+      if (best && best.score < rad && best.score < 500) break;
+      for (let di = 0; di < dirs.length; di++) {
+        const cand = evalCandidate(ax + dirs[di][0] * rad, ay + dirs[di][1] * rad);
+        if (cand && (!best || cand.score < best.score)) best = cand;
+      }
+    }
+
+    if (!best || best.score >= 4500) {
+      for (let gy = minCy; gy <= maxCy; gy += 24) {
+        for (let gx = minCx; gx <= maxCx; gx += 32) {
+          const cand = evalCandidate(gx, gy);
+          if (cand && (!best || cand.score < best.score)) best = cand;
+        }
+      }
+    }
+
+    if (!best) return;
+    placed.push(best.r);
+
+    const moved = Math.hypot(best.cx - ax, best.cy - ay);
+    if (moved > 16 && ax >= 2 && ax <= viewW - 2 && ay >= 2 && ay <= viewH - 2) {
+      const anchorBlocked = obstacles.some(ob => ax >= ob.x && ax <= ob.x + ob.w && ay >= ob.y && ay <= ob.y + ob.h);
+      if (!anchorBlocked) {
+        const ex = Math.max(best.r.x, Math.min(ax, best.r.x + best.r.w));
+        const ey = Math.max(best.r.y, Math.min(ay, best.r.y + best.r.h));
+        const lCol = isImagery ? 'rgba(248, 250, 252, 0.72)' : 'rgba(15, 23, 42, 0.55)';
+        leadersHtml += `<line class="gis-label-leader" x1="${ax.toFixed(1)}" y1="${ay.toFixed(1)}" x2="${ex.toFixed(1)}" y2="${ey.toFixed(1)}" stroke="${lCol}" stroke-width="1.25" pointer-events="none"/>`;
+        leadersHtml += `<circle class="gis-label-leader-dot" cx="${ax.toFixed(1)}" cy="${ay.toFixed(1)}" r="2.4" fill="${lCol}" pointer-events="none"/>`;
+      }
+    }
+
+    const stroke = o.stroke || 'rgba(248, 250, 252, 0.35)';
+    const cls = o.fid ? 'gis-pill-tag gis-pill-btn' : 'gis-pill-tag';
+    const layerAttr = o.layer ? ` data-layer="${xmlEscape(o.layer)}"` : '';
+    const attrs = o.fid
+      ? ` class="${cls}" data-fid="${xmlEscape(o.fid)}"${layerAttr}`
+      : ` class="${cls}"${layerAttr} pointer-events="none"`;
+    const dotHtml = o.dotColor
+      ? `<circle cx="${(best.r.x + padX + 3).toFixed(1)}" cy="${best.cy.toFixed(1)}" r="3" fill="${o.dotColor}"/>`
+      : '';
+    const textX = o.dotColor ? (best.r.x + padX + dotW + txtW / 2) : best.cx;
+    pillsHtml += `<g${attrs}><rect x="${best.r.x.toFixed(1)}" y="${best.r.y.toFixed(1)}" width="${w.toFixed(1)}" height="${h}" rx="5" fill="rgba(15, 23, 42, 0.90)" stroke="${stroke}" stroke-width="1"/>${dotHtml}<text x="${textX.toFixed(1)}" y="${(best.cy + 0.5).toFixed(1)}" text-anchor="middle" dominant-baseline="central" fill="#F8FAFC" font-size="${fs}" font-weight="700" font-family="Inter, -apple-system, BlinkMacSystemFont, sans-serif">${xmlEscape(text)}</text></g>`;
+  });
+
+  return leadersHtml + pillsHtml;
+}
+
+function renderGisSvg() {
+  const { w: viewW, h: viewH } = getGisViewportSize();
+  const svg = document.getElementById('gis-svg');
+  if (svg) svg.setAttribute('viewBox', `0 0 ${viewW} ${viewH}`);
+  const bgRect = document.getElementById('gis-bg-rect');
+  if (bgRect) {
+    bgRect.setAttribute('width', String(viewW));
+    bgRect.setAttribute('height', String(viewH));
+  }
+
+  const z = computeGoogleZoom();
+  const mpp = metersPerPxAt(gis.cam.lat, z);
+  const isBase = z >= 13;
+  const isReg = z >= 9 && z < 13;
+  const isVector = gis.basemap === 'vector';
+  const isDarkTheme = document.documentElement.getAttribute('data-theme') === 'dark';
+  const isDarkVector = isVector && isDarkTheme;
+  const meta = GIS_BASEMAP_META[gis.basemap] || GIS_BASEMAP_META.satellite;
+  const isImagery = !isVector && meta.imagery;
+
+  document.getElementById('gis-lod-pill').textContent = `${isBase ? 'Base Tactical' : (isReg ? 'Regional View' : 'Wide Area')} · 1:${Math.round(mpp * 3780).toLocaleString()}`;
+  document.querySelectorAll('#gis-scale-group .seg-btn').forEach(b => b.classList.toggle('active', (b.dataset.scale === 'base' && isBase) || (b.dataset.scale === 'regional' && isReg) || (b.dataset.scale === 'wide' && !isBase && !isReg)));
+
+  if (bgRect) {
+    bgRect.setAttribute('fill', isDarkVector ? '#0B1120' : '#EFF3F7');
+    bgRect.setAttribute('fill-opacity', isVector ? '1' : '0');
+  }
+
+  /* Scale bar computed up front so labels avoid it deterministically */
+  const targetM = mpp * 88;
+  const nice = [100, 250, 500, 1000, 2000, 5000, 16093, 32187, 80467].reduce((a, b) => Math.abs(b - targetM) < Math.abs(a - targetM) ? b : a);
+  const barPx = nice / mpp;
+  const sbX = viewW - barPx - 64;
+  const sbY = viewH - 42;
+  const scaleBarRect = { x: sbX - 8, y: sbY - 12, w: barPx + 16, h: 28 };
+  const sbBg = isDarkVector ? 'rgba(17, 24, 39, 0.94)' : 'rgba(255, 255, 255, 0.94)';
+  const sbStroke = isDarkVector ? '#475569' : '#CBD5E1';
+  const sbInk = isDarkVector ? '#F8FAFC' : '#0F172A';
+  document.getElementById('gis-scalebar-layer').innerHTML = `<g transform="translate(${sbX.toFixed(1)}, ${sbY.toFixed(1)})"><rect x="-8" y="-12" width="${(barPx + 16).toFixed(1)}" height="28" rx="5" fill="${sbBg}" stroke="${sbStroke}"/><line x1="0" y1="6" x2="${barPx.toFixed(1)}" y2="6" stroke="${sbInk}" stroke-width="2.5"/><text x="${(barPx / 2).toFixed(1)}" y="1" text-anchor="middle" fill="${sbInk}" font-size="12" font-weight="700">${fmtMeters(nice)}</text></g>`;
+
+  /* Hide synthetic vector grid lines when Google Maps basemap is active */
+  let gHtml = '';
+  if (isVector) {
+    const gridStroke = isDarkVector ? '#1E293B' : '#E2E8F0';
+    const step = isBase ? 500 : (isReg ? 10000 : 50000), tl = s2w(0, 0), br = s2w(viewW, viewH);
+    for (let x = Math.floor(tl.x / step) * step; x <= br.x; x += step) { const p = w2s(x, 0); gHtml += `<line x1="${p.sx.toFixed(1)}" y1="0" x2="${p.sx.toFixed(1)}" y2="${viewH}" stroke="${gridStroke}"/>`; }
+    for (let y = Math.floor(tl.y / step) * step; y <= br.y; y += step) { const p = w2s(0, y); gHtml += `<line x1="0" y1="${p.sy.toFixed(1)}" x2="${viewW}" y2="${p.sy.toFixed(1)}" stroke="${gridStroke}"/>`; }
+  }
+  document.getElementById('gis-grid-layer').innerHTML = gHtml;
+
+  const pendingLabels = [];
+
+  /* Installation perimeter (controlled by Base Facilities & Outline) & OPSEC Exclusion polygon (strictly OPSEC checkbox) */
+  let geoHtml = '';
+  if (gis.layers.facilities) {
+    const perimPts = BASE_PERIMETER_LL.map(pt => { const s = ll2s(pt.lat, pt.lng); return `${s.sx.toFixed(1)},${s.sy.toFixed(1)}`; }).join(' ');
+    if (isVector) {
+      geoHtml += `<polygon data-fid="base" points="${perimPts}" fill="${isDarkVector ? '#111827' : '#FFFFFF'}" stroke="${isDarkVector ? '#475569' : '#94A3B8'}" stroke-width="1.5"/>`;
+    } else if (isBase) {
+      geoHtml += `<polygon data-fid="base" points="${perimPts}" fill="none" stroke="${isImagery ? 'rgba(226, 232, 240, 0.72)' : '#334155'}" stroke-width="1.4" stroke-dasharray="6 4"/>`;
+    }
+  }
+  if (!isBase && gis.layers.facilityLabels) {
+    const bc = ll2s(BASE_ANCHOR.lat, BASE_ANCHOR.lng);
+    pendingLabels.push({ ax: bc.sx, ay: bc.sy - 16, text: 'Sheppard AFB, TX', priority: 1, opts: { fontSize: 12, layer: 'facility-labels' } });
+  }
+  if (gis.opsecOn && isBase) {
+    const opPts = OPSEC_POLY_LL.map(pt => { const s = ll2s(pt.lat, pt.lng); return `${s.sx.toFixed(1)},${s.sy.toFixed(1)}`; }).join(' ');
+    const opFill = (isImagery || isDarkVector) ? 'rgba(124, 58, 237, 0.28)' : 'rgba(245, 243, 255, 0.72)';
+    const opStroke = (isImagery || isDarkVector) ? '#DDD6FE' : '#7C3AED';
+    geoHtml += `<polygon data-layer="opsec" points="${opPts}" fill="${opFill}" stroke="${opStroke}" stroke-width="1.8" stroke-dasharray="5 3"/>`;
+  }
+  document.getElementById('gis-geography-layer').innerHTML = geoHtml;
+
+  const ctr = ll2s(BASE_ANCHOR.lat, BASE_ANCHOR.lng);
+  let rHtml = '';
+  const haloCls = (isImagery || isDarkVector) ? ' class="gis-svg-halo"' : (isVector ? '' : ' class="gis-svg-halo-light"');
+  if (gis.layers.ring100) {
+    const r100 = 160934 / mpp;
+    rHtml += `<circle cx="${ctr.sx.toFixed(1)}" cy="${ctr.sy.toFixed(1)}" r="${r100.toFixed(1)}" fill="none" stroke="${(isImagery || isDarkVector) ? '#F87171' : '#DC2626'}" stroke-width="${isImagery ? 2 : 1.5}" stroke-dasharray="6 4"/>`;
+    if (r100 < Math.max(viewW, viewH) * 0.9) rHtml += `<text x="${(ctr.sx + 6).toFixed(1)}" y="${(ctr.sy - r100 + 14).toFixed(1)}" fill="${(isImagery || isDarkVector) ? '#FEE2E2' : '#991B1B'}" font-size="12" font-weight="700"${haloCls}>100-mi Active Shooter Ring</text>`;
+  }
+  if (gis.layers.ring20) {
+    const r20 = 32187 / mpp;
+    rHtml += `<circle cx="${ctr.sx.toFixed(1)}" cy="${ctr.sy.toFixed(1)}" r="${r20.toFixed(1)}" fill="none" stroke="${(isImagery || isDarkVector) ? '#FBBF24' : '#D97706'}" stroke-width="${isImagery ? 2.1 : 1.6}" stroke-dasharray="5 3"/>`;
+    if (r20 > 24 && r20 < Math.max(viewW, viewH) * 0.9) rHtml += `<text x="${(ctr.sx + 6).toFixed(1)}" y="${(ctr.sy - r20 + 14).toFixed(1)}" fill="${(isImagery || isDarkVector) ? '#FEF3C7' : '#92400E'}" font-size="12" font-weight="700"${haloCls}>20-mi Ring</text>`;
+  }
+  document.getElementById('gis-rings-layer').innerHTML = rHtml;
+
+  /* Giant Voice Acoustic Coverage Rings */
+  let acHtml = '';
+  const acLayer = document.getElementById('gis-acoustic-layer');
+  if (gis.layers.gvRings && isBase) {
+    GV_TOWERS.forEach(t => {
+      const p = ll2s(t.lat, t.lng);
+      const rOut = t.rOuter / mpp;
+      const rIn = t.rInner / mpp;
+      acHtml += `<circle cx="${p.sx.toFixed(1)}" cy="${p.sy.toFixed(1)}" r="${rOut.toFixed(1)}" fill="rgba(14, 165, 233, 0.14)" stroke="#38BDF8" stroke-width="2"/>`;
+      acHtml += `<circle cx="${p.sx.toFixed(1)}" cy="${p.sy.toFixed(1)}" r="${rIn.toFixed(1)}" fill="none" stroke="rgba(56, 189, 248, 0.55)" stroke-width="1.2" stroke-dasharray="4 3"/>`;
+      acHtml += `<circle cx="${p.sx.toFixed(1)}" cy="${p.sy.toFixed(1)}" r="5.5" fill="#0EA5E9" stroke="#FFFFFF" stroke-width="2"/>`;
+      pendingLabels.push({
+        ax: p.sx,
+        ay: p.sy - 18,
+        text: t.label,
+        priority: 12,
+        opts: { fontSize: 12, dotColor: '#38BDF8', stroke: 'rgba(56, 189, 248, 0.65)', layer: 'gv-rings' }
+      });
+    });
+  }
+  if (acLayer) acLayer.innerHTML = acHtml;
+
+  /* 9 Georeferenced Tactical Facility & Airfield Polygons (Base Facilities & Outline + OPSEC Exclusion) */
+  const labelPriority = {
+    'bldg-420': 1, 'bldg-426': 2, 'bldg-402': 3, 'clinic': 4,
+    'flightline': 5, 'hangars': 6, 'dorms': 7, 'gate-north': 8, 'gate-west': 9
+  };
+  let sHtml = '';
+  if (isBase) {
+    STRUCTURES.forEach(s => {
+      const isOpsecStruct = !!s.opsec;
+      const showPoly = isOpsecStruct ? (gis.layers.facilities && gis.opsecOn) : !!gis.layers.facilities;
+      const showLabel = isOpsecStruct ? !!gis.opsecOn : !!gis.layers.facilityLabels;
+
+      const lblPt = ll2s(s.labelLL.lat, s.labelLL.lng);
+      const hit = gis.last.matched.includes(s.id) && !(s.opsec && gis.opsecOn);
+      const inspected = gis.inspectedFacilityId === s.id;
+
+      if (showPoly) {
+        const ptsStr = s.llPts.map(pt => { const p = ll2s(pt.lat, pt.lng); return `${p.sx.toFixed(1)},${p.sy.toFixed(1)}`; }).join(' ');
+        let fill, stroke;
+        if (gis.layers.heatmap && !(s.opsec && gis.opsecOn)) {
+          const isRed = s.accPct < 75 || s.needsAssist > 0;
+          const isAmber = !isRed && s.accPct < 95;
+          if (isRed) { fill = 'rgba(220, 38, 38, 0.52)'; stroke = '#FCA5A5'; }
+          else if (isAmber) { fill = 'rgba(217, 119, 6, 0.50)'; stroke = '#FDE68A'; }
+          else { fill = 'rgba(22, 163, 74, 0.46)'; stroke = '#86EFAC'; }
+        } else if (isImagery) {
+          fill = (s.opsec && gis.opsecOn)
+            ? 'rgba(124, 58, 237, 0.44)'
+            : (hit ? 'rgba(220, 38, 38, 0.36)' : (s.kind === 'flightline' ? 'rgba(15, 23, 42, 0.34)' : 'rgba(15, 23, 42, 0.42)'));
+          stroke = inspected ? '#38BDF8' : ((s.opsec && gis.opsecOn) ? '#DDD6FE' : (hit ? '#FCA5A5' : '#93C5FD'));
+        } else if (!isVector) {
+          fill = (s.opsec && gis.opsecOn)
+            ? 'rgba(245, 243, 255, 0.78)'
+            : (hit ? 'rgba(254, 226, 226, 0.78)' : (s.kind === 'flightline' ? 'rgba(226, 232, 240, 0.72)' : 'rgba(255, 255, 255, 0.80)'));
+          stroke = inspected ? '#2563EB' : ((s.opsec && gis.opsecOn) ? '#7C3AED' : (hit ? '#DC2626' : '#334155'));
+        } else if (isDarkVector) {
+          fill = (s.opsec && gis.opsecOn) ? '#2A164A' : (hit ? '#3B1219' : (s.kind === 'flightline' ? '#1E293B' : '#162032'));
+          stroke = inspected ? '#38BDF8' : ((s.opsec && gis.opsecOn) ? '#C4B5FD' : (hit ? '#FCA5A5' : '#64748B'));
+        } else {
+          fill = (s.opsec && gis.opsecOn) ? '#F5F3FF' : (hit ? '#FEE2E2' : (s.kind === 'flightline' ? '#E2E8F0' : '#F8FAFC'));
+          stroke = inspected ? '#2563EB' : ((s.opsec && gis.opsecOn) ? '#7C3AED' : (hit ? '#DC2626' : '#64748B'));
+        }
+
+        const safeAria = xmlEscape(`${s.label} — Occupancy ${s.duty + s.byod + s.tdy + s.fam}, Accountability ${s.accPct}%`);
+        sHtml += `<g class="gis-bldg" data-fid="${s.id}" tabindex="0" role="button" aria-label="${safeAria}"><polygon points="${ptsStr}" fill="${fill}" stroke="${stroke}" stroke-width="${inspected ? 2.6 : (hit ? 2.2 : 1.7)}" stroke-linejoin="round"/></g>`;
+      }
+
+      if (showLabel) {
+        const pillBorder = inspected ? 'rgba(56, 189, 248, 0.85)' : ((s.opsec && gis.opsecOn) ? 'rgba(196, 181, 253, 0.75)' : 'rgba(248, 250, 252, 0.35)');
+        pendingLabels.push({
+          ax: lblPt.sx,
+          ay: lblPt.sy,
+          text: s.label,
+          priority: labelPriority[s.id] || 10,
+          opts: { fontSize: 12, fid: s.id, stroke: pillBorder, layer: isOpsecStruct ? 'opsec' : 'facility-labels' }
+        });
+      }
+    });
+  }
+  document.getElementById('gis-structures-layer').innerHTML = sHtml;
+
+  let cHtml = '';
+  if (gis.layers.communities && !isBase) {
+    COMMUNITIES.forEach(c => {
+      const dist = Math.hypot(c.x, c.y);
+      if (isReg && dist > 45000) return;
+      if (!isReg && dist < 35000) return;
+      const p = ll2s(c.lat, c.lng), hit = gis.last.matched.includes(c.id);
+      cHtml += `<g class="gis-comm" data-fid="${c.id}"><circle cx="${p.sx.toFixed(1)}" cy="${p.sy.toFixed(1)}" r="${hit ? 8 : 6.5}" fill="${hit ? '#DC2626' : '#F59E0B'}" stroke="#FFFFFF" stroke-width="2"/></g>`;
+      pendingLabels.push({
+        ax: p.sx,
+        ay: p.sy + 18,
+        text: `${c.label} (${c.dist})`,
+        priority: 15,
+        opts: { fontSize: 12, fid: c.id, layer: 'communities' }
+      });
+    });
+  }
+  document.getElementById('gis-communities-layer').innerHTML = cHtml;
+
+  let geomHtml = '';
+  let activeCircleRing = null;
+  if (gis.circle) {
+    const p = w2s(gis.circle.cx, gis.circle.cy), rPx = gis.circle.meters / mpp;
+    const col = gis.zonePrio === 'P2' ? (isImagery ? '#F59E0B' : '#D97706') : (isImagery ? '#EF4444' : '#DC2626');
+    if (isFinite(p.sx) && isFinite(p.sy) && isFinite(rPx) && rPx > 0) {
+      geomHtml += `<circle class="gis-radius-circle" cx="${p.sx.toFixed(1)}" cy="${p.sy.toFixed(1)}" r="${rPx.toFixed(1)}" fill="${col}" fill-opacity="${isImagery ? 0.20 : 0.14}" stroke="${col}" stroke-width="${isImagery ? 2.5 : 2.2}"/>`;
+      activeCircleRing = { cx: p.sx, cy: p.sy, r: rPx };
+    }
+  } else if (gis.polyPts.length > 0) {
+    const col = gis.zonePrio === 'P2' ? (isImagery ? '#F59E0B' : '#D97706') : (isImagery ? '#EF4444' : '#DC2626');
+    const drawCol = isImagery ? '#60A5FA' : '#2563EB';
+    if (gis.polyClosed) {
+      const pts = gis.polyPts.map(pt => { const s = w2s(pt.x, pt.y); return `${s.sx.toFixed(1)},${s.sy.toFixed(1)}`; }).join(' ');
+      geomHtml += `<polygon points="${pts}" fill="${col}" fill-opacity="${isImagery ? 0.22 : 0.16}" stroke="${col}" stroke-width="${isImagery ? 2.5 : 2.2}"/>`;
+    } else {
+      const previewPt = (gis.hoverNearFirst && gis.polyPts.length >= 3) ? gis.polyPts[0] : gis.hoverPt;
+      const ptsArr = [...gis.polyPts, ...(previewPt ? [previewPt] : [])];
+      const pts = ptsArr.map(pt => { const s = w2s(pt.x, pt.y); return `${s.sx.toFixed(1)},${s.sy.toFixed(1)}`; }).join(' ');
+      geomHtml += `<polyline points="${pts}" fill="none" stroke="${drawCol}" stroke-width="2.4" stroke-dasharray="5 3"/>`;
+      if (gis.polyPts.length >= 3) {
+        const firstS = w2s(gis.polyPts[0].x, gis.polyPts[0].y);
+        const tailPt = previewPt || gis.polyPts[gis.polyPts.length - 1];
+        const tailS = w2s(tailPt.x, tailPt.y);
+        geomHtml += `<line class="gis-closing-preview" x1="${tailS.sx.toFixed(1)}" y1="${tailS.sy.toFixed(1)}" x2="${firstS.sx.toFixed(1)}" y2="${firstS.sy.toFixed(1)}" stroke="${drawCol}" stroke-opacity="0.75" stroke-width="1.8" stroke-dasharray="3 4"/>`;
+      }
+    }
+    gis.polyPts.forEach((pt, idx) => {
+      const s = w2s(pt.x, pt.y);
+      if (idx === 0 && !gis.polyClosed && gis.polyPts.length >= 3) {
+        const snapR = gis.hoverNearFirst ? 12 : 10;
+        const snapStroke = isImagery ? '#93C5FD' : '#1D4ED8';
+        geomHtml += `<circle class="gis-first-vertex-snap" cx="${s.sx.toFixed(1)}" cy="${s.sy.toFixed(1)}" r="${snapR}" fill="rgba(37, 99, 235, 0.22)" stroke="${snapStroke}" stroke-width="${gis.hoverNearFirst ? 2.6 : 1.8}" stroke-dasharray="3 2"/>`;
+      }
+      const isFirstReady = idx === 0 && !gis.polyClosed && gis.polyPts.length >= 3;
+      geomHtml += `<circle class="gis-poly-vertex" cx="${s.sx.toFixed(1)}" cy="${s.sy.toFixed(1)}" r="${isFirstReady ? 5.6 : 4.8}" fill="${isFirstReady ? '#2563EB' : '#FFFFFF'}" stroke="${isFirstReady ? '#FFFFFF' : '#2563EB'}" stroke-width="2"/>`;
+    });
+  }
+  document.getElementById('gis-geometry-layer').innerHTML = geomHtml;
+
+  let hwHtml = '';
+  if (gis.layers.hardware && isBase) {
+    GV_TOWERS.forEach(t => { const p = ll2s(t.lat, t.lng); hwHtml += `<circle cx="${p.sx.toFixed(1)}" cy="${p.sy.toFixed(1)}" r="5.5" fill="#16A34A" stroke="#FFFFFF" stroke-width="2"/>`; });
+    SIGNAGE.forEach(s => { const p = ll2s(s.lat, s.lng); hwHtml += `<rect x="${(p.sx - 4).toFixed(1)}" y="${(p.sy - 4).toFixed(1)}" width="8" height="8" rx="1.6" fill="#2563EB" stroke="#FFFFFF" stroke-width="1.5"/>`; });
+  }
+  document.getElementById('gis-hardware-layer').innerHTML = hwHtml;
+
+  const obstacles = getGisControlObstacles(svg, viewW, viewH, scaleBarRect);
+  const labelsLayer = document.getElementById('gis-labels-layer');
+  if (labelsLayer) {
+    labelsLayer.innerHTML = layoutAndRenderGisLabels(pendingLabels, viewW, viewH, obstacles, activeCircleRing, isImagery);
+  }
+
+  const coordsEl = document.getElementById('gis-coords-txt');
+  if (coordsEl && !gis.hoverPt) coordsEl.textContent = formatLatLngLabel(gis.cam.lat, gis.cam.lng);
+  updateGoogleEarthLinks();
+}
+
+function renderSavedGeofences() {
+  document.getElementById('gis-saved-cnt').textContent = `${gis.saved.length} saved`;
+  document.getElementById('gis-saved-list').innerHTML = gis.saved.map(g => `
+    <div class="stack-sm" style="gap:6px; padding:8px 10px; border:1px solid var(--border); border-radius:7px;">
+      <button type="button" class="gis-saved-load-btn" onclick="loadSavedGeofence('${g.id}')">
+        <strong style="font-size:12.5px; color:var(--ink-1); display:block;">${g.name}</strong>
+        <span class="muted" style="font-size:12px; display:block;">${g.prio} · Click to load</span>
+      </button>
+      <div class="row-between" style="justify-content:flex-end;">
+        <button class="btn btn-sm" type="button" onclick="openDestructive('geo-del', '${g.id}', '${g.name}')">Remove</button>
+      </div>
+    </div>`).join('');
+}
+function loadSavedGeofence(id) {
+  const g = gis.saved.find(x => x.id === id);
+  if (!g) return;
+  gis.selected.clear();
+  gis.activePreset = null;
+  gis.hoverPt = null;
+  gis.hoverNearFirst = false;
+  gis.lastPolyClick = null;
+  gis.zoneName = g.name;
+  gis.zonePrio = g.prio;
+  if (g.type === 'radius') {
+    gis.circle = { ...g.circle };
+    gis.polyPts = [];
+    gis.polyClosed = false;
+    gis.zoneDesc = `${fmtMeters(g.circle.meters)} radius · ${fmtArea(Math.PI * g.circle.meters * g.circle.meters)}`;
+  } else if (g.type === 'selected') {
+    gis.circle = null;
+    gis.polyPts = [];
+    gis.polyClosed = false;
+    (g.selected || []).forEach(fid => gis.selected.add(fid));
+    gis.zoneDesc = `Saved selection (${gis.selected.size} location${gis.selected.size === 1 ? '' : 's'})`;
+  } else {
+    gis.polyPts = (g.pts || []).map(p => ({ ...p }));
+    gis.polyClosed = true;
+    gis.circle = null;
+    gis.zoneDesc = `Saved polygon (${gis.polyPts.length} vertices)`;
+  }
+  syncGisPresetButtons();
+  updateGisBtns();
+  fitGisToZone();
+  recomputeGis();
+  showToast(`Loaded geofence "${g.name}"`);
+}
+function openSaveGeofenceModal() { document.getElementById('sgeo-name').value = gis.zoneName; openModal('modal-save-geo'); }
+function confirmSaveGeofence() {
+  const name = document.getElementById('sgeo-name').value.trim();
+  if (!name) return;
+  const e = { id: 'geo-' + Date.now(), name, prio: document.getElementById('sgeo-prio').value };
+  if (gis.circle) {
+    e.type = 'radius';
+    e.circle = { ...gis.circle };
+  } else if (gis.polyPts.length >= 3) {
+    e.type = 'polygon';
+    e.pts = gis.polyPts.map(p => ({ ...p }));
+  } else if (gis.selected.size > 0) {
+    e.type = 'selected';
+    e.selected = Array.from(gis.selected);
+  } else {
+    e.type = 'radius';
+    const cw = latLngToWorld(gis.cam.lat, gis.cam.lng);
+    e.circle = { cx: cw.x, cy: cw.y, meters: 500 };
+  }
+  gis.saved.unshift(e);
+  closeModal('modal-save-geo');
+  renderSavedGeofences();
+  showToast(`Saved geofence "${name}"`);
+}
+function transferZoneToComposer() { if (gis.last.total === 0) return; state.composerTargets = gis.last.total; document.getElementById('rail-duty').textContent = gis.last.duty.toLocaleString(); document.getElementById('rail-byod').textContent = (gis.last.byod + gis.last.tdy).toLocaleString(); document.getElementById('rail-fam').textContent = gis.last.fam.toLocaleString(); document.getElementById('rail-zone').textContent = gis.zoneName; document.getElementById('rail-hw').textContent = `${gis.last.gv.length} GV · ${gis.last.sigCount} Signage`; document.getElementById('comp-headline').value = `${gis.zoneName} — Command Post Alert`; document.getElementById('comp-verify-chk').checked = false; updateComposerChecks(); syncComposerRail(); switchView('composer'); showToast(`Loaded "${gis.zoneName}" (${gis.last.total.toLocaleString()} targets)`); }
+function launchGisZone() { if (gis.last.total === 0) return; openLaunchModal(null, { id: 'gis', name: gis.zoneName, priority: gis.zonePrio === 'P2' ? 'P2' : 'P1', scope: gis.zoneDesc, targets: gis.last.total, has100Mi: false, channels: CHANNELS.map(c => c.name) }); }
+
+function initGisEvents() {
+  const svg = document.getElementById('gis-svg');
+  const toSvg = ev => {
+    const pt = svg.createSVGPoint();
+    pt.x = ev.clientX;
+    pt.y = ev.clientY;
+    const ctm = svg.getScreenCTM();
+    if (ctm) return pt.matrixTransform(ctm.inverse());
+    const { w, h } = getGisViewportSize();
+    return { x: w / 2, y: h / 2 };
+  };
+  document.querySelectorAll('#gis-basemap-group .gis-mode-btn').forEach(b => b.addEventListener('click', () => setGisBasemap(b.dataset.basemap)));
+  document.querySelectorAll('[data-gis-preset]').forEach(b => b.addEventListener('click', () => loadGisPreset(b.dataset.gisPreset)));
+  document.querySelectorAll('#gis-tool-group .seg-btn').forEach(b => b.addEventListener('click', () => setGisTool(b.dataset.tool)));
+  const radValEl = document.getElementById('gis-rad-val');
+  if (radValEl) {
+    radValEl.addEventListener('keydown', ev => {
+      if (ev.key === 'Enter') { ev.preventDefault(); applyCustomGisRadius(); }
+    });
+  }
+  svg.addEventListener('wheel', ev => { ev.preventDefault(); const p = toSvg(ev); zoomGisBy(ev.deltaY < 0 ? 0.8 : 1.25, { sx: p.x, sy: p.y }); }, { passive: false });
+  svg.addEventListener('pointerdown', ev => {
+    if (ev.button !== 0) return;
+    const s = toSvg(ev), w = s2w(s.x, s.y);
+    if (!isFinite(s.x) || !isFinite(s.y) || !isFinite(w.x) || !isFinite(w.y)) return;
+    if (gis.tool === 'select') {
+      gis.panning = true;
+      gis.panMoved = false;
+      gis.panStart = { x: ev.clientX, y: ev.clientY };
+      gis.panCam = { ...gis.cam, merc: latLngToMercatorPx(gis.cam.lat, gis.cam.lng, gis.cam.zoom) };
+      gis.panTarget = ev.target.closest('[data-fid]');
+      document.getElementById('gis-stage').classList.add('panning');
+    } else if (gis.tool === 'polygon') {
+      if (typeof svg.focus === 'function') svg.focus({ preventScroll: true });
+      const now = performance.now();
+      if (!gis.polyClosed && gis.lastPolyClick) {
+        const dt = now - gis.lastPolyClick.time;
+        const dPrevClick = Math.hypot(s.x - gis.lastPolyClick.sx, s.y - gis.lastPolyClick.sy);
+        if (dt <= 400 && dPrevClick < 8) {
+          if (gis.lastPolyClick.pushed && gis.polyPts.length >= 3) {
+            gis.polyPts.pop();
+          }
+          gis.lastPolyClick = null;
+          if (gis.polyPts.length >= 3) {
+            finishGisPolygon();
+          } else {
+            updateDrawingPolygonReadout();
+            updateGisBtns();
+            renderGisSvg();
+          }
+          return;
+        }
+      }
+      if (gis.polyClosed || gis.circle || gis.selected.size > 0) {
+        gis.polyPts = [];
+        gis.polyClosed = false;
+        gis.circle = null;
+        gis.selected.clear();
+        gis.activePreset = null;
+        gis.lastPolyClick = null;
+        syncGisPresetButtons();
+      }
+      if (gis.polyPts.length > 0) {
+        const v0 = w2s(gis.polyPts[0].x, gis.polyPts[0].y);
+        if (Math.hypot(s.x - v0.sx, s.y - v0.sy) <= 12) {
+          if (gis.polyPts.length >= 3) {
+            finishGisPolygon();
+          } else {
+            gis.lastPolyClick = { sx: s.x, sy: s.y, time: now, pushed: false };
+          }
+          return;
+        }
+      }
+      if (gis.polyPts.length > 0) {
+        const lastPt = gis.polyPts[gis.polyPts.length - 1];
+        const lp = w2s(lastPt.x, lastPt.y);
+        if (Math.hypot(s.x - lp.sx, s.y - lp.sy) < 6) {
+          gis.lastPolyClick = { sx: s.x, sy: s.y, time: now, pushed: false };
+          return;
+        }
+      }
+      gis.polyPts.push({ x: w.x, y: w.y });
+      gis.lastPolyClick = { sx: s.x, sy: s.y, time: now, pushed: true };
+      state.hasOperationalChanges = true;
+      updateDrawingPolygonReadout();
+      updateGisBtns();
+      renderGisSvg();
+      scheduleSaveOpsState();
+    } else if (gis.tool === 'radius') {
+      if (typeof svg.focus === 'function') svg.focus({ preventScroll: true });
+      const mpp = metersPerPxAt(gis.cam.lat, gis.cam.zoom);
+      const initM = Math.max(250, Math.round(mpp * 36));
+      gis.selected.clear();
+      gis.polyPts = [];
+      gis.polyClosed = false;
+      gis.hoverPt = null;
+      gis.hoverNearFirst = false;
+      gis.lastPolyClick = null;
+      gis.activePreset = null;
+      gis.dragRad = true;
+      gis.radMoved = false;
+      gis.radStart = { x: w.x, y: w.y };
+      gis.radStartScreen = { x: ev.clientX, y: ev.clientY };
+      gis.circle = { cx: w.x, cy: w.y, meters: initM };
+      gis.zoneName = `Custom Radius — ${fmtMeters(initM)}`;
+      gis.zonePrio = initM >= 15000 ? 'P2' : 'P1';
+      gis.zoneDesc = `${fmtMeters(initM)} radius · ${fmtArea(Math.PI * initM * initM)}`;
+      clearGisRadiusError();
+      syncGisPresetButtons();
+      updateGisBtns();
+      recomputeGis();
+    }
+  });
+  svg.addEventListener('pointermove', ev => {
+    const s = toSvg(ev), w = s2w(s.x, s.y);
+    if (!isFinite(s.x) || !isFinite(s.y) || !isFinite(w.x) || !isFinite(w.y)) return;
+    const ll = s2ll(s.x, s.y);
+    document.getElementById('gis-coords-txt').textContent = formatLatLngLabel(ll.lat, ll.lng);
+    if (gis.panning) {
+      const dx = ev.clientX - gis.panStart.x, dy = ev.clientY - gis.panStart.y;
+      if (Math.hypot(dx, dy) > 4) gis.panMoved = true;
+      if (gis.panMoved) {
+        const nextLL = mercatorPxToLatLng(gis.panCam.merc.x - dx, gis.panCam.merc.y - dy, gis.panCam.zoom);
+        gis.cam.lat = nextLL.lat;
+        gis.cam.lng = nextLL.lng;
+        renderGisSvg();
+        syncGisBasemap(false);
+      }
+    } else if (gis.tool === 'polygon' && !gis.polyClosed && gis.polyPts.length > 0) {
+      gis.hoverPt = w;
+      if (gis.polyPts.length >= 3) {
+        const v0 = w2s(gis.polyPts[0].x, gis.polyPts[0].y);
+        gis.hoverNearFirst = Math.hypot(s.x - v0.sx, s.y - v0.sy) <= 12;
+      } else {
+        gis.hoverNearFirst = false;
+      }
+      renderGisSvg();
+    } else if (gis.dragRad && gis.radStart) {
+      if (!gis.radMoved && gis.radStartScreen && Math.hypot(ev.clientX - gis.radStartScreen.x, ev.clientY - gis.radStartScreen.y) > 4) {
+        gis.radMoved = true;
+      }
+      if (gis.radMoved) {
+        const m = Math.max(50, Math.min(200000, Math.hypot(w.x - gis.radStart.x, w.y - gis.radStart.y)));
+        gis.circle = { cx: gis.radStart.x, cy: gis.radStart.y, meters: m };
+        gis.zoneName = `Custom Radius — ${fmtMeters(m)}`;
+        gis.zonePrio = m >= 15000 ? 'P2' : 'P1';
+        gis.zoneDesc = `${fmtMeters(m)} radius · ${fmtArea(Math.PI * m * m)}`;
+        recomputeGis();
+      }
+    }
+  });
+  svg.addEventListener('pointerup', () => {
+    if (gis.panning) {
+      const click = !gis.panMoved, t = gis.panTarget;
+      gis.panning = false; gis.panTarget = null;
+      document.getElementById('gis-stage').classList.remove('panning');
+      if (click && t && t.dataset.fid && t.dataset.fid !== 'base') {
+        const fid = t.dataset.fid;
+        if (STRUCTURES.some(s => s.id === fid)) inspectGisFacility(fid);
+        gis.circle = null; gis.polyPts = []; gis.polyClosed = false; gis.activePreset = null;
+        if (gis.selected.has(fid)) gis.selected.delete(fid); else gis.selected.add(fid);
+        const fObj = STRUCTURES.find(s => s.id === fid);
+        gis.zoneName = gis.selected.size === 1 && fObj ? fObj.label : (gis.selected.size ? `${gis.selected.size} Selected Location(s)` : 'No Active Geometry');
+        gis.zoneDesc = 'Multi-selected facilities / communities';
+        syncGisPresetButtons();
+        recomputeGis();
+      } else if (!click) {
+        syncGisBasemap(true);
+      }
+    }
+    if (gis.dragRad) {
+      gis.dragRad = false;
+      gis.radMoved = false;
+      gis.radStart = null;
+      gis.radStartScreen = null;
+      recomputeGis();
+      updateGoogleEarthLinks();
+    }
+  });
+  svg.addEventListener('keydown', ev => {
+    if (gis.tool === 'polygon' && !gis.polyClosed) {
+      if (ev.key === 'Enter') {
+        ev.preventDefault();
+        if (gis.polyPts.length >= 3) finishGisPolygon();
+        return;
+      }
+      if (ev.key === 'Escape') {
+        ev.preventDefault();
+        cancelGisPolygonDraw();
+        return;
+      }
+    }
+    if (ev.key === 'Enter' || ev.key === ' ') {
+      const g = ev.target.closest('[data-fid]');
+      if (g && g.dataset.fid && STRUCTURES.some(s => s.id === g.dataset.fid)) {
+        ev.preventDefault();
+        const fid = g.dataset.fid;
+        inspectGisFacility(fid);
+        gis.circle = null; gis.polyPts = []; gis.polyClosed = false; gis.activePreset = null;
+        if (gis.selected.has(fid)) gis.selected.delete(fid); else gis.selected.add(fid);
+        const fObj = STRUCTURES.find(s => s.id === fid);
+        gis.zoneName = gis.selected.size === 1 && fObj ? fObj.label : (gis.selected.size ? `${gis.selected.size} Selected Location(s)` : 'No Active Geometry');
+        gis.zoneDesc = 'Keyboard-selected facility';
+        syncGisPresetButtons();
+        recomputeGis();
+      }
+    }
+  });
+  svg.addEventListener('dblclick', ev => {
+    if (gis.tool === 'polygon' && !gis.polyClosed) {
+      ev.preventDefault();
+      if (gis.polyPts.length >= 3) finishGisPolygon();
+    }
+  });
+
+  const wrap = document.getElementById('gis-canvas-wrap');
+  if (wrap && typeof ResizeObserver !== 'undefined') {
+    const ro = new ResizeObserver(() => {
+      if (wrap.clientWidth > 100 && wrap.clientHeight > 100) renderGisSvg();
+    });
+    ro.observe(wrap);
+  }
+  window.addEventListener('resize', () => {
+    if (state.view === 'gis') renderGisSvg();
+  });
+
+  syncGisLayerCheckboxes();
+  updateGisStageClasses();
+  loadGisPreset('bldg420', true);
+  inspectGisFacility('bldg-420');
+  renderSavedGeofences();
+  renderGmapsKeyStatus();
+}
+
+/* ==========================================================================
+   UPGRADE 1: 4-Panel Multi-Channel Live Recipient Preview
+   ========================================================================== */
+const rpState = {
+  countdownSec: 899,
+  countdownTimer: null,
+  paPlaying: false,
+  paSimTimer: null,
+  paFallbackTimer: null
+};
+
+function parseSignageTtlSec(val) {
+  const s = String(val || '2 hours').toLowerCase();
+  const num = parseFloat(s) || 2;
+  if (s.includes('hour')) return Math.round(num * 3600);
+  if (s.includes('min')) return Math.round(num * 60);
+  return 7200;
+}
+
+function formatCountdownMMSS(sec) {
+  const s = Math.max(0, Math.floor(sec));
+  const hh = Math.floor(s / 3600);
+  const mm = String(Math.floor((s % 3600) / 60)).padStart(2, '0');
+  const ss = String(s % 60).padStart(2, '0');
+  return hh > 0 ? `${hh}:${mm}:${ss}` : `${mm}:${ss}`;
+}
+
+function toVisualBuildingText(str) {
+  return String(str || '')
+    .replace(/\bBuilding\s+Four\s+Twenty\b/gi, 'Bldg 420')
+    .replace(/\bBuilding\s+420\b/gi, 'Bldg 420');
+}
+
+function toSpokenBuildingText(str) {
+  return String(str || '')
+    .replace(/\b(?:Bldg\.?|Building)\s+420\b/gi, 'Building Four Twenty');
+}
+
+function openRecipientPreview(source) {
+  const fromHome = source === 'home';
+  const zulu = zuluNow();
+  const isEx = state.exerciseMode;
+  let rawTitle, rawDuty, rawPers, prio;
+
+  if (fromHome) {
+    rawTitle = (state.activeAlert && state.activeAlert.title)
+      ? state.activeAlert.title.replace(/^EXERCISE — | — EXERCISE$/g, '')
+      : 'Active Shooter / Lockdown — Bldg 420 Area';
+    rawDuty = 'For Sheppard AFB. Active shooter reported near Bldg 420. Lock and barricade doors, silence phones, and shelter in place until All Clear.';
+    rawPers = 'For Sheppard AFB. Lockdown near Bldg 420. Stay clear and shelter in place until All Clear.';
+    prio = 'Life Safety';
+  } else {
+    rawTitle = (document.getElementById('comp-headline').value || 'Command Post Alert').trim();
+    rawDuty = (document.getElementById('comp-msg-duty').value || 'For Sheppard AFB. Follow official protective action guidance immediately.').trim();
+    rawPers = (document.getElementById('comp-msg-personal').value || rawDuty).trim();
+    prio = state.composerPriority || 'Urgent';
+  }
+
+  const visualTitle = toVisualBuildingText(rawTitle);
+  const visualDuty = toVisualBuildingText(rawDuty);
+  const visualPers = toVisualBuildingText(rawPers);
+  const spokenDuty = toSpokenBuildingText(rawDuty);
+
+  const headline = isEx ? `EXERCISE — ${visualTitle} — EXERCISE` : visualTitle;
+  const dutyText = isEx ? `EXERCISE — ${visualDuty} — EXERCISE` : visualDuty;
+  const persText = isEx ? `EXERCISE — ${visualPers} — EXERCISE` : visualPers;
+  const paScript = isEx
+    ? `Exercise, exercise, exercise. Attention, attention. ${spokenDuty} Exercise, exercise, exercise.`
+    : `Attention, attention. ${spokenDuty}`;
+
+  /* Header pills */
+  document.getElementById('rp-subtitle').textContent = fromHome
+    ? 'Active Incident Preview · 5 Synchronized Recipient Surfaces (incl. SMS) · Sheppard AFB (82 TRW)'
+    : 'Live Composer Preview · 5 Synchronized Recipient Surfaces (incl. SMS) · Sheppard AFB (82 TRW)';
+  const prioPill = document.getElementById('rp-prio-pill');
+  prioPill.textContent = prio;
+  prioPill.className = prio === 'Life Safety' ? 'pill pill-p1' : (prio === 'Urgent' ? 'pill pill-p2' : 'pill pill-blue');
+  const modePill = document.getElementById('rp-mode-pill');
+  modePill.textContent = isEx ? 'Exercise Mode' : 'Live Ops';
+  modePill.className = isEx ? 'pill pill-ex' : 'pill pill-p3';
+
+  /* (a) NIPR Desktop Full-Screen Takeover */
+  const deskBar = document.getElementById('rp-desk-bar');
+  deskBar.className = 'rp-priority-bar ' + (isEx ? 'rp-bar-ex' : (prio === 'Life Safety' ? 'rp-bar-p1' : (prio === 'Urgent' ? 'rp-bar-p2' : 'rp-bar-blue')));
+  document.getElementById('rp-desk-zulu').textContent = zulu;
+  document.getElementById('rp-desk-headline').textContent = headline;
+  document.getElementById('rp-desk-prio-tag').textContent = isEx ? 'EXERCISE' : prio.toUpperCase();
+  document.getElementById('rp-desk-body').textContent = dutyText;
+  document.getElementById('rp-desk-meta').textContent = `Issued ${zulu} · 82 TRW Command Post`;
+  const ackBtn = document.getElementById('rp-desk-ack-btn');
+  ackBtn.textContent = 'Acknowledge';
+  ackBtn.disabled = false;
+  ackBtn.className = 'btn btn-primary btn-sm';
+
+  /* (b) Mobile Lock-Screen Push */
+  const now = new Date();
+  document.getElementById('rp-phone-time').textContent = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+  document.getElementById('rp-phone-zulu').textContent = `now · ${zulu}`;
+  document.getElementById('rp-phone-headline').textContent = headline;
+  document.getElementById('rp-phone-body').textContent = persText;
+  document.querySelectorAll('#recipient-preview-modal .rp-tap-btn').forEach(b => {
+    b.classList.remove('selected');
+    b.setAttribute('aria-pressed', 'false');
+  });
+  const confirmEl = document.getElementById('rp-phone-confirm');
+  confirmEl.classList.add('hidden');
+  confirmEl.textContent = '';
+
+  /* (c) 16:9 Base Digital Signage TV Banner — Bound to Composer Signage Auto-Revert Duration (HFE-17) */
+  const tvTop = document.getElementById('rp-tv-top');
+  tvTop.className = 'rp-tv-top ' + (isEx ? 'tv-ex' : (prio === 'Life Safety' ? '' : (prio === 'Urgent' ? 'tv-p2' : 'tv-blue')));
+  document.getElementById('rp-tv-badge').textContent = isEx ? 'EXERCISE · DRILL DISPLAY' : `${prio.toUpperCase()} ALERT`;
+  document.getElementById('rp-tv-headline').textContent = visualTitle;
+  document.getElementById('rp-tv-body').textContent = dutyText;
+
+  clearInterval(rpState.countdownTimer);
+  const ttlVal = (document.getElementById('comp-signage-ttl') || {}).value || '2 hours';
+  rpState.countdownSec = parseSignageTtlSec(ttlVal);
+  document.getElementById('rp-signage-countdown').textContent = `Auto-revert in ${formatCountdownMMSS(rpState.countdownSec)}`;
+  rpState.countdownTimer = setInterval(() => {
+    rpState.countdownSec = Math.max(0, rpState.countdownSec - 1);
+    const el = document.getElementById('rp-signage-countdown');
+    if (el) el.textContent = `Auto-revert in ${formatCountdownMMSS(rpState.countdownSec)}`;
+    if (rpState.countdownSec <= 0) clearInterval(rpState.countdownTimer);
+  }, 1000);
+
+  /* (d) Giant Voice PA Announcement */
+  stopPaAudioPreview();
+  document.getElementById('rp-pa-script').textContent = paScript;
+  document.getElementById('rp-pa-status').textContent = 'Ready to play voice synthesis preview.';
+
+  /* (e) Two-Way SMS Condensed Panel with Character Count (HFE-17) */
+  const smsBodyEl = document.getElementById('rp-sms-body');
+  const smsCntEl = document.getElementById('rp-sms-char-count');
+  const smsGwEl = document.getElementById('rp-sms-gateway-tag');
+  const smsZuluEl = document.getElementById('rp-sms-zulu');
+  if (smsBodyEl) smsBodyEl.textContent = persText;
+  if (smsCntEl) {
+    const len = persText.length;
+    const segs = Math.max(1, Math.ceil(len / 160));
+    smsCntEl.textContent = `${len} / 160 chars (${segs} SMS segment${segs === 1 ? '' : 's'})`;
+    smsCntEl.className = len > 160 ? 'status-tag status-tag-p2' : 'status-tag status-tag-blue';
+  }
+  if (smsGwEl) {
+    smsGwEl.textContent = isEx ? 'Blocked in Exercise (Preview Only)' : (state.degradedMode ? 'Queued (DDIL Store-and-Forward)' : 'Two-Way SMS Gateway Active');
+    smsGwEl.className = isEx ? 'status-tag status-tag-ex' : (state.degradedMode ? 'status-tag status-tag-p2' : 'status-tag status-tag-p3');
+  }
+  if (smsZuluEl) smsZuluEl.textContent = `Timestamp: ${zulu}`;
+
+  openModal('recipient-preview-modal');
+}
+
+function acknowledgeDesktopPreview() {
+  const btn = document.getElementById('rp-desk-ack-btn');
+  if (!btn) return;
+  const stamp = zuluNow();
+  btn.textContent = `Acknowledged ${stamp}`;
+  btn.className = 'btn btn-sm';
+  btn.disabled = true;
+}
+
+function selectMobilePreviewResp(btn, label) {
+  document.querySelectorAll('#recipient-preview-modal .rp-tap-btn').forEach(b => {
+    const active = b === btn;
+    b.classList.toggle('selected', active);
+    b.setAttribute('aria-pressed', String(active));
+  });
+  const confirmEl = document.getElementById('rp-phone-confirm');
+  if (confirmEl) {
+    confirmEl.textContent = `Confirmed: ${label} · ${zuluNow()} — Synced to Wing Command Post`;
+    confirmEl.classList.remove('hidden');
+  }
+}
+
+function stopPaAudioPreview() {
+  rpState.paPlaying = false;
+  clearTimeout(rpState.paSimTimer);
+  clearTimeout(rpState.paFallbackTimer);
+  try {
+    if (typeof window.speechSynthesis !== 'undefined' && window.speechSynthesis) {
+      window.speechSynthesis.cancel();
+    }
+  } catch (e) { /* ignore speech synthesis errors */ }
+  const btn = document.getElementById('rp-pa-play-btn');
+  const wave = document.getElementById('rp-pa-wave');
+  const status = document.getElementById('rp-pa-status');
+  if (btn) btn.textContent = 'Play Audio Announcement';
+  if (wave) wave.classList.add('hidden');
+  if (status && status.textContent.indexOf('Ready') === -1) {
+    status.textContent = 'Audio playback stopped.';
+  }
+}
+
+function startSimulatedPaAudio() {
+  const wave = document.getElementById('rp-pa-wave');
+  const status = document.getElementById('rp-pa-status');
+  const btn = document.getElementById('rp-pa-play-btn');
+  rpState.paPlaying = true;
+  if (btn) btn.textContent = 'Stop Audio';
+  if (wave) wave.classList.remove('hidden');
+  if (status) status.textContent = 'Audio preview simulated (speech unavailable)';
+  clearTimeout(rpState.paSimTimer);
+  rpState.paSimTimer = setTimeout(() => {
+    if (rpState.paPlaying) {
+      stopPaAudioPreview();
+      if (status) status.textContent = 'Audio preview simulated (speech unavailable) · Completed';
+    }
+  }, 6000);
+}
+
+function togglePaAudioPreview() {
+  if (rpState.paPlaying) {
+    stopPaAudioPreview();
+    return;
+  }
+  const script = (document.getElementById('rp-pa-script').textContent || '').trim();
+  const btn = document.getElementById('rp-pa-play-btn');
+  const wave = document.getElementById('rp-pa-wave');
+  const status = document.getElementById('rp-pa-status');
+
+  try {
+    if (typeof window.speechSynthesis === 'undefined' || !window.speechSynthesis || typeof window.SpeechSynthesisUtterance === 'undefined') {
+      startSimulatedPaAudio();
+      return;
+    }
+    rpState.paPlaying = true;
+    if (btn) btn.textContent = 'Stop Audio';
+    if (wave) wave.classList.remove('hidden');
+    if (status) status.textContent = 'Playing audio announcement…';
+
+    const utter = new window.SpeechSynthesisUtterance(script);
+    utter.rate = 0.96;
+    utter.pitch = 1.0;
+    let started = false;
+    utter.onstart = () => {
+      started = true;
+      clearTimeout(rpState.paFallbackTimer);
+      if (status) status.textContent = 'Playing Giant Voice PA speech synthesis…';
+    };
+    utter.onend = () => {
+      clearTimeout(rpState.paFallbackTimer);
+      if (rpState.paPlaying) {
+        stopPaAudioPreview();
+        if (status) status.textContent = 'Audio announcement completed.';
+      }
+    };
+    utter.onerror = () => {
+      clearTimeout(rpState.paFallbackTimer);
+      if (rpState.paPlaying) startSimulatedPaAudio();
+    };
+
+    window.speechSynthesis.cancel();
+    window.speechSynthesis.speak(utter);
+
+    /* Graceful fallback if browser speech engine has no voices / does not start */
+    clearTimeout(rpState.paFallbackTimer);
+    rpState.paFallbackTimer = setTimeout(() => {
+      if (rpState.paPlaying && !started) {
+        try { window.speechSynthesis.cancel(); } catch (e) { /* ignore */ }
+        startSimulatedPaAudio();
+      }
+    }, 800);
+  } catch (e) {
+    startSimulatedPaAudio();
+  }
+}
+
+function cleanupRecipientPreviewResources() {
+  clearInterval(rpState.countdownTimer);
+  rpState.countdownTimer = null;
+  stopPaAudioPreview();
+}
+
+function closeRecipientPreview() {
+  cleanupRecipientPreviewResources();
+  closeModal('recipient-preview-modal');
+}
+
+/* ==========================================================================
+   UPGRADE 2: One-Click Live Incident Cascade Simulation (~15s Operational Arc)
+   ========================================================================== */
+const DEMO_CHANNELS = [
+  { id: 'dch-desk', name: 'Desktop Pop-Up', total: 1902, targetPct: 99.4, unit: '' },
+  { id: 'dch-gv', name: 'Giant Voice', total: 12, targetPct: 100.0, unit: 'towers' },
+  { id: 'dch-sig', name: 'Digital Signage', total: 46, targetPct: 100.0, unit: 'screens' },
+  { id: 'dch-voip', name: 'On-Base VoIP', total: 1910, targetPct: 98.2, unit: '' },
+  { id: 'dch-push', name: 'Mobile Push', total: 2402, targetPct: 99.1, unit: '' },
+  { id: 'dch-sms', name: 'Two-Way SMS', total: 2355, targetPct: 98.4, unit: '' },
+  { id: 'dch-mail', name: 'External Email', total: 2480, targetPct: 98.9, unit: '' }
+];
+
+const liveDemo = {
+  running: false,
+  paused: false,
+  elapsedMs: 0,
+  durationMs: 14500,
+  timer: null,
+  milestones: new Set(),
+  assistNotified: false,
+  baselineAcc: { safeOn: 1412, safeOff: 386, assist: 47, unack: 635 }
+};
+
+function renderDemoChannels(progress) {
+  const grid = document.getElementById('demo-channels-grid');
+  if (!grid) return;
+  grid.innerHTML = DEMO_CHANNELS.map((ch, idx) => {
+    const ramp = Math.min(1, Math.max(0, (progress * 1.32) - idx * 0.035));
+    const eased = 1 - Math.pow(1 - ramp, 2.2);
+    const pct = ch.targetPct * eased;
+    const reached = Math.round((ch.total * pct) / 100);
+    const sub = ch.unit ? `${reached}/${ch.total} ${ch.unit}` : `${reached.toLocaleString()}/${ch.total.toLocaleString()}`;
+    return `
+      <div class="demo-ch-item">
+        <div class="demo-ch-name" title="${ch.name}">${ch.name}</div>
+        <div class="demo-ch-pct">${pct.toFixed(1)}%</div>
+        <div class="bar-track"><div class="bar-fill fill-p3" style="width:${pct.toFixed(1)}%;"></div></div>
+        <div class="demo-ch-cnt">${sub}</div>
+      </div>
+    `;
+  }).join('');
+}
+
+function applyDemoAccWave(safeOn, safeOff, assist, unack, waveLabel) {
+  state.acc = { safeOn, safeOff, assist, unack };
+  const total = safeOn + safeOff + assist + unack;
+  const accounted = safeOn + safeOff + assist;
+  const pct = ((accounted / total) * 100).toFixed(1);
+  const readout = document.getElementById('demo-acc-readout');
+  const bar = document.getElementById('demo-acc-bar');
+  const wlbl = document.getElementById('demo-acc-wave-lbl');
+  const cnts = document.getElementById('demo-acc-counts');
+  if (readout) readout.textContent = `${pct}% (${accounted.toLocaleString()} / ${total.toLocaleString()})`;
+  if (bar) bar.style.width = `${pct}%`;
+  if (wlbl) wlbl.textContent = waveLabel;
+  if (cnts) cnts.textContent = `Safe On: ${safeOn.toLocaleString()} · Safe Off: ${safeOff.toLocaleString()} · Needs Assist: ${assist} · Unack: ${unack}`;
+  renderAccountability();
+}
+
+function tickLiveDemo() {
+  if (!liveDemo.running || liveDemo.paused) return;
+  liveDemo.elapsedMs = Math.min(liveDemo.durationMs, liveDemo.elapsedMs + 100);
+  const progress = liveDemo.elapsedMs / liveDemo.durationMs;
+
+  /* Map 14.5s demo arc to 60-minute operational timeline */
+  const simSec = Math.round(progress * 3600);
+  const simMin = String(Math.floor(simSec / 60)).padStart(2, '0');
+  const simRemSec = String(simSec % 60).padStart(2, '0');
+  const clk = document.getElementById('demo-sim-clock');
+  if (clk) clk.textContent = `T+${simMin}:${simRemSec}`;
+
+  renderDemoChannels(progress);
+
+  /* Milestone 1 (~1.4s): 2-Min Issue Benchmark locks green "00:48 · Met" */
+  if (liveDemo.elapsedMs >= 1400 && !liveDemo.milestones.has('m2min')) {
+    liveDemo.milestones.add('m2min');
+    const tag = document.getElementById('home-bench-2m-tag');
+    const bar = document.getElementById('home-bench-2m-bar');
+    if (tag) { tag.textContent = '00:48 · Met'; tag.className = 'status-tag status-tag-p3'; }
+    if (bar) bar.style.width = '100%';
+    appendEventsLog('EXERCISE', 'Exercise Incident Demo: 2-Min Issue benchmark locked at 00:48 · Met across 7 channels.', 'EXERCISE');
+  }
+
+  /* Milestone 2 (~4.2s): Wave 1 -> 86.2% */
+  if (liveDemo.elapsedMs >= 4200 && !liveDemo.milestones.has('wave1')) {
+    liveDemo.milestones.add('wave1');
+    applyDemoAccWave(1656, 435, 47, 342, 'Wave 1 · 74.4% -> 86.2% Accounted (10-Min Reach >=90% Met)');
+    const tag10 = document.getElementById('home-bench-10m-tag');
+    const bar10 = document.getElementById('home-bench-10m-bar');
+    if (tag10) { tag10.textContent = '98.1% · Met'; tag10.className = 'status-tag status-tag-p3'; }
+    if (bar10) bar10.style.width = '98.1%';
+    appendEventsLog('EXERCISE', 'Exercise Incident Demo Wave 1: Simulated accountability reached 86.2% (2,138 / 2,480).', 'EXERCISE');
+  }
+
+  /* Milestone 3 (~6.8s): Needs Assistance Pop-In Card */
+  if (liveDemo.elapsedMs >= 6800 && !liveDemo.milestones.has('assist')) {
+    liveDemo.milestones.add('assist');
+    const card = document.getElementById('demo-needs-assist-card');
+    if (card) card.classList.remove('hidden');
+    appendEventsLog('EXERCISE', 'Exercise Incident Demo: Simulated Needs Assistance response from SrA J. Carter (Bldg 420 East Wing · Reply 3).', 'EXERCISE');
+  }
+
+  /* Milestone 4 (~9.5s): Wave 2 -> 93.8% */
+  if (liveDemo.elapsedMs >= 9500 && !liveDemo.milestones.has('wave2')) {
+    liveDemo.milestones.add('wave2');
+    applyDemoAccWave(1810, 469, 47, 154, 'Wave 2 · 74.4% -> 86.2% -> 93.8% Accounted (Automated Retry Ladder)');
+    appendEventsLog('EXERCISE', 'Exercise Incident Demo Wave 2: Simulated accountability reached 93.8% (2,326 / 2,480).', 'EXERCISE');
+  }
+
+  /* Milestone 5 (~14.0s-14.5s): Wave 3 -> 98.6% Complete */
+  if (liveDemo.elapsedMs >= liveDemo.durationMs && !liveDemo.milestones.has('wave3')) {
+    liveDemo.milestones.add('wave3');
+    renderDemoChannels(1);
+    applyDemoAccWave(1906, 492, 47, 35, 'Wave 3 Complete · 74.4% -> 86.2% -> 93.8% -> 98.6% Accounted');
+    const tag60 = document.getElementById('home-bench-60m-tag');
+    const bar60 = document.getElementById('home-bench-60m-bar');
+    if (tag60) { tag60.textContent = '98.6% · Met'; tag60.className = 'status-tag status-tag-p3'; }
+    if (bar60) bar60.style.width = '98.6%';
+    const sp = document.getElementById('demo-status-pill');
+    if (sp) { sp.textContent = 'Exercise Complete · 98.6%'; sp.className = 'status-tag status-tag-p3'; }
+    clearInterval(liveDemo.timer);
+    liveDemo.timer = null;
+    liveDemo.running = false;
+    const pauseBtn = document.getElementById('btn-live-demo-pause');
+    if (pauseBtn) pauseBtn.classList.add('hidden');
+    appendEventsLog('EXERCISE', 'Exercise Incident Demo Wave 3 complete: 98.6% simulated accountability (2,445 / 2,480).', 'EXERCISE');
+    showToast('Exercise Incident Demo complete (logged to Exercise Events Log only)');
+  }
+}
+
+function startLiveIncidentDemo() {
+  clearInterval(liveDemo.timer);
+  liveDemo.running = true;
+  liveDemo.paused = false;
+  liveDemo.elapsedMs = 0;
+  liveDemo.milestones = new Set();
+  liveDemo.assistNotified = false;
+
+  document.getElementById('live-demo-panel').classList.remove('hidden');
+  document.getElementById('demo-needs-assist-card').classList.add('hidden');
+  document.getElementById('btn-live-demo').classList.add('hidden');
+  const pauseBtn = document.getElementById('btn-live-demo-pause');
+  pauseBtn.textContent = 'Pause';
+  pauseBtn.classList.remove('hidden');
+  document.getElementById('btn-live-demo-reset').classList.remove('hidden');
+
+  const sp = document.getElementById('demo-status-pill');
+  if (sp) { sp.textContent = 'Exercise Simulation Running'; sp.className = 'status-tag status-tag-ex'; }
+  const notifyBtn = document.getElementById('btn-demo-notify-cor');
+  if (notifyBtn) { notifyBtn.textContent = 'Notify CSS / COR'; notifyBtn.disabled = false; notifyBtn.className = 'btn btn-ex btn-sm'; }
+
+  const sub = document.getElementById('home-incident-sub');
+  if (sub) sub.textContent = 'EXERCISE SIMULATION — Active Shooter / Lockdown Cascade · Logged exclusively to Exercise Events Log';
+
+  const tag2 = document.getElementById('home-bench-2m-tag');
+  const bar2 = document.getElementById('home-bench-2m-bar');
+  if (tag2) { tag2.textContent = 'Dispatching…'; tag2.className = 'status-tag status-tag-blue'; }
+  if (bar2) bar2.style.width = '35%';
+
+  applyDemoAccWave(1412, 386, 47, 635, 'Baseline · 74.4% -> 86.2% -> 93.8% -> 98.6%');
+  renderDemoChannels(0.05);
+
+  /* HFE-16: NEVER write demo/simulation events to the Live Operations Log */
+  appendEventsLog('EXERCISE', 'Exercise Incident Demo started: Simulated Active Shooter / Lockdown cascade (training only; isolated to Exercise Events Log).', 'EXERCISE');
+  liveDemo.timer = setInterval(tickLiveDemo, 100);
+}
+
+function togglePauseLiveDemo() {
+  if (!liveDemo.running) return;
+  liveDemo.paused = !liveDemo.paused;
+  const pauseBtn = document.getElementById('btn-live-demo-pause');
+  const sp = document.getElementById('demo-status-pill');
+  if (pauseBtn) pauseBtn.textContent = liveDemo.paused ? 'Resume' : 'Pause';
+  if (sp) {
+    sp.textContent = liveDemo.paused ? 'Exercise Paused' : 'Exercise Simulation Running';
+    sp.className = liveDemo.paused ? 'status-tag status-tag-p2' : 'status-tag status-tag-ex';
+  }
+}
+
+function notifyDemoCssCor() {
+  liveDemo.assistNotified = true;
+  const btn = document.getElementById('btn-demo-notify-cor');
+  if (btn) {
+    btn.textContent = 'CSS / COR Notified';
+    btn.disabled = true;
+    btn.className = 'btn btn-sm';
+  }
+  appendEventsLog('EXERCISE', 'Exercise Demo CSS/COR Coordination: Simulated notification to MSgt R. Alvarez (82 CES COR) for SrA J. Carter.', 'EXERCISE');
+  renderAccountability();
+  showToast('Exercise CSS / COR notification logged to Exercise Events Log');
+}
+
+function resetLiveIncidentDemo() {
+  clearInterval(liveDemo.timer);
+  liveDemo.timer = null;
+  liveDemo.running = false;
+  liveDemo.paused = false;
+  liveDemo.elapsedMs = 0;
+  liveDemo.milestones = new Set();
+
+  state.acc = state.exerciseMode ? state.accExercise : state.accLive;
+  document.getElementById('live-demo-panel').classList.add('hidden');
+  document.getElementById('demo-needs-assist-card').classList.add('hidden');
+  document.getElementById('btn-live-demo').classList.remove('hidden');
+  document.getElementById('btn-live-demo-pause').classList.add('hidden');
+  document.getElementById('btn-live-demo-reset').classList.add('hidden');
+
+  renderIncidentStateHeader();
+  const t2 = document.getElementById('home-bench-2m-tag');
+  if (t2) { t2.textContent = '01:12 · Met'; t2.className = 'status-tag status-tag-p3'; }
+  const b2 = document.getElementById('home-bench-2m-bar');
+  if (b2) b2.style.width = '100%';
+  const t10 = document.getElementById('home-bench-10m-tag');
+  if (t10) { t10.textContent = '96.4% · Met'; t10.className = 'status-tag status-tag-p3'; }
+  const b10 = document.getElementById('home-bench-10m-bar');
+  if (b10) b10.style.width = '96.4%';
+  const t60 = document.getElementById('home-bench-60m-tag');
+  if (t60) { t60.textContent = '98.8% · Recorded'; t60.className = 'status-tag status-tag-blue'; }
+  const b60 = document.getElementById('home-bench-60m-bar');
+  if (b60) b60.style.width = '98.8%';
+
+  renderAccountability();
+  showToast('Exercise Incident Demo reset to baseline');
+}
+
+/* ==========================================================================
+   UPGRADE 3: WAN-Outage / Local Survivability Failover (DDIL)
+   ========================================================================== */
+const ddilState = {
+  queued: 0,
+  timer: null,
+  flushing: false
+};
+
+function renderFailoverModalState() {
+  const inFailover = state.degradedMode;
+  const statusPill = document.getElementById('ddil-status-pill');
+  const heading = document.getElementById('ddil-mode-heading');
+  const desc = document.getElementById('ddil-mode-desc');
+  const btnCut = document.getElementById('btn-simulate-wan-cut');
+  const btnRestore = document.getElementById('btn-restore-wan-resync');
+  const qCnt = document.getElementById('ddil-queue-counter');
+  const qBar = document.getElementById('ddil-queue-bar');
+  const qNote = document.getElementById('ddil-queue-note');
+  const smsPill = document.getElementById('ddil-ch-sms');
+  const mailPill = document.getElementById('ddil-ch-email');
+  if (!statusPill) return;
+
+  if (ddilState.flushing) {
+    statusPill.textContent = 'Resyncing Queue…';
+    statusPill.className = 'pill pill-blue';
+    heading.textContent = 'Restoring WAN & Flushing Store-and-Forward Queue';
+    desc.textContent = 'Replaying buffered external SMS and email notifications with idempotent correlation IDs.';
+    btnCut.classList.add('hidden');
+    btnRestore.classList.remove('hidden');
+    btnRestore.disabled = true;
+    smsPill.textContent = 'Flushing Queue…';
+    smsPill.className = 'pill pill-blue';
+    mailPill.textContent = 'Flushing Queue…';
+    mailPill.className = 'pill pill-blue';
+  } else if (inFailover) {
+    statusPill.textContent = 'Local Node · DDIL';
+    statusPill.className = 'pill pill-ddil-solid';
+    heading.textContent = 'DDIL Failover Active — Local Survivability Node (< 1s failover)';
+    desc.textContent = 'WAN severed. Base LAN channels remain 100% operational with zero operator re-login.';
+    btnCut.classList.add('hidden');
+    btnRestore.classList.remove('hidden');
+    btnRestore.disabled = false;
+    smsPill.textContent = 'Queued for Store-and-Forward';
+    smsPill.className = 'pill pill-p2';
+    mailPill.textContent = 'Queued for Store-and-Forward';
+    mailPill.className = 'pill pill-p2';
+  } else {
+    statusPill.textContent = 'Cloud + Local Sync';
+    statusPill.className = 'pill pill-p3';
+    heading.textContent = 'Normal Operations — Cloud + Local Sync';
+    desc.textContent = 'Active-active 15s delta sync with Local Survivability Node (https://local-node.sheppard.af.mil)';
+    btnCut.classList.remove('hidden');
+    btnRestore.classList.add('hidden');
+    btnRestore.disabled = false;
+    smsPill.textContent = '100% Operational';
+    smsPill.className = 'pill pill-p3';
+    mailPill.textContent = '100% Operational';
+    mailPill.className = 'pill pill-p3';
+  }
+
+  qCnt.textContent = `${ddilState.queued} queued`;
+  qCnt.className = ddilState.queued > 0 ? 'pill pill-p2' : 'pill pill-blue';
+  qBar.style.width = `${Math.min(100, (ddilState.queued / 142) * 100)}%`;
+  qNote.textContent = ddilState.flushing
+    ? `Flushing buffered external messages… ${ddilState.queued} remaining.`
+    : (inFailover
+      ? `${ddilState.queued} external SMS & email alerts held in encrypted local store-and-forward queue.`
+      : 'Zero messages buffered. Automatic store-and-forward triggers on WAN loss.');
+
+  const kpiMeta = document.getElementById('kpi-surv-meta');
+  if (kpiMeta && inFailover) kpiMeta.textContent = `WAN cut · ${ddilState.queued} queued`;
+}
+
+function openFailoverModal() {
+  renderFailoverModalState();
+  openModal('modal-failover');
+}
+
+function simulateWanCutFailover() {
+  clearInterval(ddilState.timer);
+  ddilState.flushing = false;
+  ddilState.queued = 18;
+  setDegradedMode(true, true);
+  appendEventsLog('DDIL Failover', 'WAN Cut simulated — Local Survivability Node assumed control (< 1s failover). LAN channels 100% operational; external SMS/Email queued for store-and-forward.');
+  renderFailoverModalState();
+
+  ddilState.timer = setInterval(() => {
+    ddilState.queued = Math.min(142, ddilState.queued + 16);
+    renderFailoverModalState();
+    if (ddilState.queued >= 142) {
+      clearInterval(ddilState.timer);
+      ddilState.timer = null;
+    }
+  }, 90);
+}
+
+function restoreWanResync() {
+  clearInterval(ddilState.timer);
+  if (!state.degradedMode && ddilState.queued === 0) return;
+  const startQueued = Math.max(ddilState.queued, 142);
+  ddilState.queued = startQueued;
+  ddilState.flushing = true;
+  renderFailoverModalState();
+
+  ddilState.timer = setInterval(() => {
+    ddilState.queued = Math.max(0, ddilState.queued - 24);
+    renderFailoverModalState();
+    if (ddilState.queued <= 0) {
+      clearInterval(ddilState.timer);
+      ddilState.timer = null;
+      ddilState.flushing = false;
+      setDegradedMode(false, true);
+      appendEventsLog('DDIL Resync', `WAN Restored & Resynced — Flushed ${startQueued} queued store-and-forward messages; Cloud + Local Sync operational.`);
+      renderFailoverModalState();
+    }
+  }, 80);
+}
+
+/* ==========================================================================
+   UPGRADE 5: Command Post Dark Mode + 5-Step Guided Buyer Tour
+   ========================================================================== */
+const THEME_STORAGE_KEY = 'pingalert_theme';
+
+function applyTheme(theme, persist) {
+  const isDark = theme === 'dark';
+  if (isDark) document.documentElement.setAttribute('data-theme', 'dark');
+  else document.documentElement.removeAttribute('data-theme');
+
+  const btn = document.getElementById('btn-theme-toggle');
+  if (btn) {
+    const lbl = btn.querySelector('.util-btn-label');
+    if (lbl) lbl.textContent = isDark ? 'Light Mode' : 'Dark Mode';
+    else btn.textContent = isDark ? 'Light Mode' : 'Dark Mode';
+    btn.setAttribute('aria-pressed', String(isDark));
+    btn.setAttribute('aria-label', isDark ? 'Switch to Light Mode' : 'Toggle Dark Mode');
+  }
+  if (persist) {
+    try { window.localStorage.setItem(THEME_STORAGE_KEY, isDark ? 'dark' : 'light'); } catch (e) { /* ignore */ }
+  }
+  if (typeof renderGisSvg === 'function' && document.getElementById('gis-svg')) {
+    renderGisSvg();
+  }
+}
+
+function toggleThemeMode() {
+  const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+  document.documentElement.classList.add('theme-transitioning');
+  applyTheme(isDark ? 'light' : 'dark', true);
+  setTimeout(() => document.documentElement.classList.remove('theme-transitioning'), 220);
+}
+
+const BUYER_TOUR_STEPS = [
+  {
+    title: 'Command Home & Live Incident Simulation',
+    desc: 'Launch the one-click Live Incident Demo to watch a 60-minute Active Shooter response cascade across 7 channels, 2-minute DoDI 6055.17 benchmarks, and Personnel Accountability waves.',
+    view: 'home',
+    selector: '#home-timeliness-card'
+  },
+  {
+    title: '4-Channel Airman Recipient Preview',
+    desc: 'Open Recipient Preview from New Alert or Command Home to inspect live synchronized NIPR Desktop takeover, Mobile Lock-Screen check-in, 16:9 Digital Signage countdown, and Giant Voice PA audio.',
+    view: 'composer',
+    selector: '#btn-composer-preview'
+  },
+  {
+    title: 'Tactical Airfield GIS & Giant Voice Rings',
+    desc: 'Target Sheppard AFB airfield and cantonment facility polygons with toggleable Giant Voice acoustic coverage rings, Accountability Heat Map, OPSEC exclusion, and Google Earth KML export.',
+    view: 'gis',
+    selector: '#gis-stage'
+  },
+  {
+    title: 'WAN-Cut Local Survivability Failover',
+    desc: 'Click the topbar sync pill to test DDIL failover. Local Base LAN channels remain 100% operational in under 1 second while external SMS and email queue for automatic resync.',
+    view: 'home',
+    selector: '#btn-sync-toggle'
+  },
+  {
+    title: 'AFPAAS Personnel Accountability & Zulu Events Log',
+    desc: 'Track unit COR roll-ups, route Needs Assistance responses to unit CSS/COR, export AFPAAS-compatible CSVs, and review every timestamped action in the 24-hour Zulu Command Post Events Log.',
+    view: 'accountability',
+    selector: '#view-accountability .card'
+  }
+];
+
+const tourState = { active: false, step: 0, prevFocus: null };
+
+function clearTourHighlight() {
+  document.querySelectorAll('.tour-highlight').forEach(el => el.classList.remove('tour-highlight'));
+}
+
+function renderBuyerTourStep() {
+  const st = BUYER_TOUR_STEPS[tourState.step];
+  if (!st) return;
+  clearTourHighlight();
+  switchView(st.view);
+  if (st.view === 'gis') {
+    gis.layers.gvRings = true;
+    syncGisLayerCheckboxes();
+    renderGisSvg();
+  }
+
+  document.getElementById('tour-step-badge').textContent = `Step ${tourState.step + 1} of ${BUYER_TOUR_STEPS.length}`;
+  document.getElementById('tour-step-title').textContent = st.title;
+  document.getElementById('tour-step-desc').textContent = st.desc;
+  document.getElementById('btn-tour-back').disabled = tourState.step === 0;
+  document.getElementById('btn-tour-next').textContent = tourState.step === BUYER_TOUR_STEPS.length - 1 ? 'Finish' : 'Next';
+
+  const target = document.querySelector(st.selector);
+  if (target) {
+    target.classList.add('tour-highlight');
+    target.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }
+}
+
+function startBuyerTour() {
+  tourState.active = true;
+  tourState.step = 0;
+  tourState.prevFocus = document.activeElement;
+  const card = document.getElementById('buyer-tour-card');
+  if (card) card.classList.remove('hidden');
+  renderBuyerTourStep();
+  const nextBtn = document.getElementById('btn-tour-next');
+  if (nextBtn) nextBtn.focus();
+}
+
+function stepBuyerTour(delta) {
+  if (!tourState.active) return;
+  const nextStep = tourState.step + delta;
+  if (nextStep < 0) return;
+  if (nextStep >= BUYER_TOUR_STEPS.length) {
+    exitBuyerTour();
+    return;
+  }
+  tourState.step = nextStep;
+  renderBuyerTourStep();
+}
+
+function exitBuyerTour() {
+  tourState.active = false;
+  clearTourHighlight();
+  const card = document.getElementById('buyer-tour-card');
+  if (card) card.classList.add('hidden');
+  if (tourState.prevFocus && typeof tourState.prevFocus.focus === 'function' && document.body.contains(tourState.prevFocus)) {
+    tourState.prevFocus.focus();
+  }
+  tourState.prevFocus = null;
+}
+
+/* ==========================================================================
+   Bootstrap
+   ========================================================================== */
+function refreshAll() {
+  renderHome();
+  renderAccountability();
+  renderEventsLog();
+  renderScenariosAndQrcs();
+  renderDrafts();
+  renderTemplates();
+  renderHistory();
+  renderUsers();
+  renderAdminSettings();
+  renderPermissions();
+  renderMonitoringLogs();
+  renderApiServer();
+  renderConfirmations();
+  renderComposerGroups();
+  syncComposerRail();
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  /* Light Mode is the default unless user explicitly stored 'dark' */
+  let savedTheme = 'light';
+  try {
+    if (window.localStorage.getItem(THEME_STORAGE_KEY) === 'dark') savedTheme = 'dark';
+  } catch (e) { /* ignore */ }
+  applyTheme(savedTheme, false);
+
+  document.querySelectorAll('.nav-item').forEach(btn => btn.addEventListener('click', () => switchView(btn.dataset.view)));
+  document.querySelectorAll('#comp-prio-group .seg-btn').forEach(btn => btn.addEventListener('click', () => {
+    document.querySelectorAll('#comp-prio-group .seg-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active'); state.composerPriority = btn.dataset.prio; syncComposerRail();
+  }));
+  document.querySelectorAll('#comp-variant-group .seg-btn').forEach(btn => btn.addEventListener('click', () => {
+    document.querySelectorAll('#comp-variant-group .seg-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    const isDuty = btn.dataset.variant === 'duty';
+    document.getElementById('comp-pane-duty').classList.toggle('hidden', !isDuty);
+    document.getElementById('comp-pane-personal').classList.toggle('hidden', isDuty);
+  }));
+  document.getElementById('comp-headline').addEventListener('input', () => { state.composerDirty = true; updateComposerChecks(); syncComposerRail(); scheduleSaveOpsState(); });
+  document.getElementById('comp-msg-duty').addEventListener('input', () => { state.composerDirty = true; updateComposerChecks(); syncComposerRail(); scheduleSaveOpsState(); });
+  document.getElementById('comp-msg-personal').addEventListener('input', () => { state.composerDirty = true; updateComposerChecks(); scheduleSaveOpsState(); });
+
+  const manualLogInp = document.getElementById('manual-log-input');
+  if (manualLogInp) {
+    manualLogInp.addEventListener('keydown', ev => {
+      if (ev.key === 'Enter') {
+        ev.preventDefault();
+        addManualEventEntry();
+      }
+    });
+  }
+
+  const rolePinInp = document.getElementById('role-auth-pin');
+  if (rolePinInp) {
+    rolePinInp.addEventListener('keydown', ev => {
+      if (ev.key === 'Enter') {
+        ev.preventDefault();
+        confirmRoleAuth();
+      }
+    });
+  }
+
+  window.addEventListener('beforeunload', ev => {
+    if (hasUnsavedOrActiveOps()) {
+      ev.preventDefault();
+      ev.returnValue = '';
+    }
+  });
+
+  document.addEventListener('click', closeOverflows);
+  document.addEventListener('keydown', ev => {
+    if (ev.key === 'Escape') {
+      closeOverflows();
+      const openModals = Array.from(document.querySelectorAll('.modal-backdrop.open'));
+      if (openModals.length > 0) {
+        const topId = openModals[openModals.length - 1].id;
+        if (topId === 'modal-role-auth') cancelRoleAuth();
+        else closeModal(topId);
+        return;
+      }
+      const openDrawers = Array.from(document.querySelectorAll('.drawer-backdrop.open'));
+      if (openDrawers.length > 0) {
+        closeDrawer(openDrawers[openDrawers.length - 1].id);
+        return;
+      }
+      const qrcDrawer = document.getElementById('drawer-qrc');
+      if (qrcDrawer && qrcDrawer.classList.contains('open')) {
+        closeQrcDrawer();
+        return;
+      }
+      if (state.view === 'gis' && ((gis.tool === 'polygon' && !gis.polyClosed && gis.polyPts.length > 0) || gis.dragRad)) {
+        ev.preventDefault();
+        cancelGisPolygonDraw();
+        return;
+      }
+      if (tourState.active) {
+        exitBuyerTour();
+      }
+    } else if (ev.key === 'Enter' && state.view === 'gis' && gis.tool === 'polygon' && !gis.polyClosed) {
+      const openModals = document.querySelectorAll('.modal-backdrop.open');
+      const openDrawers = document.querySelectorAll('.drawer-backdrop.open');
+      const active = document.activeElement;
+      const tag = active ? active.tagName.toUpperCase() : '';
+      const isFormInput = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT';
+      const isOtherActionBtn = tag === 'BUTTON' && active.id !== 'gis-btn-finish' && active.dataset.tool !== 'polygon';
+      if (openModals.length === 0 && openDrawers.length === 0 && !isFormInput && !isOtherActionBtn) {
+        ev.preventDefault();
+        if (gis.polyPts.length >= 3) finishGisPolygon();
+      }
+    } else if (ev.key === 'Tab') {
+      const openModals = Array.from(document.querySelectorAll('.modal-backdrop.open'));
+      if (openModals.length > 0) {
+        const topModal = openModals[openModals.length - 1];
+        const focusables = getFocusableElements(topModal.querySelector('.modal-dialog') || topModal);
+        if (focusables.length > 0) {
+          const first = focusables[0];
+          const last = focusables[focusables.length - 1];
+          if (ev.shiftKey && (document.activeElement === first || !topModal.contains(document.activeElement))) {
+            ev.preventDefault();
+            last.focus();
+          } else if (!ev.shiftKey && (document.activeElement === last || !topModal.contains(document.activeElement))) {
+            ev.preventDefault();
+            first.focus();
+          }
+        }
+        return;
+      }
+      /* HFE-20: Focus trap inside slide-over drawers (e.g., #drawer-account) */
+      const openDrawers = Array.from(document.querySelectorAll('.drawer-backdrop.open'));
+      if (openDrawers.length > 0) {
+        const topDrawer = openDrawers[openDrawers.length - 1];
+        const panel = topDrawer.querySelector('.drawer-panel') || topDrawer;
+        const focusables = getFocusableElements(panel);
+        if (focusables.length > 0) {
+          const first = focusables[0];
+          const last = focusables[focusables.length - 1];
+          if (ev.shiftKey && (document.activeElement === first || !panel.contains(document.activeElement))) {
+            ev.preventDefault();
+            last.focus();
+          } else if (!ev.shiftKey && (document.activeElement === last || !panel.contains(document.activeElement))) {
+            ev.preventDefault();
+            first.focus();
+          }
+        }
+      }
+    }
+  });
+
+  /* Live 1-second Local + Zulu clock (HFE-07) */
+  updateLiveClock();
+  setInterval(updateLiveClock, 1000);
+  const survMeta = document.getElementById('kpi-surv-meta');
+  if (survMeta) survMeta.textContent = `Synced ${zuluNow()} · Ready`;
+  const dirSub = document.getElementById('dir-sync-sub');
+  if (dirSub) dirSub.textContent = `AD / Entra ID delta sync healthy (${zuluNow()} · 5,022 records · 0 duplicates)`;
+
+  initGisEvents();
+  updateComposerChecks();
+  setOperatorRole('controller', true);
+  restoreOpsState();
+  renderBanners();
+  refreshAll();
+});

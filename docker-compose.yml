@@ -1,0 +1,17 @@
+services:
+  ping-alert-relay:
+    build: .
+    container_name: ping-alert-v9-relay
+    ports:
+      - "${PORT:-8080}:8080"
+    environment:
+      PORT: "8080"
+      HOST: "0.0.0.0"
+      ROOM_TTL_MINUTES: "${ROOM_TTL_MINUTES:-120}"
+      MAX_DEVICES: "${MAX_DEVICES:-10}"
+      RATE_LIMIT_CREATE: "${RATE_LIMIT_CREATE:-30}"
+      RATE_LIMIT_WRITE: "${RATE_LIMIT_WRITE:-120}"
+      VAPID_PUBLIC_KEY: "${VAPID_PUBLIC_KEY:-}"
+      VAPID_PRIVATE_KEY: "${VAPID_PRIVATE_KEY:-}"
+      VAPID_SUBJECT: "${VAPID_SUBJECT:-mailto:evaluator@pingalert.local}"
+    restart: unless-stopped
