@@ -148,7 +148,7 @@
     if (qrBox) {
       qrBox.setAttribute('data-qr-text', pairUrl);
       if (window.PingAlertQR && typeof window.PingAlertQR.toSVG === 'function') {
-        qrBox.innerHTML = window.PingAlertQR.toSVG(pairUrl, { size: 160, margin: 4 });
+        qrBox.innerHTML = window.PingAlertQR.toSVG(pairUrl, { size: 240, margin: 4 });
       }
     }
   }

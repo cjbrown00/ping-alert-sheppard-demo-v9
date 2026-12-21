@@ -245,7 +245,11 @@
       for (var b = 0; b < centers.length; b += 1) {
         var r = centers[a];
         var c = centers[b];
-        if (m.isFunc[r][c]) continue; // Skip finder corners
+        // Skip only the three centers that coincide with finder patterns
+        // (top-left, top-right, bottom-left). Alignment patterns that sit on
+        // the timing patterns (V7+) are drawn and overwrite timing modules.
+        var last = centers[centers.length - 1];
+        if ((r === 6 && c === 6) || (r === 6 && c === last) || (r === last && c === 6)) continue;
         drawAlignment(m, r, c);
       }
     }
@@ -286,15 +290,16 @@
     var size = m.size;
     var i;
     // First copy (around top-left finder)
-    for (i = 0; i <= 5; i += 1) m.modules[8][i] = (bits >>> i) & 1;
-    m.modules[8][7] = (bits >>> 6) & 1;
+    // Format info is placed MSB first (bit 14) starting at (8,0).
+    for (i = 0; i <= 5; i += 1) m.modules[8][i] = (bits >>> (14 - i)) & 1;
+    m.modules[8][7] = (bits >>> 8) & 1;
     m.modules[8][8] = (bits >>> 7) & 1;
-    m.modules[7][8] = (bits >>> 8) & 1;
-    for (i = 9; i < 15; i += 1) m.modules[14 - i][8] = (bits >>> i) & 1;
+    m.modules[7][8] = (bits >>> 6) & 1;
+    for (i = 9; i < 15; i += 1) m.modules[14 - i][8] = (bits >>> (14 - i)) & 1;
 
     // Second copy (bottom-left bits 0..6, top-right bits 7..14; leaves dark module at size-8,8 intact)
-    for (i = 0; i <= 6; i += 1) m.modules[size - 1 - i][8] = (bits >>> i) & 1;
-    for (i = 7; i < 15; i += 1) m.modules[8][size - 15 + i] = (bits >>> i) & 1;
+    for (i = 0; i <= 6; i += 1) m.modules[size - 1 - i][8] = (bits >>> (14 - i)) & 1;
+    for (i = 7; i < 15; i += 1) m.modules[8][size - 15 + i] = (bits >>> (14 - i)) & 1;
   }
 
   function placeDataBits(m, codewords) {
@@ -454,7 +459,7 @@
     var options = opts || {};
     var margin = typeof options.margin === 'number' ? options.margin : 4;
     var pxSize = typeof options.size === 'number' ? options.size : 196;
-    var darkColor = options.darkColor || '#0F172A';
+    var darkColor = options.darkColor || '#000000';
     var lightColor = options.lightColor || '#FFFFFF';
     var qr = encode(text);
     var total = qr.size + margin * 2;
