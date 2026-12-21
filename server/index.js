@@ -39,7 +39,12 @@ function loadWebPush(env) {
   if (!pub || !priv) return { enabled: false, client: null, publicKey: null };
   let webPush = null;
   try {
-    webPush = require('web-push');
+    try {
+      webPush = require('web-push');
+    } catch (_) {
+      // Fallback for hosts whose build step does not run npm install: vendored copy committed in the repo.
+      webPush = require('../vendor/node_modules/web-push');
+    }
   } catch (_) {
     return { enabled: false, client: null, publicKey: null };
   }
