@@ -387,6 +387,23 @@ body.mode-exercise .nav-item.active::before {
   background: rgba(255, 255, 255, 0.08);
   border-color: #334155;
 }
+.operator-btn.active {
+  background: rgba(37, 99, 235, 0.28);
+  border-color: #3B82F6;
+}
+.op-profile-affordance {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  color: #CBD5E1;
+  font-size: 12px;
+  font-weight: 600;
+  flex-shrink: 0;
+}
+.operator-btn:hover .op-profile-affordance,
+.operator-btn.active .op-profile-affordance {
+  color: #FFFFFF;
+}
 
 .op-avatar {
   width: 30px;
@@ -2027,19 +2044,27 @@ label:has(> input[type="radio"]):not(.gis-layer-row):not(.switch-row):not(.chk-t
   gap: 24px;
 }
 
-/* Non-blocking Docked Linked QRC Drawer (HFE-15 — never covers topbar or banner Issue All Clear) */
+/* Non-blocking Docked Linked QRC Drawer (HFE-15 & N5 — reserves workspace width, zero overlap) */
+:root {
+  --qrc-dock-w: 360px;
+}
+@media (max-width: 1279px) {
+  :root {
+    --qrc-dock-w: 320px;
+  }
+}
+
 .qrc-dock-drawer {
   position: fixed;
-  top: 170px;
-  right: 18px;
-  bottom: 18px;
-  width: min(400px, calc(100vw - 88px));
-  z-index: 180;
+  top: var(--topbar-h, 56px);
+  right: 0;
+  bottom: 0;
+  width: var(--qrc-dock-w);
+  z-index: 250;
   background: var(--bg-surface);
   color: var(--ink-1);
-  border: 2px solid var(--blue);
-  border-radius: 12px;
-  box-shadow: 0 18px 42px rgba(15, 23, 42, 0.24);
+  border-left: 2px solid var(--blue);
+  box-shadow: -8px 0 28px rgba(15, 23, 42, 0.18);
   display: flex;
   flex-direction: column;
   overflow: hidden;
@@ -2060,6 +2085,65 @@ label:has(> input[type="radio"]):not(.gis-layer-row):not(.switch-row):not(.chk-t
   display: flex;
   flex-direction: column;
   gap: 8px;
+}
+
+@media (min-width: 721px) {
+  body.qrc-dock-open:not(.pwa-sim-open) #main-stage {
+    width: calc(100% - var(--qrc-dock-w));
+    max-width: none;
+    margin: 0;
+    padding: 12px 16px 20px;
+  }
+  body.qrc-dock-open:not(.pwa-sim-open) #banner-stack {
+    width: calc(100% - var(--qrc-dock-w));
+  }
+  body.qrc-dock-open:not(.pwa-sim-open) .home-ops-top-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  body.qrc-dock-open:not(.pwa-sim-open) #home-scenarios-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+  body.qrc-dock-open:not(.pwa-sim-open) .grid-4 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+  body.qrc-dock-open:not(.pwa-sim-open) .ops-banner {
+    max-height: none;
+    flex-wrap: wrap;
+    padding: 6px 14px;
+    gap: 6px;
+  }
+  body.qrc-dock-open:not(.pwa-sim-open) .banner-detail-copy {
+    display: none;
+  }
+  body.qrc-dock-open:not(.pwa-sim-open) .toast {
+    right: calc(var(--qrc-dock-w) + 16px);
+  }
+  body.qrc-dock-open.pwa-sim-open .qrc-dock-drawer {
+    z-index: 265;
+    width: var(--pwa-sim-w, 320px);
+  }
+}
+
+@media (min-width: 1400px) {
+  body.qrc-dock-open:not(.pwa-sim-open) #home-scenarios-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 720px) {
+  .qrc-dock-drawer {
+    top: auto;
+    left: 8px;
+    right: 8px;
+    bottom: 8px;
+    width: auto;
+    max-height: 65vh;
+    border: 2px solid var(--blue);
+    border-radius: 12px;
+    box-shadow: 0 18px 42px rgba(15, 23, 42, 0.28);
+  }
 }
 
 /* Slide-Over Detail Drawer */
@@ -2381,6 +2465,7 @@ label:has(> input[type="radio"]):not(.gis-layer-row):not(.switch-row):not(.chk-t
   .nav-count-muted,
   .nav-group-label,
   .op-meta,
+  .op-profile-affordance,
   .sidebar-lang,
   .signout-btn { display: none; }
   .sidebar-scroll { padding: 10px 6px; gap: 10px; }
@@ -3042,17 +3127,40 @@ label:has(> input[type="radio"]):not(.gis-layer-row):not(.switch-row):not(.chk-t
   }
   .tour-header-cta {
     display: inline-flex;
-    height: 32px;
-    min-height: 32px;
-    padding: 0 9px;
+    height: 36px;
+    min-height: 36px;
+    padding: 0 10px;
     font-size: 12px;
     gap: 4px;
   }
   .tour-header-cta .tour-cta-label { display: none; }
   .tour-header-cta .tour-cta-short { display: inline; }
-  header.topbar .pwa-header-btn {
-    padding: 4px 8px;
-    font-size: 12px;
+  /* QA-V9R-001: Allow LIVE OPS & Exercise banners to wrap cleanly on narrow viewports (0 clipping, 0 overflow) */
+  .mode-strip {
+    padding: 6px 12px;
+    min-height: 28px;
+    max-height: none;
+    white-space: normal;
+    overflow: visible;
+    text-overflow: clip;
+    align-items: flex-start;
+    gap: 8px;
+    line-height: 1.35;
+  }
+  .mode-strip > span:not(.mode-strip-tag) {
+    min-width: 0;
+    overflow-wrap: break-word;
+  }
+  .ops-banner {
+    padding: 6px 12px;
+    max-height: none;
+    flex-wrap: wrap;
+    overflow: visible;
+    gap: 6px;
+  }
+  .ops-banner-left {
+    flex-wrap: wrap;
+    overflow: visible;
   }
 }
 

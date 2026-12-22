@@ -132,11 +132,15 @@
 
       <!-- Bottom Operator Profile + Utility Controls + Language Selector + Sign Out -->
       <div class="sidebar-footer">
-        <button class="operator-btn" type="button" onclick="openAccountDrawer('profile')" aria-label="Operator Profile, Devices, Groups and Role" title="Operator Profile, Devices, Groups &amp; Role">
+        <button id="btn-sidebar-profile" class="operator-btn" type="button" onclick="switchView('profile')" aria-label="Open User Profile and Mobile Registration" title="User Profile &amp; Mobile Registration">
           <span class="op-avatar" id="sb-avatar">AM</span>
           <span class="op-meta">
             <span class="op-name" id="sb-op-name" style="display:block;">TSgt A. Morgan</span>
             <span class="op-role" id="sb-op-role" style="display:block;">Controller · Shift B</span>
+          </span>
+          <span class="op-profile-affordance" aria-hidden="true">
+            <span class="op-profile-hint">Profile</span>
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
           </span>
         </button>
         <div class="sidebar-utility-row">
@@ -192,11 +196,6 @@
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polygon points="10 8 16 12 10 16 10 8" fill="currentColor" stroke="none"/></svg>
             <span class="tour-cta-label">Take the Buyer Tour</span>
             <span class="tour-cta-short" aria-hidden="true">Tour</span>
-          </button>
-
-          <button id="btn-test-phone" class="btn btn-sm pwa-header-btn" type="button" aria-haspopup="dialog" aria-controls="pwa-companion-drawer" title="Open Ping Alert Mobile App Registration and device pairing">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="2" width="14" height="20" rx="2"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg>
-            <span>Mobile App Registration</span>
           </button>
 
           <button class="btn btn-primary btn-sm" type="button" onclick="switchView('composer')">+ New Alert</button>
@@ -1004,7 +1003,7 @@
                 </div>
               </div>
               <div class="row-gap">
-                <input id="events-log-search" class="input" type="search" aria-label="Search events log entries" placeholder="Search log entries by description, controller, or entry #..." style="flex:1; min-width:220px; min-height:32px; padding:4px 9px;" oninput="renderEventsLog()" />
+                <input id="events-log-search" class="input" type="search" spellcheck="false" autocapitalize="off" autocorrect="off" aria-label="Search events log entries" placeholder="Search log entries by description, controller, or entry #..." style="flex:1; min-width:220px; min-height:32px; padding:4px 9px;" oninput="renderEventsLog()" />
                 <select id="events-log-cat-flt" class="select" aria-label="Filter events log by category" style="width:190px; min-height:32px; padding:4px 8px;" onchange="renderEventsLog()">
                   <option value="all">All Categories</option>
                   <option value="Scenario Launch">Scenario Launch</option>
@@ -1865,6 +1864,254 @@
           </div>
         </section>
 
+        <!-- USER PROFILE & MOBILE COMPANION REGISTRATION -->
+        <section id="view-profile" class="view-panel" aria-label="User Profile">
+          <div class="profile-page-grid">
+            <!-- Operator Profile Card -->
+            <div id="profile-operator-card" class="card stack profile-operator-card">
+              <div class="profile-op-header">
+                <span class="profile-avatar-lg" id="profile-avatar" aria-hidden="true">AM</span>
+                <div class="profile-op-identity">
+                  <h2 class="section-title" id="profile-op-name">TSgt A. Morgan</h2>
+                  <div class="profile-op-role" id="profile-op-role">Command Post Controller · Shift B</div>
+                  <div class="muted" id="profile-op-unit">82nd Training Wing Command Post · Shift B</div>
+                </div>
+              </div>
+
+              <div>
+                <label class="field-label" for="role-select">Active Operator Role</label>
+                <select id="role-select" class="select" onchange="requestOperatorRoleSwitch(this.value)">
+                  <option value="controller" selected>TSgt A. Morgan · Controller / Shift B</option>
+                  <option value="authority">Col R. Hayes · Alerting Authority</option>
+                  <option value="sysadmin">MSgt R. Alvarez · System Admin</option>
+                </select>
+              </div>
+
+              <div class="card-subtle stack-sm">
+                <div class="profile-detail-row"><span class="muted">Installation</span><strong>Sheppard AFB, TX — 82nd Training Wing</strong></div>
+                <div class="profile-detail-row"><span class="muted">Identity</span><strong>CAC / PKI Verified</strong></div>
+                <div class="profile-detail-row"><span class="muted">Devices</span><strong>GFE Workstation + GFE Mobile</strong></div>
+              </div>
+
+              <div class="card-subtle stack-sm">
+                <div>
+                  <strong style="font-size:13px;">Session Persistence &amp; Clean Reset</strong>
+                  <div class="muted">Operational state (mode, active alerts, drafts, GIS geometry, Events Log) auto-saves locally across reloads.</div>
+                </div>
+                <div>
+                  <button id="btn-reset-demo" class="btn btn-sm" type="button" onclick="confirmResetDemoState()">Reset Demo State</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Mobile Companion Registration (in-flow page card) -->
+            <section id="pwa-companion-drawer" class="card profile-reg-card" role="region" aria-labelledby="pwa-drawer-title">
+              <div class="profile-reg-header">
+                <div class="pwa-drawer-title-wrap">
+                  <h2 class="modal-title" id="pwa-drawer-title">Ping Alert — Mobile App Registration</h2>
+                  <div class="pwa-header-meta">
+                    <span id="pwa-install-context" class="pwa-install-context">Sheppard AFB (82d Training Wing · AETC)</span>
+                    <span id="pwa-transport-status" class="pwa-transport-status is-local" role="status" aria-live="polite">
+                      <span class="pwa-transport-dot" aria-hidden="true"></span>
+                      <span id="pwa-transport-text">Local simulator only</span>
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="pwa-tabs" role="tablist" aria-label="Mobile companion views">
+                <button id="pwa-tab-recipient" class="pwa-tab-btn active" type="button" role="tab" aria-selected="true" aria-controls="pwa-panel-recipient">Mobile App Registration</button>
+                <button id="pwa-tab-command" class="pwa-tab-btn" type="button" role="tab" aria-selected="false" aria-controls="pwa-panel-command">Ping Alert Command — Preview (read-only)</button>
+              </div>
+
+              <div class="profile-reg-body">
+                <!-- Tab 1: Realistic 4-Step Mobile App Registration Flow & Live Accountability -->
+                <div id="pwa-panel-recipient" class="pwa-panel" role="tabpanel" aria-labelledby="pwa-tab-recipient">
+                  <nav class="pwa-stepper" aria-label="Registration section shortcuts">
+                    <button class="pwa-stepper-anchor" type="button" data-scroll-target="pwa-reg-step-pair"><span class="pwa-step-dot" aria-hidden="true">1</span><span>Pair Device</span></button>
+                    <button class="pwa-stepper-anchor" type="button" data-scroll-target="pwa-reg-step-role"><span class="pwa-step-dot" aria-hidden="true">2</span><span>Role</span></button>
+                    <button class="pwa-stepper-anchor" type="button" data-scroll-target="pwa-reg-step-install"><span class="pwa-step-dot" aria-hidden="true">3</span><span>Installation</span></button>
+                    <button class="pwa-stepper-anchor" type="button" data-scroll-target="pwa-reg-step-alerts"><span class="pwa-step-dot" aria-hidden="true">4</span><span>Critical Alerts</span></button>
+                  </nav>
+
+                  <!-- Step 1: Pair Your Device -->
+                  <section id="pwa-reg-step-pair" class="pwa-reg-step" aria-labelledby="pwa-step3-heading">
+                    <div class="pwa-reg-step-head">
+                      <span class="pwa-step-num" aria-hidden="true">1</span>
+                      <h3 id="pwa-step3-heading" class="pwa-reg-step-title">Pair Your Device</h3>
+                      <span class="pwa-sandbox-badge">Evaluator Sandbox</span>
+                    </div>
+                    <div class="pwa-pair-card">
+                      <div id="pwa-qr-container" class="pwa-qr-frame" data-qr-text=""></div>
+                      <div class="pwa-pair-info">
+                        <span class="pwa-code-label">6-Character Registration Code</span>
+                        <div id="pwa-pair-code" class="pwa-pair-code">------</div>
+                        <div id="pwa-pair-url" class="pwa-pair-url">Waiting for session…</div>
+                        <div class="pwa-action-row">
+                          <button id="pwa-btn-copy-link" class="btn btn-sm" type="button">Copy Link</button>
+                          <button id="pwa-btn-regenerate" class="btn btn-sm" type="button">Regenerate Session</button>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div id="pwa-local-hint" class="pwa-local-hint hidden" role="status"></div>
+
+                    <div class="pwa-action-row pwa-sim-action-row">
+                      <button id="pwa-btn-simulator" class="btn btn-primary btn-sm" type="button">Open Phone Simulator</button>
+                      <button id="pwa-btn-test-push" class="btn btn-sm" type="button" title="Send a labelled TEST push notification to paired devices">Send Test Push</button>
+                    </div>
+
+                    <div class="pwa-phone-steps-grid" aria-label="Phone pairing instructions">
+                      <div class="pwa-phone-steps-card">
+                        <strong>iPhone (iOS)</strong>
+                        <ol class="pwa-phone-steps-list">
+                          <li>Open <strong>Camera</strong> and point at the QR code.</li>
+                          <li>Tap the <strong>Ping Alert</strong> link to open in Safari.</li>
+                          <li>Tap <strong>Share &rarr; Add to Home Screen</strong>, then allow notifications.</li>
+                        </ol>
+                      </div>
+                      <div class="pwa-phone-steps-card">
+                        <strong>Android</strong>
+                        <ol class="pwa-phone-steps-list">
+                          <li>Open <strong>Camera</strong> or <strong>Google Lens</strong> and point at the QR code.</li>
+                          <li>Tap the <strong>Ping Alert</strong> link to open in Chrome.</li>
+                          <li>Open menu (<strong>&vellip;</strong>) &rarr; <strong>Install app</strong> / <strong>Add to Home screen</strong>, then allow notifications.</li>
+                        </ol>
+                      </div>
+                    </div>
+                  </section>
+
+                  <!-- Step 2: Enrollment Role Selection (Zero PII) -->
+                  <section id="pwa-reg-step-role" class="pwa-reg-step" aria-labelledby="pwa-step2-heading">
+                    <div class="pwa-reg-step-head">
+                      <span class="pwa-step-num" aria-hidden="true">2</span>
+                      <h3 id="pwa-step2-heading" class="pwa-reg-step-title">Enrollment Path</h3>
+                    </div>
+                    <p class="pwa-reg-helper">Pre-select a suggested role for the pairing link above. The phone can always choose or switch its own role during mobile registration. Zero credentials or personal information are collected.</p>
+                    <div class="pwa-role-grid" role="radiogroup" aria-label="Suggested mobile enrollment role">
+                      <button id="pwa-reg-role-base" class="pwa-role-option active" type="button" role="radio" aria-checked="true" tabindex="0">
+                        <div class="pwa-role-option-top">
+                          <span class="pwa-role-option-title">Base Personnel</span>
+                          <span class="pwa-sandbox-badge">Evaluator Sandbox</span>
+                        </div>
+                        <span class="pwa-role-option-sub">Simulated CAC / DoD SSO Enrollment</span>
+                        <span class="pwa-token-chip">DoD SSO Profile · 82 TRW Sandbox · Zero PII</span>
+                        <span class="pwa-role-option-desc">Active duty, civilian &amp; contractor alerts with zone/shelter instructions, Safe, and Need Assistance.</span>
+                      </button>
+                      <button id="pwa-reg-role-family" class="pwa-role-option" type="button" role="radio" aria-checked="false" tabindex="-1">
+                        <div class="pwa-role-option-top">
+                          <span class="pwa-role-option-title">Family Member</span>
+                          <span class="pwa-sandbox-badge">Evaluator Sandbox</span>
+                        </div>
+                        <span class="pwa-role-option-sub">Simulated Sponsor Invite-Code Enrollment</span>
+                        <span class="pwa-token-chip">Invite Code: SANDBOX-82TRW</span>
+                        <span class="pwa-role-option-desc">Plain-language installation updates, gate/base status, and one-tap Safe acknowledgement.</span>
+                      </button>
+                    </div>
+                  </section>
+
+                  <!-- Step 3: Installation Context -->
+                  <section id="pwa-reg-step-install" class="pwa-reg-step" aria-labelledby="pwa-step1-heading">
+                    <div class="pwa-reg-step-head">
+                      <span class="pwa-step-num" aria-hidden="true">3</span>
+                      <h3 id="pwa-step1-heading" class="pwa-reg-step-title">Installation Context</h3>
+                      <span class="pwa-sandbox-badge">Evaluator Sandbox</span>
+                    </div>
+                    <div class="pwa-install-card">
+                      <div class="pwa-install-name">Sheppard AFB (82d Training Wing · AETC)</div>
+                      <div class="pwa-install-sub">Wichita Falls, TX · Receive-Only Companion · Zero PII</div>
+                    </div>
+                  </section>
+
+                  <!-- Step 4: Critical Alerts & Notification Opt-In (Desktop Preview) -->
+                  <section id="pwa-reg-step-alerts" class="pwa-reg-step" aria-labelledby="pwa-step4-heading">
+                    <div class="pwa-reg-step-head">
+                      <span class="pwa-step-num" aria-hidden="true">4</span>
+                      <h3 id="pwa-step4-heading" class="pwa-reg-step-title">Critical Alerts &amp; Notification Opt-In</h3>
+                      <span class="pwa-preview-pill">Preview Only (Configured on Phone)</span>
+                    </div>
+                    <div id="pwa-alerts-preview-list" class="pwa-alerts-preview-list">
+                      <div class="pwa-alerts-preview-item">
+                        <strong>iOS Critical Alerts</strong>
+                        <span>Bypasses Silent Switch &amp; Focus/DND for P1 life-safety alerts (production native entitlement).</span>
+                      </div>
+                      <div class="pwa-alerts-preview-item">
+                        <strong>Android DND-Bypass Emergency Push</strong>
+                        <span>High-priority emergency channel overrides Do Not Disturb and lock-screen suppression.</span>
+                      </div>
+                      <div class="pwa-alerts-preview-item">
+                        <strong>Web Push Opt-In (Installed PWA)</strong>
+                        <span>Optional browser push after Add to Home Screen; real-time in-app delivery works immediately without permission prompts on desktop.</span>
+                      </div>
+                    </div>
+                  </section>
+
+                  <div id="pwa-acc-summary" class="pwa-summary-grid" aria-label="Paired device accountability summary">
+                    <div class="pwa-stat-box">
+                      <div id="pwa-cnt-paired" class="pwa-stat-val">0</div>
+                      <div class="pwa-stat-lbl">Paired</div>
+                    </div>
+                    <div class="pwa-stat-box">
+                      <div id="pwa-cnt-delivered" class="pwa-stat-val">0</div>
+                      <div class="pwa-stat-lbl">Delivered</div>
+                    </div>
+                    <div class="pwa-stat-box is-safe">
+                      <div id="pwa-cnt-safe" class="pwa-stat-val">0</div>
+                      <div class="pwa-stat-lbl">Safe</div>
+                    </div>
+                    <div class="pwa-stat-box is-assist">
+                      <div id="pwa-cnt-assist" class="pwa-stat-val">0</div>
+                      <div class="pwa-stat-lbl">Need Assist</div>
+                    </div>
+                  </div>
+
+                  <div class="pwa-section-head">
+                    <h3 class="pwa-section-title">Paired Devices</h3>
+                  </div>
+                  <div id="pwa-device-list" class="pwa-device-list">
+                    <div class="pwa-device-empty">No devices paired yet. Scan the QR code on a phone or open the Phone Simulator.</div>
+                  </div>
+                </div>
+
+                <!-- Tab 2: Non-Interactive Ping Alert Command Preview -->
+                <div id="pwa-panel-command" class="pwa-panel hidden" role="tabpanel" aria-labelledby="pwa-tab-command">
+                  <div class="pwa-preview-banner">
+                    <span>Ping Alert Command — Preview (read-only)</span>
+                    <span>Preview only — not interactive</span>
+                  </div>
+
+                  <div id="pwa-command-preview" class="pwa-command-preview" aria-disabled="true" aria-label="Ping Alert Command read-only preview">
+                    <div class="pwa-command-mock" aria-hidden="false">
+                      <div class="pwa-mock-topbar">
+                        <span class="pwa-mock-brand">Ping Alert Command</span>
+                        <span class="pwa-mock-lock">MFA / PIV-Derived Lock</span>
+                      </div>
+                      <div class="pwa-mock-interlock">Mode Interlock: Dual-Signoff Required Before Dispatch</div>
+                      <div class="pwa-mock-field">Originator Identity: Hardware Credential Required</div>
+                      <div class="pwa-mock-field">Scope: Restricted Commander / Controller Origination App</div>
+                      <div class="pwa-mock-controls">
+                        <button class="pwa-mock-btn" type="button" disabled aria-disabled="true" tabindex="-1">Draft Scenario Bulletin (Locked)</button>
+                        <button class="pwa-mock-btn" type="button" disabled aria-disabled="true" tabindex="-1">Verify Audience &amp; Channels (Locked)</button>
+                        <button class="pwa-mock-btn" type="button" disabled aria-disabled="true" tabindex="-1">Authorize Origination (Locked)</button>
+                        <button class="pwa-mock-btn" type="button" disabled aria-disabled="true" tabindex="-1">Stand-Down Broadcast (Locked)</button>
+                      </div>
+                    </div>
+
+                    <div class="pwa-arch-callout">
+                      <strong>Separated Credential &amp; ATO Boundary</strong>
+                      Alert origination is strictly isolated from the unauthenticated QR-paired <em>Ping Alert</em> recipient companion. Mobile origination runs as a separate change-controlled application requiring PIV-derived / MFA credentials and hardware device attestation.
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="profile-reg-footer">
+                <button id="pwa-drawer-done" class="btn btn-sm" type="button">Back to Command Home</button>
+              </div>
+            </section>
+          </div>
+        </section>
+
       </main>
 
       <footer class="quiet-footer" id="app-footer">Ping Alert · Sheppard AFB (82nd Training Wing) · Sample Data</footer>
@@ -1872,33 +2119,6 @@
   </div>
 
   <!-- SLIDE-OVER DRAWERS -->
-  <div id="drawer-account" class="drawer-backdrop" onclick="if(event.target===this) closeDrawer('drawer-account')">
-    <div class="drawer-panel" role="dialog" aria-modal="true" aria-labelledby="acct-drawer-title">
-      <div class="drawer-header"><div><h2 class="modal-title" id="acct-drawer-title" tabindex="-1">Operator Profile</h2><div class="muted">Sheppard AFB · 82 TRW Command Post</div></div><button class="btn btn-sm" type="button" onclick="closeDrawer('drawer-account')">Close</button></div>
-      <div class="drawer-body">
-        <div>
-          <label class="field-label" for="role-select">Active Operator Role</label>
-          <select id="role-select" class="select" onchange="requestOperatorRoleSwitch(this.value)">
-            <option value="controller" selected>TSgt A. Morgan · Controller / Shift B</option>
-            <option value="authority">Col R. Hayes · Alerting Authority</option>
-            <option value="sysadmin">MSgt R. Alvarez · System Admin</option>
-          </select>
-        </div>
-        <div class="card-subtle stack-sm">
-          <div class="row-between"><span class="muted">Installation</span><strong>Sheppard AFB, TX — 82nd Training Wing</strong></div>
-          <div class="row-between"><span class="muted">Identity</span><strong>CAC / PKI Verified</strong></div>
-          <div class="row-between"><span class="muted">Devices</span><strong>GFE Workstation + GFE Mobile</strong></div>
-        </div>
-        <div class="card-subtle stack-sm" style="margin-top:auto;">
-          <div>
-            <strong style="font-size:13px;">Session Persistence &amp; Clean Reset</strong>
-            <div class="muted">Operational state (mode, active alerts, drafts, GIS geometry, Events Log) auto-saves locally across reloads.</div>
-          </div>
-          <button id="btn-reset-demo" class="btn btn-sm" type="button" onclick="confirmResetDemoState()">Reset Demo State</button>
-        </div>
-      </div>
-    </div>
-  </div>
 
   <!-- Non-blocking Docked Linked QRC Panel (Auto-opens on scenario dispatch · HFE-15) -->
   <aside id="drawer-qrc" class="qrc-dock-drawer hidden" role="region" aria-labelledby="qrc-drawer-title">
@@ -2128,7 +2348,7 @@
   </div>
 
   <div id="modal-save-geo" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="save-geo-title"><div class="modal-dialog"><div class="modal-header"><h2 class="modal-title" id="save-geo-title" tabindex="-1">Save Geofence</h2></div><div class="modal-body"><div><label class="field-label" for="sgeo-name">Name</label><input id="sgeo-name" class="input" type="text" /></div><div><label class="field-label" for="sgeo-prio">Priority</label><select id="sgeo-prio" class="select"><option value="P1">P1 Critical</option><option value="P2">P2 Warning</option><option value="Operational">Operational</option></select></div></div><div class="modal-footer modal-footer-split"><button class="btn" type="button" onclick="closeModal('modal-save-geo')">Cancel</button><button class="btn btn-primary" type="button" onclick="confirmSaveGeofence()">Save</button></div></div></div>
-  <div id="modal-template" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="tpl-modal-title"><div class="modal-dialog"><div class="modal-header"><h2 class="modal-title" id="tpl-modal-title" tabindex="-1">New Template</h2></div><div class="modal-body"><div class="grid-2"><div><label class="field-label" for="mtpl-name">Name</label><input id="mtpl-name" class="input" type="text" /></div><div><label class="field-label" for="mtpl-prio">Priority</label><select id="mtpl-prio" class="select"><option value="Life Safety">Life Safety</option><option value="Urgent" selected>Urgent</option><option value="Advisory">Advisory</option><option value="Routine">Routine</option></select></div></div><div><label class="field-label" for="mtpl-duty">Long Message</label><textarea id="mtpl-duty" class="textarea" rows="2"></textarea></div><div><label class="field-label" for="mtpl-pers">Condensed SMS</label><textarea id="mtpl-pers" class="textarea" rows="2"></textarea></div></div><div class="modal-footer modal-footer-split"><button class="btn" type="button" onclick="closeModal('modal-template')">Cancel</button><button class="btn btn-primary" type="button" onclick="saveTemplate()">Save</button></div></div></div>
+  <div id="modal-template" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="tpl-modal-title"><div class="modal-dialog"><div class="modal-header"><h2 class="modal-title" id="tpl-modal-title" tabindex="-1">New Template</h2></div><div class="modal-body"><div class="grid-2"><div><label class="field-label" for="mtpl-name">Name</label><input id="mtpl-name" class="input" type="text" spellcheck="false" autocapitalize="off" autocorrect="off" /></div><div><label class="field-label" for="mtpl-prio">Priority</label><select id="mtpl-prio" class="select"><option value="Life Safety">Life Safety</option><option value="Urgent" selected>Urgent</option><option value="Advisory">Advisory</option><option value="Routine">Routine</option></select></div></div><div><label class="field-label" for="mtpl-duty">Long Message</label><textarea id="mtpl-duty" class="textarea" rows="2" spellcheck="false" autocapitalize="off" autocorrect="off"></textarea></div><div><label class="field-label" for="mtpl-pers">Condensed SMS</label><textarea id="mtpl-pers" class="textarea" rows="2" spellcheck="false" autocapitalize="off" autocorrect="off"></textarea></div></div><div class="modal-footer modal-footer-split"><button class="btn" type="button" onclick="closeModal('modal-template')">Cancel</button><button class="btn btn-primary" type="button" onclick="saveTemplate()">Save</button></div></div></div>
   <div id="modal-scenario" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="sc-modal-title"><div class="modal-dialog"><div class="modal-header"><h2 class="modal-title" id="sc-modal-title" tabindex="-1">New Scenario</h2></div><div class="modal-body"><div class="grid-2"><div><label class="field-label" for="msc-name">Name</label><input id="msc-name" class="input" type="text" /></div><div><label class="field-label" for="msc-prio">Priority</label><select id="msc-prio" class="select"><option value="P1">P1 Critical</option><option value="P2" selected>P2 Warning</option></select></div></div><div class="grid-2"><div><label class="field-label" for="msc-zone">Scope</label><input id="msc-zone" class="input" type="text" value="Installation Perimeter" /></div><div><label class="field-label" for="msc-cnt">Targets</label><input id="msc-cnt" class="input" type="number" value="1200" /></div></div></div><div class="modal-footer modal-footer-split"><button class="btn" type="button" onclick="closeModal('modal-scenario')">Cancel</button><button class="btn btn-primary" type="button" onclick="saveScenario()">Save</button></div></div></div>
   <div id="modal-user" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="usr-modal-title"><div class="modal-dialog"><div class="modal-header"><h2 class="modal-title" id="usr-modal-title" tabindex="-1">Add Recipient</h2></div><div class="modal-body"><div class="grid-2"><div><label class="field-label" for="musr-name">Rank &amp; Name</label><input id="musr-name" class="input" type="text" /></div><div><label class="field-label" for="musr-unit">Unit</label><select id="musr-unit" class="select"><option>82nd Civil Engineer Sq</option><option>82nd Training Group</option><option>82nd Logistics Readiness Sq</option><option>80th Flying Training Wing (Tenant)</option></select></div></div><div class="grid-2"><div><label class="field-label" for="musr-dev">Device Policy</label><select id="musr-dev" class="select"><option value="GFE">GFE (CAC/PKI)</option><option value="BYOD">BYOD Receive-Only</option></select></div><div><label class="field-label" for="musr-loc">Location Mode</label><select id="musr-loc" class="select"><option>Location Off</option><option>Always-On Low-Battery</option><option>On-Alert-Response Only</option></select></div></div></div><div class="modal-footer modal-footer-split"><button class="btn" type="button" onclick="closeModal('modal-user')">Cancel</button><button class="btn btn-primary" type="button" onclick="saveUser()">Add</button></div></div></div>
   <div id="modal-group" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="grp-modal-title"><div class="modal-dialog"><div class="modal-header"><h2 class="modal-title" id="grp-modal-title" tabindex="-1">New Group</h2></div><div class="modal-body"><div class="grid-2"><div><label class="field-label" for="mgrp-name">Group Name</label><input id="mgrp-name" class="input" type="text" /></div><div><label class="field-label" for="mgrp-type">Type</label><select id="mgrp-type" class="select"><option value="Assigned">Assigned</option><option value="Opt-In">Opt-In</option></select></div></div></div><div class="modal-footer modal-footer-split"><button class="btn" type="button" onclick="closeModal('modal-group')">Cancel</button><button class="btn btn-primary" type="button" onclick="saveGroup()">Create</button></div></div></div>
@@ -2232,7 +2452,7 @@
         <div class="card-subtle" id="amend-orig-box" style="font-size:12.5px;"></div>
         <div>
           <label class="field-label" for="amend-text-input">Amendment / Late-Entry Clarification</label>
-          <textarea id="amend-text-input" class="textarea" rows="3" placeholder="Enter correction or supplemental detail (original entry remains immutable)..."></textarea>
+          <textarea id="amend-text-input" class="textarea" rows="3" spellcheck="false" autocapitalize="off" autocorrect="off" placeholder="Enter correction or supplemental detail (original entry remains immutable)..."></textarea>
         </div>
       </div>
       <div class="modal-footer modal-footer-split">
@@ -2501,195 +2721,6 @@
     <span class="tour-paused-dot" aria-hidden="true"></span>
     <span id="tour-paused-label">Tour paused — alert active</span>
     <button type="button" class="tour-paused-exit" aria-label="Exit paused Buyer Tour" onclick="exitBuyerTour()">&times;</button>
-  </div>
-
-  <!-- Ping Alert v9: Mobile App Registration & QR Pairing Drawer -->
-  <div id="pwa-companion-drawer" class="drawer-backdrop" role="dialog" aria-modal="true" aria-labelledby="pwa-drawer-title">
-    <div class="drawer-panel pwa-drawer-panel">
-      <div class="drawer-header">
-        <div class="pwa-drawer-title-wrap">
-          <h2 class="modal-title" id="pwa-drawer-title">Ping Alert — Mobile App Registration</h2>
-          <div class="pwa-header-meta">
-            <span id="pwa-install-context" class="pwa-install-context">Sheppard AFB (82d Training Wing · AETC)</span>
-            <span id="pwa-transport-status" class="pwa-transport-status is-local" role="status" aria-live="polite">
-              <span class="pwa-transport-dot" aria-hidden="true"></span>
-              <span id="pwa-transport-text">Local simulator only</span>
-            </span>
-          </div>
-        </div>
-        <button id="pwa-drawer-close" class="pwa-close-btn" type="button" aria-label="Close Mobile App Registration">&times;</button>
-      </div>
-
-      <div class="pwa-tabs" role="tablist" aria-label="Mobile companion views">
-        <button id="pwa-tab-recipient" class="pwa-tab-btn active" type="button" role="tab" aria-selected="true" aria-controls="pwa-panel-recipient">Mobile App Registration</button>
-        <button id="pwa-tab-command" class="pwa-tab-btn" type="button" role="tab" aria-selected="false" aria-controls="pwa-panel-command">Ping Alert Command — Preview (read-only)</button>
-      </div>
-
-      <div class="drawer-body">
-        <!-- Tab 1: Realistic 4-Step Mobile App Registration Flow & Live Accountability -->
-        <div id="pwa-panel-recipient" class="pwa-panel" role="tabpanel" aria-labelledby="pwa-tab-recipient">
-          <nav class="pwa-stepper" aria-label="Registration section shortcuts">
-            <button class="pwa-stepper-anchor" type="button" data-scroll-target="pwa-reg-step-pair"><span class="pwa-step-dot" aria-hidden="true">1</span><span>Pair Device</span></button>
-            <button class="pwa-stepper-anchor" type="button" data-scroll-target="pwa-reg-step-role"><span class="pwa-step-dot" aria-hidden="true">2</span><span>Role</span></button>
-            <button class="pwa-stepper-anchor" type="button" data-scroll-target="pwa-reg-step-install"><span class="pwa-step-dot" aria-hidden="true">3</span><span>Installation</span></button>
-            <button class="pwa-stepper-anchor" type="button" data-scroll-target="pwa-reg-step-alerts"><span class="pwa-step-dot" aria-hidden="true">4</span><span>Critical Alerts</span></button>
-          </nav>
-
-          <!-- Step 1: Pair Your Device (above the fold on drawer open) -->
-          <section id="pwa-reg-step-pair" class="pwa-reg-step" aria-labelledby="pwa-step3-heading">
-            <div class="pwa-reg-step-head">
-              <span class="pwa-step-num" aria-hidden="true">1</span>
-              <h3 id="pwa-step3-heading" class="pwa-reg-step-title">Pair Your Device</h3>
-              <span class="pwa-sandbox-badge">Evaluator Sandbox</span>
-            </div>
-            <div class="pwa-pair-card">
-              <div id="pwa-qr-container" class="pwa-qr-frame" data-qr-text=""></div>
-              <div class="pwa-pair-info">
-                <span class="pwa-code-label">6-Character Registration Code</span>
-                <div id="pwa-pair-code" class="pwa-pair-code">------</div>
-                <div id="pwa-pair-url" class="pwa-pair-url">Waiting for session…</div>
-                <div class="pwa-action-row">
-                  <button id="pwa-btn-copy-link" class="btn btn-sm" type="button">Copy Link</button>
-                  <button id="pwa-btn-regenerate" class="btn btn-sm" type="button">Regenerate Session</button>
-                </div>
-              </div>
-            </div>
-
-            <div id="pwa-local-hint" class="pwa-local-hint hidden" role="status"></div>
-
-            <div class="pwa-action-row pwa-sim-action-row">
-              <button id="pwa-btn-simulator" class="btn btn-primary btn-sm" type="button">Open Phone Simulator</button>
-            </div>
-          </section>
-
-          <!-- Step 2: Enrollment Role Selection (Zero PII) -->
-          <section id="pwa-reg-step-role" class="pwa-reg-step" aria-labelledby="pwa-step2-heading">
-            <div class="pwa-reg-step-head">
-              <span class="pwa-step-num" aria-hidden="true">2</span>
-              <h3 id="pwa-step2-heading" class="pwa-reg-step-title">Enrollment Path</h3>
-            </div>
-            <p class="pwa-reg-helper">Pre-select a suggested role for the pairing link above. The phone can always choose or switch its own role during mobile registration. Zero credentials or personal information are collected.</p>
-            <div class="pwa-role-grid" role="radiogroup" aria-label="Suggested mobile enrollment role">
-              <button id="pwa-reg-role-base" class="pwa-role-option active" type="button" role="radio" aria-checked="true" tabindex="0">
-                <div class="pwa-role-option-top">
-                  <span class="pwa-role-option-title">Base Personnel</span>
-                  <span class="pwa-sandbox-badge">Evaluator Sandbox</span>
-                </div>
-                <span class="pwa-role-option-sub">Simulated CAC / DoD SSO Enrollment</span>
-                <span class="pwa-token-chip">DoD SSO Profile · 82 TRW Sandbox · Zero PII</span>
-                <span class="pwa-role-option-desc">Active duty, civilian &amp; contractor alerts with zone/shelter instructions, Safe, and Need Assistance.</span>
-              </button>
-              <button id="pwa-reg-role-family" class="pwa-role-option" type="button" role="radio" aria-checked="false" tabindex="-1">
-                <div class="pwa-role-option-top">
-                  <span class="pwa-role-option-title">Family Member</span>
-                  <span class="pwa-sandbox-badge">Evaluator Sandbox</span>
-                </div>
-                <span class="pwa-role-option-sub">Simulated Sponsor Invite-Code Enrollment</span>
-                <span class="pwa-token-chip">Invite Code: SANDBOX-82TRW</span>
-                <span class="pwa-role-option-desc">Plain-language installation updates, gate/base status, and one-tap Safe acknowledgement.</span>
-              </button>
-            </div>
-          </section>
-
-          <!-- Step 3: Installation Context -->
-          <section id="pwa-reg-step-install" class="pwa-reg-step" aria-labelledby="pwa-step1-heading">
-            <div class="pwa-reg-step-head">
-              <span class="pwa-step-num" aria-hidden="true">3</span>
-              <h3 id="pwa-step1-heading" class="pwa-reg-step-title">Installation Context</h3>
-              <span class="pwa-sandbox-badge">Evaluator Sandbox</span>
-            </div>
-            <div class="pwa-install-card">
-              <div class="pwa-install-name">Sheppard AFB (82d Training Wing · AETC)</div>
-              <div class="pwa-install-sub">Wichita Falls, TX · Receive-Only Companion · Zero PII</div>
-            </div>
-          </section>
-
-          <!-- Step 4: Critical Alerts & Notification Opt-In (Desktop Preview) -->
-          <section id="pwa-reg-step-alerts" class="pwa-reg-step" aria-labelledby="pwa-step4-heading">
-            <div class="pwa-reg-step-head">
-              <span class="pwa-step-num" aria-hidden="true">4</span>
-              <h3 id="pwa-step4-heading" class="pwa-reg-step-title">Critical Alerts &amp; Notification Opt-In</h3>
-              <span class="pwa-preview-pill">Preview Only (Configured on Phone)</span>
-            </div>
-            <div class="pwa-alerts-preview-list">
-              <div class="pwa-alerts-preview-item">
-                <strong>iOS Critical Alerts</strong>
-                <span>Bypasses Silent Switch &amp; Focus/DND for P1 life-safety alerts (production native entitlement).</span>
-              </div>
-              <div class="pwa-alerts-preview-item">
-                <strong>Android DND-Bypass Emergency Push</strong>
-                <span>High-priority emergency channel overrides Do Not Disturb and lock-screen suppression.</span>
-              </div>
-              <div class="pwa-alerts-preview-item">
-                <strong>Web Push Opt-In (Installed PWA)</strong>
-                <span>Optional browser push after Add to Home Screen; real-time in-app delivery works immediately without permission prompts on desktop.</span>
-              </div>
-            </div>
-          </section>
-
-          <div id="pwa-acc-summary" class="pwa-summary-grid" aria-label="Paired device accountability summary">
-            <div class="pwa-stat-box">
-              <div id="pwa-cnt-paired" class="pwa-stat-val">0</div>
-              <div class="pwa-stat-lbl">Paired</div>
-            </div>
-            <div class="pwa-stat-box">
-              <div id="pwa-cnt-delivered" class="pwa-stat-val">0</div>
-              <div class="pwa-stat-lbl">Delivered</div>
-            </div>
-            <div class="pwa-stat-box is-safe">
-              <div id="pwa-cnt-safe" class="pwa-stat-val">0</div>
-              <div class="pwa-stat-lbl">Safe</div>
-            </div>
-            <div class="pwa-stat-box is-assist">
-              <div id="pwa-cnt-assist" class="pwa-stat-val">0</div>
-              <div class="pwa-stat-lbl">Need Assist</div>
-            </div>
-          </div>
-
-          <div class="pwa-section-head">
-            <h3 class="pwa-section-title">Paired Devices</h3>
-          </div>
-          <div id="pwa-device-list" class="pwa-device-list">
-            <div class="pwa-device-empty">No devices paired yet. Scan the QR code on a phone or open the Phone Simulator.</div>
-          </div>
-        </div>
-
-        <!-- Tab 2: Non-Interactive Ping Alert Command Preview -->
-        <div id="pwa-panel-command" class="pwa-panel hidden" role="tabpanel" aria-labelledby="pwa-tab-command">
-          <div class="pwa-preview-banner">
-            <span>Ping Alert Command — Preview (read-only)</span>
-            <span>Preview only — not interactive</span>
-          </div>
-
-          <div id="pwa-command-preview" class="pwa-command-preview" aria-disabled="true" aria-label="Ping Alert Command read-only preview">
-            <div class="pwa-command-mock" aria-hidden="false">
-              <div class="pwa-mock-topbar">
-                <span class="pwa-mock-brand">Ping Alert Command</span>
-                <span class="pwa-mock-lock">MFA / PIV-Derived Lock</span>
-              </div>
-              <div class="pwa-mock-interlock">Mode Interlock: Dual-Signoff Required Before Dispatch</div>
-              <div class="pwa-mock-field">Originator Identity: Hardware Credential Required</div>
-              <div class="pwa-mock-field">Scope: Restricted Commander / Controller Origination App</div>
-              <div class="pwa-mock-controls">
-                <button class="pwa-mock-btn" type="button" disabled aria-disabled="true" tabindex="-1">Draft Scenario Bulletin (Locked)</button>
-                <button class="pwa-mock-btn" type="button" disabled aria-disabled="true" tabindex="-1">Verify Audience &amp; Channels (Locked)</button>
-                <button class="pwa-mock-btn" type="button" disabled aria-disabled="true" tabindex="-1">Authorize Origination (Locked)</button>
-                <button class="pwa-mock-btn" type="button" disabled aria-disabled="true" tabindex="-1">Stand-Down Broadcast (Locked)</button>
-              </div>
-            </div>
-
-            <div class="pwa-arch-callout">
-              <strong>Separated Credential &amp; ATO Boundary</strong>
-              Alert origination is strictly isolated from the unauthenticated QR-paired <em>Ping Alert</em> recipient companion. Mobile origination runs as a separate change-controlled application requiring PIV-derived / MFA credentials and hardware device attestation.
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <div class="drawer-footer">
-        <button id="pwa-drawer-done" class="btn btn-sm" type="button">Done</button>
-      </div>
-    </div>
   </div>
 
   <!-- Ping Alert v9: Regenerate Session Confirmation Dialog -->

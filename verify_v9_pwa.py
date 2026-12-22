@@ -330,45 +330,47 @@ def run_v9_ux_regressions(browser, base_url):
         if theme == "dark":
             pg.click("#btn-theme-toggle")
             pg.wait_for_timeout(250)
-        pg.click("#btn-test-phone")
+        pg.click(".operator-btn")
         pg.wait_for_timeout(700)
 
         fold = pg.evaluate("""() => {
-          const body = document.querySelector('#pwa-companion-drawer .drawer-body');
+          const profActive = document.querySelector('#view-profile').classList.contains('active');
           const qr = document.querySelector('#pwa-qr-container');
           const code = document.querySelector('#pwa-pair-code');
           const simBtn = document.querySelector('#pwa-btn-simulator');
-          const br = body.getBoundingClientRect();
           const qrr = qr.getBoundingClientRect();
           const cr = code.getBoundingClientRect();
           const sr = simBtn.getBoundingClientRect();
+          const hasSvg = !!qr.querySelector('svg');
           const falseDone = document.querySelectorAll('#pwa-companion-drawer .pwa-stepper-item.is-done').length;
           return {
-            scrollTop: body.scrollTop,
-            bodyTop: Math.round(br.top), bodyBottom: Math.round(br.bottom),
-            qrTop: Math.round(qrr.top), qrBottom: Math.round(qrr.bottom), qrH: Math.round(qrr.height),
+            profActive,
+            hasSvg,
+            scrollY: window.scrollY,
+            vh: window.innerHeight,
+            qrTop: Math.round(qrr.top), qrBottom: Math.round(qrr.bottom), qrW: Math.round(qrr.width), qrH: Math.round(qrr.height),
             codeTop: Math.round(cr.top), codeBottom: Math.round(cr.bottom),
             simTop: Math.round(sr.top), simBottom: Math.round(sr.bottom),
             falseDone
           };
         }""")
-        qr_ok = fold["qrTop"] >= fold["bodyTop"] and fold["qrBottom"] <= fold["bodyBottom"]
-        code_ok = fold["codeTop"] >= fold["bodyTop"] and fold["codeBottom"] <= fold["bodyBottom"]
+        qr_ok = fold["profActive"] and fold["hasSvg"] and fold["qrW"] > 0 and fold["qrH"] > 0 and fold["qrTop"] >= 0 and fold["qrBottom"] <= fold["vh"] + 2
+        code_ok = fold["codeTop"] >= 0 and fold["codeBottom"] <= fold["vh"] + 2
         record(
-            f"V9-UX-03 {w}x{h} {theme}: QR & pairing code fully above fold on drawer open",
-            fold["scrollTop"] == 0 and qr_ok and code_ok,
-            f"body=[{fold['bodyTop']}..{fold['bodyBottom']}] qr=[{fold['qrTop']}..{fold['qrBottom']}] code=[{fold['codeTop']}..{fold['codeBottom']}]",
+            f"V9-UX-03 {w}x{h} {theme}: QR & pairing code visible on Profile page open",
+            fold["scrollY"] == 0 and qr_ok and code_ok,
+            f"vh={fold['vh']} qr=[{fold['qrTop']}..{fold['qrBottom']}] code=[{fold['codeTop']}..{fold['codeBottom']}] svg={fold['hasSvg']}",
             show_detail=True,
         )
         if (w, h) == (1366, 768) and theme == "light":
             # V9-UX-09: No false is-done and anchor scrolls
             pg.locator('.pwa-stepper-anchor[data-scroll-target="pwa-reg-step-alerts"]').click()
             pg.wait_for_timeout(450)
-            after_scroll = pg.evaluate("document.querySelector('#pwa-companion-drawer .drawer-body').scrollTop")
+            after_scroll = pg.evaluate("window.scrollY")
             record(
-                "V9-UX-09: Drawer section anchors have 0 false is-done states and scroll target into view",
+                "V9-UX-09: Registration section anchors have 0 false is-done states and scroll target into view",
                 fold["falseDone"] == 0 and after_scroll > 0,
-                f"falseDone={fold['falseDone']} scrollTopAfterAnchor={round(after_scroll)}",
+                f"falseDone={fold['falseDone']} scrollYAfterAnchor={round(after_scroll)}",
                 show_detail=True,
             )
             # V9-UX-13 desktop radiogroup arrow keys + roving tabindex
@@ -405,7 +407,7 @@ def run_v9_ux_regressions(browser, base_url):
         if theme == "dark":
             pg.click("#btn-theme-toggle")
             pg.wait_for_timeout(250)
-        pg.click("#btn-test-phone")
+        pg.click(".operator-btn")
         pg.wait_for_timeout(600)
         pg.click("#pwa-btn-simulator")
         pg.wait_for_timeout(850)
@@ -531,7 +533,7 @@ def run_v9_ux_regressions(browser, base_url):
             mode_switch(d, True)
         # Launch alert BEFORE ever opening Mobile App Registration
         launch_home_scenario(d, 0)
-        d.click("#btn-test-phone")
+        d.click(".operator-btn")
         d.wait_for_timeout(750)
         code = d.locator("#pwa-pair-code").inner_text().strip()
         pair_url = f"{base_url}/mobile/?pair={code}"
@@ -600,7 +602,7 @@ def run_v9_ux_regressions(browser, base_url):
             # Send ACK and verify Exercise Events Log row contains EXERCISE only once
             m.click("#mob-btn-safe")
             m.wait_for_timeout(650)
-            d.click("#pwa-drawer-close")
+            d.click("#pwa-drawer-done")
             d.wait_for_timeout(200)
             ex_rows = get_events_rows(d, "EXERCISE")
             ack_row = next((r for r in ex_rows if "Mobile evaluator (Base Personnel) acknowledged – Safe" in r), "")
@@ -620,7 +622,7 @@ def run_v9_ux_regressions(browser, base_url):
                 f"msg_ex_count={msg_ex_count} cell={ack_msg_cell!r}",
                 show_detail=True,
             )
-            d.click("#btn-test-phone")
+            d.click(".operator-btn")
             d.wait_for_timeout(350)
 
         # Phone Simulator opened AFTER alert launched before session creation
@@ -650,7 +652,7 @@ def run_v9_ux_regressions(browser, base_url):
     ac.check("#cancel-verify-chk")
     ac.click("#cancel-confirm-btn")
     ac.wait_for_timeout(400)
-    ac.click("#btn-test-phone")
+    ac.click(".operator-btn")
     ac.wait_for_timeout(600)
     ac.click("#pwa-btn-simulator")
     ac.wait_for_timeout(700)
@@ -668,7 +670,7 @@ def run_v9_ux_regressions(browser, base_url):
     rd = rd_ctx.new_page()
     rd.goto(base_url + "/", wait_until="domcontentloaded")
     rd.wait_for_timeout(650)
-    rd.click("#btn-test-phone")
+    rd.click(".operator-btn")
     rd.wait_for_timeout(700)
     old_code = rd.locator("#pwa-pair-code").inner_text().strip()
 
@@ -734,7 +736,7 @@ def run_v9_ux_regressions(browser, base_url):
     sim_err = sim_frame.locator("#mob-pair-err").inner_text().strip()
 
     # Launch new alert and verify disconnected old phone does NOT receive it
-    rd.click("#pwa-drawer-close")
+    rd.click("#pwa-drawer-done")
     rd.wait_for_timeout(200)
     launch_home_scenario(rd, 0)
     rm.wait_for_timeout(600)
@@ -755,10 +757,10 @@ def run_v9_ux_regressions(browser, base_url):
         d2 = d2_ctx.new_page()
         d2.goto(base_url + "/", wait_until="domcontentloaded")
         d2.wait_for_timeout(600)
-        d2.click("#btn-test-phone")
+        d2.click(".operator-btn")
         d2.wait_for_timeout(600)
         c2 = d2.locator("#pwa-pair-code").inner_text().strip()
-        d2.click("#pwa-drawer-close")
+        d2.click("#pwa-drawer-done")
         d2.wait_for_timeout(200)
 
         m2_ctx = browser.new_context(viewport={"width": mw, "height": mh}, is_mobile=True, has_touch=True)
@@ -902,19 +904,18 @@ def run_browser_checks(base_url):
                     pg.click("#btn-theme-toggle")
                     pg.wait_for_timeout(350)
                 overflow = pg.evaluate("document.documentElement.scrollWidth - window.innerWidth")
-                btn_vis = pg.locator("#btn-test-phone").is_visible()
-                btn_txt = pg.locator("#btn-test-phone").inner_text().strip()
-                btn_rect = pg.locator("#btn-test-phone").bounding_box()
-                in_bounds = bool(btn_rect and btn_rect["x"] >= 0 and (btn_rect["x"] + btn_rect["width"]) <= w + 1)
+                hdr_reg_cnt = pg.locator("#btn-test-phone").count()
+                op_vis = pg.locator(".operator-btn").is_visible()
+                op_rect = pg.locator(".operator-btn").bounding_box()
+                in_bounds = bool(op_rect and op_rect["x"] >= 0 and (op_rect["x"] + op_rect["width"]) <= w + 1)
                 title_info = pg.evaluate("""() => {
                   const t = document.querySelector('#topbar-view-title');
                   return { text: t ? t.innerText.trim() : '', sw: t ? t.scrollWidth : 999, cw: t ? t.clientWidth : 0 };
                 }""")
                 title_ok = title_info["text"] == "Command Home" and title_info["sw"] <= title_info["cw"] + 1
-                record(f"Desktop {w}x{h} {theme}: 0 errors, 0 overflow, header button & full title visible",
-                       len(errs) == 0 and overflow <= 0 and btn_vis and in_bounds and
-                       ("Mobile App Registration" in btn_txt or "Mobile Registration" in btn_txt) and title_ok,
-                       f"errs={errs} overflow={overflow} vis={btn_vis} btn_txt={btn_txt!r} rect={btn_rect} title={title_info}")
+                record(f"Desktop {w}x{h} {theme}: 0 errors, 0 overflow, header clean, sidebar profile chip & full title visible",
+                       len(errs) == 0 and overflow <= 0 and hdr_reg_cnt == 0 and op_vis and in_bounds and title_ok,
+                       f"errs={errs} overflow={overflow} hdr_reg_cnt={hdr_reg_cnt} op_vis={op_vis} rect={op_rect} title={title_info}")
                 if (w, h) == (1366, 768) and theme == "light":
                     pg.screenshot(path=os.path.join(SHOTS_DIR, "desktop_1366_light.png"))
                 if (w, h) == (1024, 768) and theme == "light":
@@ -932,8 +933,8 @@ def run_browser_checks(base_url):
             desk.goto(base_url + "/", wait_until="domcontentloaded")
             desk.wait_for_timeout(800)
 
-            desk.locator("#btn-test-phone").focus()
-            desk.click("#btn-test-phone")
+            desk.locator(".operator-btn").focus()
+            desk.click(".operator-btn")
             desk.wait_for_timeout(900)
 
             # Registration drawer content checks
@@ -997,37 +998,47 @@ def run_browser_checks(base_url):
 
             desk.screenshot(path=os.path.join(SHOTS_DIR, "drawer_registration_light.png"))
 
-            # Verify focus trap inside registration drawer & Escape returns focus to #btn-test-phone
-            escaped = False
-            for _ in range(14):
-                desk.keyboard.press("Tab")
-                if not desk.evaluate("!!document.activeElement.closest('#pwa-companion-drawer')"):
-                    escaped = True
-            desk.keyboard.press("Escape")
+            # Verify Profile page in-flow semantics (region, not modal drawer) and Back to Command Home button
+            prof_semantics = desk.evaluate("""() => {
+              const reg = document.querySelector('#pwa-companion-drawer');
+              const prof = document.querySelector('#view-profile');
+              const opBtn = document.querySelector('.operator-btn');
+              return {
+                profActive: prof.classList.contains('active'),
+                role: reg.getAttribute('role'),
+                ariaModal: reg.getAttribute('aria-modal'),
+                isBackdrop: reg.classList.contains('drawer-backdrop'),
+                ariaCurrent: opBtn ? opBtn.getAttribute('aria-current') : null,
+                testPushExists: !!document.querySelector('#pwa-btn-test-push')
+              };
+            }""")
+            desk.click("#pwa-drawer-done")
             desk.wait_for_timeout(250)
-            returned_id = desk.evaluate("document.activeElement ? document.activeElement.id : ''")
-            record("Registration drawer traps Tab focus and Escape returns focus to header button",
-                   (not escaped) and returned_id == "btn-test-phone",
-                   f"escaped={escaped} returned_id={returned_id}")
+            back_home = desk.evaluate("document.querySelector('#view-home').classList.contains('active')")
+            record("Mobile Registration runs in-flow on Profile page (region, aria-current, Back to Command Home)",
+                   prof_semantics["profActive"] and prof_semantics["role"] == "region" and
+                   prof_semantics["ariaModal"] is None and (not prof_semantics["isBackdrop"]) and
+                   prof_semantics["ariaCurrent"] == "page" and prof_semantics["testPushExists"] and back_home,
+                   f"semantics={prof_semantics} back_home={back_home}")
 
             # Re-open in dark mode for contrast check & screenshot
             desk.click("#btn-theme-toggle")
             desk.wait_for_timeout(250)
-            desk.click("#btn-test-phone")
+            desk.click(".operator-btn")
             desk.wait_for_timeout(350)
             desk_contrast_dark = desk.evaluate(JS_CONTRAST_CHECK, [
                 "#pwa-drawer-title", "#pwa-install-context", "#pwa-reg-step-install .pwa-sandbox-badge",
                 "#pwa-reg-role-base .pwa-role-option-title", "#pwa-reg-role-family .pwa-role-option-title",
                 "#pwa-btn-simulator"
             ])
-            record("Desktop registration drawer (Command Dark): contrast >= 4.5:1",
+            record("Desktop registration section (Command Dark): contrast >= 4.5:1",
                    all(r["ok"] for r in desk_contrast_dark), f"contrast={desk_contrast_dark}")
             desk.screenshot(path=os.path.join(SHOTS_DIR, "drawer_registration_dark.png"))
-            desk.click("#pwa-drawer-close")
+            desk.click("#pwa-drawer-done")
             desk.wait_for_timeout(200)
             desk.click("#btn-theme-toggle")
             desk.wait_for_timeout(200)
-            desk.click("#btn-test-phone")
+            desk.click(".operator-btn")
             desk.wait_for_timeout(300)
 
             # Verify Ping Alert Command read-only preview
@@ -1176,8 +1187,8 @@ def run_browser_checks(base_url):
             record("Mobile onboarding role choice updates desktop paired-device pill (Family Member)",
                    "Family Member" in desk_devices_txt, desk_devices_txt)
 
-            # Close drawer backdrop so desktop controls are clickable
-            desk.click("#pwa-drawer-close")
+            # Return to Command Home from Profile page
+            desk.click("#pwa-drawer-done")
             desk.wait_for_timeout(300)
 
             # Exercise flow
@@ -1209,12 +1220,12 @@ def run_browser_checks(base_url):
                    safe_confirmed and len(ex_ack_hits) == 1 and len(live_ack_hits) == 0,
                    f"contrast={mob_ex_contrast} rect={safe_rect} confirmed={safe_confirmed} ex_hits={len(ex_ack_hits)} live_hits={len(live_ack_hits)}")
 
-            desk.click("#btn-test-phone")
+            desk.click(".operator-btn")
             desk.wait_for_timeout(400)
             pill_txt = desk.locator("#pwa-device-list").inner_text()
             record("Desktop paired-device pill shows Acknowledged – Safe",
                    "Acknowledged – Safe" in pill_txt, pill_txt)
-            desk.click("#pwa-drawer-close")
+            desk.click("#pwa-drawer-done")
             desk.wait_for_timeout(250)
 
             desk.click("#banner-all-clear-btn")
@@ -1259,12 +1270,12 @@ def run_browser_checks(base_url):
                    len(live_assist_hits) >= 1 and len(ex_assist_hits) == 0,
                    f"live_hits={len(live_assist_hits)} ex_hits={len(ex_assist_hits)}")
 
-            desk.click("#btn-test-phone")
+            desk.click(".operator-btn")
             desk.wait_for_timeout(350)
             pill_txt2 = desk.locator("#pwa-device-list").inner_text()
             record("Desktop paired-device pill shows Need Assistance",
                    "Need Assistance" in pill_txt2, pill_txt2)
-            desk.click("#pwa-drawer-close")
+            desk.click("#pwa-drawer-done")
             desk.wait_for_timeout(250)
 
             desk.click("#banner-all-clear-btn")
@@ -1308,7 +1319,7 @@ def run_simulator_check(browser, url, label):
     pg.on("pageerror", lambda ex: errs.append(str(ex)))
     pg.goto(url, wait_until="domcontentloaded")
     pg.wait_for_timeout(900)
-    pg.click("#btn-test-phone")
+    pg.click(".operator-btn")
     pg.wait_for_timeout(700)
     transport = pg.locator("#pwa-transport-text").inner_text().strip()
     pg.click("#pwa-btn-simulator")
@@ -1324,7 +1335,7 @@ def run_simulator_check(browser, url, label):
 
     live_rows = get_events_rows(pg, "Live")
     ack_hits = [r for r in live_rows if "Mobile evaluator (Base Personnel) acknowledged – Safe" in r]
-    pg.click("#btn-test-phone")
+    pg.click(".operator-btn")
     pg.wait_for_timeout(350)
     pill_ok = "Acknowledged – Safe" in pg.locator("#pwa-device-list").inner_text()
     record(f"{label}: local mode, alert->simulator->ACK->log/pill, 0 console errors",
@@ -1343,7 +1354,7 @@ def run_simulator_check(browser, url, label):
     pg2.goto(url, wait_until="domcontentloaded")
     pg2.wait_for_timeout(750)
     launch_home_scenario(pg2, 0)
-    pg2.click("#btn-test-phone")
+    pg2.click(".operator-btn")
     pg2.wait_for_timeout(550)
     pg2.click("#pwa-btn-simulator")
     pg2.wait_for_timeout(850)

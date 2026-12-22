@@ -13,6 +13,7 @@
 
 const VIEW_TITLES = {
   home: 'Command Home',
+  profile: 'User Profile',
   composer: 'New Alert · Scenarios & QRCs',
   accountability: 'Personnel Accountability',
   events: 'Command Post Events Log',
@@ -521,11 +522,32 @@ function showToast(msg) {
   if (msg === toastLastMsg && now - toastLastAt < 350) return;
   toastLastMsg = msg;
   toastLastAt = now;
-  if (/^Loaded (?:template|scenario|CAP draft)/i.test(String(msg || ''))) {
+  const msgStr = String(msg || '');
+  if (/^Loaded (?:template|scenario|CAP draft)/i.test(msgStr)) {
     // Replace any stale composer-load toast immediately so the active source toast matches current state (P1-01)
     toastQueue.length = 0;
     toastQueue.push(msg);
     renderActiveToast();
+    return;
+  }
+  if (/^FPCON updated:/i.test(msgStr)) {
+    // Coalesce rapid FPCON toasts so visible/queued toast always reflects the current FPCON without "+N queued" lag (N4)
+    const showingFpcon = toastQueue.length > 0 && /^FPCON updated:/i.test(String(toastQueue[0] || ''));
+    for (let i = toastQueue.length - 1; i >= 0; i--) {
+      if (/^FPCON updated:/i.test(String(toastQueue[i] || ''))) toastQueue.splice(i, 1);
+    }
+    if (showingFpcon || toastQueue.length === 0) {
+      toastQueue.unshift(msg);
+      renderActiveToast();
+    } else {
+      toastQueue.push(msg);
+      const cntEl = document.getElementById('toast-queue-cnt');
+      if (cntEl) {
+        const extra = toastQueue.length - 1;
+        cntEl.textContent = extra > 0 ? `+${extra} queued` : '';
+        cntEl.classList.toggle('hidden', extra <= 0);
+      }
+    }
     return;
   }
   if (toastQueue.length >= 6) toastQueue.shift();
@@ -772,6 +794,7 @@ function openDrawer(id) {
     modalFocusStack.push({ id, prevFocus: document.activeElement, isDrawer: true });
     el.classList.add('open');
   }
+  if (typeof syncBuyerTourAlertState === 'function') syncBuyerTourAlertState();
   const panel = el.querySelector('.drawer-panel') || el;
   const focusables = getFocusableElements(panel);
   if (focusables.length > 0) focusables[0].focus();
@@ -792,6 +815,7 @@ function closeDrawer(id) {
       rec.prevFocus.focus();
     }
   }
+  if (typeof syncBuyerTourAlertState === 'function') syncBuyerTourAlertState();
 }
 
 function toggleMobileSidebar(open) {
@@ -815,6 +839,13 @@ function switchView(viewId) {
     btn.classList.toggle('active', active);
     btn.setAttribute('aria-selected', String(active));
   });
+  const opBtn = document.querySelector('.operator-btn');
+  if (opBtn) {
+    const isProf = viewId === 'profile';
+    opBtn.classList.toggle('active', isProf);
+    if (isProf) opBtn.setAttribute('aria-current', 'page');
+    else opBtn.removeAttribute('aria-current');
+  }
   if (viewId.startsWith('admin-')) {
     const btn = document.getElementById('btn-admin-collapse');
     const list = document.getElementById('nav-admin-sublist');
@@ -823,11 +854,13 @@ function switchView(viewId) {
   document.getElementById('topbar-view-title').textContent = VIEW_TITLES[viewId] || 'Command Home';
   toggleMobileSidebar(false);
   window.scrollTo({ top: 0, behavior: 'instant' });
-  if (viewId !== 'home') {
-    const welcomeStrip = document.getElementById('buyer-tour-welcome');
-    if (welcomeStrip) welcomeStrip.classList.add('hidden');
-  } else if (typeof showBuyerTourWelcome === 'function' && !hasSeenBuyerTour() && !tourState.welcomeSuppressed && !tourState.active && !isConsoleAlertActive() && !state.exerciseMode) {
-    showBuyerTourWelcome();
+  if (typeof syncBuyerTourAlertState === 'function') syncBuyerTourAlertState();
+  if (viewId === 'profile') {
+    const sel = document.getElementById('role-select');
+    if (sel) sel.value = state.role;
+    if (typeof window.ensureCompanionSessionReady === 'function') {
+      window.ensureCompanionSessionReady();
+    }
   }
   if (viewId === 'gis') {
     renderGisSvg();
@@ -878,6 +911,12 @@ function setOperatorRole(key, silent) {
   document.getElementById('sb-avatar').textContent = r.avatar;
   document.getElementById('sb-op-name').textContent = r.name;
   document.getElementById('sb-op-role').textContent = r.shortRole;
+  const profAv = document.getElementById('profile-avatar');
+  if (profAv) profAv.textContent = r.avatar;
+  const profName = document.getElementById('profile-op-name');
+  if (profName) profName.textContent = r.name;
+  const profRole = document.getElementById('profile-op-role');
+  if (profRole) profRole.textContent = r.title;
   document.getElementById('ov-op-id').textContent = `${r.name} · ${r.title}`;
   const sel = document.getElementById('role-select');
   if (sel) sel.value = state.role;
@@ -952,12 +991,6 @@ function setExerciseMode(on, silent) {
 
   if (state.exerciseMode) {
     setEventsLogTab('exercise');
-    const welcomeStrip = document.getElementById('buyer-tour-welcome');
-    if (welcomeStrip) welcomeStrip.classList.add('hidden');
-    if (typeof tourState !== 'undefined' && tourState.welcomeTimer) {
-      clearTimeout(tourState.welcomeTimer);
-      tourState.welcomeTimer = null;
-    }
   } else {
     setEventsLogTab('live');
   }
@@ -965,6 +998,7 @@ function setExerciseMode(on, silent) {
   renderExerciseIdentityUi();
   renderBanners();
   refreshAll();
+  if (typeof syncBuyerTourAlertState === 'function') syncBuyerTourAlertState();
   if (!silent) {
     state.hasOperationalChanges = true;
     saveOpsState();
@@ -2269,7 +2303,7 @@ function renderHomeDashboard() {
       <td class="row-gap"><button class="btn btn-primary btn-sm" type="button" onclick="openLaunchModal('${c.scId}')">Review &amp; Release</button><button class="btn btn-sm" type="button" onclick="loadCapDraft('${c.id}')">Edit</button></td></tr>`).join('') || '<tr><td colspan="5" class="muted">No queued CAP feeds.</td></tr>'}</tbody></table></div>`;
   } else if (t === 'profile') {
     const r = getRole();
-    box.innerHTML = `<div class="card-subtle stack-sm"><div class="row-between"><span class="muted">Operator</span><strong>${r.name}</strong></div><div class="row-between"><span class="muted">Role</span><strong>${r.title}</strong></div><div class="row-between"><span class="muted">Unit</span><strong>82nd Training Wing Command Post · Shift B</strong></div></div>`;
+    box.innerHTML = `<div class="card-subtle stack-sm"><div class="row-between"><span class="muted">Operator</span><strong>${r.name}</strong></div><div class="row-between"><span class="muted">Role</span><strong>${r.title}</strong></div><div class="row-between"><span class="muted">Unit</span><strong>82nd Training Wing Command Post · Shift B</strong></div><div class="row-between" style="padding-top:8px; margin-top:4px; border-top:1px solid var(--border);"><span class="muted">Manage active role, QR pairing, and paired mobile devices</span><button id="btn-home-open-profile" class="btn btn-primary btn-sm" type="button" onclick="switchView('profile')">Open User Profile &amp; Mobile Registration</button></div></div>`;
   } else if (t === 'devices') {
     box.innerHTML = `<div class="stack-sm"><div class="card-subtle row-between"><span>GFE Workstation · WS-CP-02</span><span class="pill pill-p3">Online</span></div><div class="card-subtle row-between"><span>GFE Mobile · iPhone 15 (MDM)</span><span class="pill pill-blue">CAC Derived</span></div></div>`;
   } else if (t === 'assigned') {
@@ -2327,6 +2361,7 @@ function openQrcDrawer(qrcId) {
     el.classList.remove('hidden');
     el.classList.add('open');
   }
+  document.body.classList.add('qrc-dock-open');
 }
 
 function closeQrcDrawer() {
@@ -2336,6 +2371,7 @@ function closeQrcDrawer() {
     el.classList.add('hidden');
     el.classList.remove('open');
   }
+  document.body.classList.remove('qrc-dock-open');
 }
 
 function renderQrcDrawerContent(qrcId) {
@@ -3743,7 +3779,11 @@ function restoreAppearance() {
 function renderConfirmations() { renderDualPicker('conf-recip-picker', state.confIncluded, state.confExcluded, 'conf'); }
 
 /* Drawers & Destructive Modal */
-function openAccountDrawer() { document.getElementById('role-select').value = state.role; openDrawer('drawer-account'); }
+function openAccountDrawer() {
+  const sel = document.getElementById('role-select');
+  if (sel) sel.value = state.role;
+  switchView('profile');
+}
 function openPreviewDrawer() {
   openRecipientPreview('composer');
 }
@@ -6574,8 +6614,7 @@ const BUYER_TOUR_STEPS = [
   {
     title: 'One Ping Alert App for Airmen, Civilians, and Families',
     desc: 'Scan the QR code with your phone, or enter the 6-character code. Base Personnel enroll through simulated CAC / DoD SSO; Family Members use a sponsor invite code. Critical Alerts opt-in is shown, and no personal information is collected. No phone handy? Click Open Phone Simulator for a live test.',
-    view: null,
-    openDrawerId: 'pwa-companion-drawer',
+    view: 'profile',
     selector: '#pwa-reg-step-pair',
     preferSide: 'left'
   },
@@ -6614,6 +6653,7 @@ const tourState = {
   reopenDrawerOnResume: null,
   pausedByAlert: false,
   welcomeTimer: null,
+  welcomeReady: false,
   welcomeSuppressed: false,
   repositionTimers: [],
   rafId: 0,
@@ -6732,22 +6772,26 @@ function positionBuyerTourWelcome() {
   // P2-01: Welcome strip sits in normal document flow on Command Home — no floating positioning needed.
 }
 
-function showBuyerTourWelcome() {
+function showBuyerTourWelcome(skipPulse = false) {
   tourState.welcomeTimer = null;
+  tourState.welcomeReady = true;
   if (state.view !== 'home' || state.exerciseMode) return;
   if (hasSeenBuyerTour() || tourState.welcomeSuppressed || tourState.active || isConsoleAlertActive()) return;
   if (isBlockingModalOpen() || document.querySelector('.drawer-backdrop.open')) return;
   const pop = document.getElementById('buyer-tour-welcome');
   if (!pop) return;
 
+  const wasHidden = pop.classList.contains('hidden');
   pop.classList.remove('hidden');
 
-  const cta = document.getElementById('btn-header-buyer-tour');
-  if (cta && isElementVisiblyShown(cta)) {
-    cta.classList.remove('tour-cta-pulse');
-    void cta.offsetWidth;
-    cta.classList.add('tour-cta-pulse');
-    cta.addEventListener('animationend', () => cta.classList.remove('tour-cta-pulse'), { once: true });
+  if (!skipPulse && wasHidden) {
+    const cta = document.getElementById('btn-header-buyer-tour');
+    if (cta && isElementVisiblyShown(cta)) {
+      cta.classList.remove('tour-cta-pulse');
+      void cta.offsetWidth;
+      cta.classList.add('tour-cta-pulse');
+      cta.addEventListener('animationend', () => cta.classList.remove('tour-cta-pulse'), { once: true });
+    }
   }
 }
 
@@ -6771,6 +6815,7 @@ function startBuyerTourFromWelcome() {
 function syncBuyerTourAlertState() {
   const alertActive = isConsoleAlertActive();
   const modalOpen = isBlockingModalOpen();
+  const drawerOpen = !!document.querySelector('.drawer-backdrop.open');
   const shouldPause = alertActive || modalOpen;
   const cta = document.getElementById('btn-header-buyer-tour');
   if (cta) {
@@ -6779,15 +6824,12 @@ function syncBuyerTourAlertState() {
   }
 
   const pop = document.getElementById('buyer-tour-welcome');
-  if (alertActive) {
-    if (tourState.welcomeTimer) {
-      clearTimeout(tourState.welcomeTimer);
-      tourState.welcomeTimer = null;
+  if (alertActive || modalOpen || drawerOpen || state.view !== 'home' || state.exerciseMode) {
+    if (pop && !pop.classList.contains('hidden')) pop.classList.add('hidden');
+  } else if (tourState.welcomeReady && !hasSeenBuyerTour() && !tourState.welcomeSuppressed && !tourState.active) {
+    if (pop && pop.classList.contains('hidden')) {
+      showBuyerTourWelcome(true);
     }
-    if (pop && !pop.classList.contains('hidden')) pop.classList.add('hidden');
-    tourState.welcomeSuppressed = true;
-  } else if (modalOpen || state.view !== 'home' || state.exerciseMode) {
-    if (pop && !pop.classList.contains('hidden')) pop.classList.add('hidden');
   }
 
   const card = document.getElementById('buyer-tour-card');
@@ -7023,6 +7065,10 @@ function renderBuyerTourStep() {
   }
 
   if (st.view) switchView(st.view);
+  if (st.view === 'profile') {
+    if (typeof window.switchCompanionTab === 'function') window.switchCompanionTab('recipient');
+    if (typeof window.ensureCompanionSessionReady === 'function') window.ensureCompanionSessionReady();
+  }
   if (st.enableGvRings) {
     gis.layers.gvRings = true;
     syncGisLayerCheckboxes();
@@ -7135,7 +7181,7 @@ function initBuyerTourSystem() {
       const el = document.getElementById(id);
       if (el) tourState.observer.observe(el, { attributes: true, attributeFilter: ['class'] });
     });
-    document.querySelectorAll('.modal-backdrop').forEach(el => {
+    document.querySelectorAll('.modal-backdrop, .drawer-backdrop').forEach(el => {
       tourState.observer.observe(el, { attributes: true, attributeFilter: ['class'] });
     });
   }
@@ -7146,8 +7192,11 @@ function initBuyerTourSystem() {
   window.addEventListener('scrollend', scheduleTourReposition, { passive: true });
 
   syncBuyerTourAlertState();
-  if (!hasSeenBuyerTour() && !isConsoleAlertActive() && !state.exerciseMode) {
-    tourState.welcomeTimer = setTimeout(showBuyerTourWelcome, 800);
+  if (!hasSeenBuyerTour()) {
+    tourState.welcomeTimer = setTimeout(() => {
+      tourState.welcomeReady = true;
+      showBuyerTourWelcome(false);
+    }, 800);
   }
 }
 

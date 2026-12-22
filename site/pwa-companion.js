@@ -252,6 +252,13 @@
 
     // Determine authoritative alert mode (Exercise vs Live separation)
     var cachedMeta = ack.alertId ? companion.alertMetaById.get(ack.alertId) : null;
+    if (cachedMeta && cachedMeta.isTest) {
+      if (typeof window.showToast === 'function') {
+        var testStatusTxt = status === 'assist' ? 'Need Assistance' : 'Acknowledged – Safe';
+        window.showToast('Test Push response received (' + roleLabel(role) + '): ' + testStatusTxt);
+      }
+      return;
+    }
     var mode = 'LIVE';
     if (cachedMeta && cachedMeta.mode) mode = cachedMeta.mode;
     else if (String(ack.mode || '').toUpperCase() === 'EXERCISE') mode = 'EXERCISE';
@@ -734,6 +741,41 @@
       '&role=' + encodeURIComponent(companion.suggestedRole);
   }
 
+  function sendTestPush() {
+    ensureSessionReady().then(function () {
+      if (companion.devices.size === 0) {
+        if (typeof window.showToast === 'function') {
+          window.showToast('No paired devices yet — scan the QR code on a phone or open the Phone Simulator first.');
+        }
+        return;
+      }
+
+      var testId = 'TEST-PUSH-' + String(Date.now()).slice(-6);
+      var testTitle = 'TEST NOTIFICATION — Ping Alert Connectivity Check';
+      var testPayload = {
+        type: 'alert',
+        msgId: 'test-push-' + Date.now(),
+        id: testId,
+        title: testTitle,
+        mode: 'EXERCISE',
+        priority: 'Test',
+        sentAt: new Date().toISOString(),
+        instructions: 'TEST NOTIFICATION ONLY — No emergency action required. Tap Acknowledge – Safe to confirm round-trip delivery.',
+        familyText: 'TEST NOTIFICATION ONLY — Confirming Ping Alert mobile notification delivery for Sheppard AFB.',
+        zone: 'Sheppard AFB — Mobile Push Connectivity Test',
+        gateStatus: 'Test notification — normal base operations unaffected.'
+      };
+
+      companion.alertMetaById.set(testId, { mode: 'EXERCISE', title: testTitle, isTest: true });
+      dispatchToCompanions(testPayload);
+
+      if (typeof window.showToast === 'function') {
+        var count = companion.devices.size;
+        window.showToast('Sent TEST push notification to ' + count + ' paired device' + (count === 1 ? '' : 's') + '.');
+      }
+    });
+  }
+
   function openSimulator() {
     ensureSessionReady().then(function () {
       var dock = getEl('pwa-sim-dock');
@@ -741,12 +783,9 @@
       document.body.classList.add('pwa-sim-open');
       reloadSimulatorFrame();
       if (dock) dock.classList.remove('hidden');
-      // Close drawer backdrop so the evaluator can trigger console notifications while watching the phone
-      if (typeof window.closeDrawer === 'function') {
-        window.closeDrawer('pwa-companion-drawer');
-      } else {
-        var drawer = getEl('pwa-companion-drawer');
-        if (drawer) drawer.classList.remove('open');
+      // Return from Profile page to Command Home so the evaluator can trigger console alerts while watching the phone
+      if (typeof state !== 'undefined' && state.view === 'profile' && typeof window.switchView === 'function') {
+        window.switchView('home');
       }
     });
   }
@@ -782,23 +821,19 @@
 
   function openCompanionDrawer() {
     switchTab('recipient');
-    if (typeof window.openDrawer === 'function') {
-      window.openDrawer('pwa-companion-drawer');
-    } else {
-      var drawer = getEl('pwa-companion-drawer');
-      if (drawer) drawer.classList.add('open');
+    if (typeof window.switchView === 'function') {
+      window.switchView('profile');
     }
-    var drawerBody = document.querySelector('#pwa-companion-drawer .drawer-body');
-    if (drawerBody) drawerBody.scrollTop = 0;
     ensureSessionReady();
+    var regSection = getEl('pwa-companion-drawer');
+    if (regSection && window.innerWidth <= 960 && typeof regSection.scrollIntoView === 'function') {
+      regSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
   }
 
   function closeCompanionDrawer() {
-    if (typeof window.closeDrawer === 'function') {
-      window.closeDrawer('pwa-companion-drawer');
-    } else {
-      var drawer = getEl('pwa-companion-drawer');
-      if (drawer) drawer.classList.remove('open');
+    if (typeof window.switchView === 'function') {
+      window.switchView('home');
     }
   }
 
@@ -817,10 +852,7 @@
   }
 
   function bindUI() {
-    var openBtn = getEl('btn-test-phone');
-    var closeBtn = getEl('pwa-drawer-close');
     var doneBtn = getEl('pwa-drawer-done');
-    var backdrop = getEl('pwa-companion-drawer');
     var tabRec = getEl('pwa-tab-recipient');
     var tabCmd = getEl('pwa-tab-command');
     var roleBaseBtn = getEl('pwa-reg-role-base');
@@ -831,18 +863,12 @@
     var regenCancel = getEl('pwa-regen-cancel-btn');
     var regenConfirm = getEl('pwa-regen-confirm-btn');
     var simBtn = getEl('pwa-btn-simulator');
+    var testPushBtn = getEl('pwa-btn-test-push');
     var simClose = getEl('pwa-sim-close');
     var simDrawer = getEl('pwa-sim-drawer');
     var simReplay = getEl('pwa-sim-replay');
 
-    if (openBtn) openBtn.addEventListener('click', openCompanionDrawer);
-    if (closeBtn) closeBtn.addEventListener('click', closeCompanionDrawer);
     if (doneBtn) doneBtn.addEventListener('click', closeCompanionDrawer);
-    if (backdrop) {
-      backdrop.addEventListener('click', function (ev) {
-        if (ev.target === backdrop) closeCompanionDrawer();
-      });
-    }
     if (tabRec) tabRec.addEventListener('click', function () { switchTab('recipient'); });
     if (tabCmd) tabCmd.addEventListener('click', function () { switchTab('command'); });
     if (roleBaseBtn) roleBaseBtn.addEventListener('click', function () { setSuggestedRole('base'); });
@@ -891,6 +917,7 @@
       });
     }
     if (simBtn) simBtn.addEventListener('click', openSimulator);
+    if (testPushBtn) testPushBtn.addEventListener('click', sendTestPush);
     if (simClose) simClose.addEventListener('click', closeSimulator);
     if (simDrawer) simDrawer.addEventListener('click', openCompanionDrawer);
     if (simReplay) simReplay.addEventListener('click', replaySimulatorOnboarding);
@@ -916,6 +943,9 @@
     wrapV8Hooks();
     bindUI();
     renderDevices();
+    window.ensureCompanionSessionReady = ensureSessionReady;
+    window.openCompanionDrawer = openCompanionDrawer;
+    window.switchCompanionTab = switchTab;
   }
 
   if (document.readyState === 'loading') {

@@ -11,7 +11,7 @@
    ========================================================================== */
 
 /* Topbar layout tuning so view titles (e.g., "Command Home") never truncate
-   at 1366x768 or 1024x768 when "Mobile App Registration" is present. */
+   at 1366x768 or 1024x768. */
 .topbar {
   padding: 0 16px;
   gap: 10px;
@@ -38,42 +38,6 @@
   padding: 4px 8px;
 }
 
-.pwa-header-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  white-space: nowrap;
-  flex-shrink: 0;
-  min-height: 32px;
-  padding: 4px 9px;
-  font-size: 12px;
-  font-weight: 600;
-  background: var(--bg-surface);
-  border: 1px solid var(--border-strong);
-  color: var(--ink-1);
-}
-.pwa-header-btn:hover {
-  background: var(--bg-subtle);
-  border-color: var(--blue);
-  color: var(--blue-ink);
-}
-.pwa-header-btn svg {
-  flex-shrink: 0;
-}
-
-html[data-theme="dark"] .pwa-header-btn,
-body.theme-dark .pwa-header-btn {
-  background: #1E293B;
-  border-color: #475569;
-  color: #F8FAFC;
-}
-html[data-theme="dark"] .pwa-header-btn:hover,
-body.theme-dark .pwa-header-btn:hover {
-  background: #334155;
-  border-color: #60A5FA;
-  color: #BFDBFE;
-}
-
 /* Tighter topbar spacing at 1024px to prevent overflow or wrapping */
 @media (max-width: 1180px) {
   .topbar {
@@ -83,18 +47,114 @@ body.theme-dark .pwa-header-btn:hover {
   .topbar-right {
     gap: 5px;
   }
-  .pwa-header-btn {
-    padding: 4px 8px;
-    font-size: 12px;
-  }
   .sync-pill {
     padding: 4px 7px;
   }
 }
 
-/* Drawer Sizing & Header */
-.pwa-drawer-panel {
-  max-width: 580px;
+/* User Profile Page Layout & In-Flow Mobile Companion Registration Card */
+.profile-page-grid {
+  display: grid;
+  grid-template-columns: 310px minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+
+@media (max-width: 1180px) {
+  .profile-page-grid {
+    grid-template-columns: 260px minmax(0, 1fr);
+    gap: 14px;
+  }
+}
+
+@media (max-width: 960px) {
+  .profile-page-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+body.pwa-sim-open .profile-page-grid,
+body.qrc-dock-open .profile-page-grid {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.profile-operator-card {
+  gap: 14px;
+}
+
+.profile-op-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.profile-avatar-lg {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: #1E3A8A;
+  color: #DBEAFE;
+  font-size: 16px;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.profile-op-identity {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.profile-op-role {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink-2);
+}
+
+.profile-detail-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-size: 12.5px;
+}
+
+.profile-reg-card {
+  padding: 0;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.profile-reg-header {
+  padding: 14px 18px;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.profile-reg-body {
+  padding: 16px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.profile-reg-footer {
+  padding: 12px 18px;
+  border-top: 1px solid var(--border);
+  background: var(--bg-subtle);
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
 }
 
 .pwa-drawer-title-wrap {
@@ -580,9 +640,51 @@ body.theme-dark .pwa-token-chip {
   font-size: 13px;
 }
 
+.pwa-sim-action-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
 .pwa-sim-action-row .btn {
   width: 100%;
   justify-content: center;
+}
+
+/* iPhone & Android Step-by-Step Pairing Instructions */
+.pwa-phone-steps-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.pwa-phone-steps-card {
+  background: var(--bg-subtle);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 10px 12px;
+  font-size: 12.5px;
+  color: var(--ink-2);
+}
+
+.pwa-phone-steps-card > strong {
+  display: block;
+  margin-bottom: 5px;
+  font-size: 13px;
+  color: var(--ink-1);
+}
+
+.pwa-phone-steps-list {
+  margin: 0;
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  line-height: 1.4;
+}
+
+.pwa-phone-steps-list strong {
+  color: var(--ink-1);
 }
 
 .pwa-local-hint {
@@ -1007,15 +1109,34 @@ body.theme-dark .pwa-token-chip {
 }
 
 @media (max-width: 640px) {
+  .profile-reg-header,
+  .profile-reg-body,
+  .profile-reg-footer {
+    padding-left: 12px;
+    padding-right: 12px;
+  }
+  .pwa-tabs {
+    padding: 0 12px;
+  }
   .pwa-stepper {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-  .pwa-role-grid {
+  .pwa-role-grid,
+  .pwa-phone-steps-grid,
+  .pwa-sim-action-row {
     grid-template-columns: 1fr;
   }
   .pwa-pair-card {
     flex-direction: column;
-    align-items: flex-start;
+    align-items: center;
+  }
+  .pwa-qr-frame {
+    width: min(220px, 100%);
+    height: auto;
+    aspect-ratio: 1 / 1;
+  }
+  .pwa-pair-info {
+    width: 100%;
   }
   .pwa-summary-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
