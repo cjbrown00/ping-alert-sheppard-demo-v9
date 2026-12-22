@@ -2859,16 +2859,203 @@ label:has(> input[type="radio"]):not(.gis-layer-row):not(.switch-row):not(.chk-t
 .hm-red { background: #DC2626; }
 
 /* ==========================================================================
-   UPGRADE 5: Floating Non-Blocking 5-Step Guided Buyer Tour
+   UPGRADE 5: Floating Non-Blocking 9-Step Guided Buyer Tour & First-Visit CTA
    ========================================================================== */
+.tour-header-cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+  white-space: nowrap;
+  height: 36px;
+  min-height: 36px;
+  padding: 0 12px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1;
+  background: #2563EB;
+  border: 1px solid #1D4ED8;
+  color: #FFFFFF;
+  transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease, box-shadow 0.14s ease;
+}
+.tour-header-cta:hover:not(:disabled),
+.tour-header-cta:active:not(:disabled) {
+  background: #1D4ED8;
+  border-color: #1E40AF;
+  color: #FFFFFF;
+}
+.tour-header-cta svg {
+  flex-shrink: 0;
+}
+.tour-cta-label {
+  display: inline;
+}
+
+.sidebar-tour-btn {
+  border-color: #2563EB;
+  background: rgba(37, 99, 235, 0.22);
+  color: #EFF6FF;
+}
+.sidebar-tour-btn:hover {
+  background: rgba(37, 99, 235, 0.36);
+  border-color: #60A5FA;
+  color: #FFFFFF;
+}
+
+@keyframes tourCtaPulse {
+  0% { box-shadow: 0 0 0 0 rgba(37, 99, 235, 0.55); }
+  70% { box-shadow: 0 0 0 7px rgba(37, 99, 235, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(37, 99, 235, 0); }
+}
+.tour-header-cta.tour-cta-pulse {
+  animation: tourCtaPulse 0.6s ease-out 2;
+}
+@media (prefers-reduced-motion: reduce) {
+  .tour-header-cta.tour-cta-pulse {
+    animation: none !important;
+  }
+}
+
+.tour-header-cta.tour-cta-quiet {
+  background: transparent;
+  border: 1px solid #93C5FD;
+  color: #1D4ED8;
+  animation: none !important;
+  box-shadow: none;
+}
+.tour-header-cta.tour-cta-quiet:hover:not(:disabled),
+.tour-header-cta.tour-cta-quiet:active:not(:disabled) {
+  background: #EFF6FF;
+  border-color: #2563EB;
+  color: #1D4ED8;
+}
+
+@media (max-width: 1180px) {
+  .tour-header-cta {
+    padding: 0 9px;
+    gap: 5px;
+  }
+  .mode-seg-btn {
+    padding: 4px 8px;
+  }
+}
+@media (max-width: 860px) {
+  .tour-header-cta {
+    padding: 0 8px;
+    font-size: 12px;
+  }
+}
+@media (max-width: 720px) {
+  .tour-header-cta {
+    display: none;
+  }
+}
+
+/* First-visit non-blocking welcome popover */
+.tour-welcome-popover {
+  position: fixed;
+  z-index: 260;
+  width: 344px;
+  max-width: calc(100vw - 16px);
+  background: var(--bg-surface);
+  color: var(--ink-1);
+  border: 1.5px solid var(--blue);
+  border-radius: 12px;
+  box-shadow: 0 14px 36px rgba(15, 23, 42, 0.22);
+  padding: 14px 16px;
+}
+.tour-welcome-arrow {
+  position: absolute;
+  top: -6px;
+  left: var(--arrow-left, 50%);
+  width: 10px;
+  height: 10px;
+  margin-left: -5px;
+  background: var(--bg-surface);
+  border-top: 1.5px solid var(--blue);
+  border-left: 1.5px solid var(--blue);
+  transform: rotate(45deg);
+}
+.tour-welcome-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+.tour-welcome-title {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.35;
+  color: var(--ink-1);
+}
+.tour-welcome-close {
+  appearance: none;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  color: var(--ink-2);
+  width: 28px;
+  height: 28px;
+  min-width: 28px;
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.tour-welcome-close:hover {
+  background: var(--bg-hover);
+  color: var(--ink-1);
+}
+.tour-welcome-body {
+  margin: 0 0 12px;
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--ink-2);
+}
+.tour-welcome-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.tour-welcome-secondary {
+  appearance: none;
+  background: transparent;
+  border: none;
+  padding: 6px 8px;
+  min-height: 32px;
+  border-radius: 6px;
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--ink-2);
+  cursor: pointer;
+}
+.tour-welcome-secondary:hover {
+  background: var(--bg-hover);
+  color: var(--ink-1);
+}
+
+/* Tour card & sizing variants */
+body.buyer-tour-active #main-stage {
+  padding-bottom: 260px;
+}
+
 .buyer-tour-card {
   position: fixed;
   bottom: 18px;
   right: 18px;
   z-index: 380;
   width: 356px;
-  max-width: calc(100vw - 36px);
-  max-height: calc(100vh - 80px);
+  max-width: calc(100vw - 16px);
+  max-height: calc(100vh - 16px);
   overflow-y: auto;
   background: var(--bg-surface);
   color: var(--ink-1);
@@ -2878,6 +3065,88 @@ label:has(> input[type="radio"]):not(.gis-layer-row):not(.switch-row):not(.chk-t
   display: flex;
   flex-direction: column;
 }
+.buyer-tour-card.tour-card-compact {
+  width: 244px;
+}
+.buyer-tour-card.tour-card-compact .tour-header {
+  padding: 9px 11px 7px;
+}
+.buyer-tour-card.tour-card-compact .tour-body {
+  padding: 9px 11px;
+  gap: 5px;
+}
+.buyer-tour-card.tour-card-compact .tour-title {
+  font-size: 13px;
+}
+.buyer-tour-card.tour-card-compact .tour-desc {
+  font-size: 12px;
+  line-height: 1.4;
+}
+.buyer-tour-card.tour-card-compact .tour-footer {
+  padding: 8px 11px 9px;
+}
+
+.buyer-tour-card.tour-card-wide {
+  width: min(680px, calc(100vw - 16px));
+}
+.buyer-tour-card.tour-card-wide .tour-header {
+  padding: 7px 14px 5px;
+}
+.buyer-tour-card.tour-card-wide .tour-body {
+  padding: 6px 14px;
+  gap: 3px;
+}
+.buyer-tour-card.tour-card-wide .tour-title {
+  font-size: 13px;
+}
+.buyer-tour-card.tour-card-wide .tour-desc {
+  font-size: 12px;
+  line-height: 1.38;
+}
+.buyer-tour-card.tour-card-wide .tour-footer {
+  padding: 6px 14px 8px;
+}
+
+.tour-paused-pill {
+  position: fixed;
+  bottom: 12px;
+  left: 12px;
+  z-index: 240;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px 6px 12px;
+  border-radius: 999px;
+  background: var(--bg-surface);
+  color: var(--ink-1);
+  border: 1.5px solid var(--blue);
+  box-shadow: 0 6px 18px rgba(15, 23, 42, 0.18);
+  font-size: 12.5px;
+  font-weight: 600;
+}
+.tour-paused-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--blue);
+  flex-shrink: 0;
+}
+.tour-paused-exit {
+  appearance: none;
+  background: transparent;
+  border: none;
+  color: var(--ink-2);
+  font-size: 16px;
+  line-height: 1;
+  padding: 2px 6px;
+  border-radius: 4px;
+  cursor: pointer;
+}
+.tour-paused-exit:hover {
+  background: var(--bg-hover);
+  color: var(--ink-1);
+}
+
 .tour-header {
   padding: 12px 14px 8px;
   display: flex;
@@ -3125,6 +3394,41 @@ html[data-theme="dark"] .tour-highlight {
 html[data-theme="dark"] .buyer-tour-card {
   border-color: #60A5FA;
 }
+html[data-theme="dark"] .tour-header-cta {
+  background: #1D4ED8;
+  border-color: #60A5FA;
+  color: #FFFFFF;
+}
+html[data-theme="dark"] .tour-header-cta:hover {
+  background: #2563EB;
+  border-color: #93C5FD;
+  color: #FFFFFF;
+}
+html[data-theme="dark"] .tour-header-cta.tour-cta-quiet {
+  background: transparent;
+  border-color: #3B82F6;
+  color: #93C5FD;
+  animation: none !important;
+  box-shadow: none;
+}
+html[data-theme="dark"] .tour-header-cta.tour-cta-quiet:hover {
+  background: rgba(37, 99, 235, 0.16);
+  border-color: #60A5FA;
+  color: #DBEAFE;
+}
+html[data-theme="dark"] .tour-welcome-popover {
+  border-color: #60A5FA;
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.55);
+}
+html[data-theme="dark"] .tour-welcome-arrow {
+  border-top-color: #60A5FA;
+  border-left-color: #60A5FA;
+}
+html[data-theme="dark"] .tour-paused-pill {
+  border-color: #60A5FA;
+  background: #111827;
+  color: #F8FAFC;
+}
 html[data-theme="dark"] .rp-pa-wave span {
   background: #60A5FA;
 }
@@ -3144,4 +3448,714 @@ html[data-theme="dark"] select:focus-visible,
 html[data-theme="dark"] textarea:focus-visible,
 html[data-theme="dark"] [tabindex]:focus-visible {
   outline-color: #60A5FA;
+}
+
+/* ==========================================================================
+   PASS 2 UX FIXES (Chris Feedback, 21 Dec 2026)
+   1) Compact home tiles  2) Elevated FPCON  3) Action Needed above fold
+   4) Unified New Alert · Scenarios & QRCs  5) Events Log templates
+   6) Daily vs Named Exercises  7) Templates surfaced with Alerts
+   ========================================================================== */
+
+/* Tighten Command Home vertical rhythm so FPCON, Action Needed & tiles sit above fold */
+.main-stage {
+  padding: 18px 24px 24px;
+}
+#view-home {
+  gap: 12px;
+}
+#home-incident-state {
+  padding: 8px 14px;
+}
+#home-quicklaunch-section .section-head {
+  margin-bottom: 8px;
+}
+
+/* Fix 1: Compact alert tiles on Command Home (4 cols >= 1280px, 3 cols at ~1024px)
+   Uses class selector .home-scenarios-compact (0-1-0) so pwa-companion.css's
+   body.pwa-sim-open #home-scenarios-grid (0-2-1) still wins when simulator is open. */
+.home-scenarios-compact {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+.home-scenarios-compact .scenario-card {
+  padding: 9px 11px;
+  gap: 6px;
+  border-radius: 8px;
+  min-height: 0;
+}
+.home-scenarios-compact .sc-top {
+  gap: 6px;
+  align-items: flex-start;
+}
+.home-scenarios-compact .sc-title {
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1.25;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.home-scenarios-compact .sc-scope {
+  font-size: 12px;
+  line-height: 1.25;
+  margin-top: 2px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.home-scenarios-compact .sc-bottom {
+  padding-top: 6px;
+  gap: 6px;
+}
+.home-scenarios-compact .sc-count {
+  font-size: 12px;
+  white-space: nowrap;
+}
+.home-scenarios-compact .scenario-card .pill {
+  padding: 1px 6px;
+  font-size: 12px;
+  flex-shrink: 0;
+}
+.home-scenarios-compact .scenario-card .btn,
+.home-scenarios-compact .scenario-card .btn-safety {
+  min-height: 32px;
+  padding: 4px 10px;
+  font-size: 12px;
+  line-height: 1.2;
+}
+@media (min-width: 1400px) {
+  .home-scenarios-compact {
+    gap: 14px;
+  }
+}
+@media (max-width: 1279px) {
+  .home-scenarios-compact {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+  }
+}
+@media (max-width: 860px) {
+  .home-scenarios-compact {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Topbar title truncation & FPCON pill spacing:
+   Higher specificity than pwa-companion.css's .topbar-title { flex-shrink: 0 }
+   so long titles always clip cleanly with an ellipsis BEFORE #topbar-fpcon-pill
+   or .topbar-right, never painting behind/underneath them. */
+.topbar .topbar-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.topbar .topbar-title-group {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+}
+.topbar-title-group .topbar-title {
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 100%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.topbar-title-group .topbar-crumb {
+  flex: 0 999 auto;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Topbar compact FPCON indicator (hides before crowding 1024px or single-row header) */
+.topbar-fpcon-pill {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 28px;
+  padding: 2px 10px;
+  border-radius: 999px;
+  border: 1.5px solid var(--border-strong);
+  font-family: inherit;
+  font-size: 12px;
+  line-height: 1.2;
+  cursor: pointer;
+  white-space: nowrap;
+  flex-shrink: 0;
+  transition: transform 0.1s ease, filter 0.12s ease;
+}
+.topbar-fpcon-pill:hover {
+  filter: brightness(0.96);
+}
+.topbar-fpcon-lbl {
+  font-weight: 600;
+  opacity: 0.9;
+}
+@media (max-width: 1700px) {
+  .topbar-title-group .topbar-crumb { display: none; }
+}
+@media (max-width: 1540px) {
+  header.topbar { padding: 0 14px; gap: 8px; }
+  .clock-readout .clock-local { display: none; }
+}
+@media (max-width: 1480px) {
+  header.topbar { padding: 0 12px; gap: 8px; }
+  .topbar .topbar-left { gap: 8px; }
+  .topbar-title-group .topbar-title { font-size: 16px; }
+  .topbar-fpcon-pill { padding: 2px 9px; }
+}
+@media (max-width: 1419px) {
+  .topbar-fpcon-pill { display: none; }
+}
+@media (max-width: 1366px) {
+  header.topbar { padding: 0 14px; gap: 8px; }
+  .topbar-title-group .topbar-title { font-size: 16.5px; }
+}
+@media (max-width: 1180px) {
+  header.topbar { padding: 0 12px; gap: 8px; }
+  .topbar-title-group .topbar-title { font-size: 16px; }
+}
+@media (max-width: 860px) {
+  .topbar-title-group .topbar-title { font-size: 15px; }
+}
+
+/* Fixes 2 & 3: Top Operational Priority Row (FPCON Module + Action Needed Panel) */
+.home-ops-top-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+  gap: 12px;
+  align-items: stretch;
+}
+@media (max-width: 1020px) {
+  .home-ops-top-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+body.pwa-sim-open .home-ops-top-grid {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+/* Fix 2: Elevated FPCON Module */
+.fpcon-module {
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 10px;
+  border-left: 6px solid #CA8A04;
+}
+.fpcon-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.fpcon-title-wrap {
+  min-width: 0;
+}
+.fpcon-eyebrow {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--ink-2);
+}
+.fpcon-level-row {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 2px;
+}
+.fpcon-level-value {
+  font-size: 24px;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  line-height: 1.1;
+}
+.fpcon-level-desc {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink-2);
+}
+.fpcon-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.fpcon-scale {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 4px;
+}
+@media (max-width: 600px) {
+  .fpcon-scale {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.fpcon-step {
+  appearance: none;
+  min-height: 28px;
+  padding: 3px 4px;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  background: var(--bg-surface);
+  color: var(--ink-2);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.fpcon-step:hover {
+  background: var(--bg-hover);
+  border-color: var(--border-strong);
+}
+.fpcon-step.active.fpcon-step-normal { background: #15803D; border-color: #166534; color: #FFFFFF; }
+.fpcon-step.active.fpcon-step-alpha  { background: #1D4ED8; border-color: #1E40AF; color: #FFFFFF; }
+.fpcon-step.active.fpcon-step-bravo  { background: #CA8A04; border-color: #A16207; color: #FFFFFF; }
+.fpcon-step.active.fpcon-step-charlie{ background: #C2410C; border-color: #9A3412; color: #FFFFFF; }
+.fpcon-step.active.fpcon-step-delta  { background: #B91C1C; border-color: #991B1B; color: #FFFFFF; }
+
+.fpcon-meta-row {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 12px;
+  color: var(--ink-2);
+}
+.fpcon-reason {
+  color: var(--ink-3);
+}
+
+/* DoD FPCON Color Coding (WCAG AA Light + Dark) */
+.fpcon-module.fpcon-normal, .topbar-fpcon-pill.fpcon-normal {
+  border-color: #16A34A;
+  border-left-color: #15803D;
+  background: #F0FDF4;
+  color: #14532D;
+}
+.fpcon-module.fpcon-normal .fpcon-level-value { color: #15803D; }
+.fpcon-pill-normal { background: #15803D; color: #FFFFFF; }
+
+.fpcon-module.fpcon-alpha, .topbar-fpcon-pill.fpcon-alpha {
+  border-color: #3B82F6;
+  border-left-color: #1D4ED8;
+  background: #EFF6FF;
+  color: #1E3A8A;
+}
+.fpcon-module.fpcon-alpha .fpcon-level-value { color: #1D4ED8; }
+.fpcon-pill-alpha { background: #1D4ED8; color: #FFFFFF; }
+
+.fpcon-module.fpcon-bravo, .topbar-fpcon-pill.fpcon-bravo {
+  border-color: #EAB308;
+  border-left-color: #CA8A04;
+  background: #FEFCE8;
+  color: #713F12;
+}
+.fpcon-module.fpcon-bravo .fpcon-level-value { color: #854D0E; }
+.fpcon-pill-bravo { background: #A16207; color: #FFFFFF; }
+
+.fpcon-module.fpcon-charlie, .topbar-fpcon-pill.fpcon-charlie {
+  border-color: #EA580C;
+  border-left-color: #C2410C;
+  background: #FFF7ED;
+  color: #7C2D12;
+}
+.fpcon-module.fpcon-charlie .fpcon-level-value { color: #C2410C; }
+.fpcon-pill-charlie { background: #C2410C; color: #FFFFFF; }
+
+.fpcon-module.fpcon-delta, .topbar-fpcon-pill.fpcon-delta {
+  border-color: #DC2626;
+  border-left-color: #B91C1C;
+  background: #FEF2F2;
+  color: #7F1D1D;
+}
+.fpcon-module.fpcon-delta .fpcon-level-value { color: #B91C1C; }
+.fpcon-pill-delta { background: #B91C1C; color: #FFFFFF; }
+
+html[data-theme="dark"] .fpcon-module.fpcon-normal,
+html[data-theme="dark"] .topbar-fpcon-pill.fpcon-normal {
+  background: #0D2E1B; border-color: #16A34A; border-left-color: #22C55E; color: #BBF7D0;
+}
+html[data-theme="dark"] .fpcon-module.fpcon-normal .fpcon-level-value { color: #86EFAC; }
+html[data-theme="dark"] .fpcon-module.fpcon-alpha,
+html[data-theme="dark"] .topbar-fpcon-pill.fpcon-alpha {
+  background: #14264A; border-color: #3B82F6; border-left-color: #60A5FA; color: #BFDBFE;
+}
+html[data-theme="dark"] .fpcon-module.fpcon-alpha .fpcon-level-value { color: #93C5FD; }
+html[data-theme="dark"] .fpcon-module.fpcon-bravo,
+html[data-theme="dark"] .topbar-fpcon-pill.fpcon-bravo {
+  background: #332707; border-color: #EAB308; border-left-color: #FACC15; color: #FEF08A;
+}
+html[data-theme="dark"] .fpcon-module.fpcon-bravo .fpcon-level-value { color: #FDE047; }
+html[data-theme="dark"] .fpcon-module.fpcon-charlie,
+html[data-theme="dark"] .topbar-fpcon-pill.fpcon-charlie {
+  background: #3D1D08; border-color: #EA580C; border-left-color: #FB923C; color: #FED7AA;
+}
+html[data-theme="dark"] .fpcon-module.fpcon-charlie .fpcon-level-value { color: #FDBA74; }
+html[data-theme="dark"] .fpcon-module.fpcon-delta,
+html[data-theme="dark"] .topbar-fpcon-pill.fpcon-delta {
+  background: #3B1219; border-color: #EF4444; border-left-color: #F87171; color: #FECACA;
+}
+html[data-theme="dark"] .fpcon-module.fpcon-delta .fpcon-level-value { color: #FCA5A5; }
+html[data-theme="dark"] .fpcon-module .fpcon-eyebrow,
+html[data-theme="dark"] .fpcon-module .fpcon-level-desc,
+html[data-theme="dark"] .fpcon-module .fpcon-meta,
+html[data-theme="dark"] .fpcon-module .fpcon-reason {
+  color: var(--ink-2);
+}
+html[data-theme="dark"] .fpcon-step.active.fpcon-step-bravo {
+  color: #0F172A;
+  background: #FACC15;
+  border-color: #EAB308;
+}
+
+/* Fix 3: Action Needed Panel (Above the Fold) */
+.action-needed-card {
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.action-needed-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.action-needed-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.action-needed-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 4px 8px;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  background: var(--bg-subtle);
+  font-size: 12px;
+}
+.action-needed-row-left {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  flex: 1;
+}
+.action-needed-txt {
+  color: var(--ink-1);
+  font-weight: 500;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+@media (max-width: 680px) {
+  .action-needed-txt { white-space: normal; }
+  .action-needed-row { flex-wrap: wrap; }
+}
+.action-needed-row .btn-sm {
+  min-height: 28px;
+  padding: 2px 9px;
+  font-size: 12px;
+  flex-shrink: 0;
+}
+.action-needed-allclear {
+  padding: 10px 12px;
+  border-radius: 6px;
+  border: 1px solid var(--p3-border);
+  background: var(--p3-bg);
+  color: var(--p3-ink);
+  font-size: 12.5px;
+  font-weight: 600;
+}
+.home-dash-action-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 7px 10px;
+  margin-bottom: 10px;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  background: var(--bg-subtle);
+  font-size: 12px;
+}
+.home-dash-action-bar.has-pending {
+  border-color: var(--p2-border);
+  background: var(--p2-bg);
+  color: var(--p2-ink);
+}
+.home-dash-action-bar.all-clear {
+  border-color: var(--p3-border);
+  background: var(--p3-bg);
+  color: var(--p3-ink);
+}
+
+/* Fixes 4 & 7: Unified New Alert · Scenarios, QRCs & Templates Workbench */
+.comp-wb-tabs {
+  margin-bottom: 0;
+  border-bottom: none;
+}
+.comp-sc-picker-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 7px;
+  max-height: 204px;
+  overflow-y: auto;
+  padding-right: 2px;
+}
+@media (max-width: 1180px) {
+  .comp-sc-picker-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 680px) {
+  .comp-sc-picker-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.comp-sc-tile {
+  appearance: none;
+  text-align: left;
+  width: 100%;
+  padding: 7px 9px;
+  border-radius: 7px;
+  border: 1px solid var(--border);
+  background: var(--bg-subtle);
+  color: var(--ink-1);
+  font-family: inherit;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  transition: border-color 0.12s ease, background-color 0.12s ease;
+}
+.comp-sc-tile:hover {
+  border-color: var(--border-strong);
+  background: var(--bg-hover);
+}
+.comp-sc-tile.active {
+  border-color: var(--blue);
+  background: var(--blue-bg);
+  box-shadow: 0 0 0 1px var(--blue);
+}
+.comp-sc-tile-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 6px;
+}
+.comp-sc-tile-name {
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.25;
+  color: var(--ink-1);
+}
+.comp-sc-tile-meta {
+  font-size: 12px;
+  color: var(--ink-3);
+}
+.comp-inline-qrc {
+  border: 1px solid var(--blue-border);
+  background: var(--bg-subtle);
+  border-radius: 8px;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.comp-templates-strip {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+@media (max-width: 680px) {
+  .comp-templates-strip {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.comp-tpl-card {
+  border: 1px solid var(--border);
+  background: var(--bg-subtle);
+  border-radius: 8px;
+  padding: 9px 11px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 6px;
+}
+.comp-tpl-title {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--ink-1);
+}
+.comp-tpl-snippet {
+  font-size: 12px;
+  color: var(--ink-3);
+  line-height: 1.35;
+}
+
+/* Fix 5: Command Post Events Log Templates */
+.log-template-picker {
+  padding: 12px 14px;
+}
+.log-tpl-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.log-tpl-chip {
+  appearance: none;
+  min-height: 28px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--bg-surface);
+  color: var(--ink-2);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.12s ease, border-color 0.12s ease, color 0.12s ease;
+}
+.log-tpl-chip:hover {
+  background: var(--bg-hover);
+  border-color: var(--border-strong);
+  color: var(--ink-1);
+}
+.log-tpl-chip.active {
+  background: var(--blue);
+  border-color: var(--blue-ink);
+  color: #FFFFFF;
+}
+.log-tpl-form {
+  border-top: 1px solid var(--border);
+  padding-top: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.log-tpl-form-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.log-tpl-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+@media (max-width: 680px) {
+  .log-tpl-fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Fix 6: Daily vs Named Exercise Identity Controls & Badges */
+.exercise-identity-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 6px 24px;
+  background: var(--ex-bg);
+  border-bottom: 1px solid var(--ex-border);
+  color: var(--ex-ink);
+  font-size: 12px;
+}
+@media (max-width: 860px) {
+  .exercise-identity-bar {
+    padding: 6px 12px;
+  }
+}
+.ex-id-left, .ex-id-right, .ex-name-controls, .ex-preset-chips {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.ex-id-label {
+  font-weight: 700;
+  color: var(--ex-ink);
+}
+.ex-name-input {
+  width: 240px;
+  max-width: 100%;
+  min-height: 28px;
+  padding: 3px 8px;
+  font-size: 12px;
+}
+.ex-preset-chip {
+  appearance: none;
+  min-height: 28px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--ex-border);
+  background: var(--bg-surface);
+  color: var(--ex-ink);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.ex-preset-chip:hover {
+  background: var(--ex-bg);
+  border-color: var(--ex);
+}
+.events-ex-identity-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  border: 1px solid var(--ex-border);
+  background: var(--ex-bg);
+  color: var(--ex-ink);
+  font-size: 12px;
+}
+.pill-ex-named {
+  background: #6D28D9;
+  color: #FFFFFF;
+  border: 1px solid #5B21B6;
+  font-weight: 700;
+  white-space: nowrap;
+}
+html[data-theme="dark"] .pill-ex-named {
+  background: #7C3AED;
+  color: #FFFFFF;
+  border-color: #A78BFA;
+}
+html[data-theme="dark"] .log-tpl-chip.active {
+  background: #2563EB;
+  border-color: #60A5FA;
+  color: #FFFFFF;
 }

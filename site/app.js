@@ -6,7 +6,7 @@
 
 const VIEW_TITLES = {
   home: 'Command Home',
-  composer: 'New Alert',
+  composer: 'New Alert · Scenarios & QRCs',
   accountability: 'Personnel Accountability',
   events: 'Command Post Events Log',
   scenarios: 'Scenarios & QRCs',
@@ -156,6 +156,17 @@ const state = {
   mfrc: { lodging: 12, medical: 9, transport: 6, financial: 4 },
   mfrcExercise: { lodging: 3, medical: 2, transport: 1, financial: 1 },
   qrcDoneSteps: { '400-01': [0, 1] },
+  fpcon: {
+    level: 'BRAVO',
+    since: '15 Dec 1130Z',
+    setBy: 'Col R. Hayes (82 TRW/CC)',
+    reason: 'Baseline AETC installation security posture'
+  },
+  exerciseKind: 'daily',
+  exerciseName: '',
+  composerWbTab: 'scenarios',
+  composerSelectedScenarioId: null,
+  activeLogTemplateId: null,
   competencies: ['Wing Command Post', 'EMNS Controller', 'AFPAAS Coordinator', 'NC3 / QRC Qualified'],
   permMonIncluded: ['TSgt A. Morgan', 'MSgt R. Alvarez', 'Col R. Hayes'],
   permMonExcluded: ['SSgt K. Brooks', 'Capt E. Grant'],
@@ -264,8 +275,8 @@ let liveEventsLog = [
 ];
 
 let exerciseEventsLog = [
-  { num: 1, isoDate: '2026-12-16', day: '16 DEC 2026 (ZULU)', time: '1515Z', cat: 'EXERCISE', op: 'TSgt A. Morgan', text: 'EXERCISE — Launched QRC 500-01 Severe Weather Drill in isolated Exercise Mode (Physical PA & Public SMS blocked) — EXERCISE' },
-  { num: 2, isoDate: '2026-12-16', day: '16 DEC 2026 (ZULU)', time: '1545Z', cat: 'EXERCISE', op: 'TSgt A. Morgan', text: 'EXERCISE — Closed Severe Weather Shelter Drill; 97.1% exercise accountability recorded — EXERCISE' }
+  { num: 1, isoDate: '2026-12-16', day: '16 DEC 2026 (ZULU)', time: '1515Z', cat: 'EXERCISE', op: 'TSgt A. Morgan', exerciseKind: 'daily', text: 'EXERCISE — Launched QRC 500-01 Severe Weather Drill in isolated Exercise Mode (Physical PA & Public SMS blocked) — EXERCISE' },
+  { num: 2, isoDate: '2026-12-16', day: '16 DEC 2026 (ZULU)', time: '1545Z', cat: 'EXERCISE', op: 'TSgt A. Morgan', exerciseKind: 'daily', text: 'EXERCISE — Closed Severe Weather Shelter Drill; 97.1% exercise accountability recorded — EXERCISE' }
 ];
 
 let users = [
@@ -368,6 +379,23 @@ function sortEventsChronologically(arr) {
   });
 }
 
+function escapeHtml(str) {
+  return String(str == null ? '' : str)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function getExercisePrefix() {
+  if (state.exerciseKind === 'named' && String(state.exerciseName || '').trim()) {
+    const clean = String(state.exerciseName).trim().toUpperCase();
+    return clean.startsWith('EXERCISE') ? clean : `EXERCISE ${clean}`;
+  }
+  return 'EXERCISE';
+}
+
 function appendEventsLog(cat, text, forceMode) {
   // forceMode may be boolean (true => EXERCISE, false => LIVE) or 'EXERCISE' / 'LIVE' or undefined (uses current toggle)
   let isEx;
@@ -378,18 +406,36 @@ function appendEventsLog(cat, text, forceMode) {
   const z = todayZuluInfo();
   const targetArr = isEx ? exerciseEventsLog : liveEventsLog;
   const nextNum = targetArr.reduce((m, e) => Math.max(m, e.num || 0), 0) + 1;
-  const cleanText = isEx && !/^EXERCISE\s*—/.test(text) ? `EXERCISE — ${text} — EXERCISE` : text;
+  const isNamedEx = isEx && state.exerciseKind === 'named' && String(state.exerciseName || '').trim().length > 0;
+  let cleanText = text;
+  if (isEx) {
+    if (isNamedEx) {
+      const exPrefix = getExercisePrefix();
+      const inner = String(text || '')
+        .replace(/^(?:EXERCISE(?:\s+[^—]+)?\s*—\s*)+/i, '')
+        .replace(/(?:\s*—\s*EXERCISE)+$/i, '')
+        .trim();
+      cleanText = `${exPrefix} — ${inner} — EXERCISE`;
+    } else if (!/^EXERCISE\s*—/.test(text)) {
+      cleanText = `EXERCISE — ${text} — EXERCISE`;
+    }
+  }
   const entry = {
     num: nextNum,
     isoDate: z.isoDate,
     day: z.day,
     time: z.time,
     cat: isEx ? 'EXERCISE' : cat,
+    subCat: cat,
     op: getRole().name,
     text: cleanText
   };
+  if (isEx) {
+    entry.exerciseKind = isNamedEx ? 'named' : 'daily';
+    if (isNamedEx) entry.exerciseName = String(state.exerciseName).trim();
+  }
   targetArr.push(entry);
-  monEventLogs.unshift({ ts: `${z.isoDate} ${entry.time}`, lvl: 'Information', src: isEx ? 'Exercise' : cat, msg: entry.text });
+  monEventLogs.unshift({ ts: `${z.isoDate} ${entry.time}`, lvl: 'Information', src: isEx ? (isNamedEx ? entry.exerciseName : 'Exercise') : cat, msg: entry.text });
   state.hasOperationalChanges = true;
   renderEventsLog();
   renderPermissions();
@@ -500,6 +546,10 @@ function saveOpsState() {
       accExercise: state.accExercise,
       assistQueue,
       assistQueueExercise,
+      qrcDoneSteps: state.qrcDoneSteps,
+      fpcon: state.fpcon,
+      exerciseKind: state.exerciseKind,
+      exerciseName: state.exerciseName,
       gis: typeof gis !== 'undefined' ? {
         basemap: gis.basemap,
         polyPts: gis.polyPts,
@@ -548,6 +598,12 @@ function restoreOpsState() {
     if (data.accExercise) Object.assign(state.accExercise, data.accExercise);
     if (Array.isArray(data.assistQueue)) assistQueue = data.assistQueue;
     if (Array.isArray(data.assistQueueExercise)) assistQueueExercise = data.assistQueueExercise;
+    if (data.qrcDoneSteps && typeof data.qrcDoneSteps === 'object') state.qrcDoneSteps = data.qrcDoneSteps;
+    if (data.fpcon && typeof data.fpcon === 'object' && FPCON_LEVELS[data.fpcon.level]) {
+      state.fpcon = { ...state.fpcon, ...data.fpcon };
+    }
+    if (data.exerciseKind === 'named' || data.exerciseKind === 'daily') state.exerciseKind = data.exerciseKind;
+    if (typeof data.exerciseName === 'string') state.exerciseName = data.exerciseName;
     if (Array.isArray(data.activeAlerts)) {
       const nowMs = Date.now();
       state.activeAlerts = data.activeAlerts.map(a => ({
@@ -848,6 +904,7 @@ function setExerciseMode(on, silent) {
   if (state.exerciseMode) setEventsLogTab('exercise');
   else setEventsLogTab('live');
 
+  renderExerciseIdentityUi();
   renderBanners();
   refreshAll();
   if (!silent) {
@@ -993,6 +1050,7 @@ function renderBanners() {
       ? 'Disabled: no active alert is currently broadcasting'
       : `Issue All Clear for ${primary.id} (${primary.mode})`;
   }
+  if (typeof syncBuyerTourAlertState === 'function') syncBuyerTourAlertState();
 }
 
 function renderIncidentStateHeader() {
@@ -1116,7 +1174,846 @@ function getChannelState(ch) {
    1. Command Home & Scenarios / QRCs
    ========================================================================== */
 function formatExerciseSubject(title) {
-  return state.exerciseMode ? `EXERCISE — ${title} — EXERCISE` : title;
+  if (!state.exerciseMode) return title;
+  const exPrefix = getExercisePrefix();
+  return `${exPrefix} — ${title} — EXERCISE`;
+}
+
+/* ==========================================================================
+   Pass 2 Helpers: FPCON Module, Action Needed, Unified Composer, Log Templates,
+   and Daily vs Named Exercise Identity
+   ========================================================================== */
+const FPCON_ORDER = ['NORMAL', 'ALPHA', 'BRAVO', 'CHARLIE', 'DELTA'];
+const FPCON_LEVELS = {
+  NORMAL:  { cls: 'fpcon-normal',  pill: 'fpcon-pill-normal',  title: 'Normal',  desc: 'General global threat of possible terrorist activity' },
+  ALPHA:   { cls: 'fpcon-alpha',   pill: 'fpcon-pill-alpha',   title: 'Alpha',   desc: 'Increased general threat of possible terrorist activity' },
+  BRAVO:   { cls: 'fpcon-bravo',   pill: 'fpcon-pill-bravo',   title: 'Bravo',   desc: 'Increased & predictable threat' },
+  CHARLIE: { cls: 'fpcon-charlie', pill: 'fpcon-pill-charlie', title: 'Charlie', desc: 'Incident occurs / imminent action likely' },
+  DELTA:   { cls: 'fpcon-delta',   pill: 'fpcon-pill-delta',   title: 'Delta',   desc: 'Attack occurred / imminent local attack' }
+};
+
+const EXERCISE_PRESETS = ['Exercise Ready Eagle', 'Exercise Beverly Sentinel', 'Exercise Active Shield'];
+
+const SCENARIO_COMPOSER_PRESETS = {
+  shooter: {
+    headline: 'Active Shooter / Lockdown — Building 420 Area',
+    priority: 'Life Safety',
+    groups: ['Wing-Wide'],
+    duty: 'For Sheppard AFB. Active shooter reported near Building Four Twenty. Lock and barricade doors, turn off lights, silence phones, and shelter in place until All Clear.',
+    personal: 'For Sheppard AFB. Lockdown near Building Four Twenty. Stay clear and shelter in place until All Clear.'
+  },
+  weather: {
+    headline: 'Tornado / Severe Weather Warning — Take Shelter',
+    priority: 'Urgent',
+    groups: ['Wing-Wide'],
+    duty: 'For Sheppard AFB. Severe weather and tornado warning is in effect for the installation and surrounding twenty-mile area. Move immediately to designated lowest interior storm shelters away from windows until All Clear.',
+    personal: 'For Sheppard AFB. Tornado warning in effect. Seek lowest interior shelter immediately until All Clear.'
+  },
+  cbrn: {
+    headline: 'CBRN / Hazmat Release — Shelter in Place',
+    priority: 'Life Safety',
+    groups: ['North Gate', 'Wing Ops'],
+    duty: 'For Sheppard AFB. Hazardous material release reported downwind of the flightline sector. Move indoors immediately, close all doors and windows, shut off HVAC systems, and await further guidance.',
+    personal: 'For Sheppard AFB. Hazmat release reported. Move indoors, close windows, and shelter in place immediately.'
+  },
+  recall: {
+    headline: 'Recall / CAT & EOC Activation',
+    priority: 'Life Safety',
+    groups: ['CAT / EOC'],
+    duty: 'For Sheppard AFB. Crisis Action Team and Emergency Operations Center activation ordered by Wing Commander. Report immediately to assigned duty station or Command Post and confirm acknowledgement.',
+    personal: 'For Sheppard AFB. CAT and EOC activation ordered. Report to assigned duty station and confirm receipt.'
+  },
+  security: {
+    headline: 'Security Incident — Perimeter & Access Gates',
+    priority: 'Life Safety',
+    groups: ['North Gate', 'Wing Ops'],
+    duty: 'For Sheppard AFB. Security incident in progress at installation access gates. Avoid affected perimeter areas, follow Security Forces instructions immediately, and shelter indoors until All Clear.',
+    personal: 'For Sheppard AFB. Security incident at access gates. Avoid perimeter and follow Security Forces directions.'
+  },
+  fpcon: {
+    headline: 'FPCON Posture Change — All Installation Personnel',
+    priority: 'Urgent',
+    groups: ['Wing-Wide'],
+    duty: 'For Sheppard AFB. Force Protection Condition has changed by Wing Commander directive. Implement required random antiterrorism measures, expect gate delays, and carry CAC/installation credentials at all times.',
+    personal: 'For Sheppard AFB. FPCON posture change effective immediately. Expect gate delays and carry installation ID.'
+  },
+  afpaas: {
+    headline: 'Personnel Accountability (AFPAAS) Activated',
+    priority: 'Advisory',
+    groups: ['Wing-Wide'],
+    duty: 'For Sheppard AFB. Air Force Personnel Accountability and Assessment System (AFPAAS) accounting is active for the designated area. Report duty and family safety status via AFPAAS or your unit COR within 48 hours.',
+    personal: 'For Sheppard AFB. AFPAAS accountability active. Report safety and family status within 48 hours.'
+  },
+  disaster: {
+    headline: 'Natural Disaster — Protective Action & Accountability',
+    priority: 'Life Safety',
+    groups: ['Wing-Wide'],
+    duty: 'For Sheppard AFB. Natural disaster impacting the installation and fifty-mile surrounding area. Avoid damaged structures and downed lines, follow emergency responder instructions, and report accountability status.',
+    personal: 'For Sheppard AFB. Natural disaster affecting base area. Stay clear of hazards and report your status.'
+  },
+  closure: {
+    headline: 'Base Closure — Non-Mission-Essential Personnel',
+    priority: 'Advisory',
+    groups: ['Wing-Wide'],
+    duty: 'For Sheppard AFB. Installation is closed to non-mission-essential personnel until further notice due to hazardous conditions. Mission-essential personnel report per supervisor guidance and stay off base roads.',
+    personal: 'For Sheppard AFB. Base closed to non-mission-essential personnel until further notice. Follow supervisor guidance.'
+  },
+  delay: {
+    headline: 'Delayed Reporting — Two-Hour Delay',
+    priority: 'Advisory',
+    groups: ['Wing-Wide'],
+    duty: 'For Sheppard AFB. Two-hour delayed reporting is in effect for non-mission-essential personnel tomorrow morning. Exercise caution during travel and coordinate specific shift times with your supervisor.',
+    personal: 'For Sheppard AFB. Two-hour delayed reporting in effect. Follow supervisor reporting guidance.'
+  },
+  hurcon: {
+    headline: 'HURCON / TCCOR Posture Change',
+    priority: 'Advisory',
+    groups: ['Wing-Wide'],
+    duty: 'For Sheppard AFB. Severe weather readiness posture (HURCON/TCCOR) has updated. Secure outdoor equipment, verify emergency kits and contact info, and monitor official base channels for further instructions.',
+    personal: 'For Sheppard AFB. Severe weather posture updated. Secure gear and monitor official base channels.'
+  }
+};
+
+function renderFpconModule() {
+  const cur = (state.fpcon && FPCON_LEVELS[state.fpcon.level]) ? state.fpcon.level : 'BRAVO';
+  const meta = FPCON_LEVELS[cur];
+  const allCls = FPCON_ORDER.map(l => FPCON_LEVELS[l].cls);
+
+  const mod = document.getElementById('fpcon-module');
+  if (mod) {
+    allCls.forEach(c => mod.classList.remove(c));
+    mod.classList.add(meta.cls);
+  }
+  const lvlEl = document.getElementById('fpcon-current-level');
+  if (lvlEl) lvlEl.textContent = cur;
+  const descEl = document.getElementById('fpcon-level-desc');
+  if (descEl) descEl.textContent = meta.desc;
+  const metaEl = document.getElementById('fpcon-meta');
+  if (metaEl) metaEl.textContent = `Effective: ${state.fpcon.since} · Directed by: ${state.fpcon.setBy}`;
+  const reasonEl = document.getElementById('fpcon-reason-line');
+  if (reasonEl) reasonEl.textContent = `Reason: ${state.fpcon.reason}`;
+
+  document.querySelectorAll('#fpcon-scale .fpcon-step').forEach(btn => {
+    const active = btn.dataset.fpconStep === cur;
+    btn.classList.toggle('active', active);
+    if (active) btn.setAttribute('aria-current', 'step');
+    else btn.removeAttribute('aria-current');
+  });
+
+  const stripVal = document.getElementById('home-fpcon-val');
+  if (stripVal) stripVal.textContent = meta.title;
+
+  const tbPill = document.getElementById('topbar-fpcon-pill');
+  const tbVal = document.getElementById('topbar-fpcon-val');
+  if (tbPill) {
+    allCls.forEach(c => tbPill.classList.remove(c));
+    tbPill.classList.add(meta.cls);
+    tbPill.setAttribute('aria-label', `Current FPCON ${meta.title}. Click to change.`);
+  }
+  if (tbVal) tbVal.textContent = cur;
+}
+
+function openFpconModal(preselectLevel) {
+  const cur = (state.fpcon && FPCON_LEVELS[state.fpcon.level]) ? state.fpcon.level : 'BRAVO';
+  const curMeta = FPCON_LEVELS[cur];
+  const curPill = document.getElementById('fpcon-modal-current');
+  if (curPill) {
+    curPill.textContent = cur;
+    curPill.className = `pill ${curMeta.pill}`;
+  }
+  const sel = document.getElementById('fpcon-new-level');
+  if (sel) sel.value = (preselectLevel && FPCON_LEVELS[preselectLevel]) ? preselectLevel : cur;
+  const dir = document.getElementById('fpcon-directed-by');
+  if (dir) dir.value = (state.fpcon && state.fpcon.setBy) || 'Col R. Hayes (82 TRW/CC)';
+  const rsn = document.getElementById('fpcon-change-reason');
+  if (rsn) rsn.value = '';
+  const chk = document.getElementById('fpcon-launch-after-chk');
+  if (chk) chk.checked = false;
+  const err = document.getElementById('fpcon-change-error');
+  if (err) { err.textContent = ''; err.classList.add('hidden'); }
+  openModal('modal-fpcon');
+}
+
+function confirmFpconChange() {
+  const prevLevel = (state.fpcon && state.fpcon.level) || 'BRAVO';
+  const nextLevel = ((document.getElementById('fpcon-new-level') || {}).value || '').toUpperCase();
+  const directedBy = ((document.getElementById('fpcon-directed-by') || {}).value || '').trim() || getRole().name;
+  const reason = ((document.getElementById('fpcon-change-reason') || {}).value || '').trim();
+  const launchAfter = !!((document.getElementById('fpcon-launch-after-chk') || {}).checked);
+  const err = document.getElementById('fpcon-change-error');
+
+  if (!FPCON_LEVELS[nextLevel]) {
+    if (err) { err.textContent = 'Select a valid FPCON level.'; err.classList.remove('hidden'); }
+    return;
+  }
+  if (nextLevel === prevLevel) {
+    if (err) { err.textContent = `FPCON is already set to ${prevLevel}. Choose a different level to log a change.`; err.classList.remove('hidden'); }
+    return;
+  }
+  if (!reason) {
+    if (err) { err.textContent = 'Enter a reason or directive reference before confirming.'; err.classList.remove('hidden'); }
+    const rsnEl = document.getElementById('fpcon-change-reason');
+    if (rsnEl) rsnEl.focus();
+    return;
+  }
+
+  const z = todayZuluInfo();
+  const dayParts = z.day.replace(' (ZULU)', '').split(' ');
+  const shortDate = `${dayParts[0]} ${dayParts[1].charAt(0) + dayParts[1].slice(1).toLowerCase()} ${z.time}`;
+  state.fpcon = {
+    level: nextLevel,
+    since: shortDate,
+    setBy: directedBy,
+    reason
+  };
+  renderFpconModule();
+  appendEventsLog('FPCON', `FPCON changed from ${prevLevel} to ${nextLevel} — Directed by: ${directedBy} — Reason: ${reason}`);
+  state.hasOperationalChanges = true;
+  saveOpsState();
+  closeModal('modal-fpcon');
+  showToast(`FPCON updated: ${prevLevel} → ${nextLevel} (logged to Events Log)`);
+  if (launchAfter) openLaunchModal('fpcon');
+}
+
+function getOpenQrcs() {
+  const activeQrcIds = new Set((state.activeAlerts || []).map(a => a.qrcId).filter(Boolean));
+  const out = [];
+  QRC_SERIES.forEach(q => {
+    const doneCount = (state.qrcDoneSteps[q.qrcId] || []).length;
+    const totalCount = q.steps.length;
+    const isInProgress = doneCount > 0 && doneCount < totalCount;
+    const isActiveLinked = activeQrcIds.has(q.qrcId) && doneCount < totalCount;
+    if (isInProgress || isActiveLinked) {
+      out.push({ qrc: q, doneCount, totalCount, remaining: totalCount - doneCount });
+    }
+  });
+  return out;
+}
+
+function getPendingOperatorActions() {
+  const items = [];
+  if (capQueue.length > 0) {
+    items.push({
+      id: 'cap',
+      count: capQueue.length,
+      pillCls: 'pill-p2',
+      label: `Inbound CAP feed${capQueue.length === 1 ? '' : 's'} awaiting review & release`,
+      btnLabel: 'Review CAP',
+      action: 'reviewPendingCap()'
+    });
+  }
+  const pendingAssist = getActiveAssistQueue().filter(a => !a.notified).length;
+  if (pendingAssist > 0) {
+    items.push({
+      id: 'assist',
+      count: pendingAssist,
+      pillCls: 'pill-p1-solid',
+      label: `Needs Assistance pending CSS / COR routing`,
+      btnLabel: 'Route Now',
+      action: "switchView('accountability')"
+    });
+  }
+  const openQrcs = getOpenQrcs();
+  if (openQrcs.length > 0) {
+    const firstQrc = openQrcs[0].qrc;
+    items.push({
+      id: 'qrc',
+      count: openQrcs.length,
+      pillCls: 'pill-blue',
+      label: `Open QRC${openQrcs.length === 1 ? ` ${firstQrc.qrcId}` : 's'} with unchecked steps`,
+      btnLabel: 'Open QRC',
+      action: `openQrcDrawer('${firstQrc.qrcId}')`
+    });
+  }
+  if (state.logReviewedBy === 'Pending Shift Review') {
+    items.push({
+      id: 'review',
+      count: 1,
+      pillCls: 'pill-p2',
+      label: 'Events Log pending supervisor "Reviewed By" sign-off',
+      btnLabel: 'Sign Off',
+      action: 'openLogReviewAction()'
+    });
+  }
+  if (drafts.length > 0) {
+    items.push({
+      id: 'drafts',
+      count: drafts.length,
+      pillCls: '',
+      label: `Saved alert draft${drafts.length === 1 ? '' : 's'} ready for review`,
+      btnLabel: 'View Drafts',
+      action: "switchView('drafts')"
+    });
+  }
+  return items;
+}
+
+function reviewPendingCap() {
+  setHomeDashTab('cap');
+  const card = document.getElementById('home-dash-tabs');
+  if (card) card.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+function openLogReviewAction() {
+  switchView('events');
+  signOffEventsLog();
+}
+
+function renderHomeActionNeeded() {
+  const openQrcs = getOpenQrcs();
+  const qrcCntEl = document.getElementById('log-open-qrcs');
+  if (qrcCntEl) qrcCntEl.textContent = String(openQrcs.length);
+
+  const items = getPendingOperatorActions();
+  const badge = document.getElementById('home-action-count-badge');
+  const listEl = document.getElementById('home-action-list');
+  const dashBar = document.getElementById('home-dash-action-bar');
+  const n = items.length;
+
+  if (badge) {
+    badge.textContent = n === 0 ? 'All Clear' : `${n} action${n === 1 ? '' : 's'} needed`;
+    badge.className = n === 0 ? 'pill pill-p3' : 'pill pill-p1-solid';
+  }
+  if (listEl) {
+    if (n === 0) {
+      listEl.innerHTML = `<div class="action-needed-allclear">&#10003; All clear — no pending Command Post actions at this time.</div>`;
+    } else {
+      listEl.innerHTML = items.map(it => `
+        <div class="action-needed-row" data-action-id="${it.id}">
+          <div class="action-needed-row-left">
+            <span class="pill ${it.pillCls}">${it.count}</span>
+            <span class="action-needed-txt">${escapeHtml(it.label)}</span>
+          </div>
+          <button class="btn btn-sm" type="button" onclick="${it.action}">${escapeHtml(it.btnLabel)}</button>
+        </div>
+      `).join('');
+    }
+  }
+  if (dashBar) {
+    if (n === 0) {
+      dashBar.className = 'home-dash-action-bar all-clear';
+      dashBar.innerHTML = `<span><strong>All Clear:</strong> No pending operator actions.</span><button class="btn btn-sm" type="button" onclick="window.scrollTo({top:0,behavior:'smooth'})">Back to Top</button>`;
+    } else {
+      const summary = items.slice(0, 3).map(it => `${it.count} ${it.id === 'cap' ? 'CAP' : (it.id === 'assist' ? 'Assist' : (it.id === 'qrc' ? 'QRC' : (it.id === 'review' ? 'Log Review' : 'Drafts')))}`).join(' · ');
+      dashBar.className = 'home-dash-action-bar has-pending';
+      dashBar.innerHTML = `<span><strong>${n} Action${n === 1 ? '' : 's'} Needed:</strong> ${escapeHtml(summary)}</span><button class="btn btn-sm" type="button" onclick="document.getElementById('home-action-needed').scrollIntoView({behavior:'smooth',block:'start'})">Jump to Action Needed</button>`;
+    }
+  }
+}
+
+/* Unified New Alert · Scenarios, QRCs & Templates Workbench (Fixes 4 & 7) */
+function setComposerWorkbenchTab(tab) {
+  state.composerWbTab = tab === 'templates' ? 'templates' : 'scenarios';
+  document.querySelectorAll('#comp-wb-tabs .tab-btn').forEach(b => {
+    const active = b.dataset.wbtab === state.composerWbTab;
+    b.classList.toggle('active', active);
+    b.setAttribute('aria-selected', String(active));
+  });
+  const scPane = document.getElementById('comp-wb-pane-scenarios');
+  const tplPane = document.getElementById('comp-wb-pane-templates');
+  if (scPane) scPane.classList.toggle('hidden', state.composerWbTab !== 'scenarios');
+  if (tplPane) tplPane.classList.toggle('hidden', state.composerWbTab !== 'templates');
+}
+
+function renderComposerScenarioPicker() {
+  const grid = document.getElementById('comp-sc-picker-grid');
+  if (!grid) return;
+  const q = ((document.getElementById('comp-sc-search') || {}).value || '').trim().toLowerCase();
+  const list = SCENARIOS.filter(sc => !q || `${sc.name} ${sc.qrcId} ${sc.priority} ${sc.scope}`.toLowerCase().includes(q));
+  if (list.length === 0) {
+    grid.innerHTML = `<div class="muted" style="grid-column:1 / -1; padding:6px 2px;">No scenarios match "${escapeHtml(q)}".</div>`;
+    return;
+  }
+  grid.innerHTML = list.map(sc => {
+    const active = state.composerSelectedScenarioId === sc.id;
+    const pillCls = state.exerciseMode ? 'pill-ex' : (sc.priority === 'P1' ? 'pill-p1' : 'pill-p2');
+    const pillLbl = state.exerciseMode ? 'EX' : sc.priority;
+    return `
+      <button class="comp-sc-tile ${active ? 'active' : ''}" type="button" data-comp-sc="${sc.id}" aria-pressed="${active}" onclick="selectComposerScenario('${sc.id}')">
+        <div class="comp-sc-tile-top">
+          <span class="comp-sc-tile-name">${escapeHtml(sc.name)}</span>
+          <span class="pill ${pillCls}">${pillLbl}</span>
+        </div>
+        <span class="comp-sc-tile-meta">QRC ${escapeHtml(sc.qrcId)} · ${sc.targets.toLocaleString()}</span>
+      </button>
+    `;
+  }).join('');
+}
+
+function selectComposerScenario(scId) {
+  const sc = SCENARIOS.find(s => s.id === scId);
+  if (!sc) return;
+  state.composerSelectedScenarioId = sc.id;
+  const preset = SCENARIO_COMPOSER_PRESETS[sc.id];
+
+  const headEl = document.getElementById('comp-headline');
+  const dutyEl = document.getElementById('comp-msg-duty');
+  const persEl = document.getElementById('comp-msg-personal');
+
+  if (headEl) headEl.value = preset ? preset.headline : sc.name;
+  if (dutyEl) dutyEl.value = preset ? preset.duty : `For Sheppard AFB. ${sc.name} alert is in effect for ${sc.scope}. Follow official protective action guidance immediately until All Clear.`;
+  if (persEl) persEl.value = preset ? preset.personal : `For Sheppard AFB. ${sc.name}. Follow official protective action guidance until All Clear.`;
+
+  const prio = preset ? preset.priority : (sc.priority === 'P1' ? 'Life Safety' : 'Urgent');
+  state.composerPriority = prio;
+  document.querySelectorAll('#comp-prio-group .seg-btn').forEach(b => b.classList.toggle('active', b.dataset.prio === prio));
+
+  const targetGroups = (preset && Array.isArray(preset.groups) && preset.groups.length) ? preset.groups : ['Wing-Wide'];
+  state.composerGroups = new Set(targetGroups);
+  let duty = 0, byod = 0, fam = 0;
+  GROUP_TARGETS.forEach(g => {
+    if (state.composerGroups.has(g.name)) { duty += g.duty; byod += g.byod; fam += g.fam; }
+  });
+  state.composerTargets = duty + byod + fam;
+  const rDuty = document.getElementById('rail-duty'); if (rDuty) rDuty.textContent = duty.toLocaleString();
+  const rByod = document.getElementById('rail-byod'); if (rByod) rByod.textContent = byod.toLocaleString();
+  const rFam = document.getElementById('rail-fam'); if (rFam) rFam.textContent = fam.toLocaleString();
+  const rZone = document.getElementById('rail-zone'); if (rZone) rZone.textContent = Array.from(state.composerGroups).join(' + ');
+
+  if (Array.isArray(sc.channels) && sc.channels.length) {
+    state.composerChannels = new Set(sc.channels);
+  }
+  const chk = document.getElementById('comp-verify-chk');
+  if (chk) chk.checked = false;
+
+  renderComposerGroups();
+  updateComposerChecks();
+  syncComposerRail();
+  renderComposerScenarioPicker();
+  renderComposerInlineQrc();
+  showToast(`Loaded scenario "${sc.name}" + linked QRC ${sc.qrcId}`);
+}
+
+function clearComposerScenarioSelection() {
+  state.composerSelectedScenarioId = null;
+  renderComposerScenarioPicker();
+  renderComposerInlineQrc();
+}
+
+function renderComposerInlineQrc() {
+  const box = document.getElementById('comp-inline-qrc');
+  if (!box) return;
+  const sc = SCENARIOS.find(s => s.id === state.composerSelectedScenarioId);
+  if (!sc) {
+    box.classList.add('hidden');
+    box.innerHTML = '';
+    return;
+  }
+  const qrc = QRC_SERIES.find(q => q.qrcId === sc.qrcId)
+    || QRC_SERIES.find(q => q.scId === sc.id)
+    || QRC_SERIES.find(q => String(sc.qrcId || '').startsWith(q.series))
+    || QRC_SERIES[3];
+  const doneArr = state.qrcDoneSteps[qrc.qrcId] || [];
+  const btnCls = state.exerciseMode ? 'btn-ex' : (sc.priority === 'P1' ? 'btn-p1' : 'btn-p2');
+  const btnTxt = state.exerciseMode ? 'Launch EXERCISE Scenario' : 'Launch Scenario';
+  box.classList.remove('hidden');
+  box.innerHTML = `
+    <div class="row-between">
+      <div>
+        <div class="row-gap">
+          <strong style="font-size:13px;">${escapeHtml(qrc.name)}</strong>
+          <span class="pill pill-blue">${doneArr.length}/${qrc.steps.length} steps</span>
+        </div>
+        <div class="muted">${escapeHtml(qrc.ref)} · ${escapeHtml(qrc.rev)} · Synced with Scenarios &amp; QRCs view</div>
+      </div>
+      <div class="row-gap">
+        <button id="btn-comp-launch-scenario" class="btn ${btnCls} btn-sm" type="button" onclick="openLaunchModal('${sc.id}')">${btnTxt}</button>
+        <button class="btn btn-sm" type="button" onclick="clearComposerScenarioSelection()">Clear</button>
+      </div>
+    </div>
+    <div class="stack-sm">
+      ${qrc.steps.map((st, idx) => {
+        const done = doneArr.includes(idx);
+        const safeTxt = st.replace(/'/g, "\\'");
+        return `<label class="qrc-step ${done ? 'done' : ''}" style="cursor:pointer; padding:6px 9px;">
+          <input type="checkbox" ${done ? 'checked' : ''} onchange="toggleQrcStep('${qrc.qrcId}', ${idx}, '${safeTxt}')" style="margin-top:2px;" />
+          <span><strong>Step ${idx + 1}.</strong> ${escapeHtml(st)}</span>
+        </label>`;
+      }).join('')}
+    </div>
+    <div>
+      <strong style="font-size:12px;">Mandatory Notifications</strong>
+      <div class="chip-row" style="margin-top:5px;">${qrc.notify.map(n => `<span class="notify-tag">${escapeHtml(n)}</span>`).join('')}</div>
+    </div>
+  `;
+}
+
+function renderComposerTemplatesStrip() {
+  const cnt = document.getElementById('comp-wb-tpl-cnt');
+  if (cnt) cnt.textContent = String(templates.length);
+  const strip = document.getElementById('comp-templates-strip');
+  if (!strip) return;
+  strip.innerHTML = templates.map(t => {
+    const pillCls = t.priority === 'Life Safety' ? 'pill-p1' : (t.priority === 'Urgent' ? 'pill-p2' : 'pill-blue');
+    return `
+      <div class="comp-tpl-card">
+        <div class="row-between" style="align-items:flex-start;">
+          <span class="comp-tpl-title">${escapeHtml(t.name)}</span>
+          <span class="pill ${pillCls}">${escapeHtml(t.priority)}</span>
+        </div>
+        <div class="comp-tpl-snippet">${escapeHtml(t.duty.slice(0, 96))}…</div>
+        <div class="row-between">
+          <span class="muted">${escapeHtml(t.langs)} · ${escapeHtml(t.author)}</span>
+          <button class="btn btn-primary btn-sm" type="button" onclick="loadTemplateIntoComposer('${t.id}')">Use</button>
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+/* Command Post Log Templates (Fix 5) */
+const LOG_TEMPLATES = [
+  {
+    id: 'fpcon',
+    label: 'FPCON Change',
+    category: 'FPCON',
+    fields: [
+      { name: 'fromLevel', label: 'From Level', type: 'select', required: true, options: ['NORMAL', 'ALPHA', 'BRAVO', 'CHARLIE', 'DELTA'], defaultFn: () => state.fpcon.level },
+      { name: 'toLevel', label: 'To Level', type: 'select', required: true, options: ['NORMAL', 'ALPHA', 'BRAVO', 'CHARLIE', 'DELTA'], defaultFn: () => (state.fpcon.level === 'BRAVO' ? 'CHARLIE' : 'BRAVO') },
+      { name: 'directedBy', label: 'Directed By', type: 'text', required: true, placeholder: 'e.g., Col R. Hayes (82 TRW/CC)', defaultFn: () => 'Col R. Hayes (82 TRW/CC)' },
+      { name: 'effectiveZulu', label: 'Effective Zulu Time', type: 'text', required: true, placeholder: 'e.g., 1930Z', defaultFn: () => zuluNow() },
+      { name: 'reason', label: 'Reason / Directive', type: 'text', required: true, placeholder: 'e.g., AETC threat advisory update' }
+    ],
+    format: v => `FPCON changed from ${v.fromLevel} to ${v.toLevel} effective ${v.effectiveZulu} — Directed by: ${v.directedBy} — Reason: ${v.reason}.`
+  },
+  {
+    id: 'notification',
+    label: 'Mass Notification / Alert Issued',
+    category: 'Notification',
+    fields: [
+      { name: 'alertTitle', label: 'Alert / Headline', type: 'text', required: true, placeholder: 'e.g., North Gate Closure' },
+      { name: 'priority', label: 'Priority', type: 'select', required: true, options: ['Life Safety (P1)', 'Urgent (P2)', 'Advisory', 'Routine'] },
+      { name: 'audience', label: 'Target Audience / Scope', type: 'text', required: true, placeholder: 'e.g., Wing-Wide (5,022)' },
+      { name: 'channels', label: 'Channels Dispatched', type: 'text', required: true, defaultFn: () => 'Desktop, Mobile, SMS, Voice, Email, Signage, Giant Voice' },
+      { name: 'notes', label: 'Notes', type: 'text', required: false, placeholder: 'Optional QRC or follow-up details' }
+    ],
+    format: v => `Issued ${v.priority} mass notification "${v.alertTitle}" to ${v.audience} via ${v.channels}${v.notes ? ` — Notes: ${v.notes}` : ''}.`
+  },
+  {
+    id: 'weather',
+    label: 'Severe Weather Advisory',
+    category: 'Weather',
+    fields: [
+      { name: 'advisoryType', label: 'Advisory Type', type: 'select', required: true, options: ['Tornado Warning', 'Tornado Watch', 'Severe Thunderstorm Warning', 'Lightning Within 5 NM', 'High Wind Advisory', 'Winter Weather Advisory'] },
+      { name: 'validFrom', label: 'Valid From (Zulu)', type: 'text', required: true, defaultFn: () => zuluNow(), placeholder: 'e.g., 1900Z' },
+      { name: 'validTo', label: 'Valid Until (Zulu)', type: 'text', required: true, placeholder: 'e.g., 2100Z' },
+      { name: 'actions', label: 'Protective Actions Taken', type: 'text', required: true, placeholder: 'e.g., Suspended ramp ops, notified Weather & WG/CC' }
+    ],
+    format: v => `Severe Weather Advisory — ${v.advisoryType} valid ${v.validFrom} to ${v.validTo}. Actions: ${v.actions}.`
+  },
+  {
+    id: 'gate',
+    label: 'Security / Gate Incident',
+    category: 'Security',
+    fields: [
+      { name: 'gate', label: 'Gate / Location', type: 'select', required: true, options: ['North Gate', 'West Gate', 'East Gate', 'South Gate', 'Main Gate', 'Flightline ACP'] },
+      { name: 'incidentType', label: 'Incident Type', type: 'text', required: true, placeholder: 'e.g., Unattended vehicle / Denied entry' },
+      { name: 'agency', label: 'Responding Agency', type: 'text', required: true, defaultFn: () => '82 SFS (Security Forces)' },
+      { name: 'status', label: 'Current Status', type: 'select', required: true, options: ['Responding', 'Gate Closed', 'Restricted Entry', 'Contained', 'Cleared / Reopened'] }
+    ],
+    format: v => `Security / Gate Incident at ${v.gate} — Type: ${v.incidentType} — Responding: ${v.agency} — Status: ${v.status}.`
+  },
+  {
+    id: 'ex_start',
+    label: 'Exercise Start',
+    category: 'EXERCISE',
+    fields: [
+      { name: 'exerciseKind', label: 'Exercise Type', type: 'select', required: true, options: ['Daily Exercise', 'Named Exercise'], defaultFn: () => (state.exerciseKind === 'named' ? 'Named Exercise' : 'Daily Exercise') },
+      { name: 'exerciseName', label: 'Exercise Name (Required for Named)', type: 'text', required: false, placeholder: 'e.g., Exercise Ready Eagle', defaultFn: () => state.exerciseName || '' },
+      { name: 'scenario', label: 'Exercise Scenario / Objective', type: 'text', required: true, placeholder: 'e.g., QRC 400-01 Lockdown & Accountability' },
+      { name: 'controller', label: 'Lead Controller', type: 'text', required: true, defaultFn: () => getRole().name },
+      { name: 'startZulu', label: 'STARTEX (Zulu)', type: 'text', required: true, defaultFn: () => zuluNow() }
+    ],
+    format: v => {
+      const label = v.exerciseKind === 'Named Exercise' && v.exerciseName ? v.exerciseName : 'Daily Exercise';
+      return `Exercise Start (STARTEX ${v.startZulu}) — ${label} — Scenario: ${v.scenario} — Lead Controller: ${v.controller}.`;
+    }
+  },
+  {
+    id: 'ex_end',
+    label: 'Exercise End',
+    category: 'EXERCISE',
+    fields: [
+      { name: 'exerciseKind', label: 'Exercise Type', type: 'select', required: true, options: ['Daily Exercise', 'Named Exercise'], defaultFn: () => (state.exerciseKind === 'named' ? 'Named Exercise' : 'Daily Exercise') },
+      { name: 'exerciseName', label: 'Exercise Name (Required for Named)', type: 'text', required: false, placeholder: 'e.g., Exercise Ready Eagle', defaultFn: () => state.exerciseName || '' },
+      { name: 'endZulu', label: 'ENDEX (Zulu)', type: 'text', required: true, defaultFn: () => zuluNow() },
+      { name: 'outcome', label: 'Summary / Outcome', type: 'text', required: true, placeholder: 'e.g., 97.4% exercise accountability achieved' }
+    ],
+    format: v => {
+      const label = v.exerciseKind === 'Named Exercise' && v.exerciseName ? v.exerciseName : 'Daily Exercise';
+      return `Exercise End (ENDEX ${v.endZulu}) — ${label} — Summary: ${v.outcome}.`;
+    }
+  },
+  {
+    id: 'handover',
+    label: 'Shift Handover',
+    category: 'Shift Changeover',
+    fields: [
+      { name: 'offGoing', label: 'Off-Going Controller', type: 'text', required: true, defaultFn: () => getRole().name },
+      { name: 'onComing', label: 'On-Coming Controller', type: 'text', required: true, placeholder: 'e.g., SSgt K. Brooks' },
+      { name: 'openItems', label: 'Open QRCs / Carryover Items', type: 'text', required: true, placeholder: 'e.g., Open CAP feed CAP-1; FPCON Bravo' }
+    ],
+    format: v => `Shift Handover — Off-going: ${v.offGoing} -> On-coming: ${v.onComing} — Open items briefed: ${v.openItems}.`
+  },
+  {
+    id: 'recall',
+    label: 'Recall',
+    category: 'Recall',
+    fields: [
+      { name: 'team', label: 'Recalled Group / Team', type: 'text', required: true, placeholder: 'e.g., CAT / EOC / 82 CES' },
+      { name: 'authorizedBy', label: 'Authorized By', type: 'text', required: true, defaultFn: () => 'Col R. Hayes (82 TRW/CC)' },
+      { name: 'reportLocation', label: 'Report Location', type: 'text', required: true, placeholder: 'e.g., Bldg 420 EOC Conference Room' },
+      { name: 'reportTime', label: 'Report Time (Zulu)', type: 'text', required: true, defaultFn: () => zuluNow() }
+    ],
+    format: v => `Recall ordered for ${v.team} — Authorized by: ${v.authorizedBy} — Report to ${v.reportLocation} NLT ${v.reportTime}.`
+  },
+  {
+    id: 'closure',
+    label: 'Base Closure / Delayed Reporting',
+    category: 'Base Status',
+    fields: [
+      { name: 'posture', label: 'Status Posture', type: 'select', required: true, options: ['Base Closure', '2-Hour Delayed Reporting', '1-Hour Delayed Reporting', 'Early Release', 'Normal Operations Resumed'] },
+      { name: 'effective', label: 'Effective Date / Zulu', type: 'text', required: true, defaultFn: () => zuluNow() },
+      { name: 'reason', label: 'Reason', type: 'text', required: true, placeholder: 'e.g., Freezing rain / roadway icing' },
+      { name: 'authorizedBy', label: 'Authorized By', type: 'text', required: true, defaultFn: () => 'Col R. Hayes (82 TRW/CC)' }
+    ],
+    format: v => `${v.posture} effective ${v.effective} — Authorized by: ${v.authorizedBy} — Reason: ${v.reason}.`
+  },
+  {
+    id: 'allclear',
+    label: 'All Clear',
+    category: 'All Clear',
+    fields: [
+      { name: 'incident', label: 'Incident / Event', type: 'text', required: true, placeholder: 'e.g., Tornado Warning / Gate Lockdown' },
+      { name: 'clearedBy', label: 'Cleared By', type: 'text', required: true, defaultFn: () => 'Col R. Hayes (82 TRW/CC)' },
+      { name: 'clearedZulu', label: 'Time Cleared (Zulu)', type: 'text', required: true, defaultFn: () => zuluNow() },
+      { name: 'followUp', label: 'Follow-Up Notes', type: 'text', required: false, placeholder: 'e.g., Digital signage reverted; accountability remains open' }
+    ],
+    format: v => `All Clear issued for ${v.incident} at ${v.clearedZulu} — Cleared by: ${v.clearedBy}${v.followUp ? ` — Follow-up: ${v.followUp}` : ''}.`
+  }
+];
+
+function renderLogTemplatePicker() {
+  const sel = document.getElementById('log-template-select');
+  if (sel) {
+    sel.innerHTML = '<option value="">Choose a Command Post task template…</option>' +
+      LOG_TEMPLATES.map(t => `<option value="${t.id}" ${state.activeLogTemplateId === t.id ? 'selected' : ''}>${escapeHtml(t.label)}</option>`).join('');
+  }
+  const chips = document.getElementById('log-template-chips');
+  if (chips) {
+    chips.innerHTML = LOG_TEMPLATES.map(t => `
+      <button class="log-tpl-chip ${state.activeLogTemplateId === t.id ? 'active' : ''}" type="button" data-log-tpl="${t.id}" aria-pressed="${state.activeLogTemplateId === t.id}" onclick="selectLogTemplate('${t.id}')">${escapeHtml(t.label)}</button>
+    `).join('');
+  }
+}
+
+function selectLogTemplate(id) {
+  state.activeLogTemplateId = id || null;
+  renderLogTemplatePicker();
+  const form = document.getElementById('log-template-form');
+  const fieldsBox = document.getElementById('log-template-fields');
+  const titleEl = document.getElementById('log-template-form-title');
+  const errEl = document.getElementById('log-template-error');
+  const targetPill = document.getElementById('log-template-target-pill');
+
+  if (errEl) { errEl.textContent = ''; errEl.classList.add('hidden'); }
+  const tpl = LOG_TEMPLATES.find(t => t.id === id);
+  if (!tpl || !form || !fieldsBox) {
+    if (form) form.classList.add('hidden');
+    return;
+  }
+
+  if (titleEl) titleEl.textContent = `Template: ${tpl.label}`;
+  if (targetPill) {
+    const isEx = state.eventsLogTab === 'exercise';
+    targetPill.textContent = isEx ? `Posting to ${getExercisePrefix()} Log` : 'Posting to Live Operations Log';
+    targetPill.className = isEx ? (state.exerciseKind === 'named' && state.exerciseName ? 'pill pill-ex-named' : 'pill pill-ex') : 'pill pill-blue';
+  }
+
+  fieldsBox.innerHTML = tpl.fields.map(f => {
+    const val = f.defaultFn ? f.defaultFn() : '';
+    const fid = `ltpl-${tpl.id}-${f.name}`;
+    const reqMark = f.required ? ' *' : '';
+    if (f.type === 'select') {
+      return `<div>
+        <label class="field-label" for="${fid}">${escapeHtml(f.label)}${reqMark}</label>
+        <select id="${fid}" name="${f.name}" class="select" data-tpl-field="${f.name}">
+          ${f.options.map(o => `<option value="${escapeHtml(o)}" ${o === val ? 'selected' : ''}>${escapeHtml(o)}</option>`).join('')}
+        </select>
+      </div>`;
+    }
+    return `<div>
+      <label class="field-label" for="${fid}">${escapeHtml(f.label)}${reqMark}</label>
+      <input id="${fid}" name="${f.name}" class="input" type="text" data-tpl-field="${f.name}" value="${escapeHtml(val)}" placeholder="${escapeHtml(f.placeholder || '')}" />
+    </div>`;
+  }).join('');
+
+  if (tpl.id === 'ex_start' || tpl.id === 'ex_end') {
+    const kindSel = document.getElementById(`ltpl-${tpl.id}-exerciseKind`);
+    const nameInp = document.getElementById(`ltpl-${tpl.id}-exerciseName`);
+    const syncExField = () => {
+      if (!kindSel || !nameInp) return;
+      const isNamed = kindSel.value === 'Named Exercise';
+      nameInp.disabled = !isNamed;
+      nameInp.placeholder = isNamed ? 'Required: e.g., Exercise Ready Eagle' : 'Not used for Daily Exercise';
+    };
+    if (kindSel) kindSel.addEventListener('change', syncExField);
+    syncExField();
+  }
+
+  form.classList.remove('hidden');
+}
+
+function clearLogTemplateForm() {
+  state.activeLogTemplateId = null;
+  const form = document.getElementById('log-template-form');
+  const errEl = document.getElementById('log-template-error');
+  if (form) form.classList.add('hidden');
+  if (errEl) { errEl.textContent = ''; errEl.classList.add('hidden'); }
+  renderLogTemplatePicker();
+}
+
+function submitLogTemplateForm() {
+  const tpl = LOG_TEMPLATES.find(t => t.id === state.activeLogTemplateId);
+  if (!tpl) return;
+  const errEl = document.getElementById('log-template-error');
+  const vals = {};
+  const missing = [];
+  let firstBad = null;
+
+  tpl.fields.forEach(f => {
+    const el = document.getElementById(`ltpl-${tpl.id}-${f.name}`);
+    const v = el ? String(el.value || '').trim() : '';
+    vals[f.name] = v;
+    const isRequiredNow = f.required || ((tpl.id === 'ex_start' || tpl.id === 'ex_end') && f.name === 'exerciseName' && vals.exerciseKind === 'Named Exercise');
+    if (isRequiredNow && !v) {
+      missing.push(f.label.replace(/\s*\(Required.*\)/i, ''));
+      if (!firstBad && el) firstBad = el;
+    }
+  });
+
+  if (missing.length > 0) {
+    if (errEl) {
+      errEl.textContent = `Please fill required field${missing.length === 1 ? '' : 's'}: ${missing.join(', ')}.`;
+      errEl.classList.remove('hidden');
+    }
+    if (firstBad) firstBad.focus();
+    return;
+  }
+
+  if (errEl) { errEl.textContent = ''; errEl.classList.add('hidden'); }
+
+  let targetEx = state.eventsLogTab === 'exercise';
+  if (tpl.id === 'ex_start') {
+    targetEx = true;
+    if (vals.exerciseKind === 'Named Exercise') {
+      state.exerciseKind = 'named';
+      state.exerciseName = vals.exerciseName;
+    } else {
+      state.exerciseKind = 'daily';
+      state.exerciseName = '';
+    }
+    renderExerciseIdentityUi();
+  }
+
+  const composed = tpl.format(vals);
+  appendEventsLog(tpl.category, composed, targetEx);
+  clearLogTemplateForm();
+  showToast(`Logged "${tpl.label}" entry to ${targetEx ? 'EXERCISE' : 'Live'} Events Log`);
+}
+
+/* Daily vs Named Exercise Identity (Fix 6) */
+function renderExerciseIdentityUi() {
+  const bar = document.getElementById('exercise-identity-bar');
+  if (bar) bar.classList.toggle('hidden', !state.exerciseMode);
+
+  const isNamed = state.exerciseKind === 'named';
+  const bDaily = document.getElementById('btn-ex-kind-daily');
+  const bNamed = document.getElementById('btn-ex-kind-named');
+  if (bDaily) { bDaily.classList.toggle('active', !isNamed); bDaily.setAttribute('aria-pressed', String(!isNamed)); }
+  if (bNamed) { bNamed.classList.toggle('active', isNamed); bNamed.setAttribute('aria-pressed', String(isNamed)); }
+
+  const nameControls = document.getElementById('ex-name-controls');
+  if (nameControls) nameControls.classList.toggle('hidden', !isNamed);
+
+  const nameInp = document.getElementById('ex-name-input');
+  if (nameInp && document.activeElement !== nameInp && state.exerciseName) {
+    nameInp.value = state.exerciseName;
+  }
+
+  const tag = document.getElementById('ex-active-tag');
+  if (tag) {
+    if (isNamed && String(state.exerciseName || '').trim()) {
+      tag.textContent = String(state.exerciseName).trim().toUpperCase();
+      tag.className = 'pill pill-ex-named';
+    } else {
+      tag.textContent = 'DAILY EXERCISE';
+      tag.className = 'pill pill-ex';
+    }
+  }
+
+  const compNote = document.getElementById('comp-ex-format-note');
+  if (compNote) {
+    const pfx = getExercisePrefix();
+    compNote.innerHTML = `<strong>Exercise Formatting Active (${escapeHtml(isNamed && state.exerciseName ? state.exerciseName : 'Daily Exercise')}):</strong> Outbound message will be wrapped as <code>${escapeHtml(pfx)} — For Sheppard AFB. ... — EXERCISE</code>.`;
+  }
+
+  const evBar = document.getElementById('events-ex-identity-bar');
+  if (evBar) {
+    const showEvBar = state.eventsLogTab === 'exercise';
+    evBar.classList.toggle('hidden', !showEvBar);
+    if (showEvBar) {
+      const hasName = isNamed && String(state.exerciseName || '').trim();
+      const badgeHtml = hasName
+        ? `<span class="pill pill-ex-named">${escapeHtml(String(state.exerciseName).trim().toUpperCase())}</span>`
+        : `<span class="pill pill-ex">DAILY EXERCISE</span>`;
+      evBar.innerHTML = `
+        <div class="row-gap">
+          <strong>Active Exercise Identity:</strong>
+          ${badgeHtml}
+          <span>${hasName ? `New exercise entries include <code>${escapeHtml(getExercisePrefix())} — … — EXERCISE</code>` : 'Routine daily exercise entries tagged DAILY EXERCISE'}</span>
+        </div>
+        <div class="row-gap">
+          <button class="btn btn-sm" type="button" onclick="setExerciseKind('daily')">Daily Exercise</button>
+          <button class="btn btn-ex btn-sm" type="button" onclick="selectLogTemplate('ex_start')">Start Named Exercise</button>
+        </div>
+      `;
+    }
+  }
+}
+
+function setExerciseKind(kind) {
+  state.exerciseKind = kind === 'named' ? 'named' : 'daily';
+  renderExerciseIdentityUi();
+  if (state.exerciseKind === 'named') {
+    const inp = document.getElementById('ex-name-input');
+    if (inp && !inp.value.trim()) inp.focus();
+  }
+  scheduleSaveOpsState();
+}
+
+function selectExercisePreset(name) {
+  state.exerciseKind = 'named';
+  state.exerciseName = name;
+  const inp = document.getElementById('ex-name-input');
+  if (inp) inp.value = name;
+  applyNamedExercise();
+}
+
+function applyNamedExercise() {
+  const inp = document.getElementById('ex-name-input');
+  const name = inp ? inp.value.trim() : String(state.exerciseName || '').trim();
+  if (!name) {
+    showToast('Enter a name for the exercise first');
+    if (inp) inp.focus();
+    return;
+  }
+  state.exerciseKind = 'named';
+  state.exerciseName = name;
+  renderExerciseIdentityUi();
+  appendEventsLog('EXERCISE', `Exercise Start — Named exercise "${name}" activated (Physical PA & Public SMS blocked).`, true);
+  saveOpsState();
+  showToast(`Named exercise active: ${name} (Exercise Start logged)`);
 }
 
 function renderScenarioCard(sc) {
@@ -1168,6 +2065,8 @@ function renderHome() {
   document.getElementById('home-scenarios-grid').innerHTML = list.map(renderScenarioCard).join('');
   document.getElementById('home-cap-cnt').textContent = capQueue.length;
   document.getElementById('sc-cap-cnt').textContent = capQueue.length;
+  renderFpconModule();
+  renderHomeActionNeeded();
   renderHomeDashboard();
 }
 
@@ -1231,7 +2130,10 @@ function toggleQrcStep(qrcId, stepIdx, stepText) {
     showToast(`QRC ${qrcId} Step ${stepIdx + 1} logged to Events Log`);
   }
   renderScenariosAndQrcs();
+  renderComposerInlineQrc();
+  renderHomeActionNeeded();
   if (state._openQrcId === qrcId) renderQrcDrawerContent(qrcId);
+  scheduleSaveOpsState();
 }
 
 function openQrcDrawer(qrcId) {
@@ -2175,6 +3077,13 @@ function setEventsLogTab(tab) {
     b.classList.toggle('active', active);
     b.setAttribute('aria-selected', String(active));
   });
+  renderExerciseIdentityUi();
+  const targetPill = document.getElementById('log-template-target-pill');
+  if (targetPill) {
+    const isEx = tab === 'exercise';
+    targetPill.textContent = isEx ? `Posting to ${getExercisePrefix()} Log` : 'Posting to Live Operations Log';
+    targetPill.className = isEx ? (state.exerciseKind === 'named' && state.exerciseName ? 'pill pill-ex-named' : 'pill pill-ex') : 'pill pill-blue';
+  }
   renderEventsLog();
 }
 
@@ -2187,10 +3096,10 @@ function renderEventsLog() {
 
   const sorted = sortEventsChronologically(rawSrc).filter(e => {
     if (catFlt !== 'all') {
-      if (catFlt === 'QRC') { if (!String(e.cat || '').startsWith('QRC')) return false; }
-      else if (e.cat !== catFlt) return false;
+      if (catFlt === 'QRC') { if (!String(e.cat || '').startsWith('QRC') && !String(e.subCat || '').startsWith('QRC')) return false; }
+      else if (e.cat !== catFlt && e.subCat !== catFlt) return false;
     }
-    if (q && !`#${e.num || ''} ${e.time} ${e.cat} ${e.op} ${e.text}`.toLowerCase().includes(q)) return false;
+    if (q && !`#${e.num || ''} ${e.time} ${e.cat} ${e.subCat || ''} ${e.exerciseName || ''} ${e.op} ${e.text}`.toLowerCase().includes(q)) return false;
     return true;
   });
 
@@ -2201,20 +3110,31 @@ function renderEventsLog() {
   const days = Object.keys(byDay);
   if (days.length === 0) {
     box.innerHTML = '<div class="card-subtle muted">No events log entries match the current search or category filter.</div>';
+    renderHomeActionNeeded();
     return;
   }
   box.innerHTML = days.map(day => `
     <div class="stack-sm">
       <div class="zulu-day-head">${day} ${isExTab ? '· EXERCISE LOG (ISOLATED)' : '· CHRONOLOGICAL ZULU ORDER (AFMAN 10-207)'}</div>
-      <div class="table-wrap"><table class="data-table"><thead><tr><th style="width:52px;">#</th><th style="width:74px;">Zulu</th><th style="width:130px;">Category</th><th style="width:140px;">Controller</th><th>Event Description</th><th style="width:84px;">Trail</th></tr></thead><tbody>
+      <div class="table-wrap"><table class="data-table"><thead><tr><th style="width:52px;">#</th><th style="width:74px;">Zulu</th><th style="width:155px;">Category</th><th style="width:140px;">Controller</th><th>Event Description</th><th style="width:84px;">Trail</th></tr></thead><tbody>
         ${byDay[day].map(e => {
           const trailTag = e.amendedBy ? ` <span class="status-tag status-tag-p2">Amended by #${e.amendedBy}</span>` : '';
           const amendsTag = e.amendsNum ? `<span class="status-tag status-tag-blue">Amends #${e.amendsNum}</span> ` : '';
+          let catBadgeHtml;
+          if (e.cat === 'EXERCISE') {
+            if (e.exerciseKind === 'named' && e.exerciseName) {
+              catBadgeHtml = `<span class="pill pill-ex-named">${escapeHtml(String(e.exerciseName).toUpperCase())}</span>`;
+            } else {
+              catBadgeHtml = `<span class="pill pill-ex">DAILY EXERCISE</span>`;
+            }
+          } else {
+            catBadgeHtml = `<span class="pill ${e.cat === 'Amendment' ? 'pill-p2' : ''}">${escapeHtml(e.cat)}</span>`;
+          }
           return `<tr>
             <td><strong>#${e.num || 1}</strong></td>
             <td><strong>${e.time}</strong></td>
-            <td><span class="pill ${e.cat === 'EXERCISE' ? 'pill-ex' : (e.cat === 'Amendment' ? 'pill-p2' : '')}">${e.cat}</span></td>
-            <td class="muted">${e.op}</td>
+            <td>${catBadgeHtml}</td>
+            <td class="muted">${escapeHtml(e.op)}</td>
             <td>${amendsTag}${e.text}${trailTag}</td>
             <td><button class="btn btn-sm" type="button" onclick="openAmendLogModal('${isExTab ? 'exercise' : 'live'}', ${e.num || 1})">Amend</button></td>
           </tr>`;
@@ -2222,6 +3142,7 @@ function renderEventsLog() {
       </tbody></table></div>
     </div>
   `).join('');
+  renderHomeActionNeeded();
 }
 
 function addManualEventEntry() {
@@ -2388,6 +3309,7 @@ function deleteDraft(id) {
 
 function renderTemplates() {
   populateComposerTemplates();
+  renderComposerTemplatesStrip();
   const q = ((document.getElementById('tpl-search') || {}).value || '').toLowerCase();
   const rows = templates.filter(t => !q || `${t.name} ${t.priority}`.toLowerCase().includes(q));
   document.getElementById('templates-tbody').innerHTML = rows.map(t => `
@@ -5125,6 +6047,7 @@ function tickLiveDemo() {
     if (pauseBtn) pauseBtn.classList.add('hidden');
     appendEventsLog('EXERCISE', 'Exercise Incident Demo Wave 3 complete: 98.6% simulated accountability (2,445 / 2,480).', 'EXERCISE');
     showToast('Exercise Incident Demo complete (logged to Exercise Events Log only)');
+    if (typeof syncBuyerTourAlertState === 'function') syncBuyerTourAlertState();
   }
 }
 
@@ -5163,6 +6086,7 @@ function startLiveIncidentDemo() {
   /* HFE-16: NEVER write demo/simulation events to the Live Operations Log */
   appendEventsLog('EXERCISE', 'Exercise Incident Demo started: Simulated Active Shooter / Lockdown cascade (training only; isolated to Exercise Events Log).', 'EXERCISE');
   liveDemo.timer = setInterval(tickLiveDemo, 100);
+  if (typeof syncBuyerTourAlertState === 'function') syncBuyerTourAlertState();
 }
 
 function togglePauseLiveDemo() {
@@ -5221,6 +6145,7 @@ function resetLiveIncidentDemo() {
 
   renderAccountability();
   showToast('Exercise Incident Demo reset to baseline');
+  if (typeof syncBuyerTourAlertState === 'function') syncBuyerTourAlertState();
 }
 
 /* ==========================================================================
@@ -5375,54 +6300,506 @@ function toggleThemeMode() {
   setTimeout(() => document.documentElement.classList.remove('theme-transitioning'), 220);
 }
 
+const BUYER_TOUR_SEEN_KEY = 'pingalert_buyer_tour_seen';
+
 const BUYER_TOUR_STEPS = [
   {
-    title: 'Command Home & Live Incident Simulation',
-    desc: 'Launch the one-click Live Incident Demo to watch a 60-minute Active Shooter response cascade across 7 channels, 2-minute DoDI 6055.17 benchmarks, and Personnel Accountability waves.',
+    title: 'Built for Command Post Stress, Not Corporate HR',
+    desc: 'Ping Alert opens on the watch floor. Quick-Launch Emergency Scenarios follow AFMAN 10-207 Table 4.1, each with its linked QRC. Switch to Command Dark for dim Command Post lighting; every status keeps its text label, not just color.',
     view: 'home',
-    selector: '#home-timeliness-card'
+    selector: '#home-quicklaunch-section'
   },
   {
-    title: '4-Channel Airman Recipient Preview',
-    desc: 'Open Recipient Preview from New Alert or Command Home to inspect live synchronized NIPR Desktop takeover, Mobile Lock-Screen check-in, 16:9 Digital Signage countdown, and Giant Voice PA audio.',
-    view: 'composer',
-    selector: '#btn-composer-preview'
+    title: 'Live and Exercise Never Mix',
+    desc: 'Every scenario Launch opens a verification gate before anything is sent. Emergency Override starts OFF and needs a second confirmation. Exercise traffic carries amber EXERCISE markings and is logged only to the Exercise Events Log. Try the Exercise Incident Demo to watch a full cascade without touching live records.',
+    view: 'home',
+    selector: '#btn-mode-ex'
   },
   {
-    title: 'Tactical Airfield GIS & Giant Voice Rings',
-    desc: 'Target Sheppard AFB airfield and cantonment facility polygons with toggleable Giant Voice acoustic coverage rings, Accountability Heat Map, OPSEC exclusion, and Google Earth KML export.',
+    title: 'Target the Right Part of Sheppard AFB',
+    desc: 'Select airfield, cantonment, and facility polygons, or draw a radius. Toggle Giant Voice acoustic coverage rings, the Accountability Heat Map, and OPSEC exclusion, then export to Google Earth KML.',
     view: 'gis',
-    selector: '#gis-stage'
+    selector: '#gis-stage',
+    enableGvRings: true,
+    preferSide: 'left'
   },
   {
-    title: 'WAN-Cut Local Survivability Failover',
-    desc: 'Click the topbar sync pill to test DDIL failover. Local Base LAN channels remain 100% operational in under 1 second while external SMS and email queue for automatic resync.',
-    view: 'home',
-    selector: '#btn-sync-toggle'
+    title: 'See Every Channel Before You Send',
+    desc: 'Recipient Preview shows the desktop takeover, phone lock-screen alert, digital signage, and Giant Voice audio side by side, so controllers check the message before dispatch.',
+    view: 'composer',
+    selector: '#btn-composer-preview',
+    preferSide: 'left'
   },
   {
-    title: 'AFPAAS Personnel Accountability & Zulu Events Log',
-    desc: 'Track unit COR roll-ups, route Needs Assistance responses to unit CSS/COR, export AFPAAS-compatible CSVs, and review every timestamped action in the 24-hour Zulu Command Post Events Log.',
+    title: 'One Ping Alert App for Airmen, Civilians, and Families',
+    desc: 'Scan the QR code with your phone, or enter the 6-character code. Base Personnel enroll through simulated CAC / DoD SSO; Family Members use a sponsor invite code. Critical Alerts opt-in is shown, and no personal information is collected. No phone handy? Click Open Phone Simulator for a live test.',
+    view: null,
+    openDrawerId: 'pwa-companion-drawer',
+    selector: '#pwa-reg-step-pair',
+    preferSide: 'left'
+  },
+  {
+    title: 'Know Who Is Safe, and Who Needs Help',
+    desc: 'Recipients answer Acknowledge – Safe or Need Assistance from large touch targets with double-tap protection. Answers roll up by unit and COR, and Needs Assistance routes to unit CSS/COR. Phones that join late sync to the active alert. Alert origination stays in the separate Ping Alert Command app, shown here as a read-only preview.',
     view: 'accountability',
     selector: '#view-accountability .card'
+  },
+  {
+    title: 'The Command Post Events Log, Built to AFMAN 10-207',
+    desc: 'The 24-hour Zulu Command Post Events Log keeps entries in chronological order, with separate Live Operations and EXERCISE logs and linked amendments that preserve the original entry.',
+    view: 'events',
+    selector: '#view-events'
+  },
+  {
+    title: 'Shift Changeover and Supervisor Review',
+    desc: 'Controllers complete the Shift Changeover Handover Checklist under AFMAN 10-207 4.2.6, and amendments are appended while the original entry is preserved. Supervisors sign "Reviewed By" under AFMAN 10-207 2.6.12.',
+    view: 'events',
+    selector: '#view-events .card > .row-between',
+    scrollTopFirst: true
+  },
+  {
+    title: 'Keeps Working When the WAN Drops',
+    desc: "Simulate a WAN cut: local base channels keep alerting while external SMS and email queue for resync. Ping Alert uses open CAP v1.2 messaging, supports cloud, on-premises, and air-gapped deployment, and keeps your installation's data under Air Force control.",
+    view: 'home',
+    selector: '#btn-sync-toggle'
   }
 ];
 
-const tourState = { active: false, step: 0, prevFocus: null };
+const tourState = {
+  active: false,
+  step: 0,
+  prevFocus: null,
+  openedDrawerId: null,
+  reopenDrawerOnResume: null,
+  pausedByAlert: false,
+  welcomeTimer: null,
+  welcomeSuppressed: false,
+  repositionTimers: [],
+  rafId: 0,
+  drawerScrollEl: null,
+  initialized: false,
+  observer: null,
+  alertInterval: null
+};
+
+function hasSeenBuyerTour() {
+  try {
+    return window.localStorage.getItem(BUYER_TOUR_SEEN_KEY) === '1';
+  } catch (e) {
+    return false;
+  }
+}
+
+function markBuyerTourSeen() {
+  try {
+    window.localStorage.setItem(BUYER_TOUR_SEEN_KEY, '1');
+  } catch (e) { /* ignore storage restrictions */ }
+}
+
+function isElementVisiblyShown(el) {
+  if (!el) return false;
+  if (el.classList && el.classList.contains('hidden')) return false;
+  const cs = window.getComputedStyle(el);
+  if (cs.display === 'none' || cs.visibility === 'hidden' || Number(cs.opacity) === 0) return false;
+  const r = el.getBoundingClientRect();
+  return r.width > 0 && r.height > 0;
+}
+
+function isConsoleAlertActive() {
+  const alertBanner = document.getElementById('banner-active-alert');
+  if (alertBanner && !alertBanner.classList.contains('hidden')) return true;
+  if (typeof state !== 'undefined' && Array.isArray(state.activeAlerts) && state.activeAlerts.length > 0) return true;
+  if (typeof liveDemo !== 'undefined' && liveDemo.running) return true;
+  if (typeof state !== 'undefined' && state.exerciseMode) {
+    const demoPanel = document.getElementById('live-demo-panel');
+    if ((demoPanel && !demoPanel.classList.contains('hidden') && typeof liveDemo !== 'undefined' && liveDemo.running) ||
+        (Array.isArray(state.activeAlerts) && state.activeAlerts.length > 0)) {
+      return true;
+    }
+  }
+  return false;
+}
 
 function clearTourHighlight() {
   document.querySelectorAll('.tour-highlight').forEach(el => el.classList.remove('tour-highlight'));
 }
 
+function clearTourRepositionTimers() {
+  tourState.repositionTimers.forEach(id => clearTimeout(id));
+  tourState.repositionTimers = [];
+}
+
+function detachTourDrawerScrollListener() {
+  if (tourState.drawerScrollEl) {
+    tourState.drawerScrollEl.removeEventListener('scroll', scheduleTourReposition);
+    tourState.drawerScrollEl = null;
+  }
+}
+
+function closeTourStepDrawer() {
+  detachTourDrawerScrollListener();
+  if (tourState.openedDrawerId) {
+    const idToClose = tourState.openedDrawerId;
+    tourState.openedDrawerId = null;
+    closeDrawer(idToClose);
+  }
+}
+
+function openTourStepDrawer(drawerId) {
+  const drawer = document.getElementById(drawerId);
+  if (!drawer) return;
+  if (!drawer.classList.contains('open')) {
+    if (drawerId === 'pwa-companion-drawer') {
+      const trigger = document.getElementById('btn-test-phone');
+      if (trigger) trigger.click();
+      if (!drawer.classList.contains('open')) openDrawer(drawerId);
+    } else {
+      openDrawer(drawerId);
+    }
+  } else if (drawerId === 'pwa-companion-drawer') {
+    const tabRec = document.getElementById('pwa-tab-recipient');
+    if (tabRec && !tabRec.classList.contains('active')) tabRec.click();
+  }
+  tourState.openedDrawerId = drawerId;
+  const drawerBody = drawer.querySelector('.drawer-body');
+  if (drawerBody) {
+    drawerBody.scrollTop = 0;
+    detachTourDrawerScrollListener();
+    drawerBody.addEventListener('scroll', scheduleTourReposition, { passive: true });
+    tourState.drawerScrollEl = drawerBody;
+  }
+}
+
+function stopTourCtaPulse() {
+  const cta = document.getElementById('btn-header-buyer-tour');
+  if (cta) cta.classList.remove('tour-cta-pulse');
+}
+
+function positionBuyerTourWelcome() {
+  const pop = document.getElementById('buyer-tour-welcome');
+  const cta = document.getElementById('btn-header-buyer-tour');
+  if (!pop || pop.classList.contains('hidden') || !isElementVisiblyShown(cta)) return;
+
+  const vw = window.innerWidth;
+  const vh = window.innerHeight;
+  const margin = 8;
+  const btnRect = cta.getBoundingClientRect();
+  const popRect = pop.getBoundingClientRect();
+  const popW = popRect.width || Math.min(344, vw - margin * 2);
+  const popH = popRect.height || 150;
+
+  let minTop = btnRect.bottom + 8;
+  const liveStrip = document.getElementById('banner-live-strip');
+  if (isElementVisiblyShown(liveStrip)) {
+    minTop = Math.max(minTop, liveStrip.getBoundingClientRect().bottom + 8);
+  }
+  const exBanner = document.getElementById('banner-exercise');
+  if (isElementVisiblyShown(exBanner)) {
+    minTop = Math.max(minTop, exBanner.getBoundingClientRect().bottom + 8);
+  }
+
+  let top = Math.min(minTop, vh - popH - margin);
+  if (top < margin) top = margin;
+
+  const btnCenterX = btnRect.left + btnRect.width / 2;
+  let left = btnCenterX - popW / 2;
+  left = Math.max(margin, Math.min(left, vw - popW - margin));
+
+  const arrowLeft = Math.max(18, Math.min(popW - 18, btnCenterX - left));
+  pop.style.top = `${Math.round(top)}px`;
+  pop.style.left = `${Math.round(left)}px`;
+  pop.style.setProperty('--arrow-left', `${Math.round(arrowLeft)}px`);
+}
+
+function showBuyerTourWelcome() {
+  tourState.welcomeTimer = null;
+  if (hasSeenBuyerTour() || tourState.welcomeSuppressed || tourState.active || isConsoleAlertActive()) return;
+  if (document.querySelector('.modal-backdrop.open') || document.querySelector('.drawer-backdrop.open')) return;
+  const cta = document.getElementById('btn-header-buyer-tour');
+  const pop = document.getElementById('buyer-tour-welcome');
+  if (!pop || !isElementVisiblyShown(cta)) return;
+
+  pop.classList.remove('hidden');
+  positionBuyerTourWelcome();
+  requestAnimationFrame(positionBuyerTourWelcome);
+
+  cta.classList.remove('tour-cta-pulse');
+  void cta.offsetWidth;
+  cta.classList.add('tour-cta-pulse');
+  cta.addEventListener('animationend', () => cta.classList.remove('tour-cta-pulse'), { once: true });
+}
+
+function dismissBuyerTourWelcome(markSeen = true) {
+  if (tourState.welcomeTimer) {
+    clearTimeout(tourState.welcomeTimer);
+    tourState.welcomeTimer = null;
+  }
+  tourState.welcomeSuppressed = true;
+  const pop = document.getElementById('buyer-tour-welcome');
+  if (pop) pop.classList.add('hidden');
+  stopTourCtaPulse();
+  if (markSeen) markBuyerTourSeen();
+}
+
+function startBuyerTourFromWelcome() {
+  dismissBuyerTourWelcome(true);
+  startBuyerTour();
+}
+
+function syncBuyerTourAlertState() {
+  const active = isConsoleAlertActive();
+  const cta = document.getElementById('btn-header-buyer-tour');
+  if (cta) {
+    cta.classList.toggle('tour-cta-quiet', active);
+    if (active) cta.classList.remove('tour-cta-pulse');
+  }
+
+  if (active) {
+    if (tourState.welcomeTimer) {
+      clearTimeout(tourState.welcomeTimer);
+      tourState.welcomeTimer = null;
+    }
+    const pop = document.getElementById('buyer-tour-welcome');
+    if (pop && !pop.classList.contains('hidden')) pop.classList.add('hidden');
+    tourState.welcomeSuppressed = true;
+  }
+
+  const card = document.getElementById('buyer-tour-card');
+  const pill = document.getElementById('buyer-tour-paused-pill');
+  if (active && tourState.active && !tourState.pausedByAlert) {
+    tourState.pausedByAlert = true;
+    clearTourRepositionTimers();
+    clearTourHighlight();
+    if (tourState.openedDrawerId) {
+      tourState.reopenDrawerOnResume = tourState.openedDrawerId;
+      closeTourStepDrawer();
+    }
+    if (card) card.classList.add('hidden');
+    if (pill) pill.classList.remove('hidden');
+  } else if (!active && tourState.active && tourState.pausedByAlert) {
+    tourState.pausedByAlert = false;
+    tourState.reopenDrawerOnResume = null;
+    if (pill) pill.classList.add('hidden');
+    if (card) card.classList.remove('hidden');
+    renderBuyerTourStep();
+  }
+}
+
+function rectOverlapArea(a, b) {
+  const xOverlap = Math.max(0, Math.min(a.right, b.right) - Math.max(a.left, b.left));
+  const yOverlap = Math.max(0, Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top));
+  return xOverlap * yOverlap;
+}
+
+function expandRect(r, pad) {
+  return {
+    left: r.left - pad,
+    top: r.top - pad,
+    right: r.right + pad,
+    bottom: r.bottom + pad,
+    width: r.width + pad * 2,
+    height: r.height + pad * 2
+  };
+}
+
+function collectSoftAvoidRects() {
+  const rects = [];
+  const addEl = (el, weight) => {
+    if (!isElementVisiblyShown(el)) return;
+    const r = el.getBoundingClientRect();
+    rects.push({ left: r.left, top: r.top, right: r.right, bottom: r.bottom, weight });
+  };
+  addEl(document.getElementById('banner-active-alert'), 8);
+  addEl(document.getElementById('btn-header-buyer-tour'), 6);
+  addEl(document.querySelector('.topbar'), 5);
+  addEl(document.getElementById('banner-live-strip'), 4);
+  addEl(document.getElementById('banner-exercise'), 4);
+  addEl(document.getElementById('banner-all-clear-btn'), 8);
+  addEl(document.getElementById('btn-acc-all-clear'), 5);
+  document.querySelectorAll('.btn-safety').forEach(btn => {
+    if (btn.id !== 'banner-all-clear-btn' && btn.id !== 'btn-acc-all-clear') addEl(btn, 3);
+  });
+  return rects;
+}
+
+function positionBuyerTourCard(allowScrollAdjust = false) {
+  if (!tourState.active || tourState.pausedByAlert) return false;
+  const card = document.getElementById('buyer-tour-card');
+  const st = BUYER_TOUR_STEPS[tourState.step];
+  if (!card || !st || card.classList.contains('hidden')) return false;
+  const target = document.querySelector(st.selector);
+  if (!target) return false;
+
+  const vw = window.innerWidth;
+  const vh = window.innerHeight;
+  const MARGIN = 8;
+  const GAP = 10;
+  const OUTLINE_PAD = 10;
+
+  const targetRect = target.getBoundingClientRect();
+  const paddedTarget = expandRect(targetRect, OUTLINE_PAD);
+  const hardAvoidRects = [paddedTarget];
+
+  if (st.openDrawerId === 'pwa-companion-drawer') {
+    const panel = document.querySelector('#pwa-companion-drawer .drawer-panel');
+    if (isElementVisiblyShown(panel)) {
+      hardAvoidRects.push(expandRect(panel.getBoundingClientRect(), 8));
+    }
+  }
+
+  const softAvoidRects = collectSoftAvoidRects();
+  const baseLeftSpace = paddedTarget.left - MARGIN * 2;
+  const dynamicCompactWidth = (baseLeftSpace >= 248 && baseLeftSpace <= 364)
+    ? Math.min(268, Math.max(232, Math.floor(baseLeftSpace)))
+    : 244;
+
+  const modes = [
+    { cls: '', width: '' },
+    { cls: 'tour-card-compact', width: `${dynamicCompactWidth}px` },
+    { cls: 'tour-card-wide', width: '' }
+  ];
+
+  const applyMode = (m) => {
+    card.classList.remove('tour-card-compact', 'tour-card-wide');
+    if (m.cls) card.classList.add(m.cls);
+    card.style.right = 'auto';
+    card.style.bottom = 'auto';
+    card.style.width = m.width;
+  };
+
+  for (let mi = 0; mi < modes.length; mi++) {
+    const mode = modes[mi];
+    applyMode(mode);
+    const cr = card.getBoundingClientRect();
+    const cw = cr.width;
+    const ch = cr.height;
+
+    if (cw > vw - MARGIN * 2 || ch > vh - MARGIN * 2) continue;
+
+    const maxL = vw - cw - MARGIN;
+    const maxT = vh - ch - MARGIN;
+    const clampL = (v) => Math.max(MARGIN, Math.min(maxL, v));
+    const clampT = (v) => Math.max(MARGIN, Math.min(maxT, v));
+
+    const midTargetY = targetRect.top + targetRect.height / 2 - ch / 2;
+    const midTargetX = targetRect.left + targetRect.width / 2 - cw / 2;
+    const avoidRight = st.openDrawerId === 'pwa-companion-drawer' && hardAvoidRects.length > 1
+      ? hardAvoidRects[1].left
+      : paddedTarget.left;
+
+    const rawCandidates = [
+      // Relative to target (preferred sides first)
+      { left: avoidRight - cw - GAP, top: clampT(targetRect.top) },
+      { left: avoidRight - cw - GAP, top: clampT(midTargetY) },
+      { left: avoidRight - cw - GAP, top: maxT },
+      { left: avoidRight - cw - GAP, top: clampT(104) },
+      { left: paddedTarget.right + GAP, top: clampT(targetRect.top) },
+      { left: paddedTarget.right + GAP, top: clampT(midTargetY) },
+      { left: paddedTarget.right + GAP, top: maxT },
+      { left: clampL(midTargetX), top: paddedTarget.bottom + GAP },
+      { left: clampL(targetRect.left), top: paddedTarget.bottom + GAP },
+      { left: maxL, top: paddedTarget.bottom + GAP },
+      { left: MARGIN, top: paddedTarget.bottom + GAP },
+      { left: clampL(midTargetX), top: paddedTarget.top - ch - GAP },
+      { left: clampL(targetRect.left), top: paddedTarget.top - ch - GAP },
+      { left: MARGIN, top: paddedTarget.top - ch - GAP },
+      // Viewport corners
+      { left: MARGIN, top: maxT },
+      { left: maxL, top: maxT },
+      { left: MARGIN, top: clampT(104) },
+      { left: maxL, top: clampT(104) },
+      { left: MARGIN, top: MARGIN },
+      { left: maxL, top: MARGIN }
+    ];
+
+    let best = null;
+    for (let i = 0; i < rawCandidates.length; i++) {
+      const l = Math.round(rawCandidates[i].left);
+      const t = Math.round(rawCandidates[i].top);
+      if (l < MARGIN || t < MARGIN || l + cw > vw - MARGIN + 0.5 || t + ch > vh - MARGIN + 0.5) continue;
+      const cand = { left: l, top: t, right: l + cw, bottom: t + ch };
+
+      let blocked = false;
+      for (let h = 0; h < hardAvoidRects.length; h++) {
+        if (rectOverlapArea(cand, hardAvoidRects[h]) > 0) {
+          blocked = true;
+          break;
+        }
+      }
+      if (blocked) continue;
+
+      let score = 0;
+      for (let s = 0; s < softAvoidRects.length; s++) {
+        const sr = softAvoidRects[s];
+        score += rectOverlapArea(cand, sr) * sr.weight;
+      }
+      if (st.preferSide === 'left' && (cand.left + cw / 2) > vw / 2) {
+        score += 50000;
+      }
+      const dx = (cand.left + cw / 2) - (targetRect.left + targetRect.width / 2);
+      const dy = (cand.top + ch / 2) - (targetRect.top + targetRect.height / 2);
+      score += Math.hypot(dx, dy) * 0.5;
+
+      if (!best || score < best.score) {
+        best = { left: l, top: t, score };
+      }
+    }
+
+    if (best) {
+      card.style.left = `${best.left}px`;
+      card.style.top = `${best.top}px`;
+      return true;
+    }
+  }
+
+  // Fallback: try scrolling down so a slim wide card fits below a tall full-width target
+  if (allowScrollAdjust && !st.openDrawerId && target.closest('#main-stage')) {
+    applyMode(modes[2]);
+    const slimH = card.getBoundingClientRect().height;
+    const neededDown = Math.ceil(paddedTarget.bottom - (vh - slimH - MARGIN - 4));
+    if (neededDown > 0) {
+      window.scrollBy({ top: neededDown, behavior: 'auto' });
+      return positionBuyerTourCard(false);
+    }
+  }
+
+  // Absolute fallback: dock to bottom-left (or left corner) inside viewport margin
+  applyMode(modes[1]);
+  const fallbackRect = card.getBoundingClientRect();
+  card.style.left = `${MARGIN}px`;
+  card.style.top = `${Math.max(MARGIN, Math.round(vh - fallbackRect.height - MARGIN))}px`;
+  return false;
+}
+
+function scheduleTourReposition() {
+  if (tourState.rafId) return;
+  tourState.rafId = requestAnimationFrame(() => {
+    tourState.rafId = 0;
+    const pop = document.getElementById('buyer-tour-welcome');
+    if (pop && !pop.classList.contains('hidden')) positionBuyerTourWelcome();
+    if (tourState.active && !tourState.pausedByAlert) positionBuyerTourCard(false);
+  });
+}
+
 function renderBuyerTourStep() {
   const st = BUYER_TOUR_STEPS[tourState.step];
   if (!st) return;
+
+  clearTourRepositionTimers();
   clearTourHighlight();
-  switchView(st.view);
-  if (st.view === 'gis') {
+
+  if (tourState.openedDrawerId && st.openDrawerId !== tourState.openedDrawerId) {
+    closeTourStepDrawer();
+  }
+
+  if (st.view) switchView(st.view);
+  if (st.enableGvRings) {
     gis.layers.gvRings = true;
     syncGisLayerCheckboxes();
     renderGisSvg();
+  }
+  if (st.openDrawerId) {
+    openTourStepDrawer(st.openDrawerId);
   }
 
   document.getElementById('tour-step-badge').textContent = `Step ${tourState.step + 1} of ${BUYER_TOUR_STEPS.length}`;
@@ -5434,15 +6811,44 @@ function renderBuyerTourStep() {
   const target = document.querySelector(st.selector);
   if (target) {
     target.classList.add('tour-highlight');
-    target.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    if (st.openDrawerId) {
+      target.scrollIntoView({ behavior: 'auto', block: 'nearest' });
+    } else if (st.scrollTopFirst || target.closest('.topbar')) {
+      window.scrollTo({ top: 0, behavior: 'auto' });
+    } else {
+      target.scrollIntoView({
+        behavior: 'smooth',
+        block: st.selector === '#btn-composer-preview' ? 'center' : 'nearest'
+      });
+    }
   }
+
+  requestAnimationFrame(() => positionBuyerTourCard(false));
+  tourState.repositionTimers.push(setTimeout(() => positionBuyerTourCard(false), 120));
+  tourState.repositionTimers.push(setTimeout(() => positionBuyerTourCard(false), 320));
+  tourState.repositionTimers.push(setTimeout(() => positionBuyerTourCard(true), 520));
 }
 
 function startBuyerTour() {
+  dismissBuyerTourWelcome(true);
   tourState.active = true;
   tourState.step = 0;
+  tourState.pausedByAlert = false;
   tourState.prevFocus = document.activeElement;
+  document.body.classList.add('buyer-tour-active');
+
   const card = document.getElementById('buyer-tour-card');
+  const pill = document.getElementById('buyer-tour-paused-pill');
+  if (isConsoleAlertActive()) {
+    tourState.pausedByAlert = true;
+    if (card) card.classList.add('hidden');
+    if (pill) pill.classList.remove('hidden');
+    syncBuyerTourAlertState();
+    showToast('Buyer Tour paused while an alert is active');
+    return;
+  }
+
+  if (pill) pill.classList.add('hidden');
   if (card) card.classList.remove('hidden');
   renderBuyerTourStep();
   const nextBtn = document.getElementById('btn-tour-next');
@@ -5450,7 +6856,7 @@ function startBuyerTour() {
 }
 
 function stepBuyerTour(delta) {
-  if (!tourState.active) return;
+  if (!tourState.active || tourState.pausedByAlert) return;
   const nextStep = tourState.step + delta;
   if (nextStep < 0) return;
   if (nextStep >= BUYER_TOUR_STEPS.length) {
@@ -5462,14 +6868,57 @@ function stepBuyerTour(delta) {
 }
 
 function exitBuyerTour() {
+  markBuyerTourSeen();
+  clearTourRepositionTimers();
   tourState.active = false;
+  tourState.pausedByAlert = false;
+  tourState.reopenDrawerOnResume = null;
+  document.body.classList.remove('buyer-tour-active');
   clearTourHighlight();
+  closeTourStepDrawer();
+
   const card = document.getElementById('buyer-tour-card');
-  if (card) card.classList.add('hidden');
-  if (tourState.prevFocus && typeof tourState.prevFocus.focus === 'function' && document.body.contains(tourState.prevFocus)) {
+  if (card) {
+    card.classList.add('hidden');
+    card.classList.remove('tour-card-compact', 'tour-card-wide');
+    card.style.width = '';
+  }
+  const pill = document.getElementById('buyer-tour-paused-pill');
+  if (pill) pill.classList.add('hidden');
+
+  const headerCta = document.getElementById('btn-header-buyer-tour');
+  const sidebarCta = document.getElementById('btn-buyer-tour');
+  if (headerCta && headerCta.offsetParent !== null) {
+    headerCta.focus();
+  } else if (sidebarCta && sidebarCta.offsetParent !== null) {
+    sidebarCta.focus();
+  } else if (tourState.prevFocus && typeof tourState.prevFocus.focus === 'function' && document.body.contains(tourState.prevFocus)) {
     tourState.prevFocus.focus();
   }
   tourState.prevFocus = null;
+}
+
+function initBuyerTourSystem() {
+  if (tourState.initialized) return;
+  tourState.initialized = true;
+
+  if (typeof MutationObserver !== 'undefined') {
+    tourState.observer = new MutationObserver(() => syncBuyerTourAlertState());
+    ['banner-active-alert', 'banner-exercise', 'live-demo-panel'].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) tourState.observer.observe(el, { attributes: true, attributeFilter: ['class'] });
+    });
+  }
+
+  tourState.alertInterval = setInterval(syncBuyerTourAlertState, 500);
+  window.addEventListener('resize', scheduleTourReposition, { passive: true });
+  window.addEventListener('scroll', scheduleTourReposition, { passive: true });
+  window.addEventListener('scrollend', scheduleTourReposition, { passive: true });
+
+  syncBuyerTourAlertState();
+  if (!hasSeenBuyerTour() && !isConsoleAlertActive()) {
+    tourState.welcomeTimer = setTimeout(showBuyerTourWelcome, 800);
+  }
 }
 
 /* ==========================================================================
@@ -5490,6 +6939,13 @@ function refreshAll() {
   renderApiServer();
   renderConfirmations();
   renderComposerGroups();
+  renderComposerScenarioPicker();
+  renderComposerInlineQrc();
+  renderComposerTemplatesStrip();
+  renderLogTemplatePicker();
+  renderFpconModule();
+  renderExerciseIdentityUi();
+  renderHomeActionNeeded();
   syncComposerRail();
 }
 
@@ -5556,6 +7012,15 @@ document.addEventListener('DOMContentLoaded', () => {
         return;
       }
       const openDrawers = Array.from(document.querySelectorAll('.drawer-backdrop.open'));
+      if (tourState.active && !tourState.pausedByAlert) {
+        const nonTourDrawer = openDrawers.filter(d => d.id !== tourState.openedDrawerId);
+        if (nonTourDrawer.length > 0) {
+          closeDrawer(nonTourDrawer[nonTourDrawer.length - 1].id);
+        } else {
+          exitBuyerTour();
+        }
+        return;
+      }
       if (openDrawers.length > 0) {
         closeDrawer(openDrawers[openDrawers.length - 1].id);
         return;
@@ -5572,6 +7037,25 @@ document.addEventListener('DOMContentLoaded', () => {
       }
       if (tourState.active) {
         exitBuyerTour();
+        return;
+      }
+      const welcomePop = document.getElementById('buyer-tour-welcome');
+      if (welcomePop && !welcomePop.classList.contains('hidden')) {
+        dismissBuyerTourWelcome(true);
+        return;
+      }
+    } else if ((ev.key === 'ArrowRight' || ev.key === 'ArrowLeft') && tourState.active && !tourState.pausedByAlert) {
+      if (document.querySelectorAll('.modal-backdrop.open').length === 0) {
+        const active = document.activeElement;
+        const tag = active ? active.tagName.toUpperCase() : '';
+        const isEditable = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || (active && active.isContentEditable);
+        const insideTourCard = !!(active && active.closest && active.closest('#buyer-tour-card'));
+        const insideInteractiveArrowWidget = !!(active && active.closest && active.closest('[role="radiogroup"], [role="tablist"]'));
+        if (!isEditable && (insideTourCard || !insideInteractiveArrowWidget)) {
+          ev.preventDefault();
+          stepBuyerTour(ev.key === 'ArrowRight' ? 1 : -1);
+          return;
+        }
       }
     } else if (ev.key === 'Enter' && state.view === 'gis' && gis.tool === 'polygon' && !gis.polyClosed) {
       const openModals = document.querySelectorAll('.modal-backdrop.open');
@@ -5637,4 +7121,5 @@ document.addEventListener('DOMContentLoaded', () => {
   restoreOpsState();
   renderBanners();
   refreshAll();
+  initBuyerTourSystem();
 });

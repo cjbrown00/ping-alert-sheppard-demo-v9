@@ -46,6 +46,12 @@
                 <span>New Alert</span>
               </span>
             </button>
+            <button class="nav-item" type="button" role="tab" aria-selected="false" data-view="templates" aria-label="Templates" title="Templates">
+              <span class="nav-item-left">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="9" y1="21" x2="9" y2="9"/></svg>
+                <span>Templates</span>
+              </span>
+            </button>
             <button class="nav-item" type="button" role="tab" aria-selected="false" data-view="accountability" aria-label="Personnel Accountability" title="Personnel Accountability">
               <span class="nav-item-left">
                 <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
@@ -83,12 +89,6 @@
                 <span>Drafts</span>
               </span>
               <span class="nav-count-muted" id="nav-drafts-cnt">3</span>
-            </button>
-            <button class="nav-item" type="button" role="tab" aria-selected="false" data-view="templates" aria-label="Templates" title="Templates">
-              <span class="nav-item-left">
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="9" y1="21" x2="9" y2="9"/></svg>
-                <span>Templates</span>
-              </span>
             </button>
             <button class="nav-item" type="button" role="tab" aria-selected="false" data-view="history" aria-label="Alert History" title="Alert History">
               <span class="nav-item-left">
@@ -135,7 +135,7 @@
         </button>
         <div class="sidebar-utility-row">
           <button id="btn-theme-toggle" class="sidebar-util-btn" type="button" aria-pressed="false" aria-label="Toggle Dark Mode" title="Toggle Dark Mode" onclick="toggleThemeMode()"><svg class="util-btn-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg><span class="util-btn-label">Dark Mode</span></button>
-          <button id="btn-buyer-tour" class="sidebar-util-btn" type="button" aria-label="Start Buyer Tour" title="Start Buyer Tour" onclick="startBuyerTour()"><svg class="util-btn-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/></svg><span class="util-btn-label">Buyer Tour</span></button>
+          <button id="btn-buyer-tour" class="sidebar-util-btn sidebar-tour-btn" type="button" aria-label="Start Buyer Tour" title="Start Buyer Tour" onclick="startBuyerTour()"><svg class="util-btn-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/></svg><span class="util-btn-label">Buyer Tour</span></button>
         </div>
         <div class="sidebar-foot-controls">
           <select id="sidebar-lang-select" class="sidebar-lang" aria-label="Console language" onchange="setConsoleLanguage(this.value)">
@@ -164,6 +164,10 @@
             <h1 class="topbar-title" id="topbar-view-title">Command Home</h1>
             <span class="topbar-crumb">Sheppard AFB · 82 TRW Command Post</span>
           </div>
+          <button id="topbar-fpcon-pill" class="topbar-fpcon-pill fpcon-bravo" type="button" onclick="openFpconModal()" title="Force Protection Condition — Click to change FPCON" aria-label="Current FPCON Bravo. Click to change.">
+            <span class="topbar-fpcon-lbl">FPCON</span>
+            <strong id="topbar-fpcon-val">BRAVO</strong>
+          </button>
         </div>
 
         <div class="topbar-right">
@@ -178,6 +182,11 @@
           </button>
 
           <span class="clock-readout" id="topbar-clock" aria-label="Current local and Zulu time"><span class="clock-local">--:--:-- L / </span><span class="clock-zulu">----Z</span></span>
+
+          <button id="btn-header-buyer-tour" class="btn btn-sm tour-header-cta" type="button" onclick="startBuyerTour()" aria-label="Take the Buyer Tour" title="Take the 2-minute Buyer Tour">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polygon points="10 8 16 12 10 16 10 8" fill="currentColor" stroke="none"/></svg>
+            <span class="tour-cta-label">Take the Buyer Tour</span>
+          </button>
 
           <button id="btn-test-phone" class="btn btn-sm pwa-header-btn" type="button" aria-haspopup="dialog" aria-controls="pwa-companion-drawer" title="Open Ping Alert Mobile App Registration and device pairing">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="2" width="14" height="20" rx="2"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg>
@@ -203,6 +212,29 @@
           </div>
           <div class="row-gap">
             <button class="btn btn-ex btn-sm" type="button" onclick="requestModeSwitch(false)">Exit Exercise</button>
+          </div>
+        </div>
+
+        <div id="exercise-identity-bar" class="exercise-identity-bar hidden" role="region" aria-label="Exercise Identity Controls">
+          <div class="ex-id-left">
+            <span class="ex-id-label">Exercise Type:</span>
+            <div class="seg-group" role="group" aria-label="Exercise type">
+              <button id="btn-ex-kind-daily" class="seg-btn active" type="button" aria-pressed="true" onclick="setExerciseKind('daily')">Daily Exercise</button>
+              <button id="btn-ex-kind-named" class="seg-btn" type="button" aria-pressed="false" onclick="setExerciseKind('named')">Named Exercise</button>
+            </div>
+            <div id="ex-name-controls" class="ex-name-controls hidden">
+              <input id="ex-name-input" class="input ex-name-input" type="text" placeholder="Exercise name (e.g., Exercise Ready Eagle)" aria-label="Named exercise title" />
+              <div id="ex-preset-chips" class="ex-preset-chips" role="group" aria-label="Exercise name presets">
+                <button class="ex-preset-chip" type="button" onclick="selectExercisePreset('Exercise Ready Eagle')">Ready Eagle</button>
+                <button class="ex-preset-chip" type="button" onclick="selectExercisePreset('Exercise Beverly Sentinel')">Beverly Sentinel</button>
+                <button class="ex-preset-chip" type="button" onclick="selectExercisePreset('Exercise Active Shield')">Active Shield</button>
+              </div>
+              <button id="btn-ex-apply-name" class="btn btn-ex btn-sm" type="button" onclick="applyNamedExercise()">Set &amp; Log Start</button>
+            </div>
+          </div>
+          <div class="ex-id-right">
+            <span class="muted">Log tag:</span>
+            <span id="ex-active-tag" class="pill pill-ex">DAILY EXERCISE</span>
           </div>
         </div>
 
@@ -253,7 +285,48 @@
             <span class="muted" id="home-state-right">Last closed: PA-SPS-2026-1219-042</span>
           </div>
 
-          <!-- Quick-Launch Emergency Scenarios (AFMAN 10-207 Table 4.1 — Above Fold at 1366 & 1024) -->
+          <!-- Top Operational Priority Row: Elevated FPCON Module + Above-the-Fold Action Needed Panel -->
+          <div class="home-ops-top-grid">
+            <div id="fpcon-module" class="card fpcon-module fpcon-bravo" role="region" aria-label="Force Protection Condition">
+              <div class="fpcon-head">
+                <div class="fpcon-title-wrap">
+                  <div class="fpcon-eyebrow">Force Protection Condition (FPCON)</div>
+                  <div class="fpcon-level-row">
+                    <strong id="fpcon-current-level" class="fpcon-level-value">BRAVO</strong>
+                    <span id="fpcon-level-desc" class="fpcon-level-desc">Increased &amp; predictable threat</span>
+                  </div>
+                </div>
+                <div class="fpcon-actions">
+                  <button id="btn-change-fpcon" class="btn btn-sm" type="button" onclick="openFpconModal()">Change FPCON</button>
+                  <button id="btn-send-fpcon-alert" class="btn btn-primary btn-sm" type="button" onclick="openLaunchModal('fpcon')">Send FPCON Alert</button>
+                </div>
+              </div>
+              <div id="fpcon-scale" class="fpcon-scale" role="group" aria-label="FPCON levels">
+                <button class="fpcon-step fpcon-step-normal" type="button" data-fpcon-step="NORMAL" onclick="openFpconModal('NORMAL')">NORMAL</button>
+                <button class="fpcon-step fpcon-step-alpha" type="button" data-fpcon-step="ALPHA" onclick="openFpconModal('ALPHA')">ALPHA</button>
+                <button class="fpcon-step fpcon-step-bravo active" type="button" data-fpcon-step="BRAVO" aria-current="step" onclick="openFpconModal('BRAVO')">BRAVO</button>
+                <button class="fpcon-step fpcon-step-charlie" type="button" data-fpcon-step="CHARLIE" onclick="openFpconModal('CHARLIE')">CHARLIE</button>
+                <button class="fpcon-step fpcon-step-delta" type="button" data-fpcon-step="DELTA" onclick="openFpconModal('DELTA')">DELTA</button>
+              </div>
+              <div class="fpcon-meta-row">
+                <span id="fpcon-meta" class="fpcon-meta">Effective: 15 Dec 1130Z · Directed by: Col R. Hayes (82 TRW/CC)</span>
+                <span id="fpcon-reason-line" class="fpcon-reason">Reason: Baseline AETC installation security posture</span>
+              </div>
+            </div>
+
+            <div id="home-action-needed" class="card action-needed-card" role="region" aria-label="Action Needed">
+              <div class="action-needed-head">
+                <div>
+                  <h2 class="section-title">Action Needed</h2>
+                  <div class="section-sub">Pending Command Post decisions requiring controller action</div>
+                </div>
+                <span id="home-action-count-badge" class="pill pill-p1-solid">0 actions needed</span>
+              </div>
+              <div id="home-action-list" class="action-needed-list"></div>
+            </div>
+          </div>
+
+          <!-- Quick-Launch Emergency Scenarios (AFMAN 10-207 Table 4.1 — Compact Grid Above Fold) -->
           <div id="home-quicklaunch-section">
             <div class="section-head">
               <div>
@@ -265,7 +338,7 @@
                 <button class="btn btn-sm" type="button" onclick="switchView('scenarios')">Open Scenarios &amp; QRCs</button>
               </div>
             </div>
-            <div class="grid-3" id="home-scenarios-grid"></div>
+            <div class="home-scenarios-compact" id="home-scenarios-grid"></div>
           </div>
 
           <!-- System Health KPI Row (4 Radial Cards + Compact Telemetry Strip for Credits / Relays / CAP) -->
@@ -422,6 +495,7 @@
               <h2 class="section-title">Command Dashboard</h2>
               <input id="home-dash-search" class="input" type="search" aria-label="Search alert inbox or recent sends" placeholder="Search inbox or sends..." style="width:200px; min-height:30px; padding:4px 9px;" oninput="renderHomeDashboard()" />
             </div>
+            <div id="home-dash-action-bar" class="home-dash-action-bar" role="status" aria-live="polite"></div>
             <div class="tab-strip" id="home-dash-tabs" role="tablist" aria-label="Command Dashboard views">
               <button class="tab-btn active" type="button" role="tab" aria-selected="true" data-htab="inbox" onclick="setHomeDashTab('inbox')">Alert Inbox</button>
               <button class="tab-btn" type="button" role="tab" aria-selected="false" data-htab="recent" onclick="setHomeDashTab('recent')">Recent Sends</button>
@@ -437,10 +511,41 @@
           </div>
         </section>
 
-        <!-- 2. NEW ALERT COMPOSER & CAP v1.2 / AFPAAS INTAKE -->
+        <!-- 2. NEW ALERT COMPOSER, SCENARIOS & QRCs, AND TEMPLATES WORKSPACE -->
         <section id="view-composer" class="view-panel" aria-label="New Alert Composer">
           <div class="split-composer">
             <div class="stack">
+              <!-- Unified Scenarios, QRCs & Alert Templates Workbench -->
+              <div id="composer-workbench-panel" class="card stack-sm">
+                <div class="row-between">
+                  <div>
+                    <h2 class="section-title">New Alert · Scenarios, QRCs &amp; Templates</h2>
+                    <div class="section-sub">Pick an AFMAN 10-207 Table 4.1 scenario to pre-fill message &amp; open its linked QRC inline, or apply a template</div>
+                  </div>
+                  <div class="tab-strip comp-wb-tabs" id="comp-wb-tabs" role="tablist" aria-label="New Alert workspace tools">
+                    <button class="tab-btn active" type="button" role="tab" aria-selected="true" data-wbtab="scenarios" onclick="setComposerWorkbenchTab('scenarios')">Scenarios &amp; QRCs (11)</button>
+                    <button class="tab-btn" type="button" role="tab" aria-selected="false" data-wbtab="templates" onclick="setComposerWorkbenchTab('templates')">Alert Templates <span class="status-tag status-tag-blue" id="comp-wb-tpl-cnt">4</span></button>
+                  </div>
+                </div>
+
+                <div id="comp-wb-pane-scenarios" class="stack-sm">
+                  <div class="row-gap">
+                    <input id="comp-sc-search" class="input" type="search" aria-label="Filter scenarios or QRC IDs" placeholder="Filter 11 AFMAN 10-207 Table 4.1 scenarios or QRC IDs…" style="flex:1; min-width:200px; min-height:32px; padding:4px 9px;" oninput="renderComposerScenarioPicker()" />
+                    <button class="btn btn-sm" type="button" onclick="switchView('scenarios')">Full Scenarios &amp; QRCs View</button>
+                  </div>
+                  <div id="comp-sc-picker-grid" class="comp-sc-picker-grid"></div>
+                  <div id="comp-inline-qrc" class="comp-inline-qrc hidden" aria-live="polite"></div>
+                </div>
+
+                <div id="comp-wb-pane-templates" class="stack-sm hidden">
+                  <div class="row-between">
+                    <span class="muted">Pre-formatted AFMAN 10-207 alert templates ready to load into the composer below.</span>
+                    <button class="btn btn-sm" type="button" onclick="switchView('templates')">Manage Templates</button>
+                  </div>
+                  <div id="comp-templates-strip" class="comp-templates-strip"></div>
+                </div>
+              </div>
+
               <div class="card stack">
                 <div class="row-between">
                   <h2 class="section-title">Originate Notification</h2>
@@ -823,6 +928,35 @@
               <button class="tab-btn" type="button" role="tab" aria-selected="false" data-evtab="exercise" onclick="setEventsLogTab('exercise')">EXERCISE Events Log <span class="status-tag status-tag-ex" id="ex-log-cnt">2</span></button>
             </div>
 
+            <!-- Inline Exercise Identity Strip (shown when EXERCISE Events Log tab is active) -->
+            <div id="events-ex-identity-bar" class="events-ex-identity-bar hidden" role="status" aria-live="polite"></div>
+
+            <!-- Log from Template Picker (10 Common Command Post Tasks) -->
+            <div id="log-template-picker" class="card-subtle stack-sm log-template-picker">
+              <div class="row-between">
+                <div>
+                  <strong style="font-size:13px;">Log from Template</strong>
+                  <span class="muted" style="margin-left:6px;">Select a common Command Post task to fill structured fields</span>
+                </div>
+                <select id="log-template-select" class="select" aria-label="Select Command Post log template" style="width:295px; max-width:100%; min-height:30px; padding:4px 8px;" onchange="selectLogTemplate(this.value)">
+                  <option value="">Choose a Command Post task template…</option>
+                </select>
+              </div>
+              <div id="log-template-chips" class="log-tpl-chips" role="group" aria-label="Quick log templates"></div>
+              <form id="log-template-form" class="log-tpl-form hidden" onsubmit="event.preventDefault(); submitLogTemplateForm();" novalidate>
+                <div class="log-tpl-form-head">
+                  <strong id="log-template-form-title">Template Entry</strong>
+                  <span id="log-template-target-pill" class="pill pill-blue">Live Operations Log</span>
+                </div>
+                <div id="log-template-fields" class="log-tpl-fields"></div>
+                <div id="log-template-error" class="gis-inline-error hidden" role="alert" aria-live="polite"></div>
+                <div class="row-gap">
+                  <button id="btn-log-template-submit" class="btn btn-primary btn-sm" type="submit">Add to Log</button>
+                  <button class="btn btn-sm" type="button" onclick="clearLogTemplateForm()">Cancel</button>
+                </div>
+              </form>
+            </div>
+
             <!-- Inline Quick Manual Entry + Search/Filter (AFMAN 10-207 4.2.4.3) -->
             <div class="stack-sm">
               <div>
@@ -839,11 +973,17 @@
                   <option value="Scenario Launch">Scenario Launch</option>
                   <option value="Notification">Notification</option>
                   <option value="All Clear">All Clear</option>
+                  <option value="FPCON">FPCON</option>
+                  <option value="Weather">Weather</option>
+                  <option value="Security">Security</option>
+                  <option value="Recall">Recall</option>
+                  <option value="Base Status">Base Status</option>
                   <option value="QRC">QRC Steps</option>
                   <option value="Accountability">Accountability</option>
                   <option value="Controller Entry">Controller Entry</option>
                   <option value="Amendment">Amendments</option>
                   <option value="Shift Changeover">Shift Changeover</option>
+                  <option value="Log Review">Log Review</option>
                   <option value="EMNS Test">EMNS Test</option>
                   <option value="EXERCISE">EXERCISE</option>
                 </select>
@@ -2044,6 +2184,48 @@
     </div>
   </div>
 
+  <!-- Change FPCON Modal (DoD Force Protection Condition) -->
+  <div id="modal-fpcon" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="fpcon-modal-title" onclick="if(event.target===this) closeModal('modal-fpcon')">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <div>
+          <h2 class="modal-title" id="fpcon-modal-title" tabindex="-1">Change Force Protection Condition (FPCON)</h2>
+          <div class="muted">Updates Command Home, header indicator, and writes an Events Log entry</div>
+        </div>
+        <span class="pill fpcon-pill-bravo" id="fpcon-modal-current">BRAVO</span>
+      </div>
+      <div class="modal-body">
+        <div>
+          <label class="field-label" for="fpcon-new-level">New FPCON Level</label>
+          <select id="fpcon-new-level" class="select" onchange="document.getElementById('fpcon-change-error').classList.add('hidden')">
+            <option value="NORMAL">NORMAL — General global threat of possible terrorist activity</option>
+            <option value="ALPHA">ALPHA — Increased general threat of possible terrorist activity</option>
+            <option value="BRAVO">BRAVO — Increased or more predictable threat</option>
+            <option value="CHARLIE">CHARLIE — Incident occurs or intelligence indicates imminent action</option>
+            <option value="DELTA">DELTA — Terrorist attack occurred or intelligence indicates imminent local attack</option>
+          </select>
+        </div>
+        <div>
+          <label class="field-label" for="fpcon-directed-by">Directed / Authorized By</label>
+          <input id="fpcon-directed-by" class="input" type="text" value="Col R. Hayes (82 TRW/CC)" />
+        </div>
+        <div>
+          <label class="field-label" for="fpcon-change-reason">Reason / Directive Reference (Required)</label>
+          <input id="fpcon-change-reason" class="input" type="text" placeholder="e.g., AETC threat advisory / perimeter security directive" oninput="document.getElementById('fpcon-change-error').classList.add('hidden')" />
+        </div>
+        <label style="display:flex; align-items:center; gap:8px; font-size:12.5px; font-weight:600; cursor:pointer;">
+          <input type="checkbox" id="fpcon-launch-after-chk" />
+          Open FPCON Change alert launch gate after updating
+        </label>
+        <div id="fpcon-change-error" class="gis-inline-error hidden" role="alert" aria-live="polite"></div>
+      </div>
+      <div class="modal-footer modal-footer-split">
+        <button class="btn" type="button" onclick="closeModal('modal-fpcon')">Cancel</button>
+        <button id="btn-confirm-fpcon" class="btn btn-primary" type="button" onclick="confirmFpconChange()">Confirm FPCON Change</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Role Elevation Authentication Modal (HFE-14) -->
   <div id="modal-role-auth" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="role-auth-title">
     <div class="modal-dialog">
@@ -2240,20 +2422,41 @@
     </div>
   </div>
 
-  <!-- UPGRADE 5: 5-Step Guided Buyer Tour Floating Card -->
+  <!-- First-visit non-blocking Buyer Tour welcome popover (anchored under #btn-header-buyer-tour) -->
+  <div id="buyer-tour-welcome" class="tour-welcome-popover hidden" role="dialog" aria-modal="false" aria-labelledby="tour-welcome-heading">
+    <div class="tour-welcome-arrow" aria-hidden="true"></div>
+    <div class="tour-welcome-head">
+      <h3 id="tour-welcome-heading" class="tour-welcome-title">New to Ping Alert? Take the 2-minute Buyer Tour.</h3>
+      <button id="btn-tour-welcome-close" class="tour-welcome-close" type="button" aria-label="Dismiss" onclick="dismissBuyerTourWelcome()">&times;</button>
+    </div>
+    <p class="tour-welcome-body">See Command Post alerting, the Ping Alert mobile app, and the AFMAN 10-207 events log.</p>
+    <div class="tour-welcome-actions">
+      <button id="btn-tour-welcome-start" class="btn btn-primary btn-sm" type="button" onclick="startBuyerTourFromWelcome()">Start 2-Minute Buyer Tour</button>
+      <button id="btn-tour-welcome-explore" class="tour-welcome-secondary" type="button" onclick="dismissBuyerTourWelcome()">Explore on my own</button>
+    </div>
+  </div>
+
+  <!-- 9-Step Guided Buyer Tour Floating Card -->
   <div id="buyer-tour-card" class="buyer-tour-card hidden" role="dialog" aria-label="Buyer Tour" aria-modal="false">
     <div class="tour-header">
-      <span class="pill pill-blue" id="tour-step-badge">Step 1 of 5</span>
+      <span class="pill pill-blue" id="tour-step-badge">Step 1 of 9</span>
       <button id="btn-tour-exit" class="btn btn-sm" type="button" onclick="exitBuyerTour()" aria-label="Exit Buyer Tour">Exit</button>
     </div>
     <div class="tour-body">
-      <h3 class="tour-title" id="tour-step-title">Command Home &amp; Live Incident Simulation</h3>
+      <h3 class="tour-title" id="tour-step-title">Built for Command Post Stress, Not Corporate HR</h3>
       <p class="tour-desc" id="tour-step-desc"></p>
     </div>
     <div class="tour-footer">
       <button id="btn-tour-back" class="btn btn-sm" type="button" onclick="stepBuyerTour(-1)">Back</button>
       <button id="btn-tour-next" class="btn btn-primary btn-sm" type="button" onclick="stepBuyerTour(1)">Next</button>
     </div>
+  </div>
+
+  <!-- Collapsed tour status pill while an alert/cascade is active -->
+  <div id="buyer-tour-paused-pill" class="tour-paused-pill hidden" role="status" aria-live="polite">
+    <span class="tour-paused-dot" aria-hidden="true"></span>
+    <span>Tour paused — alert active</span>
+    <button type="button" class="tour-paused-exit" aria-label="Exit paused Buyer Tour" onclick="exitBuyerTour()">&times;</button>
   </div>
 
   <!-- Ping Alert v9: Mobile App Registration & QR Pairing Drawer -->
