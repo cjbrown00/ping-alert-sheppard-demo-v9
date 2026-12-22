@@ -1316,11 +1316,27 @@ def run_browser_checks(base_url):
             browser.close()
 
 
+def _is_expected_static_fallback_501(msg, is_static_fallback):
+    """Ignore Python SimpleHTTPRequestHandler 501 POST errors ONLY on static/file fallback for /api/ routes."""
+    if not is_static_fallback:
+        return False
+    if "501 (Unsupported method ('POST'))" not in (msg.text or ""):
+        return False
+    loc_url = (msg.location or {}).get("url", "")
+    return "/api/" in loc_url
+
+
 def run_simulator_check(browser, url, label):
+    is_static_fallback = url.startswith("file://") or "Static HTTP" in label
     ctx = browser.new_context(viewport={"width": 1366, "height": 768})
     pg = ctx.new_page()
     errs = []
-    pg.on("console", lambda m: errs.append(m.text) if m.type == "error" and "favicon" not in m.text and "501 (Unsupported method ('POST'))" not in m.text else None)
+    pg.on(
+        "console",
+        lambda m: errs.append(m.text)
+        if m.type == "error" and "favicon" not in m.text and not _is_expected_static_fallback_501(m, is_static_fallback)
+        else None,
+    )
     pg.on("pageerror", lambda ex: errs.append(str(ex)))
     pg.goto(url, wait_until="domcontentloaded")
     pg.wait_for_timeout(900)
@@ -1354,7 +1370,12 @@ def run_simulator_check(browser, url, label):
     ctx2 = browser.new_context(viewport={"width": 1366, "height": 768})
     pg2 = ctx2.new_page()
     errs2 = []
-    pg2.on("console", lambda m: errs2.append(m.text) if m.type == "error" and "favicon" not in m.text and "501 (Unsupported method ('POST'))" not in m.text else None)
+    pg2.on(
+        "console",
+        lambda m: errs2.append(m.text)
+        if m.type == "error" and "favicon" not in m.text and not _is_expected_static_fallback_501(m, is_static_fallback)
+        else None,
+    )
     pg2.on("pageerror", lambda ex: errs2.append(str(ex)))
     pg2.goto(url, wait_until="domcontentloaded")
     pg2.wait_for_timeout(750)

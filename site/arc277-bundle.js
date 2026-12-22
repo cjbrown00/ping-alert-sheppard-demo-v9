@@ -140,8 +140,12 @@
 
   function collectTier1Issues() {
     const issues = [];
+    // Strict Exercise Mode isolation (ARC-281/282 B1): Live CAP feeds & Live faults never appear in Exercise Mode
+    const modeCapQueue = typeof getModeCapQueue === 'function'
+      ? getModeCapQueue()
+      : (state.exerciseMode ? [] : capQueue);
     // 1. CAP severe weather warnings (Tornado/severe above advisories, newest first)
-    const sortedCap = capQueue.slice().sort((a, b) => {
+    const sortedCap = modeCapQueue.slice().sort((a, b) => {
       const aSev = /tornado|severe|flash flood|hurricane/i.test(a.title) ? 0 : 1;
       const bSev = /tornado|severe|flash flood|hurricane/i.test(b.title) ? 0 : 1;
       if (aSev !== bSev) return aSev - bSev;
@@ -183,8 +187,8 @@
     // Sort expired CAPs below unexpired CAPs
     issues.sort((a, b) => (a.isExpired ? 1 : 0) - (b.isExpired ? 1 : 0));
 
-    // 2. Active channel / relay faults promoted from Tier 5 (CH-16, CH-58)
-    if (state.systemHealth) {
+    // 2. Active channel / relay faults promoted from Tier 5 (CH-16, CH-58) — isolated from Exercise Standby
+    if (!state.exerciseMode && state.systemHealth) {
       Object.entries(state.systemHealth.channels || {}).forEach(([chKey, val]) => {
         if (val && val.status === 'Fault') {
           issues.push({
@@ -275,14 +279,17 @@
     }
 
     if (issues.length === 0) {
-      // Quiet state (CH-17): 36px green strip (or <= 72px with follow-up line)
+      // Quiet state (CH-17): 36px green strip (or <= 72px with follow-up line); Exercise Standby when in Exercise Mode
+      const clearText = state.exerciseMode
+        ? 'Exercise Standby — Isolated from Live Ops (No Exercise Issues)'
+        : 'All Clear — No Immediate Issues';
       const clearStrip = `
         <div id="home-tier-issues-clear" role="status">
           <div class="row-gap" style="gap:8px;">
             <span aria-hidden="true">&#10003;</span>
-            <span>All Clear — No Immediate Issues</span>
+            <span>${clearText}</span>
           </div>
-          <span style="font-size:12px; font-weight:500;">Checked ${escapeHtml(zuluNow())}</span>
+          <span style="font-size:12px; font-weight:500;">Checked ${escapeHtml(typeof formatFullZuluDateTime === 'function' ? formatFullZuluDateTime() : zuluNow())}</span>
         </div>
       `;
       container.innerHTML = followLineHtml
@@ -454,16 +461,32 @@
     }
   };
 
-  /* TIER 2: Active Alerts (CH-19..CH-27) */
+  /* TIER 2: Active Alerts (ARC-281/282 B1: Strict Exercise vs Live Ops isolation — overrides CH-62) */
   function renderTier2Active() {
     const body = document.getElementById('home-tier-active-body');
     const langPanel = document.getElementById('home-active-alert-langs');
     if (!body) return;
-    const alerts = state.activeAlerts || [];
+    const alerts = typeof getModeActiveAlerts === 'function'
+      ? getModeActiveAlerts()
+      : (state.activeAlerts || []).filter(a => (state.exerciseMode ? a.mode === 'EXERCISE' : a.mode !== 'EXERCISE'));
     if (alerts.length === 0) {
       activeLangPanelOpen = false;
       if (langPanel) langPanel.classList.add('hidden');
-      const lastClosed = (recentAlerts[0] && recentAlerts[0].id) || 'PA-SPS-2026-1219-042';
+      const modeRecent = typeof getModeRecentAlerts === 'function' ? getModeRecentAlerts() : [];
+      if (state.exerciseMode) {
+        const lastExClosed = modeRecent.length > 0 ? ` · Last closed exercise: ${escapeHtml(modeRecent[0].id)}` : '';
+        body.innerHTML = `
+          <div class="tier2-quiet-strip" data-tier2-quiet="1" data-exercise-standby="1">
+            <div class="row-gap" style="gap:8px;">
+              <strong style="font-size:13px; color:var(--ex-ink);">Active Exercise Alerts</strong>
+              <span class="pill pill-ex">EXERCISE STANDBY</span>
+              <span>No Active Exercise Alerts${lastExClosed}</span>
+            </div>
+          </div>
+        `;
+        return;
+      }
+      const lastClosed = (modeRecent[0] && modeRecent[0].id) || 'PA-SPS-2026-1219-042';
       body.innerHTML = `
         <div class="tier2-quiet-strip" data-tier2-quiet="1">
           <div class="row-gap" style="gap:8px;">
@@ -616,8 +639,13 @@
     groups.forEach(dg => {
       if (!known.has(dg.name) && set.has(dg.name)) duty += Number(dg.members) || 0;
     });
-    const effFam = includeDependents ? fam : 0;
-    return { duty, byod, fam: effFam, rawFam: fam, total: duty + byod + effFam + (indCount || 0) };
+    // ARC-281/282 A4: local on-base family of TDY/Deployed sponsors still receive alerts when Include Dependents is enabled
+    const localTdyDeps = (typeof getLocalTdyDependents === 'function' && typeof getActiveRoster === 'function')
+      ? getLocalTdyDependents(getActiveRoster()).length
+      : 0;
+    const rawFamWithLocalTdy = fam + (set.size > 0 ? localTdyDeps : 0);
+    const effFam = includeDependents ? rawFamWithLocalTdy : 0;
+    return { duty, byod, fam: effFam, rawFam: rawFamWithLocalTdy, localTdyDeps, total: duty + byod + effFam + (indCount || 0) };
   }
 
   function getSavedQrcEffectiveConfig(sc, qrc) {
@@ -821,10 +849,14 @@
 
     list.sort((a, b) => a.nextRunTs - b.nextRunTs);
 
+    // Strict Exercise vs Live Mode isolation (ARC-281/282 B1)
+    const targetMode = state.exerciseMode ? 'EXERCISE' : 'LIVE';
+    const modeFiltered = list.filter(x => x.mode === targetMode);
+
     if (includeUnitFilter && caps.unitScoped && caps.unitName) {
-      return list.filter(x => x.unitOwner === caps.unitName || String(x.audience).includes(caps.unitName));
+      return modeFiltered.filter(x => x.unitOwner === caps.unitName || String(x.audience).includes(caps.unitName));
     }
-    return list;
+    return modeFiltered;
   }
 
   function getUpcomingSchedulesCount() {
@@ -1084,11 +1116,10 @@
 
     const modeBar = document.getElementById('sched-mode-filters');
     if (modeBar) {
-      const modeDefs = [['all', 'All modes'], ['LIVE', 'Live'], ['EXERCISE', 'Exercise']];
-      modeBar.innerHTML = modeDefs.map(([k, lbl]) => {
-        const on = state.schedModeFilter === k;
-        return `<button class="chip-toggle ${on ? 'active' : ''}" type="button" data-sched-mode="${k}" aria-pressed="${on}" onclick="setScheduledModeFilter('${k}')">${lbl}</button>`;
-      }).join('');
+      const modePill = state.exerciseMode
+        ? '<span class="pill pill-ex">Exercise Mode Only (Live Ops isolated)</span>'
+        : '<span class="pill pill-p1">Live Ops Only (Exercise isolated)</span>';
+      modeBar.innerHTML = modePill;
     }
 
     const q = ((document.getElementById('sched-search') || {}).value || '').trim().toLowerCase();
@@ -1200,16 +1231,21 @@
 
     const mobileSub = caps.unitScoped && caps.unitName
       ? `Unit scope: ${caps.unitName} · 362 enrolled`
-      : '3,946 enrolled · 1,212 GFE · 2,734 BYOD';
+      : (state.exerciseMode ? 'Exercise Sandbox Devices' : '3,946 enrolled · 1,212 GFE · 2,734 BYOD');
     const healthyChCount = HEALTH_CHANNEL_MAP.filter(m => (sh.channels[m.key] && sh.channels[m.key].status) !== 'Fault').length;
 
     const statusDotCls = s => s === 'Fault' ? 'is-fault' : (s === 'Degraded' ? 'is-degraded' : 'is-healthy');
+    const exStandbyHealth = Boolean(state.exerciseMode);
+    const endpointsDetail = exStandbyHealth ? 'Exercise Sandbox' : sh.items.endpoints.detail;
+    const relaysDetail = exStandbyHealth ? 'Sandbox · PA/SMS Blocked' : sh.items.relays.detail;
+    const capDetail = exStandbyHealth ? 'Isolated (Exercise)' : sh.items.cap.detail;
+    const smsDetail = exStandbyHealth ? 'Blocked (Exercise)' : sh.items.smsCredits.detail;
 
     container.innerHTML = `
       <div class="tier5-head">
         <div class="row-gap" style="gap:8px;">
-          <h2 class="section-title" style="font-weight:700;">System Health</h2>
-          <span class="tier5-status-txt ${overallCls}">${escapeHtml(overallText)}</span>
+          <h2 class="section-title" style="font-weight:700;">${exStandbyHealth ? 'Exercise Sandbox Health' : 'System Health'}</h2>
+          <span class="tier5-status-txt ${exStandbyHealth ? 'is-healthy' : overallCls}">${escapeHtml(exStandbyHealth ? 'Exercise Standby · Isolated from Live Ops' : overallText)}</span>
           <span class="muted" id="ring-chan-pct" style="font-size:12px;">${healthyChCount}/7 channels</span>
         </div>
         ${freshHtml}
@@ -1221,23 +1257,23 @@
         </button>
         <button class="tier5-cell" type="button" aria-label="Desktop Endpoints: ${escapeHtml(sh.items.endpoints.status)}" onclick="switchView('directory'); setDirectoryTab('endpoints');">
           <span class="tier5-cell-top"><span class="tier5-dot ${statusDotCls(sh.items.endpoints.status)}" aria-hidden="true"></span>Desktop Endpoints · <span class="tier5-status-txt ${statusDotCls(sh.items.endpoints.status)}">${escapeHtml(sh.items.endpoints.status)}</span></span>
-          <span class="tier5-cell-val">${escapeHtml(sh.items.endpoints.detail)}</span>
+          <span class="tier5-cell-val">${escapeHtml(endpointsDetail)}</span>
         </button>
         <button class="tier5-cell" type="button" aria-label="Mobile Devices: ${escapeHtml(sh.items.mobile.status)}" onclick="switchView('directory'); setDirectoryTab('endpoints');">
           <span class="tier5-cell-top"><span class="tier5-dot ${statusDotCls(sh.items.mobile.status)}" aria-hidden="true"></span>Mobile Devices · <span class="tier5-status-txt ${statusDotCls(sh.items.mobile.status)}">${escapeHtml(sh.items.mobile.status)}</span></span>
           <span class="tier5-cell-val">${escapeHtml(mobileSub)}</span>
         </button>
         <button class="tier5-cell" type="button" aria-label="Relays: ${escapeHtml(sh.items.relays.status)}" onclick="switchView('admin-monitoring')">
-          <span class="tier5-cell-top"><span class="tier5-dot ${statusDotCls(sh.items.relays.status)}" aria-hidden="true"></span>Relays · <span class="tier5-status-txt ${statusDotCls(sh.items.relays.status)}">${escapeHtml(sh.items.relays.status)}</span></span>
-          <span class="tier5-cell-val">${escapeHtml(sh.items.relays.detail)}</span>
+          <span class="tier5-cell-top"><span class="tier5-dot ${statusDotCls(sh.items.relays.status)}" aria-hidden="true"></span>Relays · <span class="tier5-status-txt ${statusDotCls(sh.items.relays.status)}">${escapeHtml(exStandbyHealth ? 'Isolated' : sh.items.relays.status)}</span></span>
+          <span class="tier5-cell-val">${escapeHtml(relaysDetail)}</span>
         </button>
-        <button class="tier5-cell" type="button" aria-label="CAP Feeds: ${escapeHtml(sh.items.cap.status)}" onclick="switchView('admin-monitoring')">
-          <span class="tier5-cell-top"><span class="tier5-dot ${statusDotCls(sh.items.cap.status)}" aria-hidden="true"></span>CAP Feeds · <span class="tier5-status-txt ${statusDotCls(sh.items.cap.status)}">${escapeHtml(sh.items.cap.status)}</span></span>
-          <span class="tier5-cell-val">${escapeHtml(sh.items.cap.detail)}</span>
+        <button class="tier5-cell" type="button" aria-label="CAP Feeds: ${escapeHtml(exStandbyHealth ? 'Isolated' : sh.items.cap.status)}" onclick="switchView('admin-monitoring')">
+          <span class="tier5-cell-top"><span class="tier5-dot ${exStandbyHealth ? 'is-blocked' : statusDotCls(sh.items.cap.status)}" aria-hidden="true"></span>CAP Feeds · <span class="tier5-status-txt ${exStandbyHealth ? 'is-blocked' : statusDotCls(sh.items.cap.status)}">${escapeHtml(exStandbyHealth ? 'Isolated' : sh.items.cap.status)}</span></span>
+          <span class="tier5-cell-val">${escapeHtml(capDetail)}</span>
         </button>
-        <button class="tier5-cell" type="button" aria-label="SMS Credits: Healthy" onclick="switchView('admin-monitoring')">
-          <span class="tier5-cell-top"><span class="tier5-dot is-healthy" aria-hidden="true"></span>SMS Credits · <span class="tier5-status-txt is-healthy">Healthy</span></span>
-          <span class="tier5-cell-val">${escapeHtml(sh.items.smsCredits.detail)}</span>
+        <button class="tier5-cell" type="button" aria-label="SMS Credits: ${exStandbyHealth ? 'Blocked (Exercise)' : 'Healthy'}" onclick="switchView('admin-monitoring')">
+          <span class="tier5-cell-top"><span class="tier5-dot ${exStandbyHealth ? 'is-blocked' : 'is-healthy'}" aria-hidden="true"></span>SMS Credits · <span class="tier5-status-txt ${exStandbyHealth ? 'is-blocked' : 'is-healthy'}">${exStandbyHealth ? 'Blocked' : 'Healthy'}</span></span>
+          <span class="tier5-cell-val">${escapeHtml(smsDetail)}</span>
         </button>
         <button class="tier5-cell" type="button" aria-label="FPCON ${escapeHtml(fpconDisp)}: Healthy" onclick="openFpconModal()">
           <span class="tier5-cell-top"><span class="tier5-dot is-healthy" aria-hidden="true"></span><span id="home-fpcon-label">${state.exerciseMode ? 'Exercise FPCON' : 'FPCON'}</span> · <span class="tier5-status-txt is-healthy">Healthy</span></span>
@@ -1265,7 +1301,8 @@
 
   window.renderHome = function () {
     const scCap = document.getElementById('sc-cap-cnt');
-    if (scCap) scCap.textContent = String(capQueue.length);
+    const modeCaps = typeof getModeCapQueue === 'function' ? getModeCapQueue() : (state.exerciseMode ? [] : capQueue);
+    if (scCap) scCap.textContent = String(modeCaps.length);
     renderFpconModule();
     renderTier1Issues();
     renderTier2Active();
@@ -1474,9 +1511,12 @@
     const rFam = document.getElementById('rail-fam'); if (rFam) rFam.textContent = calc.fam.toLocaleString();
     const depHint = document.getElementById('comp-dep-hint');
     if (depHint) {
+      const tdyFamNote = calc.localTdyDeps > 0
+        ? ` · incl. ${calc.localTdyDeps} local on-base family of TDY/Deployed`
+        : '';
       depHint.textContent = includeDep
-        ? `(+${calc.fam.toLocaleString()} DEERS dependents included)`
-        : `(0 dependents included · +${calc.rawFam.toLocaleString()} available)`;
+        ? `(+${calc.fam.toLocaleString()} DEERS dependents included${tdyFamNote})`
+        : `(0 dependents included · +${calc.rawFam.toLocaleString()} available${tdyFamNote})`;
     }
     const gfNote = document.getElementById('comp-geofence-home-note');
     if (gfNote) {
@@ -1643,15 +1683,17 @@
       const net = Math.max(0, state.composerTargets - (exclDep ? 46 : 0));
       const activeChs = CHANNELS.filter(ch => !getChannelState(ch).blocked && state.composerChannels.has(ch.name)).map(ch => ch.name);
       const modeWord = state.exerciseMode ? 'EXERCISE' : 'LIVE';
-      const dtVal = (document.getElementById('comp-sched-dt') || {}).value || '2026-12-24T14:00';
-      const iso = dtVal.endsWith('Z') ? dtVal : (dtVal + ':00Z');
+      const dtVal = (document.getElementById('comp-sched-dt') || {}).value || (typeof localDateTimeNowInputValue === 'function' ? localDateTimeNowInputValue(60) : '2026-12-24T14:00');
+      const localDate = typeof parseLocalDateTimeInput === 'function' ? parseLocalDateTimeInput(dtVal) : new Date(dtVal);
+      const iso = localDate.toISOString();
+      const fullZulu = typeof formatFullZuluDateTime === 'function' ? formatFullZuluDateTime(localDate) : formatZuluAndLocal(iso).zulu;
       state.composerDirty = false;
       if (schedMode === 'later') {
         scheduledAlerts.unshift({
           id: `SCH-${Date.now()}`,
           title,
           audience: `${document.getElementById('rail-zone').textContent} (${net.toLocaleString()})`,
-          when: formatZuluAndLocal(iso).zulu,
+          when: fullZulu,
           nextRunIso: iso,
           author: getRole().name,
           targets: net,
@@ -1660,13 +1702,14 @@
           status: 'Scheduled',
           unitOwner: 'WING'
         });
-        appendEventsLog('Scheduled', `Scheduled ${modeWord} alert "${title}" for ${iso}`);
+        appendEventsLog('Scheduled', `Scheduled ${modeWord} alert "${title}" for ${fullZulu}`, modeWord);
+        showToast(`Scheduled "${title}" (${fullZulu})`);
       } else {
         recurringAlerts.unshift({
           id: `REC-${Date.now()}`,
           name: title,
           cadence: 'Custom Schedule',
-          nextRun: formatZuluAndLocal(iso).zulu,
+          nextRun: fullZulu,
           nextRunIso: iso,
           active: true,
           mode: modeWord,
@@ -1676,7 +1719,8 @@
           author: getRole().name,
           unitOwner: 'WING'
         });
-        appendEventsLog('Scheduled', `Saved recurring ${modeWord} alert "${title}"`);
+        appendEventsLog('Scheduled', `Saved recurring ${modeWord} alert "${title}" (next run ${fullZulu})`, modeWord);
+        showToast(`Saved recurring alert "${title}"`);
       }
       document.getElementById('comp-verify-chk').checked = false;
       syncComposerRail();

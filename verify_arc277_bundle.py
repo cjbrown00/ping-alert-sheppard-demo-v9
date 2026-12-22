@@ -258,7 +258,19 @@ def main():
           };
         }""")
         check("PW-CH-11", "LIVE" in ch11_12["liveTxt"] and "Accounted" in ch11_12["liveTxt"] and "Elapsed" in ch11_12["liveTxt"], json.dumps(ch11_12))
-        check("PW-CH-12", 0 < ch11_12["liveTop"] < ch11_12["exTop"] and "EXERCISE" in ch11_12["exTxt"], json.dumps(ch11_12))
+        # ARC-282 strict Exercise Mode isolation supersedes "Live above Exercise" co-display:
+        # in Live Ops the Exercise alert must NOT appear; in Exercise Mode the Live alert must NOT appear.
+        ch12_live_iso = ch11_12["liveTop"] > 0 and ch11_12["exTop"] == -1 and not ch11_12["exTxt"]
+        pg.evaluate("() => setExerciseMode(true, true)")
+        pg.wait_for_timeout(250)
+        ch12_ex = pg.evaluate("""() => {
+          const exRow = document.querySelector('#home-tier-active [data-alert-mode="EXERCISE"]');
+          const liveRow = document.querySelector('#home-tier-active [data-alert-mode="LIVE"]');
+          return { exTxt: exRow ? exRow.innerText : '', liveTxt: liveRow ? liveRow.innerText : '' };
+        }""")
+        pg.evaluate("() => setExerciseMode(false, true)")
+        pg.wait_for_timeout(250)
+        check("PW-CH-12", ch12_live_iso and "EXERCISE" in ch12_ex["exTxt"] and not ch12_ex["liveTxt"], json.dumps({"live": ch11_12, "ex": ch12_ex}))
 
         # PW-CH-13 & PW-CH-14: Tier 2 actions by role + UCC scoping
         ch13_eac = pg.evaluate("""() => {
@@ -433,16 +445,23 @@ def main():
         check("PW-CH-27", ch27["active"] and ch27["afterHistory"], json.dumps(ch27))
 
         # PW-CH-28: Scheduled Alerts page status & mode filters
-        pg.click('#sched-mode-filters button[data-sched-mode="EXERCISE"]')
-        pg.wait_for_timeout(100)
-        ex_rows = pg.evaluate("() => [...document.querySelectorAll('#sched-tbody tr')].every(r => r.dataset.schedMode === 'EXERCISE') && document.querySelectorAll('#sched-tbody tr').length >= 1")
-        pg.click('#sched-mode-filters button[data-sched-mode="all"]')
+        # ARC-282 strict isolation: Scheduled Alerts shows only the active mode (mode filter chips replaced by a mode pill).
+        live_rows = pg.evaluate("() => [...document.querySelectorAll('#sched-tbody tr')].every(r => r.dataset.schedMode !== 'EXERCISE') && document.querySelectorAll('#sched-tbody tr').length >= 1")
+        pg.evaluate("() => setExerciseMode(true, true)")
+        pg.wait_for_timeout(200)
+        pg.evaluate("() => switchView('scheduled')")
+        pg.wait_for_timeout(200)
+        ex_rows = live_rows and pg.evaluate("() => [...document.querySelectorAll('#sched-tbody tr')].every(r => r.dataset.schedMode === 'EXERCISE') && document.querySelectorAll('#sched-tbody tr').length >= 1")
+        pg.evaluate("() => setExerciseMode(false, true)")
+        pg.wait_for_timeout(200)
+        pg.evaluate("() => switchView('scheduled')")
+        pg.wait_for_timeout(200)
         pg.click('#sched-status-filters button[data-sched-status="recurring"]')
         pg.wait_for_timeout(100)
         rec_rows = pg.evaluate("document.querySelectorAll('#sched-tbody tr').length")
         pg.click('#sched-status-filters button[data-sched-status="all"]')
         pg.wait_for_timeout(100)
-        check("PW-CH-28", ex_rows and rec_rows == 3, f"ex_rows={ex_rows} rec_rows={rec_rows}")
+        check("PW-CH-28", ex_rows and rec_rows == 2, f"ex_rows={ex_rows} rec_rows={rec_rows}")
 
         # PW-CH-29: Scheduled page actions by role (EAC full, IG 0, UCC own-unit read-only)
         eac_acts = pg.evaluate("document.querySelectorAll('#sched-tbody [data-sched-action]').length")

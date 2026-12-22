@@ -251,13 +251,15 @@
               <button id="btn-ex-kind-named" class="seg-btn" type="button" aria-pressed="false" onclick="setExerciseKind('named')">Named Exercise</button>
             </div>
             <div id="ex-name-controls" class="ex-name-controls hidden">
-              <input id="ex-name-input" class="input ex-name-input" type="text" placeholder="Exercise name (e.g., Exercise Ready Eagle)" aria-label="Named exercise title" />
+              <input id="ex-name-input" class="input ex-name-input" type="text" placeholder="Exercise name (e.g., Exercise Ready Eagle)" aria-label="Named exercise title" oninput="clearNamedExerciseError()" />
               <div id="ex-preset-chips" class="ex-preset-chips" role="group" aria-label="Exercise name presets">
                 <button class="ex-preset-chip" type="button" onclick="selectExercisePreset('Exercise Ready Eagle')">Ready Eagle</button>
                 <button class="ex-preset-chip" type="button" onclick="selectExercisePreset('Exercise Beverly Sentinel')">Beverly Sentinel</button>
                 <button class="ex-preset-chip" type="button" onclick="selectExercisePreset('Exercise Active Shield')">Active Shield</button>
               </div>
               <button id="btn-ex-apply-name" class="btn btn-ex btn-sm" type="button" onclick="applyNamedExercise()">Set &amp; Log Start</button>
+              <span id="ex-name-error" class="ex-inline-error hidden" role="alert" aria-live="assertive"></span>
+              <span id="ex-name-status" class="ex-inline-status hidden" role="status" aria-live="polite"></span>
             </div>
           </div>
           <div class="ex-id-right">
@@ -611,7 +613,7 @@
                       <input type="checkbox" id="comp-sound-toggle" onchange="onComposerSoundToggle()" />
                       Play Alert Sound (&le;3s)
                     </label>
-                    <select id="comp-sound-tone" class="select" aria-label="Desktop alert sound tone" style="width:200px; min-height:28px; padding:3px 8px; font-size:12px;" onchange="onComposerSoundToggle()">
+                    <select id="comp-sound-tone" class="select" aria-label="Ping Alert sound tone" style="width:200px; min-height:28px; padding:3px 8px; font-size:12px;" onchange="onComposerSoundToggle()">
                       <option value="soft-chime">Soft Chime (1.2s)</option>
                       <option value="chime-double">Double Alert Chime (1.8s)</option>
                       <option value="urgent-pulse">Urgent Attention Pulse (2.4s)</option>
@@ -643,6 +645,16 @@
                       <option value="2 hours" selected>2 hours</option>
                       <option value="4 hours">4 hours</option>
                     </select>
+                  </div>
+                </div>
+
+                <div class="grid-2" style="align-items:end;">
+                  <div>
+                    <label class="field-label" for="comp-expire-dt">Alert Expiration (Sheppard Local)</label>
+                    <input id="comp-expire-dt" class="input" type="datetime-local" aria-label="Alert expiration date and time (Sheppard local)" />
+                  </div>
+                  <div class="muted" style="font-size:11.5px; padding-bottom:6px;">
+                    Enter Sheppard local date &amp; time — converted automatically to full Zulu (DD MMM YYYY HHMMZ) in the Events Log.
                   </div>
                 </div>
 
@@ -685,11 +697,6 @@
                 <div class="row-between"><span class="muted">PA &amp; Signage</span><strong id="rail-hw">2 GV · 8 Signage</strong></div>
                 <div class="row-between"><span class="muted">Signage Revert</span><strong id="rail-ttl">2 hours</strong></div>
               </div>
-
-              <label id="comp-voice-verify-wrap" class="hidden" style="display:flex; align-items:flex-start; gap:8px; cursor:pointer; font-size:12px; font-weight:600; padding:8px 10px; border:1px solid var(--p2-border); background:var(--p2-bg); border-radius:8px;">
-                <input type="checkbox" id="comp-voice-verify-chk" style="margin-top:2px;" onchange="syncComposerRail()" />
-                <span id="comp-voice-verify-txt">I listened to the voice preview</span>
-              </label>
 
               <label id="comp-ex-families-wrap" class="hidden" style="display:flex; align-items:center; gap:8px; cursor:pointer; font-size:12px; font-weight:600; padding:8px 10px; border:1px solid var(--ex-border); background:var(--ex-bg); color:var(--ex-ink); border-radius:8px;">
                 <input type="checkbox" id="comp-ex-include-families" onchange="recomputeComposerTargets(); syncComposerRail();" />
@@ -893,12 +900,19 @@
             <div class="section-head">
               <div class="stack-sm" style="gap:3px;">
                 <h2 class="section-title">By-Name Personnel Accountability Roster</h2>
-                <div id="acc-tdy-split-txt" class="muted" style="font-size:12px;">Unreported (local): 0 · Out of area (TDY/Deployed): 0</div>
+                <div class="muted" style="font-size:12px;">
+                  <span id="acc-tdy-split-txt">Unreported (local): 0 · Out of area (TDY/Deployed): 0</span>
+                  <span id="acc-dep-count-txt"></span>
+                </div>
               </div>
               <div class="row-gap" style="flex-wrap:wrap;">
                 <label style="display:inline-flex; align-items:center; gap:5px; font-size:12px; font-weight:600; cursor:pointer;">
                   <input type="checkbox" id="chk-hide-tdy" onchange="renderRoster()" />
                   Hide TDY / deployed
+                </label>
+                <label style="display:inline-flex; align-items:center; gap:5px; font-size:12px; font-weight:600; cursor:pointer;">
+                  <input type="checkbox" id="chk-hide-dependents" onchange="renderRoster()" />
+                  Hide dependents
                 </label>
                 <input id="roster-search" class="input" type="search" aria-label="Search roster by name, unit, or COR" placeholder="Search name, unit, COR..." style="width:230px; min-height:30px; padding:4px 9px;" oninput="renderRoster()" />
                 <select id="roster-status-sel" class="select" aria-label="Filter roster by alert response" style="width:160px; min-height:30px; padding:4px 8px;" onchange="renderRoster()">
@@ -3110,7 +3124,7 @@
         <div class="card-subtle" id="mode-switch-note" style="font-size:12.5px;"></div>
       </div>
       <div class="modal-footer modal-footer-split">
-        <button class="btn btn-safety-cancel" type="button" onclick="closeModal('modal-mode-switch')">Stay in Current Mode</button>
+        <button class="btn btn-safety-cancel" type="button" onclick="cancelPendingModeSwitch()">Stay in Current Mode</button>
         <button id="mode-switch-confirm-btn" class="btn btn-primary btn-safety" type="button" onclick="confirmPendingModeSwitch()">Confirm Mode Switch</button>
       </div>
     </div>
@@ -3197,6 +3211,10 @@
         <div>
           <label class="field-label" for="amend-text-input">Amendment / Late-Entry Clarification</label>
           <textarea id="amend-text-input" class="textarea" rows="3" spellcheck="false" autocapitalize="off" autocorrect="off" placeholder="Enter correction or supplemental detail (original entry remains immutable)..."></textarea>
+        </div>
+        <div>
+          <label class="field-label" for="amend-reason-input">Reason for Amendment</label>
+          <input id="amend-reason-input" class="input" type="text" spellcheck="false" placeholder="e.g., Updated accountability count from unit COR" />
         </div>
       </div>
       <div class="modal-footer modal-footer-split">

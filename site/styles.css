@@ -1989,6 +1989,11 @@ label:has(> input[type="radio"]):not(.gis-layer-row):not(.switch-row):not(.chk-t
 }
 .modal-backdrop.open { display: flex; }
 .modal-backdrop.layer-2 { z-index: 350; }
+/* Ensure critical mode-switch and All Clear confirmation modals always sit above Desktop Pop-Up overlays (.dpop-overlay-layer z-index: 950) */
+#modal-mode-switch,
+#modal-cancel {
+  z-index: 1050;
+}
 
 .modal-dialog {
   width: 100%;
@@ -2215,12 +2220,40 @@ label:has(> input[type="radio"]):not(.gis-layer-row):not(.switch-row):not(.chk-t
 .sms-in { align-self: flex-start; background: #FFFFFF; border: 1px solid var(--border); }
 .sms-out { align-self: flex-end; background: var(--blue); color: #FFFFFF; }
 
-/* Floating action toast permanently disabled per ARC-262 (inline feedback used instead) */
+/* Visible Action Toast Feedback (ARC-281/282: restored so user actions never fail silently) */
 #toast,
 .toast {
+  position: fixed;
+  bottom: 20px;
+  right: 20px;
+  z-index: 1200;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  max-width: min(460px, calc(100vw - 32px));
+  background: #0F172A;
+  color: #FFFFFF;
+  padding: 10px 14px;
+  border-radius: 8px;
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.32);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.35;
+  /* ARC-281/282 QC: visible feedback must never intercept clicks on controls beneath it */
+  pointer-events: none;
+}
+#toast .toast-dismiss-btn,
+#toast .toast-action-btn,
+.toast .toast-dismiss-btn,
+.toast .toast-action-btn {
+  pointer-events: auto;
+}
+body.pwa-sim-open #toast {
+  right: 360px;
+}
+#toast.hidden,
+.toast.hidden {
   display: none !important;
-  visibility: hidden !important;
-  pointer-events: none !important;
 }
 .toast-msg {
   flex: 1;
@@ -6227,19 +6260,94 @@ html[data-theme="dark"] .tier5-ch-chip.is-fault {
   display: flex !important;
   visibility: visible !important;
   pointer-events: auto !important;
-  position: fixed;
-  bottom: 20px;
-  right: 20px;
-  z-index: 1200;
+}
+
+/* ARC-281/282: Accountability Dependents, Local TDY Family, Exercise Inline Feedback & Log Amendments */
+.dep-count-pill {
+  display: inline-flex;
   align-items: center;
-  gap: 10px;
-  background: #0F172A;
-  color: #FFFFFF;
-  padding: 10px 14px;
-  border-radius: 8px;
-  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.32);
-  font-size: 13px;
+  padding: 1px 6px;
+  margin-left: 6px;
+  font-size: 11px;
   font-weight: 600;
+  border-radius: 999px;
+  background: var(--blue-bg);
+  color: var(--blue-ink);
+  border: 1px solid var(--blue-border);
+}
+.household-header-row td {
+  background: var(--bg-subtle);
+  font-size: 12px;
+  padding: 7px 14px;
+  border-bottom: 1px solid var(--border);
+}
+.dependent-row td {
+  background: var(--bg-subtle);
+  font-size: 12.5px;
+  padding: 7px 12px;
+}
+.dependent-indent {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding-left: 22px;
+}
+.dep-rel-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 6px;
+  font-size: 10.5px;
+  font-weight: 700;
+  border-radius: 4px;
+  background: var(--bg-surface);
+  color: var(--ink-2);
+  border: 1px solid var(--border-strong);
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+}
+.local-family-group-row td {
+  background: var(--blue-bg);
+  border-top: 1px solid var(--blue-border);
+  font-size: 12.5px;
+}
+.ex-inline-error {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 9px;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  background: var(--p1-bg);
+  color: var(--p1-ink);
+  border: 1px solid var(--p1-border);
+}
+.ex-inline-status {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 9px;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  background: var(--p3-bg);
+  color: var(--p3-ink);
+  border: 1px solid var(--p3-border);
+}
+.log-amend-original {
+  margin-bottom: 4px;
+}
+.log-amend-entry {
+  margin-top: 4px;
+  padding: 5px 8px;
+  border-left: 3px solid var(--p2-ink);
+  background: var(--p2-bg);
+  border-radius: 4px;
+  font-size: 12.5px;
+}
+.log-amend-meta {
+  display: block;
+  margin-top: 2px;
+  font-size: 11.5px;
+  color: var(--ink-2);
 }
 
 /* ==========================================================================

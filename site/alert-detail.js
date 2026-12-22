@@ -408,13 +408,20 @@
 
   function renderRichHistory() {
     enrichSeededAlerts();
+    var isEx = typeof state !== 'undefined' && Boolean(state.exerciseMode);
+    var modeRecent = typeof window.getModeRecentAlerts === 'function' ? window.getModeRecentAlerts() : recentAlerts;
+    var modeSched = typeof window.getModeScheduledAlerts === 'function' ? window.getModeScheduledAlerts() : scheduledAlerts;
+    var modeRecur = typeof window.getModeRecurringAlerts === 'function' ? window.getModeRecurringAlerts() : recurringAlerts;
+    var modeArch = typeof window.getModeArchivedAlerts === 'function' ? window.getModeArchivedAlerts() : archivedAlerts;
     var schedCnt = document.getElementById('hist-sched-cnt');
-    if (schedCnt) schedCnt.textContent = '(' + scheduledAlerts.length + ')';
+    if (schedCnt) schedCnt.textContent = '(' + modeSched.length + ')';
+    var recurTab = document.querySelector('[data-hist-tab="recurring"]');
+    if (recurTab) recurTab.textContent = 'Recurring (' + modeRecur.length + ')';
     var q = ((document.getElementById('hist-search') || {}).value || '').toLowerCase();
 
     var sentBody = document.getElementById('hist-sent-tbody');
     if (sentBody) {
-      sentBody.innerHTML = recentAlerts.filter(function (a) {
+      sentBody.innerHTML = modeRecent.filter(function (a) {
         return !q || (a.title + ' ' + a.id + ' ' + a.author).toLowerCase().includes(q);
       }).map(function (a) {
         var sentDisp = a.sentLocal ? (esc(a.sentLocal) + '<div class="muted">' + esc(a.sentZulu || a.sent) + '</div>') : esc(a.sent);
@@ -430,26 +437,26 @@
             (isClosed ? '' : '<button class="btn btn-sm" type="button" onclick="archiveAlert(\'' + esc(a.id) + '\')">Archive</button>') +
           '</td>' +
         '</tr>';
-      }).join('');
+      }).join('') || '<tr><td colspan="6" class="muted">' + (isEx ? 'No exercise alerts sent yet (Exercise Standby).' : 'No sent alerts.') + '</td></tr>';
     }
 
     var schedBody = document.getElementById('hist-sched-tbody');
     if (schedBody) {
-      schedBody.innerHTML = scheduledAlerts.map(function (s) {
+      schedBody.innerHTML = modeSched.map(function (s) {
         return '<tr><td><strong>' + esc(s.title) + '</strong></td><td class="muted">' + esc(s.audience) + '</td><td>' + esc(s.when) + '</td><td class="muted">' + esc(s.author) + '</td><td><button class="btn btn-sm" type="button" onclick="cancelScheduled(\'' + esc(s.id) + '\')">Cancel</button></td></tr>';
-      }).join('') || '<tr><td colspan="5" class="muted">No scheduled alerts.</td></tr>';
+      }).join('') || '<tr><td colspan="5" class="muted">' + (isEx ? 'No scheduled exercise alerts.' : 'No scheduled alerts.') + '</td></tr>';
     }
 
     var recurBody = document.getElementById('hist-recur-tbody');
     if (recurBody) {
-      recurBody.innerHTML = recurringAlerts.map(function (r) {
+      recurBody.innerHTML = modeRecur.map(function (r) {
         return '<tr><td><strong>' + esc(r.name) + '</strong></td><td>' + esc(r.cadence) + '</td><td class="muted">' + esc(r.nextRun) + '</td><td><span class="pill ' + (r.active ? 'pill-p3' : 'pill-p2') + '">' + (r.active ? 'Active' : 'Paused') + '</span></td><td><button class="btn btn-sm" type="button" onclick="toggleRecurring(\'' + esc(r.id) + '\')">' + (r.active ? 'Pause' : 'Resume') + '</button></td></tr>';
-      }).join('');
+      }).join('') || '<tr><td colspan="5" class="muted">' + (isEx ? 'No recurring exercise alerts.' : 'No recurring alerts.') + '</td></tr>';
     }
 
     var archBody = document.getElementById('hist-arch-tbody');
     if (archBody) {
-      archBody.innerHTML = archivedAlerts.filter(function (ar) {
+      archBody.innerHTML = modeArch.filter(function (ar) {
         return !q || (ar.title + ' ' + ar.id).toLowerCase().includes(q);
       }).map(function (ar) {
         var closedDisp = ar.closedAtZulu || ar.closed || ar.sentZulu || '';
@@ -463,12 +470,16 @@
             '<button class="btn btn-sm" type="button" onclick="restoreArchived(\'' + esc(ar.id) + '\')">Restore</button>' +
           '</td>' +
         '</tr>';
-      }).join('');
+      }).join('') || '<tr><td colspan="5" class="muted">' + (isEx ? 'No archived exercise alerts.' : 'No archived alerts.') + '</td></tr>';
     }
 
     var confBody = document.getElementById('hist-conf-tbody');
     if (confBody && typeof state !== 'undefined' && state.acc) {
-      confBody.innerHTML = '<tr><td><strong>Active Shooter / Lockdown</strong></td>' +
+      var modeActive = typeof window.getModeActiveAlerts === 'function' ? window.getModeActiveAlerts() : [];
+      var confTitle = isEx
+        ? ((modeActive[0] && modeActive[0].title) || (modeRecent[0] && modeRecent[0].title) || 'Exercise Standby')
+        : 'Active Shooter / Lockdown';
+      confBody.innerHTML = '<tr><td><strong>' + esc(confTitle) + '</strong></td>' +
         '<td style="color:var(--p3-ink);font-weight:600;">' + state.acc.safeOn.toLocaleString() + '</td>' +
         '<td style="color:var(--teal-ink);font-weight:600;">' + state.acc.safeOff.toLocaleString() + '</td>' +
         '<td style="color:var(--p1-ink);font-weight:600;">' + state.acc.assist + '</td>' +

@@ -211,6 +211,7 @@ const state = {
   bannerDetailsOpen: false,
   logControllers: 'TSgt A. Morgan, SSgt K. Brooks',
   logReviewedBy: 'Pending Shift Review',
+  logReviewedByExercise: 'Exercise Standby',
   overrideTarget: 'launch',
   pendingDestructive: null,
   accLive: { safeOn: 1412, safeOff: 386, assist: 47, unack: 635 },
@@ -219,6 +220,7 @@ const state = {
   mfrc: { lodging: 12, medical: 9, transport: 6, financial: 4 },
   mfrcExercise: { lodging: 3, medical: 2, transport: 1, financial: 1 },
   qrcDoneSteps: { '400-01': [0, 1] },
+  qrcDoneStepsExercise: {},
   fpcon: {
     level: 'BRAVO',
     since: '15 Dec 1130Z',
@@ -247,20 +249,20 @@ const state = {
 state.acc = state.accLive;
 
 let recentAlerts = [
-  { id: 'PA-SPS-2026-1218-031', title: 'For Sheppard AFB. Wing Personnel Accountability Check', category: 'Accountability', author: 'MSgt R. Alvarez', sent: '18 Dec 1400Z', targets: 5022, status: 'Completed · 98.6%', pillCls: 'pill-p3' },
-  { id: 'PA-SPS-2026-1216-027', title: 'EXERCISE — For Sheppard AFB. Severe Weather Shelter Drill — EXERCISE', category: 'Exercise', author: 'TSgt A. Morgan', sent: '16 Dec 1515Z', targets: 5022, status: 'Exercise Closed', pillCls: 'pill-ex' },
-  { id: 'PA-SPS-2026-1215-019', title: 'For Sheppard AFB. FPCON Change to Bravo', category: 'FPCON', author: 'MSgt R. Alvarez', sent: '15 Dec 1130Z', targets: 5022, status: 'Completed · 99.2%', pillCls: 'pill-p3' }
+  { id: 'PA-SPS-2026-1218-031', title: 'For Sheppard AFB. Wing Personnel Accountability Check', category: 'Accountability', mode: 'LIVE', author: 'MSgt R. Alvarez', sent: '18 Dec 2026 1400Z', targets: 5022, status: 'Completed · 98.6%', pillCls: 'pill-p3' },
+  { id: 'PA-SPS-2026-1216-027', title: 'EXERCISE — For Sheppard AFB. Severe Weather Shelter Drill — EXERCISE', category: 'Exercise', mode: 'EXERCISE', author: 'TSgt A. Morgan', sent: '16 Dec 2026 1515Z', targets: 5022, status: 'Exercise Closed', pillCls: 'pill-ex' },
+  { id: 'PA-SPS-2026-1215-019', title: 'For Sheppard AFB. FPCON Change to Bravo', category: 'FPCON', mode: 'LIVE', author: 'MSgt R. Alvarez', sent: '15 Dec 2026 1130Z', targets: 5022, status: 'Completed · 99.2%', pillCls: 'pill-p3' }
 ];
 
 let capQueue = [
-  { id: 'CAP-1', title: 'NWS Tornado Warning — Wichita County / Sheppard AFB', source: 'NWS / NOAA CAP v1.2', time: '1905Z', targets: 5022, scId: 'weather', duty: 'For Sheppard AFB. National Weather Service Tornado Warning is in effect for Sector North until further notice. Move immediately to designated interior storm shelters away from windows.', personal: 'For Sheppard AFB. Tornado Warning in effect. Seek interior shelter immediately.' },
-  { id: 'CAP-2', title: 'Lightning Within Five Miles — Flightline Advisory', source: 'Base Weather Sensor', time: '1912Z', targets: 1420, scId: 'weather', duty: 'For Sheppard AFB. Lightning has been detected within five nautical miles of the flightline. Suspend open-ramp operations and move indoors immediately.', personal: 'For Sheppard AFB. Lightning within five miles. Move indoors until All Clear.' }
+  { id: 'CAP-1', mode: 'LIVE', title: 'NWS Tornado Warning — Wichita County / Sheppard AFB', source: 'NWS / NOAA CAP v1.2', time: '1905Z', targets: 5022, scId: 'weather', duty: 'For Sheppard AFB. National Weather Service Tornado Warning is in effect for Sector North until further notice. Move immediately to designated interior storm shelters away from windows.', personal: 'For Sheppard AFB. Tornado Warning in effect. Seek interior shelter immediately.' },
+  { id: 'CAP-2', mode: 'LIVE', title: 'Lightning Within Five Miles — Flightline Advisory', source: 'Base Weather Sensor', time: '1912Z', targets: 1420, scId: 'weather', duty: 'For Sheppard AFB. Lightning has been detected within five nautical miles of the flightline. Suspend open-ramp operations and move indoors immediately.', personal: 'For Sheppard AFB. Lightning within five miles. Move indoors until All Clear.' }
 ];
 
 let drafts = [
-  { id: 'DR-1', title: 'NWS Tornado Warning — Wichita County / Sheppard AFB', source: 'CAP Feed', author: 'NWS Feed', targets: 5022, created: '19 Dec 1905Z', priority: 'Life Safety', duty: 'For Sheppard AFB. National Weather Service Tornado Warning is in effect. Move immediately to designated interior storm shelters.', personal: 'For Sheppard AFB. Tornado Warning. Seek interior shelter immediately.' },
-  { id: 'DR-2', title: 'Delayed Reporting — Winter Weather', source: 'Manual', author: 'TSgt A. Morgan', targets: 5022, created: '19 Dec 1620Z', priority: 'Advisory', duty: 'For Sheppard AFB. Two-hour delayed reporting is in effect tomorrow morning for non-mission-essential personnel. Use caution when commuting.', personal: 'For Sheppard AFB. Two-hour delayed reporting tomorrow due to road conditions.' },
-  { id: 'DR-3', title: 'AFPAAS Annual Readiness Check', source: 'Manual', author: 'Col R. Hayes', targets: 5340, created: '18 Dec 1745Z', priority: 'Routine', duty: 'For Sheppard AFB. Personnel accountability reporting is open in AFPAAS. Log in to verify your contact and family status within 48 hours.', personal: 'For Sheppard AFB. Verify personnel and family status in AFPAAS within 48 hours.' }
+  { id: 'DR-1', mode: 'LIVE', title: 'NWS Tornado Warning — Wichita County / Sheppard AFB', source: 'CAP Feed', author: 'NWS Feed', targets: 5022, created: '19 Dec 2026 1905Z', priority: 'Life Safety', duty: 'For Sheppard AFB. National Weather Service Tornado Warning is in effect. Move immediately to designated interior storm shelters.', personal: 'For Sheppard AFB. Tornado Warning. Seek interior shelter immediately.' },
+  { id: 'DR-2', mode: 'LIVE', title: 'Delayed Reporting — Winter Weather', source: 'Manual', author: 'TSgt A. Morgan', targets: 5022, created: '19 Dec 2026 1620Z', priority: 'Advisory', duty: 'For Sheppard AFB. Two-hour delayed reporting is in effect tomorrow morning for non-mission-essential personnel. Use caution when commuting.', personal: 'For Sheppard AFB. Two-hour delayed reporting tomorrow due to road conditions.' },
+  { id: 'DR-3', mode: 'LIVE', title: 'AFPAAS Annual Readiness Check', source: 'Manual', author: 'Col R. Hayes', targets: 5340, created: '18 Dec 2026 1745Z', priority: 'Routine', duty: 'For Sheppard AFB. Personnel accountability reporting is open in AFPAAS. Log in to verify your contact and family status within 48 hours.', personal: 'For Sheppard AFB. Verify personnel and family status in AFPAAS within 48 hours.' }
 ];
 
 let templates = [
@@ -282,20 +284,20 @@ let recurringAlerts = [
 ];
 
 let archivedAlerts = [
-  { id: 'PA-SPS-2026-1210-011', title: 'For Sheppard AFB. Gate Two Construction Reroute', author: 'TSgt A. Morgan', closed: '10 Dec 2026', rate: '99.4%' },
-  { id: 'PA-SPS-2026-1204-005', title: 'EXERCISE — For Sheppard AFB. CBRN Shelter Drill — EXERCISE', author: 'Col R. Hayes', closed: '04 Dec 2026', rate: '98.1%' }
+  { id: 'PA-SPS-2026-1210-011', mode: 'LIVE', title: 'For Sheppard AFB. Gate Two Construction Reroute', author: 'TSgt A. Morgan', closed: '10 Dec 2026', rate: '99.4%' },
+  { id: 'PA-SPS-2026-1204-005', mode: 'EXERCISE', title: 'EXERCISE — For Sheppard AFB. CBRN Shelter Drill — EXERCISE', author: 'Col R. Hayes', closed: '04 Dec 2026', rate: '98.1%' }
 ];
 
 /* Needs Assistance Command Post Follow-Up Queue (Unit CSS / First Sergeant / COR) */
 let assistQueue = [
-  { id: 'AS-1', name: 'SrA J. Carter', unit: '82nd Civil Engineer Sq', cor: 'MSgt R. Alvarez (COR)', source: 'Two-Way SMS (Reply 3) · 1925Z', notified: false },
-  { id: 'AS-2', name: 'A1C M. Ortiz', unit: '82nd Medical Group', cor: 'SMSgt T. Brooks (First Sgt)', source: 'Mobile Check-In · 1926Z', notified: false },
-  { id: 'AS-3', name: 'SSgt H. Chen', unit: '82nd Logistics Readiness Sq', cor: 'MSgt D. Soto (CSS / COR)', source: 'Outbound Voice DTMF 3 · 1928Z', notified: false }
+  { id: 'AS-1', mode: 'LIVE', name: 'SrA J. Carter', unit: '82nd Civil Engineer Sq', cor: 'MSgt R. Alvarez (COR)', source: 'Two-Way SMS (Reply 3) · 1925Z', notified: false },
+  { id: 'AS-2', mode: 'LIVE', name: 'A1C M. Ortiz', unit: '82nd Medical Group', cor: 'SMSgt T. Brooks (First Sgt)', source: 'Mobile Check-In · 1926Z', notified: false },
+  { id: 'AS-3', mode: 'LIVE', name: 'SSgt H. Chen', unit: '82nd Logistics Readiness Sq', cor: 'MSgt D. Soto (CSS / COR)', source: 'Outbound Voice DTMF 3 · 1928Z', notified: false }
 ];
 
 let assistQueueExercise = [
-  { id: 'ASEX-1', name: '[EXERCISE] SrA T. Bell (Drill Roleplayer)', unit: '82nd Training Group', cor: 'MSgt P. Nguyen (COR)', source: 'Exercise Mobile Check-In · 1522Z', notified: false },
-  { id: 'ASEX-2', name: '[EXERCISE] A1C R. Diaz (Drill Roleplayer)', unit: '82nd Communications Sq', cor: 'SMSgt J. Grant (COR)', source: 'Exercise Desktop Pop-Up · 1525Z', notified: false }
+  { id: 'ASEX-1', mode: 'EXERCISE', name: '[EXERCISE] SrA T. Bell (Drill Roleplayer)', unit: '82nd Training Group', cor: 'MSgt P. Nguyen (COR)', source: 'Exercise Mobile Check-In · 1522Z', notified: false },
+  { id: 'ASEX-2', mode: 'EXERCISE', name: '[EXERCISE] A1C R. Diaz (Drill Roleplayer)', unit: '82nd Communications Sq', cor: 'SMSgt J. Grant (COR)', source: 'Exercise Desktop Pop-Up · 1525Z', notified: false }
 ];
 
 const UNIT_COR_ROLLUP = [
@@ -315,10 +317,40 @@ const UNIT_COR_ROLLUP_EXERCISE = [
 ];
 
 const ROSTER = [
-  { name: 'SrA J. Carter', cat: 'RegAF', unit: '82nd Civil Engineer Sq', cor: 'MSgt R. Alvarez', resp: 'Needs Assistance', channel: 'SMS (Reply 3) · 1925Z', escalated: false },
-  { name: 'A1C M. Ortiz', cat: 'RegAF', unit: '82nd Medical Group', cor: 'SMSgt T. Brooks', resp: 'Needs Assistance', channel: 'Mobile App · 1926Z', escalated: false },
-  { name: 'SSgt H. Chen', cat: 'RegAF', unit: '82nd Logistics Readiness Sq', cor: 'MSgt D. Soto', resp: 'Needs Assistance', channel: 'Voice DTMF 3 · 1928Z', escalated: false },
-  { name: 'A1C D. Brooks', cat: 'RegAF', unit: '82nd Civil Engineer Sq', cor: 'MSgt R. Alvarez', resp: 'Unacknowledged', channel: 'Retry Queued', escalated: false },
+  {
+    name: 'SrA J. Carter', cat: 'RegAF', unit: '82nd Civil Engineer Sq', cor: 'MSgt R. Alvarez', resp: 'Needs Assistance', channel: 'SMS (Reply 3) · 1925Z', escalated: false,
+    dependents: [
+      { id: 'dep-carter-1', name: 'Elena Carter', rel: 'Spouse', location: 'On Base Housing (Bldg 1204)', resp: 'Unacknowledged', channel: 'Family SMS · Pending' },
+      { id: 'dep-carter-2', name: 'Lucas Carter', rel: 'Child (Dep.)', location: 'On Base Housing (Bldg 1204)', resp: 'Safe On Base', channel: 'DEERS Household Link · 1925Z' }
+    ]
+  },
+  {
+    name: 'A1C M. Ortiz', cat: 'RegAF', unit: '82nd Medical Group', cor: 'SMSgt T. Brooks', resp: 'Needs Assistance', channel: 'Mobile App · 1926Z', escalated: false,
+    dependents: [
+      { id: 'dep-ortiz-1', name: 'Sofia Ortiz', rel: 'Spouse', location: 'Off Base (Wichita Falls)', resp: 'Safe Off Base', channel: 'Family App · 1926Z' }
+    ]
+  },
+  {
+    name: 'SSgt H. Chen', cat: 'RegAF', unit: '82nd Logistics Readiness Sq', cor: 'MSgt D. Soto', resp: 'Needs Assistance', channel: 'Voice DTMF 3 · 1928Z', escalated: false,
+    dependents: [
+      { id: 'dep-chen-1', name: 'Mei Chen', rel: 'Spouse', location: 'On Base Housing (Bldg 1118)', resp: 'No Response', channel: 'Retry Queued' },
+      { id: 'dep-chen-2', name: 'Ethan Chen', rel: 'Child (Dep.)', location: 'On Base CDC (Bldg 960)', resp: 'Safe On Base', channel: 'CDC Roster Check-In · 1927Z' }
+    ]
+  },
+  {
+    name: 'A1C D. Brooks', cat: 'RegAF', unit: '82nd Civil Engineer Sq', cor: 'MSgt R. Alvarez', resp: 'Unacknowledged', channel: 'Retry Queued', escalated: false,
+    dependents: [
+      { id: 'dep-brooks-1', name: 'Hannah Brooks', rel: 'Spouse', location: 'Off Base (Burkburnett)', resp: 'No Response', channel: 'Retry Queued' }
+    ]
+  },
+  {
+    name: 'TSgt M. Ramirez', cat: 'RegAF', unit: '82nd Communications Sq', cor: 'SMSgt J. Grant', resp: 'Unacknowledged', channel: 'Out of Area (Deployed)', escalated: false,
+    deployed: true, outOfArea: true, localFamilyOnBase: true,
+    dependents: [
+      { id: 'dep-ramirez-1', name: 'Camila Ramirez', rel: 'Spouse', location: 'On Base Housing (Bldg 1420)', resp: 'No Response', channel: 'Family SMS · Retry Queued', localOnBase: true },
+      { id: 'dep-ramirez-2', name: 'Mateo Ramirez', rel: 'Child (Dep.)', location: 'On Base CDC (Bldg 960)', resp: 'Safe On Base', channel: 'CDC Roster Check-In · 1924Z', localOnBase: true }
+    ]
+  },
   { name: 'Ms. R. Alvarez (Civ)', cat: 'DAF Civilian', unit: '82nd Civil Engineer Sq', cor: 'MSgt R. Alvarez', resp: 'Safe On Base', channel: 'Desktop Pop-Up · 1923Z', escalated: false },
   { name: 'Spc4 K. Nguyen', cat: 'Space Force', unit: '80th Flying Training Wing (Tenant)', cor: 'Maj L. Patel', resp: 'Safe Off Base', channel: 'Mobile Push · 1924Z', escalated: false },
   { name: 'TSgt L. Fischer', cat: 'ANG', unit: '82nd Training Group', cor: 'MSgt P. Nguyen', resp: 'Safe On Base', channel: 'Voice DTMF 1 · 1926Z', escalated: false },
@@ -329,8 +361,22 @@ const ROSTER = [
 ];
 
 const ROSTER_EXERCISE = [
-  { name: '[EXERCISE] SrA T. Bell', cat: 'RegAF', unit: '82nd Training Group', cor: 'MSgt P. Nguyen', resp: 'Needs Assistance', channel: 'Exercise App · 1522Z', escalated: false },
+  {
+    name: '[EXERCISE] SrA T. Bell', cat: 'RegAF', unit: '82nd Training Group', cor: 'MSgt P. Nguyen', resp: 'Needs Assistance', channel: 'Exercise App · 1522Z', escalated: false,
+    dependents: [
+      { id: 'dep-ex-bell-1', name: '[EXERCISE] Morgan Bell', rel: 'Spouse', location: 'On Base Housing (Drill)', resp: 'Unacknowledged', channel: 'Exercise Family SMS · Pending' },
+      { id: 'dep-ex-bell-2', name: '[EXERCISE] Avery Bell', rel: 'Child (Dep.)', location: 'On Base Housing (Drill)', resp: 'Safe On Base', channel: 'Exercise Check-In · 1522Z' }
+    ]
+  },
   { name: '[EXERCISE] A1C R. Diaz', cat: 'RegAF', unit: '82nd Communications Sq', cor: 'SMSgt J. Grant', resp: 'Needs Assistance', channel: 'Exercise Desktop · 1525Z', escalated: false },
+  {
+    name: '[EXERCISE] TSgt N. Harper', cat: 'RegAF', unit: '82nd Civil Engineer Sq', cor: 'MSgt R. Alvarez', resp: 'Unacknowledged', channel: 'Out of Area (Deployed · Drill)', escalated: false,
+    deployed: true, outOfArea: true, localFamilyOnBase: true,
+    dependents: [
+      { id: 'dep-ex-harper-1', name: '[EXERCISE] Jordan Harper', rel: 'Spouse', location: 'On Base Housing (Drill)', resp: 'No Response', channel: 'Exercise Family SMS', localOnBase: true },
+      { id: 'dep-ex-harper-2', name: '[EXERCISE] Riley Harper', rel: 'Child (Dep.)', location: 'On Base CDC (Drill)', resp: 'Safe On Base', channel: 'Exercise Check-In · 1520Z', localOnBase: true }
+    ]
+  },
   { name: '[EXERCISE] SSgt C. Ward', cat: 'RegAF', unit: '82nd Civil Engineer Sq', cor: 'MSgt R. Alvarez', resp: 'Safe On Base', channel: 'Exercise Desktop · 1518Z', escalated: false },
   { name: '[EXERCISE] Ms. K. Flores (Civ)', cat: 'DAF Civilian', unit: '82nd Training Group', cor: 'MSgt P. Nguyen', resp: 'Safe Off Base', channel: 'Exercise Email · 1520Z', escalated: false },
   { name: '[EXERCISE] Capt J. Cho', cat: 'Space Force', unit: '80th Flying Training Wing (Tenant)', cor: 'Maj L. Patel', resp: 'Unacknowledged', channel: 'Exercise Retry Queued', escalated: false }
@@ -388,10 +434,118 @@ let monEventLogs = [
    Core Helpers, Live Zulu Clock, Toast Queue, Persistence & Shell Controls
    ========================================================================== */
 const MONTHS_UPPER = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
+const MONTHS_SHORT_APP = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 function getRole() { return ROLES[state.role] || ROLES.controller; }
 function zuluNow() {
   const d = new Date();
   return `${String(d.getUTCHours()).padStart(2, '0')}${String(d.getUTCMinutes()).padStart(2, '0')}Z`;
+}
+function formatFullZuluDateTime(dateLike) {
+  let d = dateLike instanceof Date ? dateLike : (dateLike ? new Date(dateLike) : new Date());
+  if (isNaN(d.getTime())) d = new Date();
+  const dd = String(d.getUTCDate()).padStart(2, '0');
+  const mon = MONTHS_SHORT_APP[d.getUTCMonth()];
+  const yyyy = d.getUTCFullYear();
+  const hh = String(d.getUTCHours()).padStart(2, '0');
+  const mm = String(d.getUTCMinutes()).padStart(2, '0');
+  return `${dd} ${mon} ${yyyy} ${hh}${mm}Z`;
+}
+function localDateTimeNowInputValue(offsetMinutes) {
+  const d = new Date(Date.now() + (Number(offsetMinutes || 0) * 60000));
+  const yyyy = d.getFullYear();
+  const mo = String(d.getMonth() + 1).padStart(2, '0');
+  const dd = String(d.getDate()).padStart(2, '0');
+  const hh = String(d.getHours()).padStart(2, '0');
+  const mm = String(d.getMinutes()).padStart(2, '0');
+  return `${yyyy}-${mo}-${dd}T${hh}:${mm}`;
+}
+function parseLocalDateTimeInput(val) {
+  const s = String(val || '').trim();
+  const m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})(?::(\d{2}))?$/.exec(s);
+  if (m) {
+    return new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]), Number(m[4]), Number(m[5]), Number(m[6] || 0));
+  }
+  const d = s ? new Date(s) : new Date();
+  return isNaN(d.getTime()) ? new Date() : d;
+}
+function parseLocalDateTimeToFullZulu(val) {
+  const s = String(val || '').trim();
+  if (/^\d{2}\s[A-Z][a-z]{2}\s\d{4}\s\d{4}Z$/.test(s)) return s;
+  return formatFullZuluDateTime(parseLocalDateTimeInput(s));
+}
+function formatLogEntryFullZulu(entry) {
+  if (!entry) return formatFullZuluDateTime();
+  if (entry.zuluDateTime && /^\d{2}\s[A-Z][a-z]{2}\s\d{4}\s\d{4}Z$/.test(entry.zuluDateTime)) {
+    return entry.zuluDateTime;
+  }
+  const iso = entry.isoDate || '';
+  const tm = String(entry.time || '0000Z').replace(/[^0-9]/g, '').padStart(4, '0').slice(0, 4);
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso);
+  if (m) {
+    const moIdx = Math.max(0, Math.min(11, parseInt(m[2], 10) - 1));
+    return `${m[3]} ${MONTHS_SHORT_APP[moIdx]} ${m[1]} ${tm}Z`;
+  }
+  return formatFullZuluDateTime();
+}
+function normalizeLogTextZuluDates(text, entry) {
+  const s = String(text || '');
+  const iso = (entry && entry.isoDate) || todayZuluInfo().isoDate;
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso);
+  const datePrefix = m ? `${m[3]} ${MONTHS_SHORT_APP[Math.max(0, Math.min(11, parseInt(m[2], 10) - 1))]} ${m[1]}` : formatFullZuluDateTime().slice(0, 11);
+  // Upgrade any bare time-only HHMMZ (e.g. STARTEX 1515Z, ENDEX 1545Z, at 1922Z) that is not already preceded by a year YYYY
+  return s.replace(/(^|[^0-9])(\d{4}Z)\b/g, (full, lead, hhmmz, offset, str) => {
+    const before = str.slice(Math.max(0, offset - 15), offset + lead.length);
+    if (/\b\d{4}\s+$/.test(before)) return full;
+    return `${lead}${datePrefix} ${hhmmz}`;
+  });
+}
+
+/* Strict Exercise vs Live Mode Isolation Helpers (ARC-281/282 B1) */
+function isExerciseRecord(rec) {
+  if (!rec || typeof rec !== 'object') return false;
+  if (rec.isExercise === true) return true;
+  if (String(rec.mode || '').toUpperCase() === 'EXERCISE') return true;
+  if (String(rec.category || '').toUpperCase() === 'EXERCISE') return true;
+  if (/^EXERCISE\b/i.test(String(rec.title || rec.name || ''))) return true;
+  return false;
+}
+function getModeActiveAlerts() {
+  const list = Array.isArray(state.activeAlerts) ? state.activeAlerts : [];
+  return list.filter(a => (state.exerciseMode ? isExerciseRecord(a) : !isExerciseRecord(a)));
+}
+function getModeRecentAlerts() {
+  return (recentAlerts || []).filter(a => (state.exerciseMode ? isExerciseRecord(a) : !isExerciseRecord(a)));
+}
+function getModeArchivedAlerts() {
+  return (archivedAlerts || []).filter(a => (state.exerciseMode ? isExerciseRecord(a) : !isExerciseRecord(a)));
+}
+function getModeDrafts() {
+  return (drafts || []).filter(d => (state.exerciseMode ? isExerciseRecord(d) : !isExerciseRecord(d)));
+}
+function getModeCapQueue() {
+  return (capQueue || []).filter(c => (state.exerciseMode ? isExerciseRecord(c) : !isExerciseRecord(c)));
+}
+function getModeScheduledAlerts() {
+  return (scheduledAlerts || []).filter(s => (state.exerciseMode ? isExerciseRecord(s) : !isExerciseRecord(s)));
+}
+function getModeRecurringAlerts() {
+  return (recurringAlerts || []).filter(r => (state.exerciseMode ? isExerciseRecord(r) : !isExerciseRecord(r)));
+}
+function getActiveQrcDoneSteps() {
+  if (!state.qrcDoneStepsExercise || typeof state.qrcDoneStepsExercise !== 'object') state.qrcDoneStepsExercise = {};
+  return state.exerciseMode ? state.qrcDoneStepsExercise : state.qrcDoneSteps;
+}
+function getLocalTdyDependents(rosterList) {
+  const list = Array.isArray(rosterList) ? rosterList : ROSTER;
+  const out = [];
+  list.forEach(r => {
+    if ((r.tdy || r.deployed || r.outOfArea) && Array.isArray(r.dependents) && r.dependents.length > 0) {
+      r.dependents.forEach(d => {
+        if (d.localOnBase || r.localFamilyOnBase) out.push({ sponsor: r, dep: d });
+      });
+    }
+  });
+  return out;
 }
 function todayZuluInfo() {
   const d = new Date();
@@ -401,7 +555,8 @@ function todayZuluInfo() {
   return {
     isoDate: `${yyyy}-${mm}-${dd}`,
     day: `${dd} ${MONTHS_UPPER[d.getUTCMonth()]} ${yyyy} (ZULU)`,
-    time: zuluNow()
+    time: zuluNow(),
+    zuluDateTime: formatFullZuluDateTime(d)
   };
 }
 function generateAlertId() {
@@ -533,6 +688,7 @@ function appendEventsLog(cat, text, forceMode) {
     isoDate: z.isoDate,
     day: z.day,
     time: z.time,
+    zuluDateTime: z.zuluDateTime || formatFullZuluDateTime(),
     cat: isEx ? 'EXERCISE' : cat,
     subCat: cat,
     op: getRole().name,
@@ -552,7 +708,7 @@ function appendEventsLog(cat, text, forceMode) {
   return entry;
 }
 
-/* Floating Action Toast Disabled (ARC-262) — safe no-op for display, records last message for debugging */
+/* Visible Action Toast Feedback (ARC-281/282 B3) */
 const toastQueue = [];
 let toastTimer = null;
 let toastLastMsg = '';
@@ -567,33 +723,41 @@ function renderActiveToast(interactiveOpts) {
     toastTimer = null;
   }
   if (!el) return;
-  if (interactiveOpts && interactiveOpts.actionLabel) {
-    if (msgEl) msgEl.textContent = toastLastMsg;
+  if (!toastLastMsg) {
     if (actBtn) {
-      actBtn.textContent = interactiveOpts.actionLabel;
-      actBtn.classList.remove('hidden');
-      actBtn.onclick = () => {
-        if (typeof interactiveOpts.onAction === 'function') interactiveOpts.onAction();
-        dismissCurrentToast();
-      };
+      actBtn.classList.add('hidden');
+      actBtn.onclick = null;
     }
-    el.classList.remove('hidden');
-    el.classList.add('toast-interactive');
-    el.setAttribute('aria-hidden', 'false');
-    toastTimer = setTimeout(() => dismissCurrentToast(), interactiveOpts.durationMs || 8000);
+    el.classList.remove('toast-interactive');
+    el.classList.add('hidden');
+    el.setAttribute('aria-hidden', 'true');
     return;
   }
-  if (actBtn) {
-    actBtn.classList.add('hidden');
-    actBtn.onclick = null;
+  if (msgEl) msgEl.textContent = toastLastMsg;
+  if (interactiveOpts && interactiveOpts.actionLabel && actBtn) {
+    actBtn.textContent = interactiveOpts.actionLabel;
+    actBtn.classList.remove('hidden');
+    actBtn.onclick = () => {
+      if (typeof interactiveOpts.onAction === 'function') interactiveOpts.onAction();
+      dismissCurrentToast();
+    };
+    el.classList.add('toast-interactive');
+  } else {
+    if (actBtn) {
+      actBtn.classList.add('hidden');
+      actBtn.onclick = null;
+    }
+    el.classList.remove('toast-interactive');
   }
-  el.classList.remove('toast-interactive');
-  el.classList.add('hidden');
-  el.setAttribute('aria-hidden', 'true');
+  el.classList.remove('hidden');
+  el.setAttribute('aria-hidden', 'false');
+  const dur = (interactiveOpts && interactiveOpts.durationMs) ? interactiveOpts.durationMs : 5000;
+  toastTimer = setTimeout(() => dismissCurrentToast(), dur);
 }
 
 function dismissCurrentToast() {
   toastQueue.length = 0;
+  toastLastMsg = '';
   renderActiveToast(null);
 }
 
@@ -602,7 +766,7 @@ function showToast(msg, opts) {
   toastLastMsg = msgStr;
   toastLastAt = Date.now();
   try { window.__lastToastMsg = msgStr; } catch (e) { /* ignore */ }
-  renderActiveToast(opts && opts.actionLabel ? opts : null);
+  renderActiveToast(opts && typeof opts === 'object' ? opts : null);
 }
 
 /* Operational State Persistence (HFE-06) */
@@ -632,6 +796,7 @@ function saveOpsState() {
       alertSeqCounter: state.alertSeqCounter,
       logControllers: state.logControllers,
       logReviewedBy: state.logReviewedBy,
+      logReviewedByExercise: state.logReviewedByExercise,
       hasOperationalChanges: state.hasOperationalChanges,
       composerDirty: state.composerDirty,
       composer: {
@@ -663,7 +828,12 @@ function saveOpsState() {
       accExercise: state.accExercise,
       assistQueue,
       assistQueueExercise,
+      rosterLive: ROSTER,
+      rosterExercise: ROSTER_EXERCISE,
+      unitRollupLive: UNIT_COR_ROLLUP,
+      unitRollupExercise: UNIT_COR_ROLLUP_EXERCISE,
       qrcDoneSteps: state.qrcDoneSteps,
+      qrcDoneStepsExercise: state.qrcDoneStepsExercise || {},
       qrcSeries: QRC_SERIES.map(q => ({
         series: q.series,
         title: q.title,
@@ -733,6 +903,7 @@ function restoreOpsState() {
     if (typeof data.alertSeqCounter === 'number') state.alertSeqCounter = data.alertSeqCounter;
     if (typeof data.logControllers === 'string') state.logControllers = data.logControllers;
     if (typeof data.logReviewedBy === 'string') state.logReviewedBy = data.logReviewedBy;
+    if (typeof data.logReviewedByExercise === 'string') state.logReviewedByExercise = data.logReviewedByExercise;
     if (typeof data.hasOperationalChanges === 'boolean') state.hasOperationalChanges = data.hasOperationalChanges;
     if (typeof data.composerDirty === 'boolean') state.composerDirty = data.composerDirty;
     if (Array.isArray(data.drafts)) drafts = data.drafts;
@@ -746,7 +917,20 @@ function restoreOpsState() {
     if (data.accExercise) Object.assign(state.accExercise, data.accExercise);
     if (Array.isArray(data.assistQueue)) assistQueue = data.assistQueue;
     if (Array.isArray(data.assistQueueExercise)) assistQueueExercise = data.assistQueueExercise;
+    if (Array.isArray(data.rosterLive) && data.rosterLive.length) {
+      ROSTER.splice(0, ROSTER.length, ...data.rosterLive);
+    }
+    if (Array.isArray(data.rosterExercise) && data.rosterExercise.length) {
+      ROSTER_EXERCISE.splice(0, ROSTER_EXERCISE.length, ...data.rosterExercise);
+    }
+    if (Array.isArray(data.unitRollupLive) && data.unitRollupLive.length) {
+      UNIT_COR_ROLLUP.splice(0, UNIT_COR_ROLLUP.length, ...data.unitRollupLive);
+    }
+    if (Array.isArray(data.unitRollupExercise) && data.unitRollupExercise.length) {
+      UNIT_COR_ROLLUP_EXERCISE.splice(0, UNIT_COR_ROLLUP_EXERCISE.length, ...data.unitRollupExercise);
+    }
     if (data.qrcDoneSteps && typeof data.qrcDoneSteps === 'object') state.qrcDoneSteps = data.qrcDoneSteps;
+    if (data.qrcDoneStepsExercise && typeof data.qrcDoneStepsExercise === 'object') state.qrcDoneStepsExercise = data.qrcDoneStepsExercise;
     if (Array.isArray(data.qrcSeries)) {
       QRC_SERIES.splice(0, QRC_SERIES.length, ...data.qrcSeries.map(q => ({
         series: String(q.series || '700'),
@@ -851,10 +1035,10 @@ function restoreOpsState() {
     if (data.role && ROLES[data.role]) setOperatorRole(data.role, true);
     if (data.exerciseMode) setExerciseMode(true, true);
     if (data.degradedMode) setDegradedMode(true, true, true);
-    const ctrlEl = document.getElementById('log-controllers');
-    if (ctrlEl) ctrlEl.textContent = state.logControllers;
-    const revEl = document.getElementById('log-reviewed-by');
-    if (revEl) revEl.textContent = state.logReviewedBy;
+  const ctrlEl = document.getElementById('log-controllers');
+  if (ctrlEl) ctrlEl.textContent = state.logControllers;
+  const revEl = document.getElementById('log-reviewed-by');
+  if (revEl) revEl.textContent = state.exerciseMode ? state.logReviewedByExercise : state.logReviewedBy;
   } finally {
     _restoringOps = false;
   }
@@ -912,6 +1096,7 @@ function closeModal(id) {
   const el = document.getElementById(id);
   if (!el) return;
   if (id === 'recipient-preview-modal') cleanupRecipientPreviewResources();
+  if (id === 'modal-mode-switch') state.pendingModeSwitch = null;
   el.classList.remove('open');
   const idx = modalFocusStack.map(x => x.id).lastIndexOf(id);
   if (idx >= 0) {
@@ -1052,22 +1237,46 @@ function requestModeSwitch(on) {
     }
     if (note) {
       const notes = [];
-      if (activeCnt > 0) notes.push((activeCnt === 1 ? 'The active alert keeps' : 'Active alerts keep') + ' the original dispatch mode: banner color and label, All Clear, and Events Log routing stay tied to each alert, while only the console view switches.');
+      if (activeCnt > 0) notes.push((activeCnt === 1 ? 'The active alert stays' : 'Active alerts stay') + ' strictly isolated to their dispatch mode: Live Ops data never appears in Exercise Mode, and Exercise records never appear in Live Ops.');
       if (state.composerDirty) notes.push('Your draft text will be preserved.');
       note.textContent = notes.join(' ');
     }
-    if (btn) { btn.textContent = on ? 'Switch to Exercise Mode' : 'Switch to Live Ops'; btn.className = on ? 'btn btn-ex btn-safety' : 'btn btn-p1 btn-safety'; }
+    if (btn) {
+      btn.textContent = on ? 'Switch to Exercise Mode' : 'Switch to Live Ops';
+      btn.className = on ? 'btn btn-ex btn-safety' : 'btn btn-p1 btn-safety';
+      btn.dataset.targetMode = on ? 'exercise' : 'live';
+      btn.disabled = false;
+    }
     openModal('modal-mode-switch');
     return;
   }
-  setExerciseMode(on);
+  window.setExerciseMode(on);
+}
+
+function cancelPendingModeSwitch() {
+  state.pendingModeSwitch = null;
+  const btn = document.getElementById('mode-switch-confirm-btn');
+  if (btn) delete btn.dataset.targetMode;
+  closeModal('modal-mode-switch');
 }
 
 function confirmPendingModeSwitch() {
-  const target = state.pendingModeSwitch;
+  const btn = document.getElementById('mode-switch-confirm-btn');
+  let target = state.pendingModeSwitch;
+  if (typeof target !== 'boolean' && btn && btn.dataset.targetMode) {
+    target = btn.dataset.targetMode === 'exercise';
+  }
+  if (typeof target !== 'boolean') {
+    target = !state.exerciseMode;
+  }
   state.pendingModeSwitch = null;
+  if (btn) delete btn.dataset.targetMode;
   closeModal('modal-mode-switch');
-  if (typeof target === 'boolean') setExerciseMode(target);
+  if (typeof window.setExerciseMode === 'function') {
+    window.setExerciseMode(target);
+  } else {
+    setExerciseMode(target);
+  }
 }
 
 function setExerciseMode(on, silent) {
@@ -1078,7 +1287,8 @@ function setExerciseMode(on, silent) {
   const exBtn = document.getElementById('btn-mode-ex');
   if (liveBtn) { liveBtn.classList.toggle('active', !state.exerciseMode); liveBtn.setAttribute('aria-pressed', String(!state.exerciseMode)); }
   if (exBtn) { exBtn.classList.toggle('ex-active', state.exerciseMode); exBtn.setAttribute('aria-pressed', String(state.exerciseMode)); }
-  document.getElementById('comp-ex-format-note').classList.toggle('hidden', !state.exerciseMode);
+  const exFormatNote = document.getElementById('comp-ex-format-note');
+  if (exFormatNote) exFormatNote.classList.toggle('hidden', !state.exerciseMode);
 
   /* Update Exercise Incident Demo button label & styling (HFE-16) */
   const demoBtn = document.getElementById('btn-live-demo');
@@ -1093,10 +1303,17 @@ function setExerciseMode(on, silent) {
     gisLaunchBtn.className = state.exerciseMode ? 'btn btn-ex btn-safety' : 'btn btn-p1 btn-safety';
   }
 
+  const revEl = document.getElementById('log-reviewed-by');
+  if (revEl) revEl.textContent = state.exerciseMode ? state.logReviewedByExercise : state.logReviewedBy;
+
   if (state.exerciseMode) {
     setEventsLogTab('exercise');
   } else {
     setEventsLogTab('live');
+  }
+
+  if (window.DesktopPopups && typeof window.DesktopPopups.syncOverlayMode === 'function') {
+    window.DesktopPopups.syncOverlayMode(state.exerciseMode);
   }
 
   renderExerciseIdentityUi();
@@ -1106,11 +1323,12 @@ function setExerciseMode(on, silent) {
   if (!silent) {
     state.hasOperationalChanges = true;
     saveOpsState();
-    const activeNote = state.activeAlerts.length > 0
-      ? ` Active ${state.activeAlerts[0].mode} alert remains locked to its original mode & log.`
+    const modeAlerts = getModeActiveAlerts();
+    const activeNote = modeAlerts.length > 0
+      ? ` ${modeAlerts.length} active ${state.exerciseMode ? 'EXERCISE' : 'LIVE'} alert${modeAlerts.length === 1 ? '' : 's'} shown.`
       : '';
     showToast(state.exerciseMode
-      ? `Exercise Mode active — Messages wrapped with EXERCISE & logged to Exercise Events Log.${activeNote}`
+      ? `Exercise Mode active — Isolated from Live Ops (Physical PA & Public SMS blocked).${activeNote}`
       : `Returned to Live Operations.${activeNote}`);
   }
 }
@@ -1129,8 +1347,9 @@ function renderBanners() {
   const detailsBtn = document.getElementById('btn-banner-details');
   const ctxChips = document.getElementById('active-alert-ctx-chips');
 
-  const hasAlerts = state.activeAlerts.length > 0;
-  const primary = hasAlerts ? state.activeAlerts[0] : null;
+  const modeAlerts = getModeActiveAlerts();
+  const hasAlerts = modeAlerts.length > 0;
+  const primary = hasAlerts ? modeAlerts[0] : null;
   state.activeAlert = primary;
 
   if (hasAlerts) {
@@ -1155,28 +1374,25 @@ function renderBanners() {
     /* Compact merged context chips (keeps topbar + banners <= 108px <= 130px!) */
     const chips = [];
     if (state.exerciseMode) {
-      if (primary.mode !== 'EXERCISE') {
-        chips.push(`<span class="banner-ctx-chip banner-ctx-ex">EXERCISE MODE</span>`);
-      }
       chips.push(`<button class="btn btn-ex btn-sm" style="min-height:28px; padding:2px 8px;" type="button" onclick="requestModeSwitch(false)">Exit Exercise</button>`);
     }
     if (state.degradedMode) {
       chips.push(`<span class="banner-ctx-chip banner-ctx-ddil">DDIL Failover</span>`);
     }
-    if (state.activeAlerts.length > 1) {
-      chips.push(`<span class="banner-ctx-chip banner-ctx-count">+${state.activeAlerts.length - 1} Active</span>`);
+    if (modeAlerts.length > 1) {
+      chips.push(`<span class="banner-ctx-chip banner-ctx-count">+${modeAlerts.length - 1} Active</span>`);
     }
     const primaryLangs = getAlertLanguages(primary);
     if (primaryLangs.length > 1) {
       chips.push(`<span class="banner-ctx-chip banner-ctx-langs">${primaryLangs.length} Languages</span>`);
     }
     if (ctxChips) ctxChips.innerHTML = chips.join('');
-    const needsDetails = state.exerciseMode || state.degradedMode || state.activeAlerts.length > 1 || primaryLangs.length > 1;
+    const needsDetails = state.exerciseMode || state.degradedMode || modeAlerts.length > 1 || primaryLangs.length > 1;
     if (detailsBtn) {
       detailsBtn.classList.toggle('hidden', !needsDetails);
       const isExpanded = state.bannerDetailsOpen && needsDetails;
       detailsBtn.setAttribute('aria-expanded', String(isExpanded));
-      const detLblTxt = isExpanded ? 'Hide Details' : `Details (${state.activeAlerts.length + (state.exerciseMode ? 1 : 0) + (state.degradedMode ? 1 : 0)})`;
+      const detLblTxt = isExpanded ? 'Hide Details' : `Details (${modeAlerts.length + (state.exerciseMode ? 1 : 0) + (state.degradedMode ? 1 : 0)})`;
       const detLblEl = detailsBtn.querySelector('.banner-btn-label');
       if (detLblEl) detLblEl.textContent = detLblTxt;
       else detailsBtn.textContent = detLblTxt;
@@ -1186,7 +1402,7 @@ function renderBanners() {
     if (drawer) {
       if (needsDetails && state.bannerDetailsOpen) {
         const rows = [];
-        state.activeAlerts.forEach(a => {
+        modeAlerts.forEach(a => {
           const mCls = a.mode === 'EXERCISE' ? 'alert-mode-exercise' : 'alert-mode-live';
           const aLangs = getAlertLanguages(a);
           const selLang = getActiveAlertSelectedLang(a);
@@ -1281,11 +1497,11 @@ function renderBanners() {
   renderIncidentStateHeader();
   const accAllClearBtn = document.getElementById('btn-acc-all-clear');
   if (accAllClearBtn) {
-    const noActive = state.activeAlerts.length === 0;
+    const noActive = modeAlerts.length === 0;
     accAllClearBtn.disabled = noActive;
     accAllClearBtn.setAttribute('aria-disabled', String(noActive));
     accAllClearBtn.title = noActive
-      ? 'Disabled: no active alert is currently broadcasting'
+      ? (state.exerciseMode ? 'Disabled: no active exercise alert is currently broadcasting' : 'Disabled: no active alert is currently broadcasting')
       : `Issue All Clear for ${primary.id} (${primary.mode})`;
   }
   if (typeof syncBuyerTourAlertState === 'function') syncBuyerTourAlertState();
@@ -1301,27 +1517,40 @@ function renderIncidentStateHeader() {
   const tSub = document.getElementById('home-incident-sub');
   if (!bar) return;
 
-  const primary = state.activeAlerts[0] || null;
+  const modeAlerts = getModeActiveAlerts();
+  const primary = modeAlerts[0] || null;
   if (!primary) {
     bar.className = 'incident-state-bar state-standby';
-    if (dot) dot.className = 'status-dot';
-    if (head) head.textContent = 'NO ACTIVE INCIDENT';
+    if (dot) dot.className = state.exerciseMode ? 'status-dot ex' : 'status-dot';
+    if (head) head.textContent = state.exerciseMode ? 'EXERCISE STANDBY' : 'NO ACTIVE INCIDENT';
     if (det) det.textContent = state.exerciseMode
-      ? 'Exercise Mode standing by · Drills isolated from Live Ops'
+      ? 'Exercise Mode standing by · Strictly isolated from Live Ops'
       : 'Console standing by · All 7 notification channels armed';
-    if (right) right.textContent = 'Last closed: PA-SPS-2026-1219-042';
-    if (tTitle) tTitle.textContent = 'Last Incident Timeliness & Accountability Benchmarks (After-Action)';
+    const modeClosed = getModeRecentAlerts();
+    const lastClosedId = modeClosed.length > 0 ? modeClosed[0].id : null;
+    if (right) {
+      right.textContent = state.exerciseMode
+        ? (lastClosedId ? `Last closed exercise: ${lastClosedId}` : 'Exercise Standby · No Live Ops data')
+        : `Last closed: ${lastClosedId || 'PA-SPS-2026-1219-042'}`;
+    }
+    if (tTitle) {
+      tTitle.textContent = state.exerciseMode
+        ? 'Exercise Timeliness & Accountability Benchmarks (Standby)'
+        : 'Last Incident Timeliness & Accountability Benchmarks (After-Action)';
+    }
     if (tSub && !liveDemo.running) {
-      tSub.textContent = 'Last closed incident: Active Shooter / Lockdown (PA-SPS-2026-1219-042) · Closed · Target milestones per DoDI 6055.17 / AFMAN 10-207';
+      tSub.textContent = state.exerciseMode
+        ? 'Exercise Standby · Isolated from Live Ops · Launch an Exercise scenario or run Exercise Incident Demo'
+        : 'Last closed incident: Active Shooter / Lockdown (PA-SPS-2026-1219-042) · Closed · Target milestones per DoDI 6055.17 / AFMAN 10-207';
     }
   } else {
     const isEx = primary.mode === 'EXERCISE';
     bar.className = `incident-state-bar ${isEx ? 'state-active-ex' : 'state-active-live'}`;
     if (dot) dot.className = isEx ? 'status-dot ex' : 'status-dot p1';
     if (head) head.textContent = `ACTIVE ${isEx ? 'EXERCISE' : 'P1'}: ${buildBannerAlertTitle(primary)} (${primary.id})`;
-    if (det) det.innerHTML = `Elapsed <strong id="home-state-timer">${formatElapsed(primary.elapsedSec)}</strong> · ${primary.targets.toLocaleString()} recipients${state.activeAlerts.length > 1 ? ` · +${state.activeAlerts.length - 1} concurrent` : ''}`;
+    if (det) det.innerHTML = `Elapsed <strong id="home-state-timer">${formatElapsed(primary.elapsedSec)}</strong> · ${primary.targets.toLocaleString()} recipients${modeAlerts.length > 1 ? ` · +${modeAlerts.length - 1} concurrent` : ''}`;
     if (right) right.textContent = isEx ? 'Isolated Exercise Broadcast' : 'Live Command Post Incident';
-    if (tTitle) tTitle.textContent = 'Active Incident Notification Timeliness & Accountability Progress';
+    if (tTitle) tTitle.textContent = isEx ? 'Active Exercise Timeliness & Accountability Progress' : 'Active Incident Notification Timeliness & Accountability Progress';
     if (tSub && !liveDemo.running) {
       tSub.textContent = `${buildBannerAlertTitle(primary)} (${primary.id}) · Elapsed ${formatElapsed(primary.elapsedSec)} · Target milestones per DoDI 6055.17 / AFMAN 10-207`;
     }
@@ -2015,10 +2244,12 @@ function confirmFpconChange() {
 }
 
 function getOpenQrcs() {
-  const activeQrcIds = new Set((state.activeAlerts || []).map(a => a.qrcId).filter(Boolean));
+  const modeAlerts = getModeActiveAlerts();
+  const activeQrcIds = new Set(modeAlerts.map(a => a.qrcId).filter(Boolean));
+  const doneMap = getActiveQrcDoneSteps();
   const out = [];
   QRC_SERIES.forEach(q => {
-    const doneCount = (state.qrcDoneSteps[q.qrcId] || []).length;
+    const doneCount = (doneMap[q.qrcId] || []).length;
     const totalCount = q.steps.length;
     const isInProgress = doneCount > 0 && doneCount < totalCount;
     const isActiveLinked = activeQrcIds.has(q.qrcId) && doneCount < totalCount;
@@ -2035,25 +2266,29 @@ function renderLifeSafetyBadgeHtml(compact) {
 
 function getPendingOperatorActions() {
   const items = [];
-  if (capQueue.length > 0) {
+  const modeCaps = getModeCapQueue();
+  if (modeCaps.length > 0) {
     items.push({
       id: 'cap',
-      count: capQueue.length,
+      count: modeCaps.length,
       pillCls: 'pill-p1-solid',
       isLifeSafety: true,
-      label: `Inbound CAP feed${capQueue.length === 1 ? '' : 's'} awaiting review`,
+      label: `Inbound CAP feed${modeCaps.length === 1 ? '' : 's'} awaiting review`,
       subNote: 'overrides quiet hours',
       btnLabel: 'Review CAP',
       action: 'reviewPendingCap()'
     });
   }
-  const pendingAssist = getActiveAssistQueue().filter(a => !a.notified).length;
+  const activeModeAlerts = getModeActiveAlerts();
+  const pendingAssist = state.exerciseMode
+    ? (activeModeAlerts.length > 0 ? getActiveAssistQueue().filter(a => !a.notified).length : 0)
+    : getActiveAssistQueue().filter(a => !a.notified).length;
   if (pendingAssist > 0) {
     items.push({
       id: 'assist',
       count: pendingAssist,
-      pillCls: 'pill-p1-solid',
-      label: `Needs Assistance pending CSS / COR routing`,
+      pillCls: state.exerciseMode ? 'pill-ex' : 'pill-p1-solid',
+      label: state.exerciseMode ? 'Exercise Needs Assistance pending routing' : 'Needs Assistance pending CSS / COR routing',
       btnLabel: 'Route Now',
       action: "switchView('accountability')"
     });
@@ -2064,13 +2299,14 @@ function getPendingOperatorActions() {
     items.push({
       id: 'qrc',
       count: openQrcs.length,
-      pillCls: 'pill-blue',
+      pillCls: state.exerciseMode ? 'pill-ex' : 'pill-blue',
       label: `Open QRC${openQrcs.length === 1 ? ` ${firstQrc.qrcId}` : 's'} with unchecked steps`,
       btnLabel: 'Open QRC',
       action: `openQrcDrawer('${firstQrc.qrcId}')`
     });
   }
-  if (state.logReviewedBy === 'Pending Shift Review') {
+  const activeReviewStatus = state.exerciseMode ? state.logReviewedByExercise : state.logReviewedBy;
+  if (activeReviewStatus === 'Pending Shift Review') {
     items.push({
       id: 'review',
       count: 1,
@@ -2080,12 +2316,13 @@ function getPendingOperatorActions() {
       action: 'openLogReviewAction()'
     });
   }
-  if (drafts.length > 0) {
+  const modeDrafts = getModeDrafts();
+  if (modeDrafts.length > 0) {
     items.push({
       id: 'drafts',
-      count: drafts.length,
-      pillCls: '',
-      label: `Saved alert draft${drafts.length === 1 ? '' : 's'} ready for review`,
+      count: modeDrafts.length,
+      pillCls: state.exerciseMode ? 'pill-ex' : '',
+      label: `Saved ${state.exerciseMode ? 'exercise ' : 'alert '}draft${modeDrafts.length === 1 ? '' : 's'} ready for review`,
       btnLabel: 'View Drafts',
       action: "switchView('drafts')"
     });
@@ -2366,7 +2603,7 @@ function renderComposerInlineQrc() {
     box.innerHTML = '';
     return;
   }
-  const doneArr = state.qrcDoneSteps[qrc.qrcId] || [];
+  const doneArr = getActiveQrcDoneSteps()[qrc.qrcId] || [];
   const safeQrcId = escapeHtml(qrc.qrcId);
   const btnCls = state.exerciseMode ? 'btn-ex' : (sc.priority === 'P1' ? 'btn-p1' : 'btn-p2');
   const btnTxt = state.exerciseMode ? 'Launch EXERCISE Scenario' : 'Launch Scenario';
@@ -2436,10 +2673,10 @@ const LOG_TEMPLATES = [
       { name: 'fromLevel', label: 'From Level', type: 'select', required: true, options: ['NORMAL', 'ALPHA', 'BRAVO', 'CHARLIE', 'DELTA'], defaultFn: () => getActiveFpcon().level },
       { name: 'toLevel', label: 'To Level', type: 'select', required: true, options: ['NORMAL', 'ALPHA', 'BRAVO', 'CHARLIE', 'DELTA'], defaultFn: () => (getActiveFpcon().level === 'BRAVO' ? 'CHARLIE' : 'BRAVO') },
       { name: 'directedBy', label: 'Directed By', type: 'text', required: true, placeholder: 'e.g., Col R. Hayes (82 TRW/CC)', defaultFn: () => 'Col R. Hayes (82 TRW/CC)' },
-      { name: 'effectiveZulu', label: 'Effective Zulu Time', type: 'text', required: true, placeholder: 'e.g., 1930Z', defaultFn: () => zuluNow() },
+      { name: 'effectiveZulu', label: 'Effective Date & Time (Sheppard Local)', type: 'datetime-local', required: true, defaultFn: () => localDateTimeNowInputValue() },
       { name: 'reason', label: 'Reason / Directive', type: 'text', required: true, placeholder: 'e.g., AETC threat advisory update' }
     ],
-    format: v => `FPCON changed from ${v.fromLevel} to ${v.toLevel} effective ${v.effectiveZulu} — Directed by: ${v.directedBy} — Reason: ${v.reason}.`
+    format: v => `FPCON changed from ${v.fromLevel} to ${v.toLevel} effective ${parseLocalDateTimeToFullZulu(v.effectiveZulu)} — Directed by: ${v.directedBy} — Reason: ${v.reason}.`
   },
   {
     id: 'notification',
@@ -2460,11 +2697,11 @@ const LOG_TEMPLATES = [
     category: 'Weather',
     fields: [
       { name: 'advisoryType', label: 'Advisory Type', type: 'select', required: true, options: ['Tornado Warning', 'Tornado Watch', 'Severe Thunderstorm Warning', 'Lightning Within 5 NM', 'High Wind Advisory', 'Winter Weather Advisory'] },
-      { name: 'validFrom', label: 'Valid From (Zulu)', type: 'text', required: true, defaultFn: () => zuluNow(), placeholder: 'e.g., 1900Z' },
-      { name: 'validTo', label: 'Valid Until (Zulu)', type: 'text', required: true, placeholder: 'e.g., 2100Z' },
+      { name: 'validFrom', label: 'Valid From (Sheppard Local)', type: 'datetime-local', required: true, defaultFn: () => localDateTimeNowInputValue() },
+      { name: 'validTo', label: 'Valid Until (Sheppard Local)', type: 'datetime-local', required: true, defaultFn: () => localDateTimeNowInputValue(120) },
       { name: 'actions', label: 'Protective Actions Taken', type: 'text', required: true, placeholder: 'e.g., Suspended ramp ops, notified Weather & WG/CC' }
     ],
-    format: v => `Severe Weather Advisory — ${v.advisoryType} valid ${v.validFrom} to ${v.validTo}. Actions: ${v.actions}.`
+    format: v => `Severe Weather Advisory — ${v.advisoryType} valid ${parseLocalDateTimeToFullZulu(v.validFrom)} to ${parseLocalDateTimeToFullZulu(v.validTo)}. Actions: ${v.actions}.`
   },
   {
     id: 'gate',
@@ -2487,13 +2724,14 @@ const LOG_TEMPLATES = [
       { name: 'exerciseName', label: 'Exercise Name (Required for Named)', type: 'text', required: false, placeholder: 'e.g., Exercise Ready Eagle', defaultFn: () => state.exerciseName || '' },
       { name: 'scenario', label: 'Exercise Scenario / Objective', type: 'text', required: true, placeholder: 'e.g., QRC 400-01 Lockdown & Accountability' },
       { name: 'controller', label: 'Lead Controller', type: 'text', required: true, defaultFn: () => getRole().name },
-      { name: 'startZulu', label: 'STARTEX (Zulu)', type: 'text', required: true, defaultFn: () => zuluNow() }
+      { name: 'startZulu', label: 'STARTEX (Sheppard Local Date & Time)', type: 'datetime-local', required: true, defaultFn: () => localDateTimeNowInputValue() }
     ],
     format: v => {
+      const zStart = parseLocalDateTimeToFullZulu(v.startZulu);
       if (v.exerciseKind === 'Named Exercise' && v.exerciseName) {
-        return `STARTEX ${v.startZulu} — Scenario: ${v.scenario} — Lead Controller: ${v.controller}.`;
+        return `STARTEX ${zStart} — Scenario: ${v.scenario} — Lead Controller: ${v.controller}.`;
       }
-      return `STARTEX ${v.startZulu} (Daily) — Scenario: ${v.scenario} — Lead Controller: ${v.controller}.`;
+      return `STARTEX ${zStart} (Daily) — Scenario: ${v.scenario} — Lead Controller: ${v.controller}.`;
     }
   },
   {
@@ -2503,14 +2741,15 @@ const LOG_TEMPLATES = [
     fields: [
       { name: 'exerciseKind', label: 'Exercise Type', type: 'select', required: true, options: ['Daily Exercise', 'Named Exercise'], defaultFn: () => (state.exerciseKind === 'named' ? 'Named Exercise' : 'Daily Exercise') },
       { name: 'exerciseName', label: 'Exercise Name (Required for Named)', type: 'text', required: false, placeholder: 'e.g., Exercise Ready Eagle', defaultFn: () => state.exerciseName || '' },
-      { name: 'endZulu', label: 'ENDEX (Zulu)', type: 'text', required: true, defaultFn: () => zuluNow() },
+      { name: 'endZulu', label: 'ENDEX (Sheppard Local Date & Time)', type: 'datetime-local', required: true, defaultFn: () => localDateTimeNowInputValue() },
       { name: 'outcome', label: 'Summary / Outcome', type: 'text', required: true, placeholder: 'e.g., 97.4% exercise accountability achieved' }
     ],
     format: v => {
+      const zEnd = parseLocalDateTimeToFullZulu(v.endZulu);
       if (v.exerciseKind === 'Named Exercise' && v.exerciseName) {
-        return `ENDEX ${v.endZulu} — Summary: ${v.outcome}.`;
+        return `ENDEX ${zEnd} — Summary: ${v.outcome}.`;
       }
-      return `ENDEX ${v.endZulu} (Daily) — Summary: ${v.outcome}.`;
+      return `ENDEX ${zEnd} (Daily) — Summary: ${v.outcome}.`;
     }
   },
   {
@@ -2532,9 +2771,9 @@ const LOG_TEMPLATES = [
       { name: 'team', label: 'Recalled Group / Team', type: 'text', required: true, placeholder: 'e.g., CAT / EOC / 82 CES' },
       { name: 'authorizedBy', label: 'Authorized By', type: 'text', required: true, defaultFn: () => 'Col R. Hayes (82 TRW/CC)' },
       { name: 'reportLocation', label: 'Report Location', type: 'text', required: true, placeholder: 'e.g., Bldg 420 EOC Conference Room' },
-      { name: 'reportTime', label: 'Report Time (Zulu)', type: 'text', required: true, defaultFn: () => zuluNow() }
+      { name: 'reportTime', label: 'Report Date & Time (Sheppard Local)', type: 'datetime-local', required: true, defaultFn: () => localDateTimeNowInputValue() }
     ],
-    format: v => `Recall ordered for ${v.team} — Authorized by: ${v.authorizedBy} — Report to ${v.reportLocation} NLT ${v.reportTime}.`
+    format: v => `Recall ordered for ${v.team} — Authorized by: ${v.authorizedBy} — Report to ${v.reportLocation} NLT ${parseLocalDateTimeToFullZulu(v.reportTime)}.`
   },
   {
     id: 'closure',
@@ -2542,11 +2781,11 @@ const LOG_TEMPLATES = [
     category: 'Base Status',
     fields: [
       { name: 'posture', label: 'Status Posture', type: 'select', required: true, options: ['Base Closure', '2-Hour Delayed Reporting', '1-Hour Delayed Reporting', 'Early Release', 'Normal Operations Resumed'] },
-      { name: 'effective', label: 'Effective Date / Zulu', type: 'text', required: true, defaultFn: () => zuluNow() },
+      { name: 'effective', label: 'Effective Date & Time (Sheppard Local)', type: 'datetime-local', required: true, defaultFn: () => localDateTimeNowInputValue() },
       { name: 'reason', label: 'Reason', type: 'text', required: true, placeholder: 'e.g., Freezing rain / roadway icing' },
       { name: 'authorizedBy', label: 'Authorized By', type: 'text', required: true, defaultFn: () => 'Col R. Hayes (82 TRW/CC)' }
     ],
-    format: v => `${v.posture} effective ${v.effective} — Authorized by: ${v.authorizedBy} — Reason: ${v.reason}.`
+    format: v => `${v.posture} effective ${parseLocalDateTimeToFullZulu(v.effective)} — Authorized by: ${v.authorizedBy} — Reason: ${v.reason}.`
   },
   {
     id: 'allclear',
@@ -2555,10 +2794,10 @@ const LOG_TEMPLATES = [
     fields: [
       { name: 'incident', label: 'Incident / Event', type: 'text', required: true, placeholder: 'e.g., Tornado Warning / Gate Lockdown' },
       { name: 'clearedBy', label: 'Cleared By', type: 'text', required: true, defaultFn: () => 'Col R. Hayes (82 TRW/CC)' },
-      { name: 'clearedZulu', label: 'Time Cleared (Zulu)', type: 'text', required: true, defaultFn: () => zuluNow() },
+      { name: 'clearedZulu', label: 'Time Cleared (Sheppard Local)', type: 'datetime-local', required: true, defaultFn: () => localDateTimeNowInputValue() },
       { name: 'followUp', label: 'Follow-Up Notes', type: 'text', required: false, placeholder: 'e.g., Digital signage reverted; accountability remains open' }
     ],
-    format: v => `All Clear issued for ${v.incident} at ${v.clearedZulu} — Cleared by: ${v.clearedBy}${v.followUp ? ` — Follow-up: ${v.followUp}` : ''}.`
+    format: v => `All Clear issued for ${v.incident} at ${parseLocalDateTimeToFullZulu(v.clearedZulu)} — Cleared by: ${v.clearedBy}${v.followUp ? ` — Follow-up: ${v.followUp}` : ''}.`
   }
 ];
 
@@ -2609,6 +2848,13 @@ function selectLogTemplate(id) {
         <select id="${fid}" name="${f.name}" class="select" data-tpl-field="${f.name}">
           ${f.options.map(o => `<option value="${escapeHtml(o)}" ${o === val ? 'selected' : ''}>${escapeHtml(o)}</option>`).join('')}
         </select>
+      </div>`;
+    }
+    if (f.type === 'datetime-local') {
+      return `<div>
+        <label class="field-label" for="${fid}">${escapeHtml(f.label)}${reqMark}</label>
+        <input id="${fid}" name="${f.name}" class="input" type="datetime-local" data-tpl-field="${f.name}" value="${escapeHtml(val)}" />
+        <div class="muted" style="font-size:11px; margin-top:2px;">Local date &amp; time · auto-converted to full Zulu (DD MMM YYYY HHMMZ)</div>
       </div>`;
     }
     return `<div>
@@ -2772,21 +3018,42 @@ function selectExercisePreset(name) {
   applyNamedExercise();
 }
 
+function clearNamedExerciseError() {
+  const errEl = document.getElementById('ex-name-error');
+  const inp = document.getElementById('ex-name-input');
+  if (errEl) { errEl.textContent = ''; errEl.classList.add('hidden'); }
+  if (inp) inp.setAttribute('aria-invalid', 'false');
+}
+
 function applyNamedExercise() {
   const inp = document.getElementById('ex-name-input');
+  const errEl = document.getElementById('ex-name-error');
+  const statusEl = document.getElementById('ex-name-status');
   const name = inp ? inp.value.trim() : String(state.exerciseName || '').trim();
   if (!name) {
+    if (errEl) {
+      errEl.textContent = 'Enter an exercise name before logging STARTEX.';
+      errEl.classList.remove('hidden');
+    }
+    if (statusEl) { statusEl.textContent = ''; statusEl.classList.add('hidden'); }
+    if (inp) { inp.setAttribute('aria-invalid', 'true'); inp.focus(); }
     showToast('Enter a name for the exercise first');
-    if (inp) inp.focus();
     return;
   }
+  clearNamedExerciseError();
   state.exerciseKind = 'named';
   state.exerciseName = name;
+  state.hasOperationalChanges = true;
   renderExerciseIdentityUi();
   updateTranslationPreview();
-  appendEventsLog('EXERCISE', 'STARTEX — Named drill activated (Physical PA & Public SMS blocked).', true);
+  const zdt = formatFullZuluDateTime();
+  appendEventsLog('EXERCISE', `STARTEX ${zdt} — Named exercise "${name}" activated (Physical PA & Public SMS blocked).`, true);
   saveOpsState();
-  showToast(`Named exercise active: ${name} (Exercise Start logged)`);
+  if (statusEl) {
+    statusEl.textContent = `✓ Active: ${name} · STARTEX logged (${zdt})`;
+    statusEl.classList.remove('hidden');
+  }
+  showToast(`Named exercise active: ${name} (STARTEX logged ${zdt})`);
 }
 
 function renderScenarioCard(sc) {
@@ -2957,8 +3224,9 @@ function selectQrcSeries(seriesOrId) {
 }
 
 function toggleQrcStep(qrcId, stepIdx, stepText) {
-  if (!state.qrcDoneSteps[qrcId]) state.qrcDoneSteps[qrcId] = [];
-  const arr = state.qrcDoneSteps[qrcId];
+  const doneMap = getActiveQrcDoneSteps();
+  if (!doneMap[qrcId]) doneMap[qrcId] = [];
+  const arr = doneMap[qrcId];
   const qrc = QRC_SERIES.find(q => q.qrcId === qrcId);
   const resolvedText = stepText != null ? stepText : (qrc && qrc.steps[stepIdx]) || '';
   const pos = arr.indexOf(stepIdx);
@@ -3012,7 +3280,7 @@ function renderQrcDrawerContent(qrcId) {
   const bodyEl = document.getElementById('qrc-drawer-body');
   if (titleEl) titleEl.textContent = qrc.name;
   if (subEl) subEl.textContent = `${qrc.ref} · ${qrc.rev} · Auto-opened upon dispatch`;
-  const doneArr = state.qrcDoneSteps[qrc.qrcId] || [];
+  const doneArr = getActiveQrcDoneSteps()[qrc.qrcId] || [];
   const safeQrcId = escapeHtml(qrc.qrcId);
   if (bodyEl) {
     bodyEl.innerHTML = `
@@ -3337,7 +3605,7 @@ function renderScenariosAndQrcs() {
         </div>
       `;
     } else {
-      const doneArr = state.qrcDoneSteps[qrc.qrcId] || [];
+      const doneArr = getActiveQrcDoneSteps()[qrc.qrcId] || [];
       const lnkBtnCls = state.exerciseMode ? 'btn-ex' : 'btn-p1';
       const lnkBtnTxt = state.exerciseMode ? 'Launch EXERCISE Linked Scenario' : 'Launch Linked Scenario';
       const safeId = escapeHtml(qrc.qrcId);
@@ -3392,7 +3660,14 @@ function renderScenariosAndQrcs() {
 function renderCapTables() {
   const tbody = document.getElementById('sc-cap-tbody');
   if (!tbody) return;
-  tbody.innerHTML = capQueue.map(c => `
+  const modeCaps = getModeCapQueue();
+  const scCap = document.getElementById('sc-cap-cnt');
+  if (scCap) scCap.textContent = String(modeCaps.length);
+  if (state.exerciseMode && modeCaps.length === 0) {
+    tbody.innerHTML = '<tr><td colspan="5" class="muted">Exercise Standby — Live CAP feeds are isolated from Exercise Mode.</td></tr>';
+    return;
+  }
+  tbody.innerHTML = modeCaps.map(c => `
     <tr class="cap-life-safety-row" data-cap-id="${escapeHtml(c.id)}">
       <td>
         <div class="cap-title-line">${renderLifeSafetyBadgeHtml(true)}<strong>${escapeHtml(c.title)}</strong></div>
@@ -3636,7 +3911,8 @@ function triggerActiveAlert(info) {
 
   recentAlerts.unshift({
     id: rec.id, title: rec.title, category: rec.category, author: getRole().name,
-    sent: zuluNow(), targets: rec.targets, mode: rec.mode,
+    sent: formatFullZuluDateTime(), targets: rec.targets, mode: rec.mode,
+    isExercise: rec.mode === 'EXERCISE',
     individuals: rec.individuals.slice(),
     desktopPopup: rec.desktopPopup || null,
     bodyDuty: rec.bodyDuty, bodyPersonal: rec.bodyPersonal,
@@ -3646,7 +3922,8 @@ function triggerActiveAlert(info) {
   });
 
   const logTitle = rec.mode === 'EXERCISE' ? (rec.cleanSubject || stripExerciseWrappers(rec.title)) : rec.title;
-  appendEventsLog('Notification', `Dispatched "${logTitle}" (${rec.id}) to ${rec.targets.toLocaleString()} recipients.`, rec.mode);
+  const expSuffix = info.expiresAtZulu ? ` Expires ${info.expiresAtZulu}.` : '';
+  appendEventsLog('Notification', `Dispatched "${logTitle}" (${rec.id}) to ${rec.targets.toLocaleString()} recipients.${expSuffix}`, rec.mode);
   renderBanners();
   refreshAll();
   saveOpsState();
@@ -4279,7 +4556,11 @@ function updateTranslationPreview() {
 
 function toggleScheduleInput() {
   const m = document.getElementById('comp-sched-mode').value;
-  document.getElementById('comp-sched-dt').classList.toggle('hidden', m === 'now');
+  const dtEl = document.getElementById('comp-sched-dt');
+  if (dtEl) {
+    if (!dtEl.value) dtEl.value = localDateTimeNowInputValue(60);
+    dtEl.classList.toggle('hidden', m === 'now');
+  }
   syncComposerRail();
 }
 
@@ -4301,12 +4582,7 @@ function syncComposerRail() {
   const exFamWrap = document.getElementById('comp-ex-families-wrap');
   if (exFamWrap) exFamWrap.classList.toggle('hidden', !state.exerciseMode);
 
-  // DEF-017: Voice preview & verification checkbox gating
-  const voiceActive = state.composerChannels.has('Giant / Small Voice') || state.composerChannels.has('On-Base VoIP / Voice');
-  const voiceVerifyWrap = document.getElementById('comp-voice-verify-wrap');
-  const voiceVerifyChk = document.getElementById('comp-voice-verify-chk');
-  if (voiceVerifyWrap) voiceVerifyWrap.classList.toggle('hidden', !voiceActive);
-  const voiceVerified = !voiceActive || Boolean(voiceVerifyChk && voiceVerifyChk.checked);
+  // Optional voice preview panel (ARC-281/282 B6: no mandatory checkbox gate)
   if (typeof updateVoicePreviewPanel === 'function') updateVoicePreviewPanel();
 
   // DEF-009: Foreign-base template hard block check
@@ -4330,7 +4606,6 @@ function syncComposerRail() {
   if (!hasMsg) missing.push('Message body');
   else if (!hasAction) missing.push('Protective Action wording');
   if (chCnt === 0) missing.push('at least one delivery channel');
-  if (!voiceVerified) missing.push('voice preview confirmation');
   if (!verified) missing.push('target verification checkbox');
 
   const ok = missing.length === 0;
@@ -4347,7 +4622,7 @@ function syncComposerRail() {
       ? 'btn btn-ex'
       : (state.composerPriority === 'Life Safety' ? 'btn btn-p1' : 'btn btn-primary')) + ' btn-safety btn-lockable';
     const blockMissingPa = hasHeadline && hasMsg && verified && !hasAction;
-    const shouldDisable = blockMissingPa || Boolean(mismatchStatus.blocked) || (voiceActive && !voiceVerified && hasHeadline && hasMsg && verified);
+    const shouldDisable = blockMissingPa || Boolean(mismatchStatus.blocked);
     sendBtn.disabled = shouldDisable;
     sendBtn.setAttribute('aria-disabled', String(shouldDisable));
   }
@@ -4527,19 +4802,23 @@ function confirmComposerSend() {
   const activeChs = CHANNELS.filter(ch => !getChannelState(ch).blocked && state.composerChannels.has(ch.name)).map(ch => ch.name);
   state.composerDirty = false;
   if (mode === 'later') {
-    const dt = document.getElementById('comp-sched-dt').value.replace('T', ' ') + 'Z';
-    scheduledAlerts.unshift({ id: `SCH-${Date.now()}`, title, audience: `${net.toLocaleString()} recipients`, when: dt, author: getRole().name, targets: net });
+    const rawLocalDt = (document.getElementById('comp-sched-dt') || {}).value || localDateTimeNowInputValue(60);
+    const utcDate = parseLocalDateTimeInput(rawLocalDt);
+    const fullZulu = formatFullZuluDateTime(utcDate);
+    const modeWord = state.exerciseMode ? 'EXERCISE' : 'LIVE';
+    scheduledAlerts.unshift({ id: `SCH-${Date.now()}`, title, audience: `${net.toLocaleString()} recipients`, when: fullZulu, nextRunIso: utcDate.toISOString(), mode: modeWord, author: getRole().name, targets: net });
     document.getElementById('comp-verify-chk').checked = false;
     syncComposerRail(); renderHistory();
-    appendEventsLog('Scheduled', `Scheduled "${title}" for ${dt}`);
-    showToast(`Scheduled "${title}"`);
+    appendEventsLog('Scheduled', `Scheduled ${modeWord} alert "${title}" for ${fullZulu}`, modeWord);
+    showToast(`Scheduled "${title}" (${fullZulu})`);
     return;
   }
   if (mode === 'recurring') {
-    recurringAlerts.unshift({ id: `REC-${Date.now()}`, name: title, cadence: 'Custom Schedule', nextRun: 'Next Cycle', active: true });
+    const modeWord = state.exerciseMode ? 'EXERCISE' : 'LIVE';
+    recurringAlerts.unshift({ id: `REC-${Date.now()}`, name: title, cadence: 'Custom Schedule', nextRun: 'Next Cycle', active: true, mode: modeWord });
     document.getElementById('comp-verify-chk').checked = false;
     syncComposerRail(); renderHistory();
-    appendEventsLog('Scheduled', `Saved recurring alert "${title}"`);
+    appendEventsLog('Scheduled', `Saved recurring ${modeWord} alert "${title}"`, modeWord);
     showToast(`Saved recurring alert "${title}"`);
     return;
   }
@@ -4556,6 +4835,8 @@ function confirmComposerSend() {
   const attachedPopup = (state.composerPopupId && window.DesktopPopups && window.DesktopPopups.getPopupById)
     ? window.DesktopPopups.getPopupById(state.composerPopupId)
     : null;
+  const expireLocalVal = (document.getElementById('comp-expire-dt') || {}).value || '';
+  const expiresAtZulu = expireLocalVal ? parseLocalDateTimeToFullZulu(expireLocalVal) : '';
   triggerActiveAlert({
     id: generateAlertId(),
     title,
@@ -4564,6 +4845,7 @@ function confirmComposerSend() {
     languages: selLangs,
     translations,
     targets: net,
+    expiresAtZulu,
     accountability: Boolean(state.composerAccountability),
     individuals: selIndRecords,
     desktopPopup: attachedPopup ? { id: attachedPopup.id, title: attachedPopup.title, severity: attachedPopup.severity, placement: attachedPopup.placement } : null,
@@ -4585,13 +4867,16 @@ function confirmComposerSend() {
 
 function saveComposerDraft() {
   const title = document.getElementById('comp-headline').value.trim() || 'Untitled Draft';
+  const modeWord = state.exerciseMode ? 'EXERCISE' : 'LIVE';
   drafts.unshift({
     id: `DR-${Date.now()}`,
+    mode: modeWord,
+    isExercise: state.exerciseMode,
     title,
     source: 'Manual',
     author: getRole().name,
     targets: state.composerTargets,
-    created: zuluNow(),
+    created: formatFullZuluDateTime(),
     priority: state.composerPriority,
     languages: getSelectedComposerLanguages(),
     duty: document.getElementById('comp-msg-duty').value,
@@ -4601,7 +4886,7 @@ function saveComposerDraft() {
   state.composerDirty = false;
   renderDrafts();
   saveOpsState();
-  showToast(`Saved "${title}" to Drafts`);
+  showToast(`Saved "${title}" to ${state.exerciseMode ? 'Exercise ' : ''}Drafts`);
 }
 
 function saveComposerScenario() {
@@ -4641,17 +4926,18 @@ function renderAccountability() {
   const pct = ((acc / total) * 100).toFixed(1);
 
   const g = (document.getElementById('gaoi-select') || {}).value || 'Sheppard AFB + 50-Mile Radius';
-  const primary = state.activeAlerts.find(al => (isEx ? al.mode === 'EXERCISE' : al.mode === 'LIVE')) || state.activeAlerts[0] || null;
+  const modeAlerts = getModeActiveAlerts();
+  const primary = modeAlerts[0] || null;
   const titleEl = document.getElementById('acc-event-title');
   const subEl = document.getElementById('acc-event-sub');
   if (titleEl && subEl) {
     if (isEx) {
       titleEl.textContent = primary && primary.mode === 'EXERCISE'
         ? `EXERCISE — ${primary.title} (${primary.id}) — Exercise Accountability`
-        : 'EXERCISE — Isolated Drill Personnel Accountability (Training Data)';
+        : 'EXERCISE — Isolated Drill Personnel Accountability (Exercise Standby)';
       subEl.innerHTML = primary && primary.mode === 'EXERCISE'
         ? `EXERCISE MODE (ISOLATED DRILL DATA) · Elapsed <strong id="acc-elapsed-timer">${formatElapsed(primary.elapsedSec)}</strong> · GAOI: ${g} · 48-Hour Duty-Status Reporting Window: 47h 50m remaining`
-        : `EXERCISE MODE (ISOLATED DRILL DATA) · Drill elapsed: 18:00 · GAOI: ${g} · 48-Hour Duty-Status Reporting Window: 47h 42m remaining`;
+        : `EXERCISE STANDBY (ISOLATED DRILL DATA) · No Live Ops data shown · GAOI: ${g} · 48-Hour Duty-Status Reporting Window: 47h 42m remaining`;
     } else if (primary && primary.mode === 'LIVE') {
       titleEl.textContent = `ACTIVE INCIDENT: ${primary.title} (${primary.id}) — Personnel Accountability`;
       subEl.innerHTML = `Active Live Incident · Elapsed <strong id="acc-elapsed-timer">${formatElapsed(primary.elapsedSec)}</strong> · GAOI: ${g} · 48-Hour Duty-Status Reporting Window: 47h 24m remaining`;
@@ -4669,10 +4955,10 @@ function renderAccountability() {
     pill.textContent = `${isEx ? 'EXERCISE · ' : ''}${pct}% Accounted (${acc.toLocaleString()} / ${total.toLocaleString()})`;
     pill.className = isEx ? 'pill pill-ex' : 'pill pill-p3';
   }
-  const hasLiveActive = state.activeAlerts.length > 0;
+  const hasModeActive = modeAlerts.length > 0;
   document.getElementById('home-acc-progress').textContent = state.reportingSuspended
     ? 'Accountability: Reporting suspended'
-    : `${hasLiveActive ? (isEx ? 'Exercise Accountability' : 'Accountability') : 'Last Event Accountability'}: ${pct}% toward 100%`;
+    : `${hasModeActive ? (isEx ? 'Exercise Accountability' : 'Accountability') : (isEx ? 'Exercise Standby Accountability' : 'Last Event Accountability')}: ${pct}% toward 100%`;
 
   document.getElementById('cnt-safe-on').textContent = a.safeOn.toLocaleString();
   document.getElementById('cnt-safe-off').textContent = a.safeOff.toLocaleString();
@@ -4773,30 +5059,78 @@ function filterAccUnit(unit) {
   renderRoster();
 }
 
+function isSafeResponseStatus(resp) {
+  return /^Safe/i.test(String(resp || '').trim());
+}
+
+function getDependentStatusBadgeHtml(resp) {
+  const s = String(resp || 'Unacknowledged');
+  let cls = 'pill-p2';
+  if (s === 'Safe On Base') cls = 'pill-p3';
+  else if (s === 'Safe Off Base') cls = 'pill-teal';
+  else if (s === 'Needs Assistance') cls = 'pill-p1-solid';
+  else if (s === 'No Response' || s === 'Unacknowledged') cls = 'pill-p2';
+  else if (isSafeResponseStatus(s)) cls = 'pill-p3';
+  return `<span class="pill ${cls}" data-dep-status="${escapeHtml(s)}">${escapeHtml(s)}</span>`;
+}
+
 function renderRoster() {
   const q = ((document.getElementById('roster-search') || {}).value || '').toLowerCase();
   const st = document.getElementById('roster-status-sel').value;
   const un = document.getElementById('roster-unit-sel').value;
   const hideTdy = Boolean((document.getElementById('chk-hide-tdy') || {}).checked);
+  const hideDependents = Boolean((document.getElementById('chk-hide-dependents') || {}).checked);
   const rosterSrc = getActiveRoster();
   const queue = getActiveAssistQueue();
   const bp = window.BatchBPermissions;
   const caps = bp ? bp.getCapabilities() : { unitScoped: false, unitName: '' };
   const scopedSrc = (caps.unitScoped && caps.unitName) ? rosterSrc.filter(r => r.unit === caps.unitName) : rosterSrc;
 
-  // SM-120: Split counts Unreported (local) vs Out of area (TDY/Deployed)
+  // SM-120: Split counts Unreported (local) vs Out of area (TDY/Deployed) + Dependent counts (hidden when Hide dependents is checked)
   const outAreaCnt = scopedSrc.filter(r => r.tdy || r.deployed || r.outOfArea).length;
   const localUnrepCnt = Math.max(0, scopedSrc.filter(r => r.resp === 'Unacknowledged' && !(r.tdy || r.deployed || r.outOfArea)).length);
   const splitEl = document.getElementById('acc-tdy-split-txt');
   if (splitEl) splitEl.textContent = `Unreported (local): ${localUnrepCnt} · Out of area (TDY/Deployed): ${outAreaCnt}`;
 
-  // DEF-018: Pin Needs Assistance to top (SM-106)
+  const totalDepCnt = scopedSrc.reduce((sum, r) => sum + (Array.isArray(r.dependents) ? r.dependents.length : 0), 0);
+  const localTdyDepCnt = getLocalTdyDependents(scopedSrc).length;
+  const depCntEl = document.getElementById('acc-dep-count-txt');
+  if (depCntEl) {
+    if (hideDependents) {
+      depCntEl.textContent = '';
+      depCntEl.classList.add('hidden');
+    } else {
+      depCntEl.textContent = ` · Dependents tracked: ${totalDepCnt}${localTdyDepCnt ? ` (${localTdyDepCnt} local on-base of TDY/Deployed)` : ''}`;
+      depCntEl.classList.remove('hidden');
+    }
+  }
+
+  // Filter sponsor rows; track hidden TDY/deployed sponsors whose local on-base family must stay visible (A4)
+  const hiddenTdyWithLocalFamily = [];
   const rows = scopedSrc.filter(r => {
-    if (hideTdy && (r.tdy || r.deployed || r.outOfArea)) return false;
+    if (hideDependents && r.cat === 'DEERS Family Members') return false;
+    const isTdyRow = Boolean(r.tdy || r.deployed || r.outOfArea);
+    if (hideTdy && isTdyRow) {
+      if (!hideDependents && r.localFamilyOnBase && Array.isArray(r.dependents) && r.dependents.length > 0) {
+        // Apply unit/search/status filters against local family group
+        if (un !== 'all' && r.unit !== un) return false;
+        const depMatchStatus = st === 'all' || r.dependents.some(d => d.resp === st);
+        const depSearchBlob = `${r.name} ${r.unit} ${r.cor} local family ${r.dependents.map(d => `${d.name} ${d.rel} ${d.resp}`).join(' ')}`.toLowerCase();
+        if (depMatchStatus && (!q || depSearchBlob.includes(q))) {
+          hiddenTdyWithLocalFamily.push(r);
+        }
+      }
+      return false;
+    }
     if (state.accCategory !== 'All Categories' && r.cat !== state.accCategory) return false;
     if (st !== 'all' && r.resp !== st) return false;
     if (un !== 'all' && r.unit !== un) return false;
-    if (q && !`${r.name} ${r.unit} ${r.cor} ${r.cat} ${r.resp}`.toLowerCase().includes(q)) return false;
+    if (q) {
+      const depTxt = (!hideDependents && Array.isArray(r.dependents))
+        ? r.dependents.map(d => `${d.name} ${d.rel} ${d.resp}`).join(' ')
+        : '';
+      if (!`${r.name} ${r.unit} ${r.cor} ${r.cat} ${r.resp} ${depTxt}`.toLowerCase().includes(q)) return false;
+    }
     return true;
   }).slice().sort((a, b) => {
     const rank = x => (x.resp === 'Needs Assistance' ? 0 : (x.resp === 'Unacknowledged' ? 1 : 2));
@@ -4808,7 +5142,51 @@ function renderRoster() {
   const retryMap = window.__arc275RetryCounts || {};
   const expanded = window.__arc275ExpandedHouseholds || {};
 
-  document.getElementById('roster-tbody').innerHTML = rows.map(r => {
+  const renderNestedDependentRows = (r, isStandaloneLocalFamily) => {
+    const deps = Array.isArray(r.dependents) ? r.dependents : [];
+    const safeNameAttr = escapeHtml(r.name).replace(/'/g, '&#39;');
+    const safeUnitAttr = escapeHtml(r.unit || '').replace(/'/g, '&#39;');
+    const anyNonSafe = isStandaloneLocalFamily
+      ? deps.some(d => !isSafeResponseStatus(d.resp))
+      : (!isSafeResponseStatus(r.resp) || deps.some(d => !isSafeResponseStatus(d.resp)));
+    const wholeFamBtn = anyNonSafe
+      ? `<button class="btn btn-p3 btn-sm btn-mark-family-safe" type="button" data-mark-family-safe="${escapeHtml(r.name)}" onclick="markHouseholdSafe('${safeNameAttr}', '${safeUnitAttr}')">Mark Whole Family Safe</button>`
+      : `<span class="pill pill-p3" data-family-all-safe="${escapeHtml(r.name)}">Whole Family Safe &#10003;</span>`;
+
+    const headerRow = isStandaloneLocalFamily
+      ? `<tr class="local-family-group-row" data-local-family-of="${escapeHtml(r.name)}">
+          <td><strong>Local family of ${escapeHtml(r.name)} (${r.deployed ? 'Deployed' : 'TDY'})</strong><span class="dep-count-pill">${deps.length} local ${deps.length === 1 ? 'dependent' : 'dependents'}</span></td>
+          <td class="muted">DEERS Family Members</td>
+          <td>${escapeHtml(r.unit)}<div class="muted">COR: ${escapeHtml(r.cor)}</div></td>
+          <td><span class="pill ${anyNonSafe ? 'pill-p2' : 'pill-p3'}">${anyNonSafe ? 'Action Needed' : 'All Safe'}</span></td>
+          <td class="muted">Sponsor out of area · Family on base</td>
+          <td>${wholeFamBtn}</td>
+        </tr>`
+      : `<tr class="household-expand-row household-header-row" data-household-of="${escapeHtml(r.name)}">
+          <td colspan="6">
+            <div class="row-between" style="flex-wrap:wrap; gap:8px;">
+              <div><strong>Household Dependents (${deps.length})</strong> · DEERS / MilPDS linked to ${escapeHtml(r.name)}${r.localFamilyOnBase ? ' · <span class="chip-tdy">Local On-Base Family</span>' : ''}</div>
+              <div>${wholeFamBtn}</div>
+            </div>
+          </td>
+        </tr>`;
+
+    const depRows = deps.map(d => {
+      const depRowCls = d.resp === 'Needs Assistance' ? 'row-p1' : (!isSafeResponseStatus(d.resp) ? 'row-p2' : '');
+      return `<tr class="household-expand-row dependent-row ${depRowCls}" data-sponsor="${escapeHtml(r.name)}" data-dependent-id="${escapeHtml(d.id || d.name)}">
+        <td><span class="dependent-indent"><span class="dep-rel-badge">Dependent · ${escapeHtml(d.rel || 'Family')}</span><strong>${escapeHtml(d.name)}</strong></span></td>
+        <td class="muted">DEERS Dependent</td>
+        <td class="muted">${escapeHtml(d.location || r.unit)}</td>
+        <td>${getDependentStatusBadgeHtml(d.resp)}</td>
+        <td class="muted">${escapeHtml(d.channel || 'DEERS Linked')}</td>
+        <td class="muted">Linked to ${escapeHtml(r.name)}</td>
+      </tr>`;
+    }).join('');
+
+    return headerRow + depRows;
+  };
+
+  const sponsorRowsHtml = rows.map(r => {
     let pill = 'pill-p3', rowCls = '';
     if (r.resp === 'Safe Off Base') pill = 'pill-teal';
     if (r.resp === 'Needs Assistance') { pill = 'pill-p1-solid'; rowCls = 'row-p1'; }
@@ -4823,6 +5201,10 @@ function renderRoster() {
       : `<span class="pill ${pill}">${escapeHtml(r.resp)}</span>` + (atCap ? `<div class="chip-tdy" style="margin-top:3px; margin-left:0;">Retry limit reached · contact by phone</div>` : '');
     const tdyChip = (r.tdy || r.deployed) ? `<span class="chip-tdy">${r.deployed ? 'Deployed' : 'TDY'}</span>` : '';
     const safeNameAttr = escapeHtml(r.name).replace(/'/g, '&#39;');
+    const safeUnitAttr = escapeHtml(r.unit || '').replace(/'/g, '&#39;');
+    const deps = Array.isArray(r.dependents) ? r.dependents : [];
+    const hasDeps = deps.length > 0 && !hideDependents;
+    const anyFamilyNonSafe = hasDeps && (!isSafeResponseStatus(r.resp) || deps.some(d => !isSafeResponseStatus(d.resp)));
 
     let act = '';
     if (r.resp === 'Needs Assistance') {
@@ -4831,13 +5213,22 @@ function renderRoster() {
       act = (r.escalated ? '<span class="muted">Escalated ✓</span>' : `<button class="btn btn-sm" type="button" onclick="escalateSingle('${safeNameAttr}')">Escalate</button>`);
     }
     act += ` <button class="btn btn-sm" type="button" onclick="openProxyCheckinModal('${safeNameAttr}')" style="margin-left:4px;">Record proxy check-in</button>`;
-    const hasHh = r.cat === 'RegAF' || r.cat === 'DEERS Family Members';
-    const hhToggle = hasHh ? `<button class="btn btn-sm" type="button" style="padding:1px 6px; min-height:22px; margin-right:5px;" aria-label="Toggle household for ${escapeHtml(r.name)}" onclick="toggleHouseholdRow('${safeNameAttr}')">${expanded[r.name] ? '−' : '+'}</button>` : '';
-    const hhRow = (hasHh && expanded[r.name])
-      ? `<tr class="household-expand-row"><td colspan="6" style="background:var(--bg-subtle); font-size:12px; padding:8px 14px;"><strong>Household (DEERS / MilPDS synced only):</strong> Spouse &amp; roster-only child records linked to ${escapeHtml(r.name)} · Status: <em>${escapeHtml(r.hhStatus || r.resp)}</em> <button class="btn btn-sm" type="button" style="margin-left:8px;" onclick="markHouseholdSafe('${safeNameAttr}')">Mark Household Safe</button></td></tr>`
+    if (anyFamilyNonSafe && !expanded[r.name]) {
+      act += ` <button class="btn btn-p3 btn-sm btn-mark-family-safe" type="button" data-mark-family-safe="${escapeHtml(r.name)}" onclick="markHouseholdSafe('${safeNameAttr}', '${safeUnitAttr}')" style="margin-left:4px;">Mark Whole Family Safe</button>`;
+    }
+
+    const hhToggle = hasDeps
+      ? `<button class="btn btn-sm" type="button" style="padding:1px 6px; min-height:22px; margin-right:5px;" aria-label="Toggle household for ${escapeHtml(r.name)}" aria-expanded="${Boolean(expanded[r.name])}" onclick="toggleHouseholdRow('${safeNameAttr}')">${expanded[r.name] ? '−' : '+'}</button>`
       : '';
-    return `<tr class="${rowCls}"><td>${hhToggle}<strong>${escapeHtml(r.name)}</strong>${tdyChip}</td><td class="muted">${escapeHtml(r.cat)}</td><td>${escapeHtml(r.unit)}<div class="muted">COR: ${escapeHtml(r.cor)}</div></td><td>${acctBadge}</td><td class="muted">${escapeHtml(r.channel)}</td><td>${act}</td></tr>${hhRow}`;
-  }).join('') || '<tr><td colspan="6" class="muted">No matching personnel records.</td></tr>';
+    const depPill = hasDeps
+      ? `<span class="dep-count-pill">${deps.length} ${deps.length === 1 ? 'dependent' : 'dependents'}</span>`
+      : '';
+    const hhRows = (hasDeps && expanded[r.name]) ? renderNestedDependentRows(r, false) : '';
+    return `<tr class="${rowCls}" data-sponsor-row="${escapeHtml(r.name)}" data-sponsor-unit="${escapeHtml(r.unit || '')}"><td>${hhToggle}<strong>${escapeHtml(r.name)}</strong>${tdyChip}${depPill}</td><td class="muted">${escapeHtml(r.cat)}</td><td>${escapeHtml(r.unit)}<div class="muted">COR: ${escapeHtml(r.cor)}</div></td><td>${acctBadge}</td><td class="muted">${escapeHtml(r.channel)}</td><td>${act}</td></tr>${hhRows}`;
+  }).join('');
+
+  const localFamilyRowsHtml = hiddenTdyWithLocalFamily.map(r => renderNestedDependentRows(r, true)).join('');
+  document.getElementById('roster-tbody').innerHTML = (sponsorRowsHtml + localFamilyRowsHtml) || '<tr><td colspan="6" class="muted">No matching personnel records.</td></tr>';
 }
 
 function escalateSingle(name) {
@@ -4894,7 +5285,8 @@ function exportCommanderMetrics() {
 }
 
 function exportAfpaasCsv() {
-  const evId = (state.activeAlerts[0] && state.activeAlerts[0].id) || 'PA-SPS-2026-1219-042';
+  const modeAlerts = getModeActiveAlerts();
+  const evId = (modeAlerts[0] && modeAlerts[0].id) || (state.exerciseMode ? 'PA-SPS-EX-STANDBY' : 'PA-SPS-2026-1219-042');
   const bp = window.BatchBPermissions;
   const caps = bp ? bp.getCapabilities() : { unitScoped: false, unitName: '' };
   let rowsSrc = getActiveRoster();
@@ -4936,9 +5328,49 @@ function setEventsLogTab(tab) {
   renderEventsLog();
 }
 
+function buildLogRowDescriptionHtml(e, rawSrc) {
+  const amendsTag = e.amendsNum ? `<span class="status-tag status-tag-blue">Amends #${e.amendsNum}</span> ` : '';
+  const origNormalized = normalizeLogTextZuluDates(e.text, e);
+  let amends = Array.isArray(e.amendments) ? e.amendments.slice() : [];
+  if (amends.length === 0 && e.amendedBy && Array.isArray(rawSrc)) {
+    const linked = rawSrc.filter(x => x.amendsNum === e.num || x.num === e.amendedBy);
+    amends = linked.map(x => ({
+      num: x.num,
+      text: x.amendedText || String(x.text || '').replace(/^AMENDMENT to Entry #\d+:\s*/i, ''),
+      reason: x.amendReason || 'Correction / clarification',
+      op: x.op || 'Controller',
+      zuluDateTime: formatLogEntryFullZulu(x)
+    }));
+  }
+  if (amends.length > 0) {
+    const amBlocks = amends.map(am => {
+      const amZulu = am.zuluDateTime || formatFullZuluDateTime();
+      const amText = normalizeLogTextZuluDates(am.text, e);
+      return `<div class="log-amend-entry" data-amendment-num="${escapeHtml(am.num)}"><strong>Amended:</strong> ${escapeHtml(amText)}<span class="log-amend-meta">Amendment #${escapeHtml(am.num)} · ${escapeHtml(amZulu)} · ${escapeHtml(am.op || 'Controller')} · Reason: ${escapeHtml(am.reason || 'Correction / clarification')}</span></div>`;
+    }).join('');
+    return `<div class="log-amend-original">${amendsTag}<strong>Original:</strong> ${escapeHtml(origNormalized)} <span class="status-tag status-tag-p2">Amended by #${escapeHtml(e.amendedBy || amends[amends.length - 1].num)}</span></div>${amBlocks}`;
+  }
+  return `${amendsTag}${escapeHtml(origNormalized)}`;
+}
+
 function renderEventsLog() {
-  document.getElementById('ex-log-cnt').textContent = exerciseEventsLog.length;
+  const exCntEl = document.getElementById('ex-log-cnt');
+  if (exCntEl) exCntEl.textContent = state.exerciseMode ? exerciseEventsLog.length : 0;
+  const revEl = document.getElementById('log-reviewed-by');
+  if (revEl) revEl.textContent = state.exerciseMode ? state.logReviewedByExercise : state.logReviewedBy;
   const isExTab = state.eventsLogTab === 'exercise';
+  const box = document.getElementById('events-log-container');
+  // Strict Exercise Mode isolation (ARC-281/282 B1)
+  if (state.exerciseMode && !isExTab) {
+    if (box) box.innerHTML = '<div class="card-subtle muted">Exercise Mode active — Live Operations Events Log is strictly isolated. Switch to Live Ops to view Live entries.</div>';
+    renderHomeActionNeeded();
+    return;
+  }
+  if (!state.exerciseMode && isExTab) {
+    if (box) box.innerHTML = '<div class="card-subtle muted">Live Operations active — Exercise Events Log is strictly isolated. Switch to Exercise Mode to view Exercise entries.</div>';
+    renderHomeActionNeeded();
+    return;
+  }
   const rawSrc = isExTab ? exerciseEventsLog : liveEventsLog;
   const q = ((document.getElementById('events-log-search') || {}).value || '').trim().toLowerCase();
   const catFlt = (document.getElementById('events-log-cat-flt') || {}).value || 'all';
@@ -4948,14 +5380,14 @@ function renderEventsLog() {
       if (catFlt === 'QRC') { if (!String(e.cat || '').startsWith('QRC') && !String(e.subCat || '').startsWith('QRC')) return false; }
       else if (e.cat !== catFlt && e.subCat !== catFlt) return false;
     }
-    if (q && !`#${e.num || ''} ${e.time} ${e.cat} ${e.subCat || ''} ${e.exerciseName || ''} ${e.op} ${e.text}`.toLowerCase().includes(q)) return false;
+    const zFull = formatLogEntryFullZulu(e);
+    if (q && !`#${e.num || ''} ${zFull} ${e.cat} ${e.subCat || ''} ${e.exerciseName || ''} ${e.op} ${e.text}`.toLowerCase().includes(q)) return false;
     return true;
   });
 
   const byDay = {};
   sorted.forEach(e => { (byDay[e.day] = byDay[e.day] || []).push(e); });
 
-  const box = document.getElementById('events-log-container');
   const days = Object.keys(byDay);
   if (days.length === 0) {
     box.innerHTML = '<div class="card-subtle muted">No events log entries match the current search or category filter.</div>';
@@ -4965,10 +5397,9 @@ function renderEventsLog() {
   box.innerHTML = days.map(day => `
     <div class="stack-sm">
       <div class="zulu-day-head">${day} ${isExTab ? '· EXERCISE LOG (ISOLATED)' : '· CHRONOLOGICAL ZULU ORDER (AFMAN 10-207)'}</div>
-      <div class="table-wrap"><table class="data-table"><thead><tr><th style="width:52px;">#</th><th style="width:74px;">Zulu</th><th style="width:155px;">Category</th><th style="width:140px;">Controller</th><th>Event Description</th><th style="width:84px;">Trail</th></tr></thead><tbody>
+      <div class="table-wrap"><table class="data-table"><thead><tr><th style="width:48px;">#</th><th style="width:155px;">Zulu Date &amp; Time</th><th style="width:155px;">Category</th><th style="width:140px;">Controller</th><th>Event Description</th><th style="width:84px;">Trail</th></tr></thead><tbody>
         ${byDay[day].map(e => {
-          const trailTag = e.amendedBy ? ` <span class="status-tag status-tag-p2">Amended by #${e.amendedBy}</span>` : '';
-          const amendsTag = e.amendsNum ? `<span class="status-tag status-tag-blue">Amends #${e.amendsNum}</span> ` : '';
+          const zFull = formatLogEntryFullZulu(e);
           let catBadgeHtml;
           if (e.cat === 'EXERCISE') {
             if (e.exerciseKind === 'named' && e.exerciseName) {
@@ -4979,12 +5410,12 @@ function renderEventsLog() {
           } else {
             catBadgeHtml = `<span class="pill ${e.cat === 'Amendment' ? 'pill-p2' : ''}">${escapeHtml(e.cat)}</span>`;
           }
-          return `<tr>
+          return `<tr data-log-entry-num="${e.num || 1}">
             <td><strong>#${e.num || 1}</strong></td>
-            <td><strong>${e.time}</strong></td>
+            <td><strong class="zulu-ts-cell">${escapeHtml(zFull)}</strong></td>
             <td>${catBadgeHtml}</td>
             <td class="muted">${escapeHtml(e.op)}</td>
-            <td>${amendsTag}${e.text}${trailTag}</td>
+            <td>${buildLogRowDescriptionHtml(e, rawSrc)}</td>
             <td><button class="btn btn-sm" type="button" onclick="openAmendLogModal('${isExTab ? 'exercise' : 'live'}', ${e.num || 1})">Amend</button></td>
           </tr>`;
         }).join('')}
@@ -4999,7 +5430,7 @@ function addManualEventEntry() {
   const txt = inp.value.trim();
   if (!txt) { showToast('Enter an event description first'); inp.focus(); return; }
   if (!acquireActionLock('manual-log', 1500)) return;
-  appendEventsLog('Controller Entry', txt, state.eventsLogTab === 'exercise');
+  appendEventsLog('Controller Entry', txt, state.exerciseMode);
   inp.value = '';
   showToast('Added chronological Zulu entry to Command Post Events Log');
 }
@@ -5009,8 +5440,10 @@ function openAmendLogModal(tab, entryNum) {
   const orig = src.find(e => e.num === entryNum);
   if (!orig) return;
   state.pendingAmendTarget = { tab, num: entryNum };
-  document.getElementById('amend-orig-box').innerHTML = `<strong>Original Entry #${orig.num} (${orig.day} · ${orig.time} · ${orig.op}):</strong><div style="margin-top:4px;">${orig.text}</div>`;
+  document.getElementById('amend-orig-box').innerHTML = `<strong>Original Entry #${orig.num} (${escapeHtml(formatLogEntryFullZulu(orig))} · ${escapeHtml(orig.op)}):</strong><div style="margin-top:4px;">${escapeHtml(orig.text)}</div>`;
   document.getElementById('amend-text-input').value = '';
+  const reasonInp = document.getElementById('amend-reason-input');
+  if (reasonInp) reasonInp.value = '';
   openModal('modal-amend-log');
 }
 
@@ -5019,11 +5452,29 @@ function confirmAmendLogEntry() {
   if (!t) return;
   const txt = (document.getElementById('amend-text-input').value || '').trim();
   if (!txt) { showToast('Enter amendment or late-entry clarification text'); document.getElementById('amend-text-input').focus(); return; }
+  const reasonInp = document.getElementById('amend-reason-input');
+  const reason = (reasonInp ? reasonInp.value.trim() : '') || 'Correction / clarification';
   const src = t.tab === 'exercise' ? exerciseEventsLog : liveEventsLog;
   const orig = src.find(e => e.num === t.num);
-  const newEntry = appendEventsLog('Amendment', `AMENDMENT to Entry #${t.num}: ${txt}`, t.tab === 'exercise');
-  if (newEntry) newEntry.amendsNum = t.num;
-  if (orig && newEntry) orig.amendedBy = newEntry.num;
+  const fullZulu = formatFullZuluDateTime();
+  const newEntry = appendEventsLog('Amendment', `AMENDMENT to Entry #${t.num}: ${txt} (Reason: ${reason})`, t.tab === 'exercise');
+  if (newEntry) {
+    newEntry.amendsNum = t.num;
+    newEntry.amendedText = txt;
+    newEntry.amendReason = reason;
+    newEntry.zuluDateTime = fullZulu;
+  }
+  if (orig && newEntry) {
+    orig.amendedBy = newEntry.num;
+    if (!Array.isArray(orig.amendments)) orig.amendments = [];
+    orig.amendments.push({
+      num: newEntry.num,
+      text: txt,
+      reason: reason,
+      op: newEntry.op,
+      zuluDateTime: newEntry.zuluDateTime
+    });
+  }
   state.pendingAmendTarget = null;
   closeModal('modal-amend-log');
   renderEventsLog();
@@ -5117,10 +5568,15 @@ function confirmSignOffEventsLog() {
     return;
   }
   closeModal('modal-log-review');
-  const stamp = `${baseName} · ${zuluNow()}`;
-  state.logReviewedBy = stamp;
+  const fullZulu = formatFullZuluDateTime();
+  const stamp = `${baseName} · ${fullZulu}`;
+  if (state.exerciseMode) {
+    state.logReviewedByExercise = stamp;
+  } else {
+    state.logReviewedBy = stamp;
+  }
   document.getElementById('log-reviewed-by').textContent = stamp;
-  appendEventsLog('Log Review', `24-hour Zulu Events Log independently reviewed and signed by ${val} at ${zuluNow()} (AFMAN 10-207 2.6.12).`, state.eventsLogTab === 'exercise');
+  appendEventsLog('Log Review', `24-hour Zulu Events Log independently reviewed and signed by ${val} at ${fullZulu} (AFMAN 10-207 2.6.12).`, state.exerciseMode);
   saveOpsState();
   showToast(`Signed "Reviewed by ${stamp}"`);
 }
@@ -5137,9 +5593,13 @@ function exportEventsLogCsv() {
    5. Drafts, Templates, History, Users & Groups + All 8 Admin Sub-Pages
    ========================================================================== */
 function renderDrafts() {
-  document.getElementById('nav-drafts-cnt').textContent = drafts.length;
+  const modeDrafts = getModeDrafts();
+  document.getElementById('nav-drafts-cnt').textContent = modeDrafts.length;
   const q = ((document.getElementById('drafts-search') || {}).value || '').toLowerCase();
-  const rows = drafts.filter(d => !q || `${d.title} ${d.source} ${d.author}`.toLowerCase().includes(q));
+  const rows = modeDrafts.filter(d => !q || `${d.title} ${d.source} ${d.author}`.toLowerCase().includes(q));
+  const emptyMsg = state.exerciseMode
+    ? 'No saved exercise drafts (Exercise Standby — Live Ops drafts isolated).'
+    : 'No saved drafts.';
   document.getElementById('drafts-tbody').innerHTML = rows.map(d => {
     const isCap = d.source === 'CAP Feed';
     return `
@@ -5155,7 +5615,7 @@ function renderDrafts() {
         <td class="row-gap"><button class="btn btn-primary btn-sm" type="button" onclick="resumeDraft('${escapeHtml(d.id)}')">Edit</button><button class="btn btn-sm" type="button" onclick="deleteDraft('${escapeHtml(d.id)}')">Remove</button></td>
       </tr>
     `;
-  }).join('') || '<tr><td colspan="6" class="muted">No saved drafts.</td></tr>';
+  }).join('') || `<tr><td colspan="6" class="muted">${emptyMsg}</td></tr>`;
 }
 function resumeDraft(id) {
   const d = drafts.find(x => x.id === id); if (!d) return;
@@ -5846,18 +6306,25 @@ function setHistoryTab(tab) {
   renderHistory();
 }
 function renderHistory() {
-  document.getElementById('hist-sched-cnt').textContent = `(${scheduledAlerts.length})`;
+  const modeRecent = getModeRecentAlerts();
+  const modeSched = getModeScheduledAlerts();
+  const modeRecur = getModeRecurringAlerts();
+  const modeArch = getModeArchivedAlerts();
+  document.getElementById('hist-sched-cnt').textContent = `(${modeSched.length})`;
   const q = ((document.getElementById('hist-search') || {}).value || '').toLowerCase();
-  document.getElementById('hist-sent-tbody').innerHTML = recentAlerts.filter(a => !q || `${a.title} ${a.id}`.toLowerCase().includes(q)).map(a => `
-    <tr class="clickable" onclick="openAlertDetailDrawer('${a.id}')"><td><strong>${a.title}</strong><div class="muted">${a.id}</div></td><td class="muted">${a.author}</td><td>${a.sent}</td><td>${a.targets.toLocaleString()}</td><td><span class="pill ${a.pillCls}">${a.status}</span></td><td><button class="btn btn-sm" type="button" onclick="event.stopPropagation(); archiveAlert('${a.id}')">Archive</button></td></tr>
-  `).join('');
-  document.getElementById('hist-sched-tbody').innerHTML = scheduledAlerts.map(s => `<tr><td><strong>${s.title}</strong></td><td class="muted">${s.audience}</td><td>${s.when}</td><td class="muted">${s.author}</td><td><button class="btn btn-sm" type="button" onclick="cancelScheduled('${s.id}')">Cancel</button></td></tr>`).join('') || '<tr><td colspan="5" class="muted">No scheduled alerts.</td></tr>';
-  document.getElementById('hist-recur-tbody').innerHTML = recurringAlerts.map(r => `<tr><td><strong>${r.name}</strong></td><td>${r.cadence}</td><td class="muted">${r.nextRun}</td><td><span class="pill ${r.active ? 'pill-p3' : 'pill-p2'}">${r.active ? 'Active' : 'Paused'}</span></td><td><button class="btn btn-sm" type="button" onclick="toggleRecurring('${r.id}')">${r.active ? 'Pause' : 'Resume'}</button></td></tr>`).join('');
-  document.getElementById('hist-arch-tbody').innerHTML = archivedAlerts.map(ar => `<tr><td><strong>${ar.title}</strong><div class="muted">${ar.id}</div></td><td class="muted">${ar.author}</td><td>${ar.closed}</td><td>${ar.rate}</td><td><button class="btn btn-sm" type="button" onclick="restoreArchived('${ar.id}')">Restore</button></td></tr>`).join('');
-  document.getElementById('hist-conf-tbody').innerHTML = `<tr><td><strong>Active Shooter / Lockdown</strong></td><td style="color:var(--p3-ink);font-weight:600;">${state.acc.safeOn.toLocaleString()}</td><td style="color:var(--teal-ink);font-weight:600;">${state.acc.safeOff.toLocaleString()}</td><td style="color:var(--p1-ink);font-weight:600;">${state.acc.assist}</td><td style="color:var(--p2-ink);font-weight:600;">${state.acc.unack}</td><td class="muted">Desktop · Mobile · SMS</td></tr>`;
+  document.getElementById('hist-sent-tbody').innerHTML = modeRecent.filter(a => !q || `${a.title} ${a.id}`.toLowerCase().includes(q)).map(a => `
+    <tr class="clickable" onclick="openAlertDetailDrawer('${a.id}')"><td><strong>${escapeHtml(a.title)}</strong><div class="muted">${escapeHtml(a.id)}</div></td><td class="muted">${escapeHtml(a.author)}</td><td>${escapeHtml(a.sent)}</td><td>${a.targets.toLocaleString()}</td><td><span class="pill ${a.pillCls}">${escapeHtml(a.status)}</span></td><td><button class="btn btn-sm" type="button" onclick="event.stopPropagation(); archiveAlert('${a.id}')">Archive</button></td></tr>
+  `).join('') || `<tr><td colspan="6" class="muted">${state.exerciseMode ? 'No exercise alerts sent yet (Exercise Standby).' : 'No sent alerts.'}</td></tr>`;
+  document.getElementById('hist-sched-tbody').innerHTML = modeSched.map(s => `<tr><td><strong>${escapeHtml(s.title)}</strong></td><td class="muted">${escapeHtml(s.audience)}</td><td>${escapeHtml(s.when)}</td><td class="muted">${escapeHtml(s.author)}</td><td><button class="btn btn-sm" type="button" onclick="cancelScheduled('${s.id}')">Cancel</button></td></tr>`).join('') || `<tr><td colspan="5" class="muted">${state.exerciseMode ? 'No scheduled exercise alerts.' : 'No scheduled alerts.'}</td></tr>`;
+  document.getElementById('hist-recur-tbody').innerHTML = modeRecur.map(r => `<tr><td><strong>${escapeHtml(r.name)}</strong></td><td>${escapeHtml(r.cadence)}</td><td class="muted">${escapeHtml(r.nextRun)}</td><td><span class="pill ${r.active ? 'pill-p3' : 'pill-p2'}">${r.active ? 'Active' : 'Paused'}</span></td><td><button class="btn btn-sm" type="button" onclick="toggleRecurring('${r.id}')">${r.active ? 'Pause' : 'Resume'}</button></td></tr>`).join('') || `<tr><td colspan="5" class="muted">${state.exerciseMode ? 'No recurring exercise alerts.' : 'No recurring alerts.'}</td></tr>`;
+  document.getElementById('hist-arch-tbody').innerHTML = modeArch.map(ar => `<tr><td><strong>${escapeHtml(ar.title)}</strong><div class="muted">${escapeHtml(ar.id)}</div></td><td class="muted">${escapeHtml(ar.author)}</td><td>${escapeHtml(ar.closed)}</td><td>${escapeHtml(ar.rate)}</td><td><button class="btn btn-sm" type="button" onclick="restoreArchived('${ar.id}')">Restore</button></td></tr>`).join('') || `<tr><td colspan="5" class="muted">${state.exerciseMode ? 'No archived exercise alerts.' : 'No archived alerts.'}</td></tr>`;
+  const confTitle = state.exerciseMode
+    ? ((getModeActiveAlerts()[0] && getModeActiveAlerts()[0].title) || (modeRecent[0] && modeRecent[0].title) || 'Exercise Standby')
+    : 'Active Shooter / Lockdown';
+  document.getElementById('hist-conf-tbody').innerHTML = `<tr><td><strong>${escapeHtml(confTitle)}</strong></td><td style="color:var(--p3-ink);font-weight:600;">${state.acc.safeOn.toLocaleString()}</td><td style="color:var(--teal-ink);font-weight:600;">${state.acc.safeOff.toLocaleString()}</td><td style="color:var(--p1-ink);font-weight:600;">${state.acc.assist}</td><td style="color:var(--p2-ink);font-weight:600;">${state.acc.unack}</td><td class="muted">Desktop · Mobile · SMS</td></tr>`;
 }
-function archiveAlert(id) { const i = recentAlerts.findIndex(a => a.id === id); if (i >= 0) { const x = recentAlerts.splice(i, 1)[0]; archivedAlerts.unshift({ id: x.id, title: x.title, author: x.author, closed: zuluNow(), rate: x.status }); refreshAll(); } }
-function restoreArchived(id) { const i = archivedAlerts.findIndex(a => a.id === id); if (i >= 0) { const x = archivedAlerts.splice(i, 1)[0]; recentAlerts.push({ id: x.id, title: x.title, category: 'Restored', author: x.author, sent: x.closed, targets: 5022, status: x.rate, pillCls: 'pill-p3' }); refreshAll(); } }
+function archiveAlert(id) { const i = recentAlerts.findIndex(a => a.id === id); if (i >= 0) { const x = recentAlerts.splice(i, 1)[0]; archivedAlerts.unshift({ id: x.id, mode: x.mode || (isExerciseRecord(x) ? 'EXERCISE' : 'LIVE'), title: x.title, author: x.author, closed: formatFullZuluDateTime(), rate: x.status }); refreshAll(); } }
+function restoreArchived(id) { const i = archivedAlerts.findIndex(a => a.id === id); if (i >= 0) { const x = archivedAlerts.splice(i, 1)[0]; const m = x.mode || (isExerciseRecord(x) ? 'EXERCISE' : 'LIVE'); recentAlerts.push({ id: x.id, mode: m, title: x.title, category: m === 'EXERCISE' ? 'Exercise' : 'Restored', author: x.author, sent: x.closed, targets: 5022, status: x.rate, pillCls: m === 'EXERCISE' ? 'pill-ex' : 'pill-p3' }); refreshAll(); } }
 function cancelScheduled(id) { scheduledAlerts = scheduledAlerts.filter(s => s.id !== id); renderHistory(); }
 function toggleRecurring(id) { const r = recurringAlerts.find(x => x.id === id); if (r) { r.active = !r.active; renderHistory(); } }
 
@@ -6181,11 +6648,9 @@ function updateVoicePreviewPanel() {
 }
 
 function playVoicePreview() {
-  const chk = document.getElementById('comp-voice-verify-chk');
   const scrub = document.getElementById('voice-scrubber');
   if (scrub) scrub.value = '100';
-  if (chk) chk.disabled = false;
-  showToast('Voice preview played using approved tone library');
+  showToast('Voice preview played using approved tone library (optional)');
 }
 
 function scrubVoicePreview(val) {
@@ -6362,12 +6827,74 @@ function toggleHouseholdRow(personName) {
   renderRoster();
 }
 
-function markHouseholdSafe(personName) {
-  const r = getActiveRoster().find(x => x.name === personName);
+function markHouseholdSafe(personName, unit) {
+  const roster = getActiveRoster();
+  const r = (unit ? roster.find(x => x.name === personName && x.unit === unit) : null)
+    || roster.find(x => x.name === personName && Array.isArray(x.dependents) && x.dependents.length > 0)
+    || roster.find(x => x.name === personName);
   if (!r) return;
-  r.hhStatus = 'Safe (Household confirmed)';
-  renderRoster();
-  showToast(`Household marked safe for ${personName}`);
+  const a = getActiveAcc();
+  const zTs = formatFullZuluDateTime();
+  const unitRollup = getActiveUnitRollup().find(u => u.unit === r.unit);
+  let newlyAccounted = 0;
+
+  // Mark sponsor safe if not already safe
+  if (!isSafeResponseStatus(r.resp)) {
+    const prev = r.resp;
+    if (prev === 'Needs Assistance') {
+      a.assist = Math.max(0, a.assist - 1);
+      const q = getActiveAssistQueue();
+      const qIdx = q.findIndex(item => item.name === r.name || item.name.startsWith(r.name));
+      if (qIdx >= 0) q[qIdx].notified = true;
+    } else {
+      a.unack = Math.max(0, a.unack - 1);
+      newlyAccounted += 1;
+    }
+    a.safeOn += 1;
+    r.resp = 'Safe On Base';
+    r.accountedAt = zTs;
+    r.channel = `Whole Family Safe · ${zTs}`;
+  }
+
+  // Mark all dependents safe
+  const depNames = [];
+  if (Array.isArray(r.dependents)) {
+    r.dependents.forEach(d => {
+      depNames.push(d.name);
+      if (!isSafeResponseStatus(d.resp)) {
+        if (d.resp === 'Needs Assistance') {
+          a.assist = Math.max(0, a.assist - 1);
+        } else {
+          a.unack = Math.max(0, a.unack - 1);
+          newlyAccounted += 1;
+        }
+        const offBase = /off base/i.test(String(d.location || ''));
+        if (offBase) {
+          a.safeOff += 1;
+          d.resp = 'Safe Off Base';
+        } else {
+          a.safeOn += 1;
+          d.resp = 'Safe On Base';
+        }
+        d.accountedAt = zTs;
+        d.channel = `Whole Family Safe · ${zTs}`;
+      }
+    });
+  }
+
+  if (unitRollup && newlyAccounted > 0) {
+    const delta = Math.min(unitRollup.unack, newlyAccounted);
+    unitRollup.accounted += delta;
+    unitRollup.unack = Math.max(0, unitRollup.unack - delta);
+  }
+
+  r.hhStatus = `Safe (Whole Family confirmed · ${zTs})`;
+  state.hasOperationalChanges = true;
+  const familyDesc = depNames.length > 0 ? `${r.name} + dependents (${depNames.join(', ')})` : r.name;
+  appendEventsLog('Accountability', `Marked whole family safe for ${familyDesc} at ${zTs}.`, state.exerciseMode);
+  saveOpsState();
+  renderAccountability();
+  showToast(`Marked whole family safe for ${r.name} (${depNames.length + 1} accounted)`);
 }
 
 /* ==========================================================================
@@ -10347,6 +10874,11 @@ document.addEventListener('DOMContentLoaded', () => {
   if (survMeta) survMeta.textContent = `Synced ${zuluNow()} · Ready`;
   const dirSub = document.getElementById('dir-sync-sub');
   if (dirSub) dirSub.textContent = `AD / Entra ID delta sync healthy (${zuluNow()} · 5,022 records · 0 duplicates)`;
+
+  const schedDtInit = document.getElementById('comp-sched-dt');
+  if (schedDtInit) schedDtInit.value = localDateTimeNowInputValue(60);
+  const expDtInit = document.getElementById('comp-expire-dt');
+  if (expDtInit) expDtInit.value = localDateTimeNowInputValue(120);
 
   initGisEvents();
   updateComposerChecks();

@@ -1058,11 +1058,14 @@
   function renderScreenOverlays() {
     const layer = document.getElementById('desktop-popup-overlay-layer');
     if (!layer) return;
-    layer.classList.toggle('hidden', activeScreenOverlays.length === 0);
+    // Strict Exercise Mode isolation (ARC-281/282 B1): only show overlays matching current mode
+    const curEx = isExerciseMode();
+    const visibleOverlays = activeScreenOverlays.filter(x => Boolean(x.exercise) === curEx);
+    layer.classList.toggle('hidden', visibleOverlays.length === 0);
 
     // Keep strict severity order top-to-bottom: Life Safety (0), Urgent (1), Advisory (2), Routine (3)
-    const elevatedItems = activeScreenOverlays.filter(x => severityRank(x.tpl.severity) < 3);
-    const routineItems = activeScreenOverlays.filter(x => severityRank(x.tpl.severity) === 3);
+    const elevatedItems = visibleOverlays.filter(x => severityRank(x.tpl.severity) < 3);
+    const routineItems = visibleOverlays.filter(x => severityRank(x.tpl.severity) === 3);
 
     const elevatedHtml = elevatedItems.map(ov => `
       <div class="dpop-overlay-item" data-overlay-id="${esc(ov.overlayId)}" data-severity-rank="${severityRank(ov.tpl.severity)}" data-popup-severity="${esc(ov.tpl.severity)}">
@@ -1408,6 +1411,7 @@
     togglePreviewCollapse,
     resetPreviewState,
     showOnScreen,
+    syncOverlayMode: renderScreenOverlays,
     testCurrentOnScreen,
     ackOverlay,
     toggleOverlayCollapse,

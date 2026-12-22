@@ -308,8 +308,26 @@
      ------------------------------------------------------------------------ */
   function renderNormalizedEventsLog() {
     var cntEl = document.getElementById('ex-log-cnt');
-    if (cntEl && typeof exerciseEventsLog !== 'undefined') cntEl.textContent = exerciseEventsLog.length;
+    var inExMode = typeof state !== 'undefined' && Boolean(state.exerciseMode);
+    if (cntEl && typeof exerciseEventsLog !== 'undefined') cntEl.textContent = inExMode ? exerciseEventsLog.length : 0;
+    var revEl = document.getElementById('log-reviewed-by');
+    if (revEl && typeof state !== 'undefined') {
+      revEl.textContent = inExMode ? (state.logReviewedByExercise || 'Exercise Standby') : (state.logReviewedBy || 'Pending Shift Review');
+    }
     var isExTab = typeof state !== 'undefined' && state.eventsLogTab === 'exercise';
+    var box = document.getElementById('events-log-container');
+    if (!box) return;
+    // Strict Exercise Mode isolation (ARC-281/282 B1)
+    if (inExMode && !isExTab) {
+      box.innerHTML = '<div class="card-subtle muted">Exercise Mode active — Live Operations Events Log is strictly isolated. Switch to Live Ops to view Live entries.</div>';
+      if (typeof window.renderHomeActionNeeded === 'function') window.renderHomeActionNeeded();
+      return;
+    }
+    if (!inExMode && isExTab) {
+      box.innerHTML = '<div class="card-subtle muted">Live Operations active — Exercise Events Log is strictly isolated. Switch to Exercise Mode to view Exercise entries.</div>';
+      if (typeof window.renderHomeActionNeeded === 'function') window.renderHomeActionNeeded();
+      return;
+    }
     var rawSrc = isExTab ? exerciseEventsLog : liveEventsLog;
     var q = ((document.getElementById('events-log-search') || {}).value || '').trim().toLowerCase();
     var catFlt = (document.getElementById('events-log-cat-flt') || {}).value || 'all';
@@ -333,8 +351,6 @@
       (byDay[dayKey] = byDay[dayKey] || []).push(e);
     });
 
-    var box = document.getElementById('events-log-container');
-    if (!box) return;
     var days = Object.keys(byDay);
     if (days.length === 0) {
       box.innerHTML = '<div class="card-subtle muted">No events log entries match the current search or category filter.</div>';
@@ -347,8 +363,9 @@
         '<div class="table-wrap"><table class="data-table"><thead><tr><th style="width:48px;">#</th><th style="width:155px;">Zulu Date &amp; Time</th><th style="width:155px;">Category</th><th style="width:140px;">Controller</th><th>Event Description</th><th style="width:84px;">Trail</th></tr></thead><tbody>' +
         byDay[day].map(function (e) {
           var zFull = formatEntryZuluDateTime(e);
-          var trailTag = e.amendedBy ? ' <span class="status-tag status-tag-p2">Amended by #' + e.amendedBy + '</span>' : '';
-          var amendsTag = e.amendsNum ? '<span class="status-tag status-tag-blue">Amends #' + e.amendsNum + '</span> ' : '';
+          var descHtml = typeof window.buildLogRowDescriptionHtml === 'function'
+            ? window.buildLogRowDescriptionHtml(e, rawSrc)
+            : esc(e.text);
           var catBadgeHtml;
           if (e.cat === 'EXERCISE') {
             if (e.exerciseKind === 'named' && e.exerciseName) {
@@ -359,12 +376,12 @@
           } else {
             catBadgeHtml = '<span class="pill ' + (e.cat === 'Amendment' ? 'pill-p2' : '') + '">' + esc(e.cat) + '</span>';
           }
-          return '<tr>' +
+          return '<tr data-log-entry-num="' + (e.num || 1) + '">' +
             '<td><strong>#' + (e.num || 1) + '</strong></td>' +
             '<td><strong class="zulu-ts-cell">' + esc(zFull) + '</strong></td>' +
             '<td>' + catBadgeHtml + '</td>' +
             '<td class="muted">' + esc(e.op) + '</td>' +
-            '<td>' + amendsTag + esc(e.text) + trailTag + '</td>' +
+            '<td>' + descHtml + '</td>' +
             '<td><button class="btn btn-sm" type="button" onclick="openAmendLogModal(\'' + (isExTab ? 'exercise' : 'live') + '\', ' + (e.num || 1) + ')">Amend</button></td>' +
           '</tr>';
         }).join('') +

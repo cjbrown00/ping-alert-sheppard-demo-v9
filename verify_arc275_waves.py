@@ -694,20 +694,26 @@ def main():
         }""")
         check("PW-36", pw36.get("ok") and "Reviewed / Initialed by" in pw36.get("reviewedBy", ""), json.dumps(pw36))
 
-        # ---- Wave 2: DEF-017 (PW-38) ----
+        # ---- Wave 2: DEF-017 (PW-38 — updated per ARC-281/282 B6: optional voice preview, no mandatory checkbox gate) ----
         pw38 = pg.evaluate("""() => {
           window.switchView('composer');
           if (!state.composerChannels.has('Giant / Small Voice')) state.composerChannels.add('Giant / Small Voice');
-          document.getElementById('comp-msg-duty').value = 'For Sheppard AFB. 82 CES FPCON check immediately.';
+          document.getElementById('comp-headline').value = 'Voice Preview Optional Test';
+          document.getElementById('comp-msg-duty').value = 'For Sheppard AFB. 82 CES FPCON check immediately. Shelter in place until All Clear.';
+          document.getElementById('comp-verify-chk').checked = true;
           window.updateComposerChecks();
           window.syncComposerRail();
           const panel = document.getElementById('comp-voice-preview-panel');
           const spoken = document.getElementById('voice-spoken-text').textContent;
           const dur = document.getElementById('voice-duration-readout').textContent;
-          const chkVis = !document.getElementById('comp-voice-verify-wrap').classList.contains('hidden');
-          return { panelVis: !panel.classList.contains('hidden'), spoken, dur, chkVis };
+          const chkEl = document.getElementById('comp-voice-verify-chk');
+          const wrapEl = document.getElementById('comp-voice-verify-wrap');
+          const chkVis = Boolean(wrapEl && !wrapEl.classList.contains('hidden')) || Boolean(chkEl && chkEl.offsetParent !== null);
+          const sendBtn = document.getElementById('comp-send-btn');
+          const sendBlocked = Boolean(sendBtn && sendBtn.disabled);
+          return { panelVis: !panel.classList.contains('hidden'), spoken, dur, chkVis, sendBlocked };
         }""")
-        check("PW-38", pw38["panelVis"] and "SHEP-erd" in pw38["spoken"] and "Voice:" in pw38["dur"] and pw38["chkVis"], json.dumps(pw38))
+        check("PW-38", pw38["panelVis"] and "SHEP-erd" in pw38["spoken"] and "Voice:" in pw38["dur"] and (not pw38["chkVis"]) and (not pw38["sendBlocked"]), json.dumps(pw38))
 
         # ---- Wave 2: DEF-018 (PW-39) ----
         pw39 = pg.evaluate("""() => {
