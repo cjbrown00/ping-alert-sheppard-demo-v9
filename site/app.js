@@ -21,6 +21,7 @@ const VIEW_TITLES = {
   gis: 'GIS & Geofences',
   drafts: 'Drafts',
   templates: 'Templates',
+  popups: 'Desktop Window Pop-Ups',
   history: 'Alert History',
   directory: 'Users & Groups',
   'admin-settings': 'Administration · Settings',
@@ -127,6 +128,10 @@ const state = {
   homeDashTab: 'inbox',
   scTab: 'qrcs',
   activeQrcSeries: '400',
+  activeQrcId: '400-01',
+  editingQrcId: null,
+  qrcEditorSteps: [],
+  pendingDeleteQrcId: null,
   eventsLogTab: 'live',
   histTab: 'sent',
   dirTab: 'users',
@@ -146,7 +151,10 @@ const state = {
   composerOverride: false,
   composerTargets: 1084,
   composerGroups: new Set(['North Gate', 'Wing Ops']),
+  composerIndividuals: new Set(),
+  composerIndPickerOpen: false,
   composerChannels: new Set(CHANNELS.map(c => c.name)),
+  composerPopupId: '',
   composerLanguages: new Set(['en']),
   composerSecondLang: 'none',
   activeAlertSelectedLang: {},
@@ -157,7 +165,11 @@ const state = {
   _pendingSendBundle: null,
   _detailDrawerState: null,
   _rpLangSeq: 0,
+  editingTemplateId: null,
   templateModalLangs: new Set(['en']),
+  templateModalGroups: new Set(),
+  templateModalIndividuals: new Set(),
+  templateModalChannels: new Set(),
   composerDirty: false,
   hasOperationalChanges: false,
   pendingModeSwitch: null,
@@ -214,14 +226,14 @@ let capQueue = [
 ];
 
 let drafts = [
-  { id: 'DR-1', title: 'NWS Tornado Warning — Wichita County / Sheppard AFB', source: 'CAP Feed', author: 'NWS Feed', targets: 5022, created: '19 Dec 1905Z', priority: 'Urgent', duty: 'For Sheppard AFB. National Weather Service Tornado Warning is in effect. Move immediately to designated interior storm shelters.', personal: 'For Sheppard AFB. Tornado Warning. Seek interior shelter immediately.' },
+  { id: 'DR-1', title: 'NWS Tornado Warning — Wichita County / Sheppard AFB', source: 'CAP Feed', author: 'NWS Feed', targets: 5022, created: '19 Dec 1905Z', priority: 'Life Safety', duty: 'For Sheppard AFB. National Weather Service Tornado Warning is in effect. Move immediately to designated interior storm shelters.', personal: 'For Sheppard AFB. Tornado Warning. Seek interior shelter immediately.' },
   { id: 'DR-2', title: 'Delayed Reporting — Winter Weather', source: 'Manual', author: 'TSgt A. Morgan', targets: 5022, created: '19 Dec 1620Z', priority: 'Advisory', duty: 'For Sheppard AFB. Two-hour delayed reporting is in effect tomorrow morning for non-mission-essential personnel. Use caution when commuting.', personal: 'For Sheppard AFB. Two-hour delayed reporting tomorrow due to road conditions.' },
   { id: 'DR-3', title: 'AFPAAS Annual Readiness Check', source: 'Manual', author: 'Col R. Hayes', targets: 5340, created: '18 Dec 1745Z', priority: 'Routine', duty: 'For Sheppard AFB. Personnel accountability reporting is open in AFPAAS. Log in to verify your contact and family status within 48 hours.', personal: 'For Sheppard AFB. Verify personnel and family status in AFPAAS within 48 hours.' }
 ];
 
 let templates = [
   { id: 'TPL-1', name: 'Active Shooter / Lockdown', priority: 'Life Safety', langs: 'EN, DE, JA, KO', author: 'AFMAN 10-207', duty: 'For Sheppard AFB. Active shooter reported near Building Four Twenty. Lock and barricade doors, silence phones, and shelter in place until All Clear.', personal: 'For Sheppard AFB. Lockdown near Building Four Twenty. Stay clear and shelter in place.' },
-  { id: 'TPL-2', name: 'Tornado / Severe Weather Warning', priority: 'Urgent', langs: 'EN, ES', author: 'AFMAN 10-207', duty: 'For Sheppard AFB. Tornado Warning in effect for the installation. Move immediately to designated lowest interior storm shelters away from windows.', personal: 'For Sheppard AFB. Tornado Warning. Move immediately to interior storm shelter.' },
+  { id: 'TPL-2', name: 'Tornado / Severe Weather Warning', priority: 'Urgent', langs: 'EN, ES', author: 'AFMAN 10-207', channels: ['Desktop Pop-Up', 'Giant / Small Voice', 'Mobile Push', 'Digital Signage', 'Two-Way SMS'], duty: 'For Sheppard AFB. Tornado Warning in effect for the installation. Move immediately to designated lowest interior storm shelters away from windows.', personal: 'For Sheppard AFB. Tornado Warning. Move immediately to interior storm shelter.' },
   { id: 'TPL-3', name: 'AFPAAS Verbatim Broadcast (Long + Condensed)', priority: 'Advisory', langs: 'EN, ES', author: 'DAFI 36-3802', duty: 'For Sheppard AFB. Air Force Personnel Accountability and Assessment System (AFPAAS) accounting has been initiated for the designated Geographical Area of Interest. All RegAF, Space Force, ANG, Reserve, DAF Civilian, NAF, DEERS family members, and overseas contractors must report duty and safety status via AFPAAS or through their unit COR within 48 hours.', personal: 'For Sheppard AFB. AFPAAS accounting active for GAOI. Report duty/family status in AFPAAS or to unit COR within 48 hours.' },
   { id: 'TPL-4', name: 'Base Closure / Delayed Reporting', priority: 'Advisory', langs: 'EN', author: 'AFMAN 10-207', duty: 'For Sheppard AFB. Installation operations are delayed by two hours due to severe winter weather. Follow supervisor reporting guidance.', personal: 'For Sheppard AFB. Two-hour delayed reporting in effect. Follow supervisor guidance.' }
 ];
@@ -562,7 +574,9 @@ function saveOpsState() {
         personal: persEl ? persEl.value : '',
         priority: state.composerPriority,
         groups: Array.from(state.composerGroups),
+        individuals: Array.from(state.composerIndividuals),
         channels: Array.from(state.composerChannels),
+        popupId: state.composerPopupId || '',
         languages: getSelectedComposerLanguages(),
         signageTtl: ttlEl ? ttlEl.value : '2 hours'
       },
@@ -577,6 +591,20 @@ function saveOpsState() {
       assistQueue,
       assistQueueExercise,
       qrcDoneSteps: state.qrcDoneSteps,
+      qrcSeries: QRC_SERIES.map(q => ({
+        series: q.series,
+        title: q.title,
+        qrcId: q.qrcId,
+        name: q.name,
+        ref: q.ref,
+        rev: q.rev,
+        scId: q.scId,
+        reviewDue: q.reviewDue || '',
+        notify: Array.isArray(q.notify) ? q.notify.slice() : [],
+        steps: Array.isArray(q.steps) ? q.steps.slice() : []
+      })),
+      activeQrcId: state.activeQrcId,
+      activeQrcSeries: state.activeQrcSeries,
       fpcon: state.fpcon,
       exerciseFpcon: state.exerciseFpcon,
       exerciseKind: state.exerciseKind,
@@ -631,6 +659,22 @@ function restoreOpsState() {
     if (Array.isArray(data.assistQueue)) assistQueue = data.assistQueue;
     if (Array.isArray(data.assistQueueExercise)) assistQueueExercise = data.assistQueueExercise;
     if (data.qrcDoneSteps && typeof data.qrcDoneSteps === 'object') state.qrcDoneSteps = data.qrcDoneSteps;
+    if (Array.isArray(data.qrcSeries)) {
+      QRC_SERIES.splice(0, QRC_SERIES.length, ...data.qrcSeries.map(q => ({
+        series: String(q.series || '700'),
+        title: String(q.title || `${q.series || '700'} Series`),
+        qrcId: String(q.qrcId || '700-01'),
+        name: String(q.name || 'Untitled QRC'),
+        ref: String(q.ref || 'AFMAN 10-207'),
+        rev: String(q.rev || 'Rev 2026'),
+        scId: String(q.scId || 'closure'),
+        reviewDue: String(q.reviewDue || ''),
+        notify: Array.isArray(q.notify) ? q.notify.map(String) : [],
+        steps: Array.isArray(q.steps) && q.steps.length ? q.steps.map(String) : ['Log action in Command Post Events Log (Mandatory).']
+      })));
+    }
+    if (typeof data.activeQrcId === 'string') state.activeQrcId = data.activeQrcId;
+    if (typeof data.activeQrcSeries === 'string') state.activeQrcSeries = data.activeQrcSeries;
     if (data.fpcon && typeof data.fpcon === 'object' && FPCON_LEVELS[data.fpcon.level]) {
       state.fpcon = { ...state.fpcon, ...data.fpcon };
     }
@@ -668,7 +712,9 @@ function restoreOpsState() {
         document.querySelectorAll('#comp-prio-group .seg-btn').forEach(b => b.classList.toggle('active', b.dataset.prio === state.composerPriority));
       }
       if (Array.isArray(data.composer.groups) && data.composer.groups.length) state.composerGroups = new Set(data.composer.groups);
+      if (Array.isArray(data.composer.individuals)) state.composerIndividuals = new Set(data.composer.individuals.filter(uid => users.some(u => u.id === uid)));
       if (Array.isArray(data.composer.channels)) state.composerChannels = new Set(data.composer.channels);
+      if (typeof data.composer.popupId === 'string') state.composerPopupId = data.composer.popupId;
       if (Array.isArray(data.composer.languages) && data.composer.languages.length) {
         const parsedLangs = parseAlertLangCodes(data.composer.languages);
         const firstSec = parsedLangs.find(c => c !== 'en') || 'none';
@@ -1903,14 +1949,20 @@ function getOpenQrcs() {
   return out;
 }
 
+function renderLifeSafetyBadgeHtml(compact) {
+  return `<span class="pill pill-life-safety${compact ? ' is-compact' : ''}" data-life-safety-badge="true"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg><span>LIFE SAFETY</span></span>`;
+}
+
 function getPendingOperatorActions() {
   const items = [];
   if (capQueue.length > 0) {
     items.push({
       id: 'cap',
       count: capQueue.length,
-      pillCls: 'pill-p2',
-      label: `Inbound CAP feed${capQueue.length === 1 ? '' : 's'} awaiting review & release`,
+      pillCls: 'pill-p1-solid',
+      isLifeSafety: true,
+      label: `Inbound CAP feed${capQueue.length === 1 ? '' : 's'} awaiting review`,
+      subNote: 'overrides quiet hours',
       btnLabel: 'Review CAP',
       action: 'reviewPendingCap()'
     });
@@ -1992,10 +2044,11 @@ function renderHomeActionNeeded() {
       listEl.innerHTML = `<div class="action-needed-allclear">&#10003; All clear — no pending Command Post actions at this time.</div>`;
     } else {
       listEl.innerHTML = items.map(it => `
-        <div class="action-needed-row" data-action-id="${it.id}">
+        <div class="action-needed-row${it.isLifeSafety ? ' is-life-safety' : ''}" data-action-id="${it.id}">
           <div class="action-needed-row-left">
             <span class="pill ${it.pillCls}">${it.count}</span>
-            <span class="action-needed-txt">${escapeHtml(it.label)}</span>
+            ${it.isLifeSafety ? renderLifeSafetyBadgeHtml(true) : ''}
+            <span class="action-needed-txt">${escapeHtml(it.label)}${it.subNote ? ` <span class="cap-ls-inline-note">· ${escapeHtml(it.subNote)}</span>` : ''}</span>
           </div>
           <button class="btn btn-sm" type="button" onclick="${it.action}">${escapeHtml(it.btnLabel)}</button>
         </div>
@@ -2122,9 +2175,17 @@ function renderComposerSourceIndicator() {
   } else if (src && src.type === 'template') {
     el.className = 'comp-source-indicator is-template';
     el.innerHTML = `<span class="pill">Template</span><span>Source: ${escapeHtml(lbl)}</span>`;
-  } else if (src && (src.type === 'cap' || src.type === 'draft' || src.type === 'gis')) {
-    el.className = 'comp-source-indicator is-template';
-    el.innerHTML = `<span class="pill">${escapeHtml(src.type.toUpperCase())}</span><span>Source: ${escapeHtml(lbl)}</span>`;
+  } else if (src && src.type === 'cap') {
+    el.className = 'comp-source-indicator is-life-safety';
+    el.innerHTML = `${renderLifeSafetyBadgeHtml(true)}<span class="pill pill-p1">CAP Feed</span><span>Source: ${escapeHtml(lbl)}</span><span class="cap-ls-note">Life Safety · overrides quiet hours</span>`;
+  } else if (src && (src.type === 'draft' || src.type === 'gis')) {
+    if (src.lifeSafety) {
+      el.className = 'comp-source-indicator is-life-safety';
+      el.innerHTML = `${renderLifeSafetyBadgeHtml(true)}<span class="pill pill-p1">${escapeHtml(src.type.toUpperCase())}</span><span>Source: ${escapeHtml(lbl)}</span><span class="cap-ls-note">Life Safety · overrides quiet hours</span>`;
+    } else {
+      el.className = 'comp-source-indicator is-template';
+      el.innerHTML = `<span class="pill">${escapeHtml(src.type.toUpperCase())}</span><span>Source: ${escapeHtml(lbl)}</span>`;
+    }
   } else {
     el.className = 'comp-source-indicator is-custom';
     el.innerHTML = `<span class="pill">Manual</span><span>Source: ${escapeHtml(lbl)}</span>`;
@@ -2181,6 +2242,7 @@ function applyComposerScenario(sc) {
 
   syncTemplateSelectValue();
   renderComposerGroups();
+  renderComposerIndividuals();
   renderComposerLanguages();
   updateComposerChecks();
   updateTranslationPreview();
@@ -2218,8 +2280,14 @@ function renderComposerInlineQrc() {
   const qrc = QRC_SERIES.find(q => q.qrcId === sc.qrcId)
     || QRC_SERIES.find(q => q.scId === sc.id)
     || QRC_SERIES.find(q => String(sc.qrcId || '').startsWith(q.series))
-    || QRC_SERIES[3];
+    || QRC_SERIES[0];
+  if (!qrc) {
+    box.classList.add('hidden');
+    box.innerHTML = '';
+    return;
+  }
   const doneArr = state.qrcDoneSteps[qrc.qrcId] || [];
+  const safeQrcId = escapeHtml(qrc.qrcId);
   const btnCls = state.exerciseMode ? 'btn-ex' : (sc.priority === 'P1' ? 'btn-p1' : 'btn-p2');
   const btnTxt = state.exerciseMode ? 'Launch EXERCISE Scenario' : 'Launch Scenario';
   box.classList.remove('hidden');
@@ -2233,16 +2301,15 @@ function renderComposerInlineQrc() {
         <div class="muted">${escapeHtml(qrc.ref)} · ${escapeHtml(qrc.rev)} · Synced with Scenarios &amp; QRCs view</div>
       </div>
       <div class="row-gap">
-        <button id="btn-comp-launch-scenario" class="btn ${btnCls} btn-sm" type="button" onclick="openLaunchModal('${sc.id}')">${btnTxt}</button>
+        <button id="btn-comp-launch-scenario" class="btn ${btnCls} btn-sm" type="button" onclick="openLaunchModal('${escapeHtml(sc.id)}')">${btnTxt}</button>
         <button class="btn btn-sm" type="button" onclick="clearComposerScenarioSelection()">Clear</button>
       </div>
     </div>
     <div class="stack-sm">
       ${qrc.steps.map((st, idx) => {
         const done = doneArr.includes(idx);
-        const safeTxt = st.replace(/'/g, "\\'");
         return `<label class="qrc-step ${done ? 'done' : ''}" style="cursor:pointer; padding:6px 9px;">
-          <input type="checkbox" ${done ? 'checked' : ''} onchange="toggleQrcStep('${qrc.qrcId}', ${idx}, '${safeTxt}')" style="margin-top:2px;" />
+          <input type="checkbox" ${done ? 'checked' : ''} data-qrc-id="${safeQrcId}" data-step-idx="${idx}" onchange="toggleQrcStepByIdx(this.dataset.qrcId, Number(this.dataset.stepIdx))" style="margin-top:2px;" />
           <span><strong>Step ${idx + 1}.</strong> ${escapeHtml(st)}</span>
         </label>`;
       }).join('')}
@@ -2709,8 +2776,16 @@ function renderHomeDashboard() {
       </tr>`).join('')}</tbody></table></div>`;
   } else if (t === 'cap') {
     box.innerHTML = `<div class="table-wrap"><table class="data-table"><thead><tr><th>Inbound Feed</th><th>Source</th><th>Queued</th><th>Targets</th><th>Action</th></tr></thead><tbody>${capQueue.map(c => `
-      <tr><td><strong>${c.title}</strong></td><td class="muted">${c.source}</td><td>${c.time}</td><td>${c.targets.toLocaleString()}</td>
-      <td class="row-gap"><button class="btn btn-primary btn-sm" type="button" onclick="openLaunchModal('${c.scId}')">Review &amp; Release</button><button class="btn btn-sm" type="button" onclick="loadCapDraft('${c.id}')">Edit</button></td></tr>`).join('') || '<tr><td colspan="5" class="muted">No queued CAP feeds.</td></tr>'}</tbody></table></div>`;
+      <tr class="cap-life-safety-row" data-cap-id="${escapeHtml(c.id)}">
+        <td>
+          <div class="cap-title-line">${renderLifeSafetyBadgeHtml(true)}<strong>${escapeHtml(c.title)}</strong></div>
+          <div class="cap-ls-note">Life Safety · overrides quiet hours</div>
+        </td>
+        <td class="muted">${escapeHtml(c.source)}</td>
+        <td>${escapeHtml(c.time)}</td>
+        <td>${c.targets.toLocaleString()}</td>
+        <td class="row-gap"><button class="btn btn-p1 btn-sm" type="button" onclick="launchCapFeed('${escapeHtml(c.id)}')">Review &amp; Release</button><button class="btn btn-sm" type="button" onclick="loadCapDraft('${escapeHtml(c.id)}')">Edit</button></td>
+      </tr>`).join('') || '<tr><td colspan="5" class="muted">No queued CAP feeds.</td></tr>'}</tbody></table></div>`;
   } else if (t === 'profile') {
     const r = getRole();
     box.innerHTML = `<div class="card-subtle stack-sm"><div class="row-between"><span class="muted">Operator</span><strong>${r.name}</strong></div><div class="row-between"><span class="muted">Role</span><strong>${r.title}</strong></div><div class="row-between"><span class="muted">Unit</span><strong>82nd Training Wing Command Post · Shift B</strong></div><div class="row-between" style="padding-top:8px; margin-top:4px; border-top:1px solid var(--border);"><span class="muted">Manage active role, QR pairing, and paired mobile devices</span><button id="btn-home-open-profile" class="btn btn-primary btn-sm" type="button" onclick="switchView('profile')">Open User Profile &amp; Mobile Registration</button></div></div>`;
@@ -2728,6 +2803,23 @@ function renderHomeDashboard() {
 }
 
 /* Scenarios & QRCs (Series 100-700) */
+const QRC_SERIES_LABELS = {
+  '100': '100 Emergency Management',
+  '200': '200 Aircraft',
+  '300': '300 Recalls',
+  '400': '400 Security',
+  '500': '500 Weather',
+  '600': '600 Nuclear',
+  '700': '700 Miscellaneous'
+};
+
+function getActiveQrcRecord() {
+  if (!QRC_SERIES.length) return null;
+  return QRC_SERIES.find(q => q.qrcId === state.activeQrcId)
+    || QRC_SERIES.find(q => q.series === state.activeQrcSeries)
+    || QRC_SERIES[0];
+}
+
 function setScenariosTab(tab) {
   state.scTab = tab;
   document.querySelectorAll('#sc-tabs .tab-btn').forEach(b => {
@@ -2738,21 +2830,32 @@ function setScenariosTab(tab) {
   document.querySelectorAll('#view-scenarios .tab-pane').forEach(p => p.classList.toggle('active', p.id === 'sc-pane-' + tab));
 }
 
-function selectQrcSeries(series) {
-  state.activeQrcSeries = series;
+function selectQrcSeries(seriesOrId) {
+  const byId = QRC_SERIES.find(q => q.qrcId === seriesOrId);
+  if (byId) {
+    state.activeQrcId = byId.qrcId;
+    state.activeQrcSeries = byId.series;
+  } else {
+    state.activeQrcSeries = seriesOrId;
+    const bySeries = QRC_SERIES.find(q => q.series === seriesOrId);
+    if (bySeries) state.activeQrcId = bySeries.qrcId;
+  }
   renderScenariosAndQrcs();
 }
 
 function toggleQrcStep(qrcId, stepIdx, stepText) {
   if (!state.qrcDoneSteps[qrcId]) state.qrcDoneSteps[qrcId] = [];
   const arr = state.qrcDoneSteps[qrcId];
+  const qrc = QRC_SERIES.find(q => q.qrcId === qrcId);
+  const resolvedText = stepText != null ? stepText : (qrc && qrc.steps[stepIdx]) || '';
   const pos = arr.indexOf(stepIdx);
   if (pos >= 0) arr.splice(pos, 1);
   else {
     arr.push(stepIdx);
-    appendEventsLog(`QRC ${qrcId}`, `Completed Step ${stepIdx + 1}: ${stepText}`);
+    appendEventsLog(`QRC ${qrcId}`, `Completed Step ${stepIdx + 1}: ${resolvedText}`);
     showToast(`QRC ${qrcId} Step ${stepIdx + 1} logged to Events Log`);
   }
+  state.hasOperationalChanges = true;
   renderScenariosAndQrcs();
   renderComposerInlineQrc();
   renderHomeActionNeeded();
@@ -2760,9 +2863,13 @@ function toggleQrcStep(qrcId, stepIdx, stepText) {
   scheduleSaveOpsState();
 }
 
+function toggleQrcStepByIdx(qrcId, stepIdx) {
+  toggleQrcStep(qrcId, stepIdx);
+}
+
 function openQrcDrawer(qrcId) {
   if (!qrcId) return;
-  const qrc = QRC_SERIES.find(q => q.qrcId === qrcId) || QRC_SERIES.find(q => qrcId.startsWith(q.series)) || QRC_SERIES[3];
+  const qrc = QRC_SERIES.find(q => q.qrcId === qrcId) || QRC_SERIES.find(q => qrcId.startsWith(q.series)) || QRC_SERIES[0];
   if (!qrc) return;
   state._openQrcId = qrc.qrcId;
   renderQrcDrawerContent(qrc.qrcId);
@@ -2785,7 +2892,7 @@ function closeQrcDrawer() {
 }
 
 function renderQrcDrawerContent(qrcId) {
-  const qrc = QRC_SERIES.find(q => q.qrcId === qrcId) || QRC_SERIES[3];
+  const qrc = QRC_SERIES.find(q => q.qrcId === qrcId) || QRC_SERIES[0];
   if (!qrc) return;
   const titleEl = document.getElementById('qrc-drawer-title');
   const subEl = document.getElementById('qrc-drawer-sub');
@@ -2793,67 +2900,409 @@ function renderQrcDrawerContent(qrcId) {
   if (titleEl) titleEl.textContent = qrc.name;
   if (subEl) subEl.textContent = `${qrc.ref} · ${qrc.rev} · Auto-opened upon dispatch`;
   const doneArr = state.qrcDoneSteps[qrc.qrcId] || [];
+  const safeQrcId = escapeHtml(qrc.qrcId);
   if (bodyEl) {
     bodyEl.innerHTML = `
       <div class="stack-sm">
         ${qrc.steps.map((st, idx) => {
           const done = doneArr.includes(idx);
-          const safeTxt = st.replace(/'/g, "\\'");
           return `<label class="qrc-step ${done ? 'done' : ''}" style="cursor:pointer;">
-            <input type="checkbox" ${done ? 'checked' : ''} onchange="toggleQrcStep('${qrc.qrcId}', ${idx}, '${safeTxt}')" style="margin-top:2px;" />
-            <span><strong>Step ${idx + 1}.</strong> ${st}</span>
+            <input type="checkbox" ${done ? 'checked' : ''} data-qrc-id="${safeQrcId}" data-step-idx="${idx}" onchange="toggleQrcStepByIdx(this.dataset.qrcId, Number(this.dataset.stepIdx))" style="margin-top:2px;" />
+            <span><strong>Step ${idx + 1}.</strong> ${escapeHtml(st)}</span>
           </label>`;
         }).join('')}
       </div>
       <div class="card-subtle" style="margin-top:4px;">
         <strong style="font-size:12px;">Mandatory Notifications</strong>
-        <div class="chip-row" style="margin-top:6px;">${qrc.notify.map(n => `<span class="notify-tag">${n}</span>`).join('')}</div>
+        <div class="chip-row" style="margin-top:6px;">${qrc.notify.map(n => `<span class="notify-tag">${escapeHtml(n)}</span>`).join('')}</div>
       </div>
     `;
   }
 }
 
-function renderScenariosAndQrcs() {
-  document.getElementById('qrc-series-list').innerHTML = QRC_SERIES.map(q => `
-    <button class="tree-item ${state.activeQrcSeries === q.series ? 'active' : ''}" type="button" onclick="selectQrcSeries('${q.series}')">
-      <span>${q.title}</span>
-    </button>
-  `).join('');
+function nextQrcIdForSeries(series) {
+  const prefix = `${series}-`;
+  let maxNum = 0;
+  QRC_SERIES.forEach(q => {
+    if (String(q.qrcId || '').startsWith(prefix)) {
+      const num = parseInt(String(q.qrcId).slice(prefix.length), 10);
+      if (!Number.isNaN(num) && num > maxNum) maxNum = num;
+    }
+  });
+  return `${series}-${String(maxNum + 1).padStart(2, '0')}`;
+}
 
-  const qrc = QRC_SERIES.find(q => q.series === state.activeQrcSeries) || QRC_SERIES[3];
-  const doneArr = state.qrcDoneSteps[qrc.qrcId] || [];
-  const lnkBtnCls = state.exerciseMode ? 'btn-ex' : 'btn-p1';
-  const lnkBtnTxt = state.exerciseMode ? 'Launch EXERCISE Linked Scenario' : 'Launch Linked Scenario';
-  document.getElementById('qrc-detail-panel').innerHTML = `
-    <div class="card-subtle row-between">
-      <div>
-        <strong style="font-size:14px;">${qrc.name}</strong>
-        <div class="muted">${qrc.ref} · ${qrc.rev}</div>
+function clearQrcEditorError() {
+  const err = document.getElementById('mqrc-error');
+  if (err) { err.textContent = ''; err.classList.add('hidden'); }
+}
+
+function updateQrcNotifyCounter() {
+  const inp = document.getElementById('mqrc-notify');
+  const cntEl = document.getElementById('mqrc-notify-count');
+  if (!inp || !cntEl) return;
+  const list = inp.value.split(',').map(s => s.trim()).filter(Boolean);
+  cntEl.textContent = `Initial notifications: ${list.length} of 10`;
+  cntEl.style.color = list.length > 10 ? 'var(--p1-ink)' : '';
+  cntEl.style.fontWeight = list.length > 10 ? '700' : '';
+}
+
+function onQrcEditorSeriesChange() {
+  if (state.editingQrcId) return;
+  const series = (document.getElementById('mqrc-series') || {}).value || '400';
+  const idEl = document.getElementById('mqrc-id');
+  if (idEl) idEl.value = nextQrcIdForSeries(series);
+}
+
+function populateQrcScenarioSelect(selectedScId) {
+  const sel = document.getElementById('mqrc-scid');
+  if (!sel) return;
+  sel.innerHTML = SCENARIOS.map(sc => `<option value="${escapeHtml(sc.id)}">${escapeHtml(sc.name)} (${escapeHtml(sc.priority)})</option>`).join('');
+  if (selectedScId && SCENARIOS.some(s => s.id === selectedScId)) sel.value = selectedScId;
+}
+
+function openQrcEditor(qrcId) {
+  clearQrcEditorError();
+  const existing = qrcId ? QRC_SERIES.find(q => q.qrcId === qrcId) : null;
+  const titleEl = document.getElementById('qrc-modal-title');
+  const saveBtn = document.getElementById('btn-mqrc-save');
+  if (existing) {
+    state.editingQrcId = existing.qrcId;
+    if (titleEl) titleEl.textContent = `Edit QRC · ${existing.qrcId}`;
+    if (saveBtn) saveBtn.textContent = 'Save Changes';
+    document.getElementById('mqrc-name').value = existing.name || '';
+    document.getElementById('mqrc-series').value = existing.series || '400';
+    document.getElementById('mqrc-id').value = existing.qrcId || '';
+    document.getElementById('mqrc-ref').value = existing.ref || 'AFMAN 10-207';
+    document.getElementById('mqrc-notify').value = (existing.notify || []).join(', ');
+    populateQrcScenarioSelect(existing.scId);
+    const doneSet = new Set(state.qrcDoneSteps[existing.qrcId] || []);
+    state.qrcEditorSteps = (existing.steps || []).map((text, idx) => ({
+      text: String(text || ''),
+      done: doneSet.has(idx)
+    }));
+    if (state.qrcEditorSteps.length === 0) state.qrcEditorSteps = [{ text: '', done: false }];
+  } else {
+    state.editingQrcId = null;
+    if (titleEl) titleEl.textContent = 'Add QRC';
+    if (saveBtn) saveBtn.textContent = 'Add QRC';
+    const defSeries = state.activeQrcSeries || '400';
+    document.getElementById('mqrc-name').value = '';
+    document.getElementById('mqrc-series').value = defSeries;
+    document.getElementById('mqrc-id').value = nextQrcIdForSeries(defSeries);
+    document.getElementById('mqrc-ref').value = 'AFMAN 10-207';
+    document.getElementById('mqrc-notify').value = 'Wing Commander (WG/CC), Command Post Superintendent';
+    populateQrcScenarioSelect('security');
+    state.qrcEditorSteps = [
+      { text: 'Verify incident details and issue initial installation notification.', done: false },
+      { text: 'Record all actions, timestamps, and notifications in Command Post Events Log (Mandatory).', done: false }
+    ];
+  }
+  updateQrcNotifyCounter();
+  renderQrcEditorSteps();
+  openModal('modal-qrc-editor');
+}
+
+function renderQrcEditorSteps(focusTarget) {
+  const box = document.getElementById('mqrc-steps-list');
+  if (!box) return;
+  const total = state.qrcEditorSteps.length;
+  box.innerHTML = state.qrcEditorSteps.map((st, idx) => {
+    const n = idx + 1;
+    const isFirst = idx === 0;
+    const isLast = idx === total - 1;
+    const cantDel = total <= 1;
+    return `
+      <div class="qrc-editor-step-row" role="listitem" data-step-row="${idx}">
+        <span class="qrc-step-num" title="${st.done ? 'Step currently checked off' : 'Step pending'}">
+          ${n}${st.done ? '<span class="qrc-step-done-dot" aria-label="Checked">&#10003;</span>' : ''}
+        </span>
+        <input class="input qrc-step-input" type="text" data-step-input="${idx}" aria-label="Step ${n} text" value="${escapeHtml(st.text)}" placeholder="Enter step ${n} action…" oninput="onQrcEditorStepInput(${idx}, this.value)" />
+        <div class="qrc-step-controls">
+          <button class="btn btn-sm qrc-move-btn" type="button" data-step-move="up" data-step-idx="${idx}" aria-label="Move step ${n} up" title="Move step ${n} up" ${isFirst ? 'disabled' : ''} onclick="moveQrcEditorStep(${idx}, -1)">&#8593;</button>
+          <button class="btn btn-sm qrc-move-btn" type="button" data-step-move="down" data-step-idx="${idx}" aria-label="Move step ${n} down" title="Move step ${n} down" ${isLast ? 'disabled' : ''} onclick="moveQrcEditorStep(${idx}, 1)">&#8595;</button>
+          <button class="btn btn-sm qrc-del-step-btn" type="button" data-step-del="${idx}" aria-label="Delete step ${n}" title="Delete step ${n}" ${cantDel ? 'disabled' : ''} onclick="deleteQrcEditorStep(${idx})">&times;</button>
+        </div>
       </div>
-      <button class="btn ${lnkBtnCls} btn-safety" type="button" onclick="openLaunchModal('${qrc.scId}')">${lnkBtnTxt}</button>
-    </div>
-    <div class="stack-sm">
-      <strong style="font-size:12.5px;">Prioritized Checklist Steps (Checking logs automatically to Events Log)</strong>
-      ${qrc.steps.map((st, idx) => {
-        const done = doneArr.includes(idx);
-        const safeTxt = st.replace(/'/g, "\\'");
-        return `<label class="qrc-step ${done ? 'done' : ''}" style="cursor:pointer;">
-          <input type="checkbox" ${done ? 'checked' : ''} onchange="toggleQrcStep('${qrc.qrcId}', ${idx}, '${safeTxt}')" style="margin-top:2px;" />
-          <span><strong>Step ${idx + 1}.</strong> ${st}</span>
-        </label>`;
-      }).join('')}
-    </div>
-    <div class="card-subtle">
-      <strong style="font-size:12.5px;">Mandatory Notification List</strong>
-      <div class="chip-row" style="margin-top:6px;">${qrc.notify.map(n => `<span class="notify-tag">${n}</span>`).join('')}</div>
-    </div>
-  `;
+    `;
+  }).join('');
+
+  if (focusTarget) {
+    let targetEl = null;
+    if (focusTarget.type === 'input') {
+      targetEl = box.querySelector(`input[data-step-input="${focusTarget.idx}"]`);
+    } else if (focusTarget.type === 'move') {
+      targetEl = box.querySelector(`button[data-step-move="${focusTarget.dir}"][data-step-idx="${focusTarget.idx}"]:not([disabled])`)
+        || box.querySelector(`button[data-step-move="${focusTarget.dir === 'up' ? 'down' : 'up'}"][data-step-idx="${focusTarget.idx}"]:not([disabled])`)
+        || box.querySelector(`input[data-step-input="${focusTarget.idx}"]`);
+    }
+    if (targetEl) targetEl.focus();
+  }
+}
+
+function onQrcEditorStepInput(idx, val) {
+  if (state.qrcEditorSteps[idx]) state.qrcEditorSteps[idx].text = val;
+  clearQrcEditorError();
+}
+
+function moveQrcEditorStep(idx, delta) {
+  const next = idx + delta;
+  if (next < 0 || next >= state.qrcEditorSteps.length) return;
+  const tmp = state.qrcEditorSteps[idx];
+  state.qrcEditorSteps[idx] = state.qrcEditorSteps[next];
+  state.qrcEditorSteps[next] = tmp;
+  renderQrcEditorSteps({ type: 'move', idx: next, dir: delta < 0 ? 'up' : 'down' });
+}
+
+function addQrcEditorStep() {
+  state.qrcEditorSteps.push({ text: '', done: false });
+  renderQrcEditorSteps({ type: 'input', idx: state.qrcEditorSteps.length - 1 });
+}
+
+function deleteQrcEditorStep(idx) {
+  if (state.qrcEditorSteps.length <= 1) return;
+  state.qrcEditorSteps.splice(idx, 1);
+  renderQrcEditorSteps({ type: 'input', idx: Math.min(idx, state.qrcEditorSteps.length - 1) });
+}
+
+function saveQrcEditor() {
+  const name = (document.getElementById('mqrc-name') || {}).value.trim();
+  const series = (document.getElementById('mqrc-series') || {}).value || '400';
+  const qrcId = (document.getElementById('mqrc-id') || {}).value.trim() || nextQrcIdForSeries(series);
+  const ref = (document.getElementById('mqrc-ref') || {}).value.trim() || 'AFMAN 10-207';
+  const scId = (document.getElementById('mqrc-scid') || {}).value || (SCENARIOS[0] && SCENARIOS[0].id) || 'security';
+  const notifyRaw = (document.getElementById('mqrc-notify') || {}).value || '';
+  const notify = notifyRaw.split(',').map(s => s.trim()).filter(Boolean);
+  const cleanedSteps = state.qrcEditorSteps
+    .map(s => ({ text: String(s.text || '').trim(), done: !!s.done }))
+    .filter(s => s.text.length > 0);
+  const errEl = document.getElementById('mqrc-error');
+
+  if (!name) {
+    if (errEl) { errEl.textContent = 'Enter a QRC title before saving.'; errEl.classList.remove('hidden'); }
+    return;
+  }
+  if (cleanedSteps.length === 0) {
+    if (errEl) { errEl.textContent = 'Add at least one non-empty checklist step.'; errEl.classList.remove('hidden'); }
+    return;
+  }
+  if (notify.length > 10) {
+    if (errEl) { errEl.textContent = `Initial notifications (${notify.length}) exceed the 10-item AFMAN 10-207 guardrail. Reduce to 10 or fewer.`; errEl.classList.remove('hidden'); }
+    return;
+  }
+
+  const dup = QRC_SERIES.find(q => q.qrcId === qrcId && q.qrcId !== state.editingQrcId);
+  if (dup) {
+    if (errEl) { errEl.textContent = `QRC ID "${qrcId}" already exists. Choose a unique QRC ID.`; errEl.classList.remove('hidden'); }
+    return;
+  }
+
+  const today = todayZuluInfo();
+  const rev = `Updated ${today.isoDate}`;
+  const doneIndices = [];
+  cleanedSteps.forEach((s, i) => { if (s.done) doneIndices.push(i); });
+
+  const existing = state.editingQrcId ? QRC_SERIES.find(q => q.qrcId === state.editingQrcId) : null;
+  if (existing) {
+    const oldId = existing.qrcId;
+    existing.series = series;
+    existing.title = QRC_SERIES_LABELS[series] || `${series} Series`;
+    existing.qrcId = qrcId;
+    existing.name = name;
+    existing.ref = ref;
+    existing.rev = rev;
+    existing.scId = scId;
+    existing.notify = notify;
+    existing.steps = cleanedSteps.map(s => s.text);
+    if (oldId !== qrcId) delete state.qrcDoneSteps[oldId];
+    state.qrcDoneSteps[qrcId] = doneIndices;
+    appendEventsLog(`QRC ${qrcId}`, `Updated checklist "${name}" (${existing.steps.length} steps).`);
+    showToast(`Updated QRC "${name}"`);
+  } else {
+    const newQrc = {
+      series,
+      title: QRC_SERIES_LABELS[series] || `${series} Series`,
+      qrcId,
+      name,
+      ref,
+      rev,
+      scId,
+      notify,
+      steps: cleanedSteps.map(s => s.text)
+    };
+    QRC_SERIES.push(newQrc);
+    QRC_SERIES.sort((a, b) => String(a.series).localeCompare(String(b.series)) || String(a.qrcId).localeCompare(String(b.qrcId)));
+    state.qrcDoneSteps[qrcId] = doneIndices;
+    appendEventsLog(`QRC ${qrcId}`, `Added new checklist "${name}" (${newQrc.steps.length} steps).`);
+    showToast(`Added QRC "${name}"`);
+  }
+
+  state.activeQrcId = qrcId;
+  state.activeQrcSeries = series;
+  state.editingQrcId = null;
+  state.hasOperationalChanges = true;
+  closeModal('modal-qrc-editor');
+  renderScenariosAndQrcs();
+  renderComposerInlineQrc();
+  renderHomeActionNeeded();
+  if (state._openQrcId === qrcId) renderQrcDrawerContent(qrcId);
+  saveOpsState();
+}
+
+function openDeleteQrcConfirm(qrcId) {
+  const qrc = QRC_SERIES.find(q => q.qrcId === qrcId);
+  if (!qrc) return;
+  state.pendingDeleteQrcId = qrc.qrcId;
+  const msgEl = document.getElementById('qrc-del-msg');
+  if (msgEl) msgEl.textContent = `Delete "${qrc.name}" (${qrc.qrcId})?`;
+  openModal('modal-qrc-delete');
+  const cancelBtn = document.getElementById('btn-qrc-del-cancel');
+  if (cancelBtn) cancelBtn.focus();
+}
+
+function confirmDeleteQrc() {
+  const qrcId = state.pendingDeleteQrcId;
+  state.pendingDeleteQrcId = null;
+  const idx = QRC_SERIES.findIndex(q => q.qrcId === qrcId);
+  if (idx < 0) {
+    closeModal('modal-qrc-delete');
+    return;
+  }
+  const removed = QRC_SERIES.splice(idx, 1)[0];
+  delete state.qrcDoneSteps[removed.qrcId];
+  if (state._openQrcId === removed.qrcId) closeQrcDrawer();
+
+  const nextSameSeries = QRC_SERIES.find(q => q.series === removed.series);
+  const nextAny = nextSameSeries || QRC_SERIES[0] || null;
+  state.activeQrcId = nextAny ? nextAny.qrcId : null;
+  state.activeQrcSeries = nextAny ? nextAny.series : null;
+  state.hasOperationalChanges = true;
+  appendEventsLog(`QRC ${removed.qrcId}`, `Deleted checklist "${removed.name}".`);
+  closeModal('modal-qrc-delete');
+  renderScenariosAndQrcs();
+  renderComposerInlineQrc();
+  renderHomeActionNeeded();
+  saveOpsState();
+  showToast(`Deleted QRC "${removed.name}"`);
+}
+
+function renderScenariosAndQrcs() {
+  const listEl = document.getElementById('qrc-series-list');
+  const detailEl = document.getElementById('qrc-detail-panel');
+  const qrc = getActiveQrcRecord();
+  if (qrc) {
+    state.activeQrcId = qrc.qrcId;
+    state.activeQrcSeries = qrc.series;
+  }
+
+  if (listEl) {
+    if (QRC_SERIES.length === 0) {
+      listEl.innerHTML = `<div class="muted" style="padding:10px 6px; font-size:12px;">No QRCs configured. Use "+ Add QRC" above to create one.</div>`;
+    } else {
+      const seriesCounts = {};
+      QRC_SERIES.forEach(q => { seriesCounts[q.series] = (seriesCounts[q.series] || 0) + 1; });
+      listEl.innerHTML = QRC_SERIES.map(q => {
+        const active = qrc && qrc.qrcId === q.qrcId;
+        const label = seriesCounts[q.series] > 1 ? `${q.qrcId} · ${q.name.replace(/^QRC\s+[\d-]+\s*·\s*/i, '')}` : q.title;
+        const safeId = escapeHtml(q.qrcId);
+        return `
+          <button class="tree-item ${active ? 'active' : ''}" type="button" data-qrc-select="${safeId}" onclick="selectQrcSeries(this.dataset.qrcSelect)">
+            <span>${escapeHtml(label)}</span>
+          </button>
+        `;
+      }).join('');
+    }
+  }
+
+  if (detailEl) {
+    if (!qrc) {
+      detailEl.innerHTML = `
+        <div class="card-subtle stack-sm" style="align-items:flex-start;">
+          <strong>No QRC Selected</strong>
+          <div class="muted">All checklists have been deleted. Create a new QRC checklist to continue.</div>
+          <button class="btn btn-primary btn-sm" type="button" onclick="openQrcEditor()">+ Add QRC</button>
+        </div>
+      `;
+    } else {
+      const doneArr = state.qrcDoneSteps[qrc.qrcId] || [];
+      const lnkBtnCls = state.exerciseMode ? 'btn-ex' : 'btn-p1';
+      const lnkBtnTxt = state.exerciseMode ? 'Launch EXERCISE Linked Scenario' : 'Launch Linked Scenario';
+      const safeId = escapeHtml(qrc.qrcId);
+      const notifyCount = Array.isArray(qrc.notify) ? qrc.notify.length : 0;
+      const reviewDue = qrc.reviewDue || 'Semi-annual review: 15 Jul 2026';
+      detailEl.innerHTML = `
+        <div class="card-subtle qrc-detail-head">
+          <div>
+            <div class="row-gap" style="flex-wrap:wrap;">
+              <strong style="font-size:14px;">${escapeHtml(qrc.name)}</strong>
+              <span class="pill pill-blue">${doneArr.length}/${qrc.steps.length} steps</span>
+              <span class="pill">Initial notifications: ${notifyCount} of 10</span>
+            </div>
+            <div class="muted">${escapeHtml(qrc.ref)} · ${escapeHtml(qrc.rev)} · ${escapeHtml(reviewDue)}</div>
+          </div>
+          <div class="row-gap qrc-detail-actions">
+            <button id="btn-edit-qrc" class="btn btn-sm" type="button" data-qrc-id="${safeId}" onclick="openQrcEditor(this.dataset.qrcId)">Edit QRC</button>
+            <button id="btn-delete-qrc" class="btn btn-sm btn-danger-outline" type="button" data-qrc-id="${safeId}" onclick="openDeleteQrcConfirm(this.dataset.qrcId)">Delete QRC</button>
+            <button class="btn ${lnkBtnCls} btn-safety" type="button" onclick="openLaunchModal('${escapeHtml(qrc.scId)}')">${lnkBtnTxt}</button>
+          </div>
+        </div>
+        <div class="stack-sm">
+          <strong style="font-size:12.5px;">Prioritized Checklist Steps (Checking logs automatically to Events Log)</strong>
+          ${qrc.steps.map((st, idx) => {
+            const done = doneArr.includes(idx);
+            return `<label class="qrc-step ${done ? 'done' : ''}" style="cursor:pointer;">
+              <input type="checkbox" ${done ? 'checked' : ''} data-qrc-id="${safeId}" data-step-idx="${idx}" onchange="toggleQrcStepByIdx(this.dataset.qrcId, Number(this.dataset.stepIdx))" style="margin-top:2px;" />
+              <span><strong>Step ${idx + 1}.</strong> ${escapeHtml(st)}</span>
+            </label>`;
+          }).join('')}
+        </div>
+        <div class="card-subtle">
+          <div class="row-between">
+            <strong style="font-size:12.5px;">Mandatory Notification List</strong>
+            <span class="muted" style="font-size:11.5px;">${notifyCount} of 10 initial notifications</span>
+          </div>
+          <div class="chip-row" style="margin-top:6px;">${(qrc.notify || []).map(n => `<span class="notify-tag">${escapeHtml(n)}</span>`).join('') || '<span class="muted">None listed</span>'}</div>
+        </div>
+      `;
+    }
+  }
 
   document.getElementById('sc-all-grid').innerHTML = SCENARIOS.map(renderScenarioCard).join('');
-  document.getElementById('sc-cap-tbody').innerHTML = capQueue.map(c => `
-    <tr><td><strong>${c.title}</strong></td><td class="muted">${c.source}</td><td>${c.time}</td><td>${c.targets.toLocaleString()}</td>
-    <td class="row-gap"><button class="btn btn-primary btn-sm" type="button" onclick="openLaunchModal('${c.scId}')">Release</button><button class="btn btn-sm" type="button" onclick="loadCapDraft('${c.id}')">Edit</button></td></tr>
+  renderCapTables();
+}
+
+function renderCapTables() {
+  const tbody = document.getElementById('sc-cap-tbody');
+  if (!tbody) return;
+  tbody.innerHTML = capQueue.map(c => `
+    <tr class="cap-life-safety-row" data-cap-id="${escapeHtml(c.id)}">
+      <td>
+        <div class="cap-title-line">${renderLifeSafetyBadgeHtml(true)}<strong>${escapeHtml(c.title)}</strong></div>
+        <div class="cap-ls-note">Life Safety · overrides quiet hours</div>
+      </td>
+      <td class="muted">${escapeHtml(c.source)}</td>
+      <td>${escapeHtml(c.time)}</td>
+      <td>${c.targets.toLocaleString()}</td>
+      <td class="row-gap"><button class="btn btn-p1 btn-sm" type="button" onclick="launchCapFeed('${escapeHtml(c.id)}')">Release</button><button class="btn btn-sm" type="button" onclick="loadCapDraft('${escapeHtml(c.id)}')">Edit</button></td>
+    </tr>
   `).join('') || '<tr><td colspan="5" class="muted">No queued CAP feeds.</td></tr>';
+}
+
+function launchCapFeed(capId) {
+  const c = capQueue.find(x => x.id === capId);
+  if (!c) return;
+  const baseSc = SCENARIOS.find(s => s.id === c.scId) || SCENARIOS[1] || SCENARIOS[0];
+  openLaunchModal(c.scId, {
+    ...baseSc,
+    id: baseSc ? baseSc.id : 'weather',
+    name: c.title,
+    priority: 'P1',
+    isCapLifeSafety: true,
+    capId: c.id,
+    duty: c.duty,
+    personal: c.personal,
+    targets: c.targets
+  });
 }
 
 /* Launch Gate & All Clear (Keeps Accountability Active!) */
@@ -2862,12 +3311,14 @@ function openLaunchModal(scId, customSc) {
   state.modalScenario = sc;
   state.launchOverride = false;
 
-  document.getElementById('launch-box').className = state.exerciseMode ? 'modal-dialog modal-ex' : (sc.priority === 'P1' ? 'modal-dialog modal-p1' : 'modal-dialog');
+  document.getElementById('launch-box').className = state.exerciseMode ? 'modal-dialog modal-ex' : (sc.priority === 'P1' || sc.isCapLifeSafety ? 'modal-dialog modal-p1' : 'modal-dialog');
   document.getElementById('launch-title').textContent = formatExerciseSubject(`Launch ${sc.name}`);
-  document.getElementById('launch-sub').textContent = sc.qrcId
-    ? `Linked QRC ${sc.qrcId} opens automatically upon dispatch`
-    : 'Dispatches immediately upon verification and logs to Events Log';
-  document.getElementById('launch-pill').textContent = state.exerciseMode ? 'EXERCISE' : sc.priority;
+  document.getElementById('launch-sub').textContent = sc.isCapLifeSafety
+    ? `CAP Feed · Life Safety · overrides quiet hours${sc.qrcId ? ` · Linked QRC ${sc.qrcId}` : ''}`
+    : (sc.qrcId
+      ? `Linked QRC ${sc.qrcId} opens automatically upon dispatch`
+      : 'Dispatches immediately upon verification and logs to Events Log');
+  document.getElementById('launch-pill').textContent = state.exerciseMode ? 'EXERCISE' : (sc.isCapLifeSafety ? 'LIFE SAFETY' : sc.priority);
   document.getElementById('launch-pill').className = state.exerciseMode ? 'pill pill-ex' : (sc.priority === 'P1' ? 'pill pill-p1-solid' : 'pill pill-p2');
   const fpconPrefix = sc.id === 'fpcon'
     ? `${state.exerciseMode ? 'Exercise FPCON' : 'Live FPCON'}: ${getActiveFpcon().level} · `
@@ -2980,8 +3431,8 @@ function executeScenarioLaunch() {
   });
   closeModal('modal-launch');
   const preset = SCENARIO_COMPOSER_PRESETS[sc.id];
-  const rawDuty = preset ? preset.duty : `For Sheppard AFB. ${sc.name} alert is in effect for ${sc.scope}. Follow official protective action guidance immediately until All Clear.`;
-  const rawPers = preset ? preset.personal : `For Sheppard AFB. ${sc.name}. Follow official protective action guidance until All Clear.`;
+  const rawDuty = sc.duty || (preset ? preset.duty : `For Sheppard AFB. ${sc.name} alert is in effect for ${sc.scope}. Follow official protective action guidance immediately until All Clear.`);
+  const rawPers = sc.personal || (preset ? preset.personal : `For Sheppard AFB. ${sc.name}. Follow official protective action guidance until All Clear.`);
   const exWrap = txt => (mode === 'EXERCISE' ? `${getExercisePrefix()} — ${txt} — ${getExercisePrefix()}` : txt);
   triggerActiveAlert({
     id: generateAlertId(),
@@ -2990,7 +3441,7 @@ function executeScenarioLaunch() {
     bodyPersonal: exWrap(rawPers),
     languages: getScenarioLanguages(sc),
     targets,
-    category: mode === 'EXERCISE' ? 'Exercise' : sc.priority,
+    category: mode === 'EXERCISE' ? 'Exercise' : (sc.isCapLifeSafety ? 'Life Safety' : sc.priority),
     mode,
     channels: activeChs,
     qrcId: sc.qrcId || null,
@@ -3047,6 +3498,8 @@ function triggerActiveAlert(info) {
     exerciseKind: mode === 'EXERCISE' ? state.exerciseKind : null,
     exerciseName: isNamedEx ? String(state.exerciseName).trim() : '',
     targets: info.targets,
+    individuals: Array.isArray(info.individuals) ? info.individuals.slice() : [],
+    desktopPopup: info.desktopPopup || null,
     category: info.category || (mode === 'EXERCISE' ? 'Exercise' : 'P1'),
     mode,
     channels: info.channels || CHANNELS.filter(c => !getChannelState(c).blocked).map(c => c.name),
@@ -3064,6 +3517,8 @@ function triggerActiveAlert(info) {
   recentAlerts.unshift({
     id: rec.id, title: rec.title, category: rec.category, author: getRole().name,
     sent: zuluNow(), targets: rec.targets, mode: rec.mode,
+    individuals: rec.individuals.slice(),
+    desktopPopup: rec.desktopPopup || null,
     bodyDuty: rec.bodyDuty, bodyPersonal: rec.bodyPersonal,
     languages: rec.languages.slice(), translations: rec.translations,
     status: rec.mode === 'EXERCISE' ? 'Exercise Active' : 'Active',
@@ -3186,17 +3641,17 @@ function applyComposerTemplate(t, opts) {
   document.querySelectorAll('#comp-prio-group .seg-btn').forEach(b => b.classList.toggle('active', b.dataset.prio === t.priority));
   if (Array.isArray(t.groups) && t.groups.length) {
     state.composerGroups = new Set(t.groups);
-    let duty = 0, byod = 0, fam = 0;
-    GROUP_TARGETS.forEach(g => {
-      if (state.composerGroups.has(g.name)) { duty += g.duty; byod += g.byod; fam += g.fam; }
-    });
-    state.composerTargets = duty + byod + fam;
-    const rDuty = document.getElementById('rail-duty'); if (rDuty) rDuty.textContent = duty.toLocaleString();
-    const rByod = document.getElementById('rail-byod'); if (rByod) rByod.textContent = byod.toLocaleString();
-    const rFam = document.getElementById('rail-fam'); if (rFam) rFam.textContent = fam.toLocaleString();
-    const rZone = document.getElementById('rail-zone'); if (rZone) rZone.textContent = Array.from(state.composerGroups).join(' + ');
-    renderComposerGroups();
   }
+  if (Array.isArray(t.individuals)) {
+    state.composerIndividuals = new Set(t.individuals.filter(uid => users.some(u => u.id === uid)));
+  }
+  if (Array.isArray(t.channels) && t.channels.length) {
+    const validChs = t.channels.filter(cn => CHANNELS.some(c => c.name === cn));
+    if (validChs.length) state.composerChannels = new Set(validChs);
+  }
+  recomputeComposerTargets();
+  renderComposerGroups();
+  renderComposerIndividuals();
   if (t.langs) {
     const tplLangs = parseAlertLangCodes(t.langs);
     const firstSec = tplLangs.find(lc => lc !== 'en') || 'none';
@@ -3213,6 +3668,7 @@ function applyComposerTemplate(t, opts) {
   renderComposerScenarioPicker();
   renderComposerInlineQrc();
   renderComposerSourceIndicator();
+  scheduleSaveOpsState();
   const baseMsg = (opts && opts.toastText) ? opts.toastText : `Loaded template: ${t.name}`;
   showToast(hadScenario ? `${baseMsg} (scenario cleared)` : baseMsg);
 }
@@ -3230,8 +3686,10 @@ function loadCapDraft(capId) {
   const c = capQueue.find(x => x.id === capId);
   if (!c) return;
   state.composerSelectedScenarioId = null;
-  state.composerSource = { type: 'cap', id: c.id, name: c.title };
+  state.composerSource = { type: 'cap', id: c.id, name: c.title, lifeSafety: true };
   state.composerDirty = false;
+  state.composerPriority = 'Life Safety';
+  document.querySelectorAll('#comp-prio-group .seg-btn').forEach(b => b.classList.toggle('active', b.dataset.prio === 'Life Safety'));
   document.getElementById('comp-headline').value = c.title;
   document.getElementById('comp-msg-duty').value = c.duty;
   document.getElementById('comp-msg-personal').value = c.personal;
@@ -3246,31 +3704,136 @@ function loadCapDraft(capId) {
   renderComposerInlineQrc();
   renderComposerSourceIndicator();
   switchView('composer');
-  showToast(`Loaded CAP draft: ${c.title}`);
+  showToast(`Loaded CAP Life Safety draft: ${c.title}`);
+}
+
+function getAvailableTemplateGroupNames() {
+  const seen = new Set();
+  const out = [];
+  GROUP_TARGETS.forEach(g => {
+    if (!seen.has(g.name)) { seen.add(g.name); out.push(g.name); }
+  });
+  groups.forEach(g => {
+    if (!seen.has(g.name)) { seen.add(g.name); out.push(g.name); }
+  });
+  return out;
+}
+
+function recomputeComposerTargets() {
+  let duty = 0, byod = 0, fam = 0;
+  const knownTargetNames = new Set(GROUP_TARGETS.map(g => g.name));
+  GROUP_TARGETS.forEach(g => {
+    if (state.composerGroups.has(g.name)) { duty += g.duty; byod += g.byod; fam += g.fam; }
+  });
+  groups.forEach(dg => {
+    if (!knownTargetNames.has(dg.name) && state.composerGroups.has(dg.name)) {
+      duty += Number(dg.members) || 0;
+    }
+  });
+  const indCnt = state.composerIndividuals.size;
+  state.composerTargets = duty + byod + fam + indCnt;
+  const rDuty = document.getElementById('rail-duty'); if (rDuty) rDuty.textContent = duty.toLocaleString();
+  const rByod = document.getElementById('rail-byod'); if (rByod) rByod.textContent = byod.toLocaleString();
+  const rFam = document.getElementById('rail-fam'); if (rFam) rFam.textContent = fam.toLocaleString();
+  const rIndRow = document.getElementById('rail-ind-row');
+  const rInd = document.getElementById('rail-ind');
+  if (rIndRow) rIndRow.classList.toggle('hidden', indCnt === 0);
+  if (rInd) rInd.textContent = `+${indCnt}`;
+  const rZone = document.getElementById('rail-zone');
+  if (rZone) {
+    const grpPart = Array.from(state.composerGroups).join(' + ');
+    const indPart = indCnt > 0 ? `${indCnt} individual${indCnt === 1 ? '' : 's'}` : '';
+    rZone.textContent = grpPart && indPart ? `${grpPart} + ${indPart}` : (grpPart || indPart || 'None');
+  }
 }
 
 function renderComposerGroups() {
-  document.getElementById('comp-group-chips').innerHTML = GROUP_TARGETS.map(g => {
-    const on = state.composerGroups.has(g.name);
-    return `<button class="chip-toggle ${on ? 'active' : ''}" type="button" aria-pressed="${on}" onclick="toggleComposerGroup('${g.name}')">${g.name}</button>`;
+  const box = document.getElementById('comp-group-chips');
+  if (!box) return;
+  const baseNames = GROUP_TARGETS.map(g => g.name);
+  const extraActive = Array.from(state.composerGroups).filter(n => !baseNames.includes(n));
+  const allNames = [...baseNames, ...extraActive];
+  box.innerHTML = allNames.map(name => {
+    const on = state.composerGroups.has(name);
+    const safe = escapeHtml(name);
+    return `<button class="chip-toggle ${on ? 'active' : ''}" type="button" data-comp-group="${safe}" aria-pressed="${on}" onclick="toggleComposerGroup(this.dataset.compGroup)">${safe}</button>`;
   }).join('');
 }
 
 function toggleComposerGroup(name) {
-  if (state.composerGroups.has(name)) { if (state.composerGroups.size > 1) state.composerGroups.delete(name); }
+  if (state.composerGroups.has(name)) { if (state.composerGroups.size > 1 || state.composerIndividuals.size > 0) state.composerGroups.delete(name); }
   else {
     if (name === 'Wing-Wide') state.composerGroups.clear(); else state.composerGroups.delete('Wing-Wide');
     state.composerGroups.add(name);
   }
-  let duty = 0, byod = 0, fam = 0;
-  GROUP_TARGETS.forEach(g => { if (state.composerGroups.has(g.name)) { duty += g.duty; byod += g.byod; fam += g.fam; } });
-  state.composerTargets = duty + byod + fam;
-  document.getElementById('rail-duty').textContent = duty.toLocaleString();
-  document.getElementById('rail-byod').textContent = byod.toLocaleString();
-  document.getElementById('rail-fam').textContent = fam.toLocaleString();
-  document.getElementById('rail-zone').textContent = Array.from(state.composerGroups).join(' + ');
+  recomputeComposerTargets();
   document.getElementById('comp-verify-chk').checked = false;
-  renderComposerGroups(); syncComposerRail();
+  renderComposerGroups(); syncComposerRail(); scheduleSaveOpsState();
+}
+
+function renderComposerIndividuals() {
+  const chipsEl = document.getElementById('comp-ind-chips');
+  const cntEl = document.getElementById('comp-ind-count');
+  const listEl = document.getElementById('comp-ind-list');
+  const toggleBtn = document.getElementById('btn-comp-ind-toggle');
+  const selUsers = Array.from(state.composerIndividuals)
+    .map(uid => users.find(u => u.id === uid))
+    .filter(Boolean);
+  if (cntEl) cntEl.textContent = `(${selUsers.length} selected)`;
+  if (chipsEl) {
+    chipsEl.innerHTML = selUsers.map(u => {
+      const safeId = escapeHtml(u.id);
+      const safeName = escapeHtml(u.name);
+      return `<span class="ind-chip" data-ind-id="${safeId}"><span>${safeName}</span><button class="ind-chip-rm" type="button" aria-label="Remove ${safeName}" onclick="toggleComposerIndividual('${safeId}')">&times;</button></span>`;
+    }).join('');
+  }
+  if (toggleBtn) toggleBtn.setAttribute('aria-expanded', String(!!state.composerIndPickerOpen));
+  if (listEl) {
+    listEl.classList.toggle('hidden', !state.composerIndPickerOpen);
+    if (state.composerIndPickerOpen) {
+      const q = ((document.getElementById('comp-ind-search') || {}).value || '').trim().toLowerCase();
+      const filtered = users.filter(u => !q || `${u.name} ${u.unit} ${u.role}`.toLowerCase().includes(q));
+      listEl.innerHTML = filtered.length
+        ? filtered.map(u => {
+            const on = state.composerIndividuals.has(u.id);
+            const safeId = escapeHtml(u.id);
+            return `<button class="ind-picker-row ${on ? 'is-selected' : ''}" type="button" role="option" aria-selected="${on}" data-ind-opt="${safeId}" onclick="toggleComposerIndividual('${safeId}')">
+              <span class="ind-picker-main"><strong>${escapeHtml(u.name)}</strong><span class="muted">${escapeHtml(u.unit)}</span></span>
+              <span class="pill ${on ? 'pill-blue' : ''}">${on ? 'Selected' : '+ Add'}</span>
+            </button>`;
+          }).join('')
+        : `<div class="muted" style="padding:8px 10px; font-size:12px;">No directory people match "${escapeHtml(q)}".</div>`;
+    }
+  }
+}
+
+function toggleComposerIndividualPicker() {
+  state.composerIndPickerOpen = !state.composerIndPickerOpen;
+  renderComposerIndividuals();
+}
+
+function openComposerIndividualPicker() {
+  if (!state.composerIndPickerOpen) {
+    state.composerIndPickerOpen = true;
+    renderComposerIndividuals();
+  }
+}
+
+function onComposerIndividualSearch() {
+  state.composerIndPickerOpen = true;
+  renderComposerIndividuals();
+}
+
+function toggleComposerIndividual(uid) {
+  if (!users.some(u => u.id === uid)) return;
+  if (state.composerIndividuals.has(uid)) state.composerIndividuals.delete(uid);
+  else state.composerIndividuals.add(uid);
+  recomputeComposerTargets();
+  const chk = document.getElementById('comp-verify-chk');
+  if (chk) chk.checked = false;
+  renderComposerIndividuals();
+  syncComposerRail();
+  scheduleSaveOpsState();
 }
 
 function renderComposerChannels() {
@@ -3327,6 +3890,17 @@ function updateComposerChecks() {
   if (gvWarn) {
     const found = [...new Set([...nums, ...acros])].slice(0, 5).join(', ');
     document.getElementById('comp-gv-warn-txt').textContent = `Detected numbers/acronyms (${found}). Spell out words for Giant Voice outdoor clarity.`;
+  }
+  // CF-91: Outdoor channels warning for weather/lightning/outdoor advisories
+  const outWarnEl = document.getElementById('comp-outdoor-ch-warn');
+  if (outWarnEl) {
+    const headVal = (document.getElementById('comp-headline') || {}).value || '';
+    const isOutdoor = /tornado|lightning|severe weather|thunderstorm|storm|flightline|outdoor|hail|wind/i.test(`${headVal} ${duty}`);
+    const gvCh = CHANNELS.find(c => c.name === 'Giant / Small Voice');
+    const mpCh = CHANNELS.find(c => c.name === 'Mobile Push');
+    const gvActive = gvCh && !getChannelState(gvCh).blocked && state.composerChannels.has('Giant / Small Voice');
+    const mpActive = mpCh && !getChannelState(mpCh).blocked && state.composerChannels.has('Mobile Push');
+    outWarnEl.classList.toggle('hidden', !(isOutdoor && !gvActive && !mpActive));
   }
   state._composerHasAction = hasAction;
 }
@@ -3662,9 +4236,19 @@ function submitComposer() {
   const srcLineEl = document.getElementById('send-conf-source');
   if (srcLineEl) srcLineEl.textContent = `Source: ${getComposerSourceLabel()}`;
   document.getElementById('send-conf-zone').textContent = `${document.getElementById('rail-zone').textContent} · Signage auto-revert: ${document.getElementById('comp-signage-ttl').value}`;
+  const selIndList = Array.from(state.composerIndividuals).map(uid => users.find(u => u.id === uid)).filter(Boolean);
+  const confIndRow = document.getElementById('send-conf-individuals-row');
+  const confIndTxt = document.getElementById('send-conf-individuals');
+  if (confIndRow && confIndTxt) {
+    confIndRow.classList.toggle('hidden', selIndList.length === 0);
+    confIndTxt.textContent = selIndList.map(u => `${u.name} (${u.unit})`).join(', ');
+  }
   document.getElementById('send-conf-channels').innerHTML = activeChs.map(c => `<span class="summary-chip">${c}</span>`).join('');
   document.getElementById('send-conf-msg').textContent = state.exerciseMode ? `${getExercisePrefix()} — ${dutyMsg}` : dutyMsg;
   document.getElementById('send-conf-ov-note').classList.toggle('hidden', !state.composerOverride);
+  if (window.DesktopPopups && typeof window.DesktopPopups.renderSendConfirmationPreview === 'function') {
+    window.DesktopPopups.renderSendConfirmationPreview(state.composerPopupId, rawTitle, dutyMsg);
+  }
 
   // Populate Send Confirmation bilingual summary & translated preview (ARC-264)
   const snap = getComposerMessageSnapshot();
@@ -3772,6 +4356,13 @@ function confirmComposerSend() {
     ? window.AlertTranslations.buildAlertTranslationsBundle({ headline: snap.headline || title, duty: snap.duty, personal: snap.personal }, selLangs)
     : undefined);
   state._pendingSendBundle = null;
+  const selIndRecords = Array.from(state.composerIndividuals)
+    .map(uid => users.find(u => u.id === uid))
+    .filter(Boolean)
+    .map(u => ({ id: u.id, name: u.name, unit: u.unit }));
+  const attachedPopup = (state.composerPopupId && window.DesktopPopups && window.DesktopPopups.getPopupById)
+    ? window.DesktopPopups.getPopupById(state.composerPopupId)
+    : null;
   triggerActiveAlert({
     id: generateAlertId(),
     title,
@@ -3780,11 +4371,20 @@ function confirmComposerSend() {
     languages: selLangs,
     translations,
     targets: net,
+    individuals: selIndRecords,
+    desktopPopup: attachedPopup ? { id: attachedPopup.id, title: attachedPopup.title, severity: attachedPopup.severity, placement: attachedPopup.placement } : null,
     category: state.exerciseMode ? 'Exercise' : state.composerPriority,
     mode: state.exerciseMode ? 'EXERCISE' : 'LIVE',
     channels: activeChs,
     override: state.composerOverride
   });
+  if (attachedPopup && activeChs.includes('Desktop Pop-Up') && window.DesktopPopups && window.DesktopPopups.showOnScreen) {
+    window.DesktopPopups.showOnScreen(attachedPopup, {
+      headline: rawTitle || attachedPopup.headline,
+      body: snap.duty || attachedPopup.body,
+      exercise: state.exerciseMode
+    });
+  }
   document.getElementById('comp-verify-chk').checked = false;
   syncComposerRail();
 }
@@ -4284,16 +4884,32 @@ function renderDrafts() {
   document.getElementById('nav-drafts-cnt').textContent = drafts.length;
   const q = ((document.getElementById('drafts-search') || {}).value || '').toLowerCase();
   const rows = drafts.filter(d => !q || `${d.title} ${d.source} ${d.author}`.toLowerCase().includes(q));
-  document.getElementById('drafts-tbody').innerHTML = rows.map(d => `
-    <tr><td><strong>${d.title}</strong></td><td><span class="pill ${d.source === 'CAP Feed' ? 'pill-p2' : ''}">${d.source}</span></td><td class="muted">${d.author}</td><td>${d.targets.toLocaleString()}</td><td class="muted">${d.created}</td>
-    <td class="row-gap"><button class="btn btn-primary btn-sm" type="button" onclick="resumeDraft('${d.id}')">Edit</button><button class="btn btn-sm" type="button" onclick="deleteDraft('${d.id}')">Remove</button></td></tr>
-  `).join('') || '<tr><td colspan="6" class="muted">No saved drafts.</td></tr>';
+  document.getElementById('drafts-tbody').innerHTML = rows.map(d => {
+    const isCap = d.source === 'CAP Feed';
+    return `
+      <tr class="${isCap ? 'cap-life-safety-row' : ''}">
+        <td>
+          <div class="cap-title-line">${isCap ? renderLifeSafetyBadgeHtml(true) : ''}<strong>${escapeHtml(d.title)}</strong></div>
+          ${isCap ? '<div class="cap-ls-note">Life Safety · overrides quiet hours</div>' : ''}
+        </td>
+        <td><span class="pill ${isCap ? 'pill-p1' : ''}">${escapeHtml(d.source)}</span></td>
+        <td class="muted">${escapeHtml(d.author)}</td>
+        <td>${d.targets.toLocaleString()}</td>
+        <td class="muted">${escapeHtml(d.created)}</td>
+        <td class="row-gap"><button class="btn btn-primary btn-sm" type="button" onclick="resumeDraft('${escapeHtml(d.id)}')">Edit</button><button class="btn btn-sm" type="button" onclick="deleteDraft('${escapeHtml(d.id)}')">Remove</button></td>
+      </tr>
+    `;
+  }).join('') || '<tr><td colspan="6" class="muted">No saved drafts.</td></tr>';
 }
 function resumeDraft(id) {
   const d = drafts.find(x => x.id === id); if (!d) return;
+  const isCap = d.source === 'CAP Feed';
   state.composerSelectedScenarioId = null;
-  state.composerSource = { type: 'draft', id: d.id, name: d.title };
+  state.composerSource = { type: isCap ? 'cap' : 'draft', id: d.id, name: d.title, lifeSafety: isCap };
   state.composerDirty = false;
+  const prio = isCap ? 'Life Safety' : (d.priority || 'Advisory');
+  state.composerPriority = prio;
+  document.querySelectorAll('#comp-prio-group .seg-btn').forEach(b => b.classList.toggle('active', b.dataset.prio === prio));
   document.getElementById('comp-headline').value = d.title;
   document.getElementById('comp-msg-duty').value = d.duty;
   document.getElementById('comp-msg-personal').value = d.personal;
@@ -4326,15 +4942,18 @@ function setTemplateIoStatus(msg, variant) {
   if (!msg) {
     el.textContent = '';
     el.classList.add('hidden');
-    el.classList.remove('is-success', 'is-error');
+    el.classList.remove('is-success', 'is-error', 'is-warning');
     el.setAttribute('role', 'status');
     return;
   }
   el.textContent = msg;
-  el.classList.remove('hidden', 'is-success', 'is-error');
+  el.classList.remove('hidden', 'is-success', 'is-error', 'is-warning');
   if (variant === 'error') {
     el.classList.add('is-error');
     el.setAttribute('role', 'alert');
+  } else if (variant === 'warning') {
+    el.classList.add('is-warning');
+    el.setAttribute('role', 'status');
   } else {
     el.setAttribute('role', 'status');
     if (variant === 'success') el.classList.add('is-success');
@@ -4361,9 +4980,89 @@ function buildTemplateExportPayload(list) {
       langs: String(t.langs || 'EN'),
       author: String(t.author || getRole().name),
       duty: String(t.duty || ''),
-      personal: String(t.personal || t.duty || '')
+      personal: String(t.personal || t.duty || ''),
+      groups: Array.isArray(t.groups) ? t.groups.slice() : [],
+      individuals: Array.isArray(t.individuals) ? t.individuals.slice() : [],
+      channels: Array.isArray(t.channels) ? t.channels.slice() : []
     }))
   };
+}
+
+/* CF-39 / CF-40 / CF-44: Installation base-name & unknown-group scanner on template import */
+function scanImportedTemplateGuardrail(item) {
+  const findings = [];
+  const baseFields = [
+    { label: 'Name', text: String(item.name || '') },
+    { label: 'Long message', text: String(item.duty || '') },
+    { label: 'Condensed SMS', text: String(item.personal || '') }
+  ];
+  const foreignPatterns = [
+    /\b([A-Z][a-zA-Z0-9.'-]*(?:\s+[A-Z][a-zA-Z0-9.'-]*){0,2}\s+(?:AFB|SFB|Air Force Base|Space Force Base))\b/g,
+    /\b(Joint Base\s+[A-Z][a-zA-Z0-9.'-]*(?:-[A-Z][a-zA-Z0-9.'-]*)*(?:\s+[A-Z][a-zA-Z0-9.'-]*){0,2})\b/g,
+    /\b(JBSA|JBLM|JBMDL|JBER|JBPHH|JBA)\b/g
+  ];
+  const seenBaseFindings = new Set();
+  baseFields.forEach(f => {
+    if (!f.text) return;
+    foreignPatterns.forEach(rx => {
+      rx.lastIndex = 0;
+      let m;
+      while ((m = rx.exec(f.text)) !== null) {
+        let hit = String(m[1] || m[0] || '').trim();
+        hit = hit.replace(/^(?:For|At|To|From|Near|On|In|Of|By|The|This|All)\s+/i, '').trim();
+        if (!hit) continue;
+        if (/^Sheppard\s+(?:AFB|Air Force Base)$/i.test(hit)) continue;
+        const key = `${hit.toLowerCase()}|${f.label}`;
+        if (!seenBaseFindings.has(key)) {
+          seenBaseFindings.add(key);
+          findings.push(`Found "${hit}" in ${f.label}`);
+        }
+      }
+    });
+  });
+
+  const knownGroupNames = new Set(getAvailableTemplateGroupNames());
+  const rawGroups = [];
+  if (Array.isArray(item.groups)) rawGroups.push(...item.groups);
+  if (Array.isArray(item.groupIds)) rawGroups.push(...item.groupIds);
+  const validGroups = [];
+  const seenValidG = new Set();
+  rawGroups.forEach(g => {
+    const gStr = String(g == null ? '' : g).trim();
+    if (!gStr) return;
+    if (knownGroupNames.has(gStr)) {
+      if (!seenValidG.has(gStr)) { seenValidG.add(gStr); validGroups.push(gStr); }
+    } else {
+      findings.push(`Unknown group "${gStr}" — removed`);
+    }
+  });
+
+  const knownUserIds = new Set(users.map(u => String(u.id)));
+  const rawInds = Array.isArray(item.individuals) ? item.individuals : [];
+  const validIndividuals = [];
+  const seenInd = new Set();
+  rawInds.forEach(uid => {
+    const s = String(uid == null ? '' : uid).trim();
+    if (!s) return;
+    if (knownUserIds.has(s) && !seenInd.has(s)) {
+      seenInd.add(s);
+      validIndividuals.push(s);
+    }
+  });
+
+  const knownChannels = new Set(CHANNELS.map(c => c.name));
+  const rawChs = Array.isArray(item.channels) ? item.channels : [];
+  const validChannels = [];
+  const seenCh = new Set();
+  rawChs.forEach(ch => {
+    const s = String(ch == null ? '' : ch).trim();
+    if (knownChannels.has(s) && !seenCh.has(s)) {
+      seenCh.add(s);
+      validChannels.push(s);
+    }
+  });
+
+  return { groups: validGroups, individuals: validIndividuals, channels: validChannels, findings };
 }
 
 function exportTemplate(id) {
@@ -4455,13 +5154,35 @@ function importTemplatesFromJsonText(jsonText, filename) {
     const personal = (typeof item.personal === 'string' && item.personal.trim()) ? item.personal.trim() : duty;
     const rawOrigId = (typeof item.id === 'string' && item.id.trim()) ? item.id.trim() : '';
     const origId = rawOrigId.replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 64);
-    normalized.push({ origId, name, priority, langs, author, duty, personal });
+    const scanned = scanImportedTemplateGuardrail({
+      name,
+      duty,
+      personal,
+      groups: item.groups,
+      groupIds: item.groupIds,
+      individuals: item.individuals,
+      channels: item.channels
+    });
+    normalized.push({
+      origId,
+      name,
+      priority,
+      langs,
+      author,
+      duty,
+      personal,
+      groups: scanned.groups,
+      individuals: scanned.individuals,
+      channels: scanned.channels,
+      findings: scanned.findings
+    });
   }
 
   const existingIds = new Set(templates.map(t => String(t.id)));
   const existingNames = new Set(templates.map(t => String(t.name).trim().toLowerCase()));
   const stamp = Date.now();
   const added = [];
+  const allFindings = [];
 
   normalized.forEach((item, idx) => {
     let id = item.origId;
@@ -4487,7 +5208,7 @@ function importTemplatesFromJsonText(jsonText, filename) {
     }
     existingNames.add(finalName.toLowerCase());
 
-    added.push({
+    const rec = {
       id,
       name: finalName,
       priority: item.priority,
@@ -4495,7 +5216,16 @@ function importTemplatesFromJsonText(jsonText, filename) {
       author: item.author,
       duty: item.duty,
       personal: item.personal
-    });
+    };
+    if (item.groups.length) rec.groups = item.groups;
+    if (item.individuals.length) rec.individuals = item.individuals;
+    if (item.channels.length) rec.channels = item.channels;
+    if (item.findings.length) {
+      rec.needsReview = true;
+      rec.reviewFindings = item.findings.slice();
+      allFindings.push(...item.findings);
+    }
+    added.push(rec);
   });
 
   for (let i = added.length - 1; i >= 0; i--) {
@@ -4504,18 +5234,37 @@ function importTemplatesFromJsonText(jsonText, filename) {
   state.hasOperationalChanges = true;
   renderTemplates();
   saveOpsState();
-  const summary = added.length === 1
-    ? `Imported template "${added[0].name}" into Alert Templates library.`
-    : `Imported ${added.length} templates into Alert Templates library.`;
-  setTemplateIoStatus(summary, 'success');
-  return { ok: true, imported: added };
+  if (allFindings.length > 0) {
+    const countWord = added.length === 1 ? '1 template' : `${added.length} templates`;
+    setTemplateIoStatus(`Imported ${countWord} · Needs review: ${allFindings.join(' · ')}`, 'warning');
+  } else {
+    const summary = added.length === 1
+      ? `Imported template "${added[0].name}" into Alert Templates library.`
+      : `Imported ${added.length} templates into Alert Templates library.`;
+    setTemplateIoStatus(summary, 'success');
+  }
+  return { ok: true, imported: added, findings: allFindings };
+}
+
+function formatTemplateAudienceSummary(t) {
+  const parts = [];
+  const gArr = Array.isArray(t.groups) ? t.groups.filter(Boolean) : [];
+  const iArr = Array.isArray(t.individuals) ? t.individuals.filter(Boolean) : [];
+  const cArr = Array.isArray(t.channels) ? t.channels.filter(Boolean) : [];
+  if (gArr.length) {
+    const gTxt = gArr.length <= 2 ? gArr.join(', ') : `${gArr.slice(0, 2).join(', ')} +${gArr.length - 2}`;
+    parts.push(gTxt);
+  }
+  if (iArr.length) parts.push(`${iArr.length} ${iArr.length === 1 ? 'person' : 'people'}`);
+  if (cArr.length) parts.push(`${cArr.length} ch`);
+  return parts.length ? parts.join(' · ') : 'Composer default';
 }
 
 function renderTemplates() {
   populateComposerTemplates();
   renderComposerTemplatesStrip();
   const q = ((document.getElementById('tpl-search') || {}).value || '').toLowerCase();
-  const rows = templates.filter(t => !q || `${t.name} ${t.priority}`.toLowerCase().includes(q));
+  const rows = templates.filter(t => !q || `${t.name} ${t.priority} ${(t.groups || []).join(' ')}`.toLowerCase().includes(q));
   document.getElementById('templates-tbody').innerHTML = rows.map(t => {
     const safeId = escapeHtml(t.id);
     const safeName = escapeHtml(t.name);
@@ -4528,15 +5277,24 @@ function renderTemplates() {
       const lm = getAlertLangMeta(lc);
       return `<button class="tpl-lang-pill" type="button" data-tpl-id="${safeId}" data-tpl-lang="${lc}" aria-label="Preview ${escapeHtml(lm.label)} translation for ${safeName}" onclick="openTemplateTranslationsDrawer(this.dataset.tplId, this.dataset.tplLang)">${lm.short}</button>`;
     }).join('');
+    const reviewBadge = t.needsReview
+      ? `<span class="pill pill-p2 tpl-review-badge" title="${escapeHtml((t.reviewFindings || []).join('; '))}">Imported · Needs review</span>`
+      : '';
+    const audSummary = formatTemplateAudienceSummary(t);
     return `
-      <tr>
-        <td><strong>${safeName}</strong><div class="muted">${safeDuty}…</div></td>
+      <tr data-tpl-row="${safeId}">
+        <td>
+          <div class="row-gap" style="flex-wrap:wrap;"><strong>${safeName}</strong>${reviewBadge}</div>
+          <div class="muted">${safeDuty}…</div>
+        </td>
         <td><span class="pill ${pillCls}">${safePrio}</span></td>
+        <td><span class="tpl-audience-summary">${escapeHtml(audSummary)}</span></td>
         <td><div class="tpl-lang-list" role="group" aria-label="Template languages">${langBtnsHtml}</div></td>
         <td class="muted">${safeAuthor}</td>
         <td>
           <div class="row-gap">
             <button class="btn btn-primary btn-sm" type="button" data-tpl-id="${safeId}" onclick="useTemplateFromView(this.dataset.tplId)">Use Template</button>
+            <button class="btn btn-sm" type="button" data-tpl-id="${safeId}" data-tpl-action="edit" onclick="openTemplateEditor(this.dataset.tplId)">Edit</button>
             <button class="btn btn-sm" type="button" data-tpl-id="${safeId}" onclick="openTemplateTranslationsDrawer(this.dataset.tplId)">Translations</button>
             <button class="btn btn-sm" type="button" data-tpl-id="${safeId}" onclick="exportTemplate(this.dataset.tplId)">Export</button>
           </div>
@@ -4642,13 +5400,117 @@ function toggleTemplateModalLang(code) {
   renderTemplateModalLangs();
 }
 
-function openTemplateEditor() {
+function renderTemplateModalGroups() {
+  const box = document.getElementById('mtpl-group-chips');
+  if (!box) return;
+  const allGroups = getAvailableTemplateGroupNames();
+  box.innerHTML = allGroups.map(name => {
+    const on = state.templateModalGroups.has(name);
+    const safe = escapeHtml(name);
+    return `<button class="chip-toggle ${on ? 'active' : ''}" type="button" data-mtpl-group="${safe}" aria-pressed="${on}" onclick="toggleTemplateModalGroup(this.dataset.mtplGroup)">${safe}</button>`;
+  }).join('');
+}
+
+function toggleTemplateModalGroup(name) {
+  if (!name) return;
+  if (state.templateModalGroups.has(name)) state.templateModalGroups.delete(name);
+  else state.templateModalGroups.add(name);
+  renderTemplateModalGroups();
+}
+
+function renderTemplateModalIndividuals() {
+  const selEl = document.getElementById('mtpl-ind-selected');
+  const listEl = document.getElementById('mtpl-ind-list');
+  const cntEl = document.getElementById('mtpl-ind-count');
+  const selUsers = Array.from(state.templateModalIndividuals)
+    .map(uid => users.find(u => u.id === uid))
+    .filter(Boolean);
+  if (cntEl) cntEl.textContent = `(${selUsers.length} selected)`;
+  if (selEl) {
+    selEl.innerHTML = selUsers.map(u => {
+      const safeId = escapeHtml(u.id);
+      const safeName = escapeHtml(u.name);
+      return `<span class="ind-chip" data-mtpl-ind-chip="${safeId}"><span>${safeName}</span><button class="ind-chip-rm" type="button" aria-label="Remove ${safeName}" onclick="toggleTemplateModalIndividual('${safeId}')">&times;</button></span>`;
+    }).join('');
+  }
+  if (listEl) {
+    const q = ((document.getElementById('mtpl-ind-search') || {}).value || '').trim().toLowerCase();
+    const filtered = users.filter(u => !q || `${u.name} ${u.unit} ${u.role}`.toLowerCase().includes(q));
+    listEl.innerHTML = filtered.length
+      ? filtered.map(u => {
+          const on = state.templateModalIndividuals.has(u.id);
+          const safeId = escapeHtml(u.id);
+          return `<button class="ind-picker-row ${on ? 'is-selected' : ''}" type="button" role="option" aria-selected="${on}" data-mtpl-ind="${safeId}" onclick="toggleTemplateModalIndividual('${safeId}')">
+            <span class="ind-picker-main"><strong>${escapeHtml(u.name)}</strong><span class="muted">${escapeHtml(u.unit)}</span></span>
+            <span class="pill ${on ? 'pill-blue' : ''}">${on ? 'Selected' : '+ Add'}</span>
+          </button>`;
+        }).join('')
+      : `<div class="muted" style="padding:8px 10px; font-size:12px;">No matching directory personnel.</div>`;
+  }
+}
+
+function toggleTemplateModalIndividual(uid) {
+  if (!uid) return;
+  if (state.templateModalIndividuals.has(uid)) state.templateModalIndividuals.delete(uid);
+  else state.templateModalIndividuals.add(uid);
+  renderTemplateModalIndividuals();
+}
+
+function renderTemplateModalChannels() {
+  const box = document.getElementById('mtpl-channel-chips');
+  if (!box) return;
+  box.innerHTML = CHANNELS.map(ch => {
+    const on = state.templateModalChannels.has(ch.name);
+    const safe = escapeHtml(ch.name);
+    return `<button class="chip-toggle ${on ? 'active' : ''}" type="button" data-mtpl-channel="${safe}" aria-pressed="${on}" onclick="toggleTemplateModalChannel(this.dataset.mtplChannel)">${safe}</button>`;
+  }).join('');
+}
+
+function toggleTemplateModalChannel(name) {
+  if (!name) return;
+  if (state.templateModalChannels.has(name)) state.templateModalChannels.delete(name);
+  else state.templateModalChannels.add(name);
+  renderTemplateModalChannels();
+}
+
+function openTemplateEditor(id) {
   const err = document.getElementById('mtpl-error');
   if (err) { err.textContent = ''; err.classList.add('hidden'); }
-  state.templateModalLangs = new Set(['en']);
+  const searchInp = document.getElementById('mtpl-ind-search');
+  if (searchInp) searchInp.value = '';
+
+  const existing = id ? templates.find(t => t.id === id) : null;
+  const titleEl = document.getElementById('tpl-modal-title');
+  if (existing) {
+    state.editingTemplateId = existing.id;
+    if (titleEl) titleEl.textContent = 'Edit Template';
+    document.getElementById('mtpl-name').value = existing.name || '';
+    document.getElementById('mtpl-prio').value = existing.priority || 'Urgent';
+    document.getElementById('mtpl-duty').value = existing.duty || '';
+    document.getElementById('mtpl-pers').value = existing.personal || '';
+    state.templateModalLangs = new Set(parseAlertLangCodes(existing.langs || 'EN'));
+    state.templateModalGroups = new Set(Array.isArray(existing.groups) ? existing.groups : []);
+    state.templateModalIndividuals = new Set(Array.isArray(existing.individuals) ? existing.individuals : []);
+    state.templateModalChannels = new Set(Array.isArray(existing.channels) ? existing.channels : []);
+  } else {
+    state.editingTemplateId = null;
+    if (titleEl) titleEl.textContent = 'New Template';
+    document.getElementById('mtpl-name').value = '';
+    document.getElementById('mtpl-prio').value = 'Urgent';
+    document.getElementById('mtpl-duty').value = '';
+    document.getElementById('mtpl-pers').value = '';
+    state.templateModalLangs = new Set(['en']);
+    state.templateModalGroups = new Set();
+    state.templateModalIndividuals = new Set();
+    state.templateModalChannels = new Set();
+  }
+  renderTemplateModalGroups();
+  renderTemplateModalIndividuals();
+  renderTemplateModalChannels();
   renderTemplateModalLangs();
   openModal('modal-template');
 }
+
 function saveTemplate() {
   const name = document.getElementById('mtpl-name').value.trim(), duty = document.getElementById('mtpl-duty').value.trim();
   const err = document.getElementById('mtpl-error');
@@ -4660,10 +5522,51 @@ function saveTemplate() {
   const langsFormatted = window.AlertTranslations
     ? window.AlertTranslations.formatLangCodesList(Array.from(state.templateModalLangs))
     : 'EN';
-  templates.unshift({ id: 'TPL-' + Date.now(), name, priority: document.getElementById('mtpl-prio').value, langs: langsFormatted, author: getRole().name, duty, personal: document.getElementById('mtpl-pers').value.trim() || duty });
+  const personal = document.getElementById('mtpl-pers').value.trim() || duty;
+  const priority = document.getElementById('mtpl-prio').value;
+  const groupsArr = Array.from(state.templateModalGroups);
+  const individualsArr = Array.from(state.templateModalIndividuals);
+  const channelsArr = Array.from(state.templateModalChannels);
+
+  const editTarget = state.editingTemplateId ? templates.find(t => t.id === state.editingTemplateId) : null;
+  if (editTarget) {
+    editTarget.name = name;
+    editTarget.priority = priority;
+    editTarget.langs = langsFormatted;
+    editTarget.duty = duty;
+    editTarget.personal = personal;
+    editTarget.groups = groupsArr;
+    editTarget.individuals = individualsArr;
+    editTarget.channels = channelsArr;
+    const rescan = scanImportedTemplateGuardrail({ name, duty, personal, groups: groupsArr, individuals: individualsArr, channels: channelsArr });
+    editTarget.needsReview = rescan.findings.length > 0;
+    editTarget.reviewFindings = rescan.findings;
+    state.editingTemplateId = null;
+    state.hasOperationalChanges = true;
+    closeModal('modal-template');
+    renderTemplates();
+    saveOpsState();
+    setTemplateIoStatus(`Updated template "${name}".`, 'success');
+    showToast(`Updated template "${name}"`);
+    return;
+  }
+
+  templates.unshift({
+    id: 'TPL-' + Date.now(),
+    name,
+    priority,
+    langs: langsFormatted,
+    author: getRole().name,
+    duty,
+    personal,
+    groups: groupsArr,
+    individuals: individualsArr,
+    channels: channelsArr
+  });
   document.getElementById('mtpl-name').value = '';
   document.getElementById('mtpl-duty').value = '';
   document.getElementById('mtpl-pers').value = '';
+  state.editingTemplateId = null;
   state.hasOperationalChanges = true;
   closeModal('modal-template');
   renderTemplates();
@@ -4931,6 +5834,8 @@ function openAlertDetailDrawer(id, selectedLang) {
         <div class="row-between"><span class="muted">Targeted</span><strong>${Number(a.targets || 0).toLocaleString()}</strong></div>
         <div class="row-between"><span class="muted">Status</span><span class="pill ${a.pillCls || 'pill-blue'}">${escapeHtml(a.status || 'Active')}</span></div>
         <div class="row-between"><span class="muted">Languages</span><strong>${langs.map(c => getAlertLangMeta(c).short).join(', ')}</strong></div>
+        ${Array.isArray(src.individuals) && src.individuals.length ? `<div class="row-between"><span class="muted">Individual Recipients</span><strong>${escapeHtml(src.individuals.map(x => x.name || x).join(', '))}</strong></div>` : ''}
+        ${src.desktopPopup ? `<div class="row-between"><span class="muted">Desktop Pop-Up</span><strong>${escapeHtml(src.desktopPopup.title)} (${escapeHtml(src.desktopPopup.placement)})</strong></div>` : ''}
       </div>
       <div class="stack-sm">
         <span class="field-label" style="margin-bottom:0;">Dispatched Alert ${hasSecondary ? 'Translations' : 'Copy'}</span>
@@ -4964,6 +5869,9 @@ function executeDestructive() {
   if (p.kind === 'reset-demo') {
     closeModal('modal-destructive');
     try { window.localStorage.removeItem(OPS_STATE_KEY); } catch (e) { /* ignore */ }
+    if (window.DesktopPopups && typeof window.DesktopPopups.resetAllToDefaults === 'function') {
+      window.DesktopPopups.resetAllToDefaults();
+    }
     state.composerDirty = false;
     state.hasOperationalChanges = false;
     state.activeAlerts = [];
@@ -8523,6 +9431,7 @@ function refreshAll() {
   renderApiServer();
   renderConfirmations();
   renderComposerGroups();
+  renderComposerIndividuals();
   renderComposerLanguages();
   updateTranslationPreview();
   renderComposerScenarioPicker();
@@ -8534,6 +9443,9 @@ function refreshAll() {
   renderExerciseIdentityUi();
   renderHomeActionNeeded();
   syncComposerRail();
+  if (window.DesktopPopups && typeof window.DesktopPopups.renderAll === 'function') {
+    window.DesktopPopups.renderAll();
+  }
 }
 
 document.addEventListener('DOMContentLoaded', () => {

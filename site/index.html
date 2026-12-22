@@ -58,6 +58,12 @@
                 <span>Templates</span>
               </span>
             </button>
+            <button class="nav-item" type="button" role="tab" aria-selected="false" data-view="popups" aria-label="Desktop Window Pop-Ups" title="Desktop Window Pop-Ups">
+              <span class="nav-item-left">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><line x1="2" y1="9" x2="22" y2="9"/><circle cx="6" cy="6.5" r="0.8" fill="currentColor"/><circle cx="9.5" cy="6.5" r="0.8" fill="currentColor"/></svg>
+                <span>Desktop Pop-Ups</span>
+              </span>
+            </button>
             <button class="nav-item" type="button" role="tab" aria-selected="false" data-view="accountability" aria-label="Personnel Accountability" title="Personnel Accountability">
               <span class="nav-item-left">
                 <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
@@ -501,7 +507,7 @@
             <div class="tab-strip" id="home-dash-tabs" role="tablist" aria-label="Command Dashboard views">
               <button class="tab-btn active" type="button" role="tab" aria-selected="true" data-htab="inbox" onclick="setHomeDashTab('inbox')">Alert Inbox</button>
               <button class="tab-btn" type="button" role="tab" aria-selected="false" data-htab="recent" onclick="setHomeDashTab('recent')">Recent Sends</button>
-              <button class="tab-btn" type="button" role="tab" aria-selected="false" data-htab="cap" onclick="setHomeDashTab('cap')">Queued CAP Feeds <span class="status-tag status-tag-p2" id="home-cap-cnt">2</span></button>
+              <button class="tab-btn" type="button" role="tab" aria-selected="false" data-htab="cap" onclick="setHomeDashTab('cap')">Queued CAP Feeds <span class="status-tag status-tag-p1" id="home-cap-cnt">2</span></button>
               <button class="tab-btn" type="button" role="tab" aria-selected="false" data-htab="profile" onclick="setHomeDashTab('profile')">Profile</button>
               <button class="tab-btn" type="button" role="tab" aria-selected="false" data-htab="devices" onclick="setHomeDashTab('devices')">Devices</button>
               <button class="tab-btn" type="button" role="tab" aria-selected="false" data-htab="assigned" onclick="setHomeDashTab('assigned')">Assigned Groups</button>
@@ -632,11 +638,22 @@
                   </div>
                 </div>
 
-                <!-- Recipient Groups & Bilingual Second Language Selector (ARC-264) -->
+                <!-- Recipient Groups, Individual Recipients & Bilingual Second Language Selector (ARC-264 / ARC-265) -->
                 <div class="grid-2">
-                  <div>
-                    <span class="field-label">Target Groups</span>
-                    <div class="chip-row" id="comp-group-chips"></div>
+                  <div class="stack-sm">
+                    <div>
+                      <span class="field-label">Target Groups</span>
+                      <div class="chip-row" id="comp-group-chips"></div>
+                    </div>
+                    <div id="comp-ind-section" class="comp-ind-section">
+                      <div class="row-between" style="margin-bottom:4px;">
+                        <label class="field-label" for="comp-ind-search" style="margin-bottom:0;">Individual Recipients <span id="comp-ind-count" class="muted" style="font-weight:500;">(0 selected)</span></label>
+                        <button id="btn-comp-ind-toggle" class="btn btn-sm" type="button" aria-expanded="false" aria-controls="comp-ind-list" onclick="toggleComposerIndividualPicker()" style="min-height:26px; padding:2px 8px; font-size:11.5px;">Browse People</button>
+                      </div>
+                      <div id="comp-ind-chips" class="chip-row" aria-label="Selected individual recipients"></div>
+                      <input id="comp-ind-search" class="input" type="search" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="Search directory people by name or unit…" aria-label="Search individual recipients" style="min-height:30px; padding:4px 8px; font-size:12.5px; margin-top:4px;" oninput="onComposerIndividualSearch()" onfocus="openComposerIndividualPicker()" />
+                      <div id="comp-ind-list" class="ind-picker-list hidden" role="listbox" aria-label="Directory people"></div>
+                    </div>
                   </div>
                   <div>
                     <label class="field-label" for="comp-trans-sel">Second Language</label>
@@ -661,8 +678,25 @@
                   <span class="muted" id="comp-ch-summary">7 of 7 channels active</span>
                 </div>
                 <div class="chip-row" id="comp-channel-chips"></div>
+                <div id="comp-outdoor-ch-warn" class="card-subtle hidden" role="alert" style="background:var(--p2-bg); border-color:var(--p2-border); color:var(--p2-ink); font-size:12px;">
+                  <strong>Outdoor channels not selected:</strong> Enable Giant / Small Voice or Mobile Push for outdoor weather or lightning advisories.
+                </div>
                 <div id="comp-zero-ch-warn" class="card-subtle hidden" style="background:var(--p1-bg); border-color:var(--p1-border); color:var(--p1-ink); font-size:12px;">
                   Select at least one active channel to send this notification.
+                </div>
+
+                <!-- Desktop Window Pop-Up Attachment (ARC-272) -->
+                <div class="card-subtle stack-sm" id="comp-popup-section">
+                  <div class="row-between">
+                    <label class="field-label" for="comp-popup-sel" style="margin-bottom:0;">Desktop Window Pop-Up</label>
+                    <div class="row-gap">
+                      <button id="btn-comp-popup-preview" class="btn btn-sm" type="button" disabled onclick="window.DesktopPopups && window.DesktopPopups.previewAttachedInComposer()">Preview Pop-Up</button>
+                      <button class="btn btn-sm" type="button" onclick="switchView('popups')">Manage Pop-Ups</button>
+                    </div>
+                  </div>
+                  <select id="comp-popup-sel" class="select" aria-label="Attach Desktop Window Pop-Up template" onchange="window.DesktopPopups && window.DesktopPopups.onComposerPopupChange()">
+                    <option value="">None (Standard Desktop Notification)</option>
+                  </select>
                 </div>
 
                 <div class="grid-2">
@@ -715,6 +749,7 @@
                   <div class="row-between"><span class="muted">On-Base Duty / GFE</span><strong id="rail-duty">742</strong></div>
                   <div class="row-between"><span class="muted">BYOD &amp; TDY Personnel</span><strong id="rail-byod">231</strong></div>
                   <div class="row-between"><span class="muted">Off-Base Families</span><strong id="rail-fam">111</strong></div>
+                  <div id="rail-ind-row" class="row-between hidden"><span class="muted">Individual Recipients</span><strong id="rail-ind" style="color:var(--blue-ink);">+0</strong></div>
                   <div id="rail-deployed-row" class="row-between hidden"><span class="muted">Known Deployed Excluded</span><strong style="color:var(--blue-ink);">-46</strong></div>
                 </div>
               </div>
@@ -722,6 +757,7 @@
               <div class="stack-sm" style="font-size:12.5px;">
                 <div class="row-between"><span class="muted">Target Zone</span><strong id="rail-zone" style="text-align:right;">North Gate + Wing Ops</strong></div>
                 <div class="row-between"><span class="muted">Active Channels</span><strong id="rail-channels">7 of 7</strong></div>
+                <div id="rail-popup-row" class="row-between hidden"><span class="muted">Desktop Pop-Up</span><strong id="rail-popup-val" style="text-align:right;">None</strong></div>
                 <div class="row-between"><span class="muted">PA &amp; Signage</span><strong id="rail-hw">2 GV · 8 Signage</strong></div>
                 <div class="row-between"><span class="muted">Signage Revert</span><strong id="rail-ttl">2 hours</strong></div>
               </div>
@@ -1016,7 +1052,7 @@
             <div class="tab-strip" id="sc-tabs" role="tablist" aria-label="Scenarios and QRCs tabs">
               <button class="tab-btn active" type="button" role="tab" aria-selected="true" data-sc-tab="qrcs" onclick="setScenariosTab('qrcs')">QRC Series (100–700)</button>
               <button class="tab-btn" type="button" role="tab" aria-selected="false" data-sc-tab="table41" onclick="setScenariosTab('table41')">Table 4.1 Scenarios (11)</button>
-              <button class="tab-btn" type="button" role="tab" aria-selected="false" data-sc-tab="cap" onclick="setScenariosTab('cap')">Inbound CAP Feeds <span class="status-tag status-tag-p2" id="sc-cap-cnt">2</span></button>
+              <button class="tab-btn" type="button" role="tab" aria-selected="false" data-sc-tab="cap" onclick="setScenariosTab('cap')">Inbound CAP Feeds <span class="status-tag status-tag-p1" id="sc-cap-cnt">2</span></button>
             </div>
 
             <!-- QRC Series 100-700 Interactive Split -->
@@ -1045,7 +1081,10 @@
               </div>
               <div class="split-tree">
                 <div class="card-subtle" style="padding:10px;">
-                  <div class="field-label" style="padding:2px 6px;">QRC Series</div>
+                  <div class="row-between" style="padding:2px 4px 8px;">
+                    <div class="field-label" style="margin:0;">QRC Series</div>
+                    <button id="btn-add-qrc" class="btn btn-primary btn-sm" type="button" onclick="openQrcEditor()" style="min-height:30px; padding:4px 9px;">+ Add QRC</button>
+                  </div>
                   <div class="tree-list" id="qrc-series-list"></div>
                 </div>
                 <div id="qrc-detail-panel" class="stack"></div>
@@ -1343,7 +1382,184 @@
               </div>
             </div>
             <div id="tpl-io-status" class="tpl-io-status hidden" role="status" aria-live="polite"></div>
-            <div class="table-wrap"><table class="data-table"><thead><tr><th>Template Name</th><th>Priority</th><th>Languages</th><th>Author</th><th>Actions</th></tr></thead><tbody id="templates-tbody"></tbody></table></div>
+            <div class="table-wrap"><table class="data-table"><thead><tr><th>Template Name</th><th>Priority</th><th>Audience &amp; Channels</th><th>Languages</th><th>Author</th><th>Actions</th></tr></thead><tbody id="templates-tbody"></tbody></table></div>
+          </div>
+        </section>
+
+        <!-- 8B. DESKTOP WINDOW POP-UPS BUILDER (ARC-272) -->
+        <section id="view-popups" class="view-panel" aria-label="Desktop Window Pop-Ups">
+          <div class="stack">
+            <div class="card">
+              <div class="section-head">
+                <div>
+                  <h2 class="section-title">Desktop Window Pop-Up Builder</h2>
+                  <div class="section-sub">AETC / USAF MAJCOM baselines and customizable Sheppard AFB non-blocking desktop pop-up templates</div>
+                </div>
+                <div class="row-gap">
+                  <button id="btn-popup-test-screen" class="btn btn-sm" type="button" onclick="window.DesktopPopups && window.DesktopPopups.testCurrentOnScreen()">Test Pop-Up on Screen</button>
+                  <button id="btn-popup-new" class="btn btn-primary btn-sm" type="button" onclick="window.DesktopPopups && window.DesktopPopups.startNewLocal()">+ New Local Pop-Up</button>
+                </div>
+              </div>
+              <div id="popup-builder-status" class="tpl-io-status hidden" role="status" aria-live="polite"></div>
+
+              <!-- MAJCOM Baselines (6 Read-Only Standards) -->
+              <div class="stack-sm" style="margin-bottom:16px;">
+                <div class="row-between">
+                  <div>
+                    <strong style="font-size:13.5px;">MAJCOM Baseline Templates (AETC / USAF Standards)</strong>
+                    <div class="muted" style="font-size:12px;">Read-only baselines · Use directly in an alert or Clone to Local to customize</div>
+                  </div>
+                  <span class="pill pill-majcom">6 MAJCOM Baselines</span>
+                </div>
+                <div id="popup-majcom-grid" class="dpop-majcom-grid"></div>
+              </div>
+
+              <!-- Builder + Live Interactive Desktop Frame Split -->
+              <div class="dpop-builder-split">
+                <div class="card-subtle stack" id="popup-editor-card">
+                  <div class="row-between">
+                    <strong id="popup-editor-heading" style="font-size:14px;">Previewing MAJCOM Baseline</strong>
+                    <span id="popup-editor-mode-badge" class="pill pill-majcom">Read-Only Baseline</span>
+                  </div>
+                  <div id="popup-readonly-note" class="card-subtle" style="background:var(--blue-bg); border-color:var(--blue-border); font-size:12px;">
+                    <strong>MAJCOM Baseline (Read-Only):</strong> Click <strong>Clone to Local</strong> on any baseline or <strong>+ New Local Pop-Up</strong> to edit fields.
+                  </div>
+                  <div class="grid-2">
+                    <div>
+                      <label class="field-label" for="pop-title">Template Title</label>
+                      <input id="pop-title" class="input" type="text" autocomplete="off" spellcheck="false" autocapitalize="off" autocorrect="off" oninput="window.DesktopPopups.onBuilderFieldChange()" />
+                    </div>
+                    <div>
+                      <label class="field-label" for="pop-severity">Severity Tier</label>
+                      <select id="pop-severity" class="select" onchange="window.DesktopPopups.onBuilderFieldChange()">
+                        <option value="Routine Advisory">Routine Advisory</option>
+                        <option value="Urgent">Urgent</option>
+                        <option value="Life Safety">Life Safety</option>
+                      </select>
+                    </div>
+                  </div>
+                  <div class="grid-2">
+                    <div>
+                      <label class="field-label" for="pop-color">Header Banner Color</label>
+                      <div class="row-gap">
+                        <div id="pop-color-swatches" class="dpop-swatches" role="group" aria-label="Preset header colors"></div>
+                        <input id="pop-color" class="input dpop-color-input" type="color" aria-label="Custom banner hex color" oninput="window.DesktopPopups.onBuilderFieldChange()" />
+                      </div>
+                    </div>
+                    <div>
+                      <label class="field-label" for="pop-icon">Icon / Logo Badge</label>
+                      <select id="pop-icon" class="select" onchange="window.DesktopPopups.onBuilderFieldChange()">
+                        <option value="shield">Wing Shield</option>
+                        <option value="alert">Emergency Warning</option>
+                        <option value="bolt">Severe Weather / Lightning</option>
+                        <option value="lock">Lockdown / Security</option>
+                        <option value="megaphone">Installation Broadcast</option>
+                        <option value="check">All Clear Check</option>
+                      </select>
+                    </div>
+                  </div>
+                  <div>
+                    <label class="field-label" for="pop-headline">Headline</label>
+                    <input id="pop-headline" class="input" type="text" autocomplete="off" oninput="window.DesktopPopups.onBuilderFieldChange()" />
+                  </div>
+                  <div>
+                    <label class="field-label" for="pop-body">Body Text (Auto-prefaced with "For Sheppard AFB.")</label>
+                    <textarea id="pop-body" class="textarea" rows="3" oninput="window.DesktopPopups.onBuilderFieldChange()"></textarea>
+                  </div>
+                  <div class="grid-2">
+                    <div>
+                      <label class="field-label" for="pop-placement">Screen Placement</label>
+                      <select id="pop-placement" class="select" onchange="window.DesktopPopups.onBuilderFieldChange()">
+                        <option value="top-right">Top-Right Toast</option>
+                        <option value="center-modal">Center Modal</option>
+                        <option value="bottom-ticker">Bottom Ticker</option>
+                        <option value="full-screen">Full-Screen Life Safety</option>
+                      </select>
+                    </div>
+                    <div>
+                      <label class="field-label" for="pop-ack-label">Acknowledgment Button Label</label>
+                      <input id="pop-ack-label" class="input" type="text" autocomplete="off" oninput="window.DesktopPopups.onBuilderFieldChange()" />
+                    </div>
+                  </div>
+                  <div class="grid-3">
+                    <div>
+                      <label class="field-label" for="pop-resp-mode">Response Requested</label>
+                      <select id="pop-resp-mode" class="select" onchange="window.DesktopPopups.onBuilderFieldChange()">
+                        <option value="ack">Acknowledge Only</option>
+                        <option value="accountability">Personnel Accountability (Safe / Assist)</option>
+                      </select>
+                    </div>
+                    <div>
+                      <label class="field-label" for="pop-sound">Sound / Chime</label>
+                      <select id="pop-sound" class="select" onchange="window.DesktopPopups.onBuilderFieldChange()">
+                        <option value="none">Silent (No Audio)</option>
+                        <option value="soft-chime">Soft Chime</option>
+                        <option value="chime-double">Double Alert Chime</option>
+                        <option value="urgent-pulse">Urgent Attention Pulse</option>
+                        <option value="klaxon-3">Life Safety Alert Tone</option>
+                      </select>
+                    </div>
+                    <div>
+                      <label class="field-label" for="pop-auto-dismiss">Auto-Dismiss (sec)</label>
+                      <input id="pop-auto-dismiss" class="input" type="number" min="0" max="300" step="5" oninput="window.DesktopPopups.onBuilderFieldChange()" />
+                    </div>
+                  </div>
+                  <div id="pop-auto-dismiss-hint" class="muted" style="font-size:11.5px; margin-top:-6px;"></div>
+                  <div class="row-between" style="padding-top:4px;">
+                    <button class="btn btn-sm" type="button" onclick="window.DesktopPopups.testCurrentOnScreen()">Preview on Screen</button>
+                    <button id="btn-popup-save" class="btn btn-primary btn-sm hidden" type="button" onclick="window.DesktopPopups.saveLocalForm()">Save Local Pop-Up</button>
+                  </div>
+                </div>
+
+                <!-- Live Interactive Desktop Preview Frame -->
+                <div class="card-subtle stack-sm" id="popup-preview-pane">
+                  <div class="row-between">
+                    <div>
+                      <strong style="font-size:13.5px;">Live Interactive Desktop Preview</strong>
+                      <div id="popup-preview-meta" class="muted" style="font-size:11.5px;">Non-blocking recipient display</div>
+                    </div>
+                    <button class="btn btn-sm" type="button" onclick="window.DesktopPopups.resetPreviewState()">Reset Preview</button>
+                  </div>
+                  <div id="popup-desktop-frame" class="dpop-desktop-frame" aria-label="Simulated recipient desktop screen">
+                    <div class="dpop-mock-app" aria-hidden="true">
+                      <div class="dpop-mock-titlebar">
+                        <span>Workstation WS-CP-04 · Outlook — Inbox (Active Window · Uninterrupted)</span>
+                        <span class="dpop-mock-dots"><i></i><i></i><i></i></span>
+                      </div>
+                      <div class="dpop-mock-content">
+                        <div class="dpop-mock-line w-60"></div>
+                        <div class="dpop-mock-line w-85"></div>
+                        <div class="dpop-mock-line w-45"></div>
+                        <div class="dpop-mock-line w-75"></div>
+                      </div>
+                    </div>
+                    <div id="popup-desktop-slot" class="dpop-desktop-slot slot-top-right"></div>
+                    <div class="dpop-mock-taskbar" aria-hidden="true">
+                      <span>Windows · NIPRNet GFE</span>
+                      <span>Ping Alert Desktop Client · Ready</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Local Pop-Up Templates Table -->
+              <div class="stack-sm" style="margin-top:18px;">
+                <div class="row-between">
+                  <div>
+                    <strong style="font-size:13.5px;">Local Pop-Up Templates <span class="pill pill-blue" id="popup-local-count">2</span></strong>
+                    <div class="muted" style="font-size:12px;">Customizable Sheppard AFB desktop templates persisted locally</div>
+                  </div>
+                </div>
+                <div class="table-wrap">
+                  <table class="data-table">
+                    <thead>
+                      <tr><th>Template</th><th>Severity</th><th>Placement</th><th>Timer</th><th>Actions</th></tr>
+                    </thead>
+                    <tbody id="popup-local-tbody"></tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
           </div>
         </section>
 
@@ -2166,6 +2382,9 @@
           </div>
           <div id="send-conf-source" class="send-conf-source"></div>
           <div class="muted" id="send-conf-zone" style="margin-top:3px;">North Gate + Wing Ops</div>
+          <div id="send-conf-individuals-row" class="hidden" style="margin-top:6px; padding-top:6px; border-top:1px dashed var(--border); font-size:12px;">
+            <span class="muted">Individual Recipients: </span><strong id="send-conf-individuals"></strong>
+          </div>
         </div>
         <div>
           <span class="field-label">Active Delivery Channels</span>
@@ -2182,6 +2401,10 @@
           </div>
           <div class="chip-row" id="send-conf-lang-pills"></div>
           <div id="send-conf-translations" class="send-conf-translations hidden"></div>
+        </div>
+        <div id="send-conf-popup-row" class="card-subtle hidden stack-sm">
+          <span class="field-label" style="margin-bottom:0;">Attached Desktop Window Pop-Up</span>
+          <div id="send-conf-popup-preview"></div>
         </div>
         <div id="send-conf-ov-note" class="card-subtle hidden" style="background:var(--p1-bg); border-color:var(--p1-border); color:var(--p1-ink); font-size:12px;">
           <strong>Emergency Override ON:</strong> Will play full-volume audio on silenced / Do Not Disturb devices.
@@ -2335,8 +2558,88 @@
   </div>
 
   <div id="modal-save-geo" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="save-geo-title"><div class="modal-dialog"><div class="modal-header"><h2 class="modal-title" id="save-geo-title" tabindex="-1">Save Geofence</h2></div><div class="modal-body"><div><label class="field-label" for="sgeo-name">Name</label><input id="sgeo-name" class="input" type="text" /></div><div><label class="field-label" for="sgeo-prio">Priority</label><select id="sgeo-prio" class="select"><option value="P1">P1 Critical</option><option value="P2">P2 Warning</option><option value="Operational">Operational</option></select></div></div><div class="modal-footer modal-footer-split"><button class="btn" type="button" onclick="closeModal('modal-save-geo')">Cancel</button><button class="btn btn-primary" type="button" onclick="confirmSaveGeofence()">Save</button></div></div></div>
-  <div id="modal-template" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="tpl-modal-title"><div class="modal-dialog"><div class="modal-header"><h2 class="modal-title" id="tpl-modal-title" tabindex="-1">New Template</h2></div><div class="modal-body"><div class="grid-2"><div><label class="field-label" for="mtpl-name">Name</label><input id="mtpl-name" class="input" type="text" spellcheck="false" autocapitalize="off" autocorrect="off" oninput="document.getElementById('mtpl-error').classList.add('hidden')" /></div><div><label class="field-label" for="mtpl-prio">Priority</label><select id="mtpl-prio" class="select"><option value="Life Safety">Life Safety</option><option value="Urgent" selected>Urgent</option><option value="Advisory">Advisory</option><option value="Routine">Routine</option></select></div></div><div><label class="field-label" for="mtpl-duty">Long Message</label><textarea id="mtpl-duty" class="textarea" rows="2" spellcheck="false" autocapitalize="off" autocorrect="off" oninput="document.getElementById('mtpl-error').classList.add('hidden')"></textarea></div><div><label class="field-label" for="mtpl-pers">Condensed SMS</label><textarea id="mtpl-pers" class="textarea" rows="2" spellcheck="false" autocapitalize="off" autocorrect="off"></textarea></div><div><span class="field-label">Languages</span><div class="chip-row" id="mtpl-lang-chips" role="group" aria-label="Template languages"></div></div><div id="mtpl-error" class="gis-inline-error hidden" role="alert" aria-live="polite"></div></div><div class="modal-footer modal-footer-split"><button class="btn" type="button" onclick="closeModal('modal-template')">Cancel</button><button class="btn btn-primary" type="button" onclick="saveTemplate()">Save</button></div></div></div>
+  <div id="modal-template" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="tpl-modal-title"><div class="modal-dialog modal-lg"><div class="modal-header"><h2 class="modal-title" id="tpl-modal-title" tabindex="-1">New Template</h2></div><div class="modal-body"><div class="grid-2"><div><label class="field-label" for="mtpl-name">Name</label><input id="mtpl-name" class="input" type="text" autocomplete="off" spellcheck="false" autocapitalize="off" autocorrect="off" oninput="document.getElementById('mtpl-error').classList.add('hidden')" /></div><div><label class="field-label" for="mtpl-prio">Priority</label><select id="mtpl-prio" class="select"><option value="Life Safety">Life Safety</option><option value="Urgent" selected>Urgent</option><option value="Advisory">Advisory</option><option value="Routine">Routine</option></select></div></div><div><label class="field-label" for="mtpl-duty">Long Message</label><textarea id="mtpl-duty" class="textarea" rows="2" spellcheck="false" autocapitalize="off" autocorrect="off" oninput="document.getElementById('mtpl-error').classList.add('hidden')"></textarea></div><div><label class="field-label" for="mtpl-pers">Condensed SMS</label><textarea id="mtpl-pers" class="textarea" rows="2" spellcheck="false" autocapitalize="off" autocorrect="off"></textarea></div><div><span class="field-label">Target Groups / Units</span><div class="chip-row" id="mtpl-group-chips" role="group" aria-label="Template target groups"></div></div><div><label class="field-label" for="mtpl-ind-search">Individual People <span id="mtpl-ind-count" class="muted" style="font-weight:500;">(0 selected)</span></label><div id="mtpl-ind-selected" class="chip-row" style="margin-bottom:6px;" aria-label="Selected template individuals"></div><input id="mtpl-ind-search" class="input" type="search" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="Filter directory personnel by name or unit…" oninput="renderTemplateModalIndividuals()" /><div id="mtpl-ind-list" class="ind-picker-list" role="listbox" aria-label="Selectable directory personnel"></div></div><div><span class="field-label">Delivery Channels</span><div class="chip-row" id="mtpl-channel-chips" role="group" aria-label="Template delivery channels"></div></div><div><span class="field-label">Second Language</span><div class="chip-row" id="mtpl-lang-chips" role="group" aria-label="Template languages"></div></div><div id="mtpl-error" class="gis-inline-error hidden" role="alert" aria-live="polite"></div></div><div class="modal-footer modal-footer-split"><button class="btn" type="button" onclick="closeModal('modal-template')">Cancel</button><button id="btn-mtpl-save" class="btn btn-primary" type="button" onclick="saveTemplate()">Save</button></div></div></div>
   <div id="modal-scenario" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="sc-modal-title"><div class="modal-dialog"><div class="modal-header"><h2 class="modal-title" id="sc-modal-title" tabindex="-1">New Scenario</h2></div><div class="modal-body"><div class="grid-2"><div><label class="field-label" for="msc-name">Name</label><input id="msc-name" class="input" type="text" /></div><div><label class="field-label" for="msc-prio">Priority</label><select id="msc-prio" class="select"><option value="P1">P1 Critical</option><option value="P2" selected>P2 Warning</option></select></div></div><div class="grid-2"><div><label class="field-label" for="msc-zone">Scope</label><input id="msc-zone" class="input" type="text" value="Installation Perimeter" /></div><div><label class="field-label" for="msc-cnt">Targets</label><input id="msc-cnt" class="input" type="number" value="1200" /></div></div></div><div class="modal-footer modal-footer-split"><button class="btn" type="button" onclick="closeModal('modal-scenario')">Cancel</button><button class="btn btn-primary" type="button" onclick="saveScenario()">Save</button></div></div></div>
+  <!-- QRC Add / Edit Modal (ARC-266) -->
+  <div id="modal-qrc-editor" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="qrc-modal-title">
+    <div class="modal-dialog modal-lg">
+      <div class="modal-header">
+        <div>
+          <h2 class="modal-title" id="qrc-modal-title" tabindex="-1">Add QRC</h2>
+          <div class="muted" id="qrc-modal-sub">AFMAN 10-207 QRC Series 100–700 checklist editor</div>
+        </div>
+      </div>
+      <div class="modal-body">
+        <div class="grid-2">
+          <div>
+            <label class="field-label" for="mqrc-name">QRC Title / Name</label>
+            <input id="mqrc-name" class="input" type="text" autocomplete="off" spellcheck="false" autocapitalize="off" autocorrect="off" placeholder="e.g., QRC 400-02 · Perimeter Breach Response" oninput="clearQrcEditorError()" />
+          </div>
+          <div>
+            <label class="field-label" for="mqrc-series">Series / Category (100–700)</label>
+            <select id="mqrc-series" class="select" onchange="onQrcEditorSeriesChange()">
+              <option value="100">100 Emergency Management</option>
+              <option value="200">200 Aircraft</option>
+              <option value="300">300 Recalls</option>
+              <option value="400" selected>400 Security</option>
+              <option value="500">500 Weather</option>
+              <option value="600">600 Nuclear</option>
+              <option value="700">700 Miscellaneous</option>
+            </select>
+          </div>
+        </div>
+        <div class="grid-3">
+          <div>
+            <label class="field-label" for="mqrc-id">QRC ID</label>
+            <input id="mqrc-id" class="input" type="text" autocomplete="off" spellcheck="false" autocapitalize="off" autocorrect="off" placeholder="e.g., 400-02" oninput="clearQrcEditorError()" />
+          </div>
+          <div>
+            <label class="field-label" for="mqrc-ref">Reference</label>
+            <input id="mqrc-ref" class="input" type="text" autocomplete="off" spellcheck="false" autocapitalize="off" autocorrect="off" placeholder="e.g., AFMAN 10-207" />
+          </div>
+          <div>
+            <label class="field-label" for="mqrc-scid">Linked Scenario</label>
+            <select id="mqrc-scid" class="select"></select>
+          </div>
+        </div>
+        <div>
+          <div class="row-between" style="margin-bottom:4px;">
+            <label class="field-label" for="mqrc-notify" style="margin-bottom:0;">Mandatory Initial Notifications (comma-separated)</label>
+            <span id="mqrc-notify-count" class="muted" style="font-size:12px;">Initial notifications: 0 of 10</span>
+          </div>
+          <input id="mqrc-notify" class="input" type="text" autocomplete="off" spellcheck="false" autocapitalize="off" autocorrect="off" placeholder="Wing Commander (WG/CC), EOC Director, Command Post Superintendent" oninput="updateQrcNotifyCounter()" />
+        </div>
+        <div>
+          <div class="row-between" style="margin-bottom:6px;">
+            <span class="field-label" style="margin-bottom:0;">Checklist Steps (Move Up / Move Down preserves checked state)</span>
+            <button id="btn-mqrc-add-step" class="btn btn-sm" type="button" onclick="addQrcEditorStep()">+ Add Step</button>
+          </div>
+          <div id="mqrc-steps-list" class="qrc-editor-steps" role="list" aria-label="QRC checklist steps"></div>
+        </div>
+        <div id="mqrc-error" class="gis-inline-error hidden" role="alert" aria-live="polite"></div>
+      </div>
+      <div class="modal-footer modal-footer-split">
+        <button class="btn" type="button" onclick="closeModal('modal-qrc-editor')">Cancel</button>
+        <button id="btn-mqrc-save" class="btn btn-primary" type="button" onclick="saveQrcEditor()">Save QRC</button>
+      </div>
+    </div>
+  </div>
+  <!-- Delete QRC Confirmation Dialog (ARC-266) -->
+  <div id="modal-qrc-delete" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="qrc-del-title">
+    <div class="modal-dialog modal-p1">
+      <div class="modal-header">
+        <h2 class="modal-title" id="qrc-del-title" tabindex="-1" style="color:var(--p1-ink);">Delete QRC Checklist</h2>
+      </div>
+      <div class="modal-body">
+        <p id="qrc-del-msg" style="margin:0;"></p>
+        <div class="card-subtle" style="font-size:12px;">This action removes the checklist and its step progress from this console and records an entry in the Command Post Events Log.</div>
+      </div>
+      <div class="modal-footer modal-footer-split">
+        <button id="btn-qrc-del-cancel" class="btn btn-safety-cancel" type="button" onclick="closeModal('modal-qrc-delete')">Cancel</button>
+        <button id="btn-qrc-del-confirm" class="btn btn-p1 btn-safety" type="button" onclick="confirmDeleteQrc()">Delete</button>
+      </div>
+    </div>
+  </div>
   <div id="modal-user" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="usr-modal-title"><div class="modal-dialog"><div class="modal-header"><h2 class="modal-title" id="usr-modal-title" tabindex="-1">Add Recipient</h2></div><div class="modal-body"><div class="grid-2"><div><label class="field-label" for="musr-name">Rank &amp; Name</label><input id="musr-name" class="input" type="text" /></div><div><label class="field-label" for="musr-unit">Unit</label><select id="musr-unit" class="select"><option>82nd Civil Engineer Sq</option><option>82nd Training Group</option><option>82nd Logistics Readiness Sq</option><option>80th Flying Training Wing (Tenant)</option></select></div></div><div class="grid-2"><div><label class="field-label" for="musr-dev">Device Policy</label><select id="musr-dev" class="select"><option value="GFE">GFE (CAC/PKI)</option><option value="BYOD">BYOD Receive-Only</option></select></div><div><label class="field-label" for="musr-loc">Location Mode</label><select id="musr-loc" class="select"><option>Location Off</option><option>Always-On Low-Battery</option><option>On-Alert-Response Only</option></select></div></div></div><div class="modal-footer modal-footer-split"><button class="btn" type="button" onclick="closeModal('modal-user')">Cancel</button><button class="btn btn-primary" type="button" onclick="saveUser()">Add</button></div></div></div>
   <div id="modal-group" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="grp-modal-title"><div class="modal-dialog"><div class="modal-header"><h2 class="modal-title" id="grp-modal-title" tabindex="-1">New Group</h2></div><div class="modal-body"><div class="grid-2"><div><label class="field-label" for="mgrp-name">Group Name</label><input id="mgrp-name" class="input" type="text" /></div><div><label class="field-label" for="mgrp-type">Type</label><select id="mgrp-type" class="select"><option value="Assigned">Assigned</option><option value="Opt-In">Opt-In</option></select></div></div></div><div class="modal-footer modal-footer-split"><button class="btn" type="button" onclick="closeModal('modal-group')">Cancel</button><button class="btn btn-primary" type="button" onclick="saveGroup()">Create</button></div></div></div>
   <div id="modal-needs" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="needs-modal-title"><div class="modal-dialog"><div class="modal-header"><h2 class="modal-title" id="needs-modal-title" tabindex="-1">Log Needs Assessment (M&amp;FRC Handoff)</h2></div><div class="modal-body"><div class="grid-2"><div><label class="field-label" for="mneeds-who">Member / Family</label><input id="mneeds-who" class="input" type="text" placeholder="e.g., SSgt M. Bennett" /></div><div><label class="field-label" for="mneeds-cat">Category</label><select id="mneeds-cat" class="select"><option value="lodging">Temporary Lodging</option><option value="medical">Medical / Care</option><option value="transport">Transportation</option><option value="financial">Financial / Legal</option></select></div></div><div><label class="field-label" for="mneeds-note">Notes for M&amp;FRC Case Manager</label><textarea id="mneeds-note" class="textarea" rows="2"></textarea></div></div><div class="modal-footer modal-footer-split"><button class="btn" type="button" onclick="closeModal('modal-needs')">Cancel</button><button class="btn btn-primary" type="button" onclick="submitNeeds()">Hand Off to M&amp;FRC</button></div></div></div>
@@ -2759,8 +3062,29 @@
     <button id="toast-dismiss-btn" class="toast-dismiss-btn" type="button" aria-label="Dismiss notification" onclick="dismissCurrentToast()">&times;</button>
   </div>
 
+  <!-- Delete Local Desktop Pop-Up Confirmation Dialog (ARC-272) -->
+  <div id="modal-popup-delete" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="popup-del-title">
+    <div class="modal-dialog modal-p1">
+      <div class="modal-header">
+        <h2 class="modal-title" id="popup-del-title" tabindex="-1" style="color:var(--p1-ink);">Delete Local Pop-Up Template</h2>
+      </div>
+      <div class="modal-body">
+        <p id="popup-del-msg" style="margin:0;"></p>
+        <div class="card-subtle" style="font-size:12px;">MAJCOM baselines are never affected. This removes only the selected local template.</div>
+      </div>
+      <div class="modal-footer modal-footer-split">
+        <button id="btn-popup-del-cancel" class="btn btn-safety-cancel" type="button" onclick="closeModal('modal-popup-delete')">Cancel</button>
+        <button id="btn-popup-del-confirm" class="btn btn-p1 btn-safety" type="button" onclick="window.DesktopPopups && window.DesktopPopups.confirmDeleteLocal()">Delete</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Non-Blocking On-Screen Desktop Pop-Up Overlay Layer (ARC-272 / CF-09) -->
+  <div id="desktop-popup-overlay-layer" class="dpop-overlay-layer hidden" aria-live="polite" aria-label="Desktop Window Pop-Up notifications"></div>
+
   <script src="./alert-translations.js"></script>
   <script src="./app.js"></script>
+  <script src="./window-popups.js"></script>
   <script src="./qrcode.js"></script>
   <script src="./pwa-companion.js"></script>
   <script src="./telemetry.js"></script>
