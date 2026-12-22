@@ -381,6 +381,54 @@
     }
   }
 
+  function applyDeviceDelta(device, counts) {
+    if (device && device.deviceId) {
+      var prev = companion.devices.get(device.deviceId) || {};
+      var merged = Object.assign({}, prev, device);
+      companion.devices.set(device.deviceId, merged);
+    }
+    if (counts && typeof counts === 'object') {
+      companion.lastCounts = counts;
+    }
+    renderDevices();
+  }
+
+  function fetchRoomSnapshot() {
+    if (!companion.relayAvailable || !companion.code) return Promise.resolve(null);
+    return fetch('/api/pair/' + encodeURIComponent(companion.code) + '/snapshot', { cache: 'no-store' })
+      .then(function (res) { return res.ok ? res.json() : null; })
+      .then(function (data) {
+        if (data && data.room) applyRoomSnapshot(data.room);
+        return data && data.room ? data.room : null;
+      })
+      .catch(function (err) {
+        console.warn('[PwaCompanion] snapshot fetch error:', err);
+        return null;
+      });
+  }
+
+  function setRelayHealth(status, pendingCount) {
+    var el = getEl('monitoring-relay-health-txt');
+    var pendEl = getEl('monitoring-relay-pending-txt');
+    var n = Number(pendingCount || 0);
+    var isEx = (typeof state !== 'undefined' && Boolean(state.exerciseMode));
+    if (el) {
+      if (status === 'down' || status === 'error' || status === 'not-receiving') {
+        el.textContent = 'Relay: Not receiving responses · use phone/radio check-in';
+        el.className = isEx ? 'status-tag status-tag-ex' : 'status-tag status-tag-p1';
+      } else if (status === 'degraded') {
+        el.textContent = 'Relay: Degraded · ' + n + ' responses pending';
+        el.className = 'status-tag status-tag-p2';
+      } else {
+        el.textContent = 'Relay: OK';
+        el.className = 'status-tag status-tag-p3';
+      }
+    }
+    if (pendEl) {
+      pendEl.textContent = n + ' responses pending';
+    }
+  }
+
   function openRelayStream() {
     closeRelayStream();
     if (!companion.relayAvailable || !companion.code) return;
@@ -388,27 +436,53 @@
       var es = new EventSource('/api/pair/' + encodeURIComponent(companion.code) + '/stream?role=console');
       companion.sse = es;
 
+      es.addEventListener('open', function () {
+        setRelayHealth('ok', 0);
+      });
+
       es.addEventListener('state', function (ev) {
         try {
-          applyRoomSnapshot(JSON.parse(ev.data));
-        } catch (_) { /* ignore */ }
+          var data = JSON.parse(ev.data);
+          if (data && Array.isArray(data.devices)) {
+            applyRoomSnapshot(data);
+          } else if (data && data.counts) {
+            applyDeviceDelta(null, data.counts);
+          }
+          setRelayHealth('ok', 0);
+        } catch (err) {
+          console.warn('[PwaCompanion] state parse error:', err);
+        }
       });
 
       es.addEventListener('device_update', function (ev) {
         try {
           var data = JSON.parse(ev.data);
           if (data && data.room) applyRoomSnapshot(data.room);
-        } catch (_) { /* ignore */ }
+          else if (data && (data.device || data.counts)) applyDeviceDelta(data.device, data.counts);
+        } catch (err) {
+          console.warn('[PwaCompanion] device_update parse error:', err);
+        }
       });
 
       es.addEventListener('ack', function (ev) {
         try {
           var data = JSON.parse(ev.data);
           if (data && data.room) applyRoomSnapshot(data.room);
+          else if (data && (data.device || data.counts)) applyDeviceDelta(data.device, data.counts);
           if (data && data.ack) handleIncomingAck(data.ack);
-        } catch (_) { /* ignore */ }
+          setRelayHealth('ok', 0);
+        } catch (err) {
+          console.warn('[PwaCompanion] ack parse error:', err);
+        }
       });
-    } catch (_) { /* ignore */ }
+
+      es.addEventListener('error', function () {
+        setRelayHealth('degraded', companion.pendingResponses || 1);
+      });
+    } catch (err) {
+      setRelayHealth('degraded', 1);
+      console.warn('[PwaCompanion] EventSource open error:', err);
+    }
   }
 
   function probeRelayOnce() {
@@ -1012,6 +1086,12 @@
     window.ensureCompanionSessionReady = ensureSessionReady;
     window.openCompanionDrawer = openCompanionDrawer;
     window.switchCompanionTab = switchTab;
+    window.PwaCompanion = {
+      setRelayHealth: setRelayHealth,
+      fetchRoomSnapshot: fetchRoomSnapshot,
+      applyDeviceDelta: applyDeviceDelta,
+      handleIncomingAck: handleIncomingAck
+    };
   }
 
   if (document.readyState === 'loading') {

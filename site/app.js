@@ -40,17 +40,17 @@ const ROLES = {
 
 /* AFMAN 10-207 Table 4.1 Complete Notification Scenarios (Initial 6: 4 P1 + 2 P2) */
 const SCENARIOS = [
-  { id: 'shooter', name: 'Active Shooter / Lockdown', priority: 'P1', scope: 'Building 420 Area (100-mi option)', targets: 2480, qrcId: '400-01', has100Mi: true, channels: ['Desktop Pop-Up', 'Mobile Push', 'Two-Way SMS', 'Outbound Voice', 'Email', 'Digital Signage', 'Giant / Small Voice'] },
-  { id: 'weather', name: 'Tornado / Severe Weather Warning', priority: 'P2', scope: 'Installation + 20-Mile Ring', targets: 5022, qrcId: '500-01', has100Mi: false, channels: ['Desktop Pop-Up', 'Mobile Push', 'Two-Way SMS', 'Outbound Voice', 'Email', 'Digital Signage', 'Giant / Small Voice'] },
-  { id: 'cbrn', name: 'CBRN / Hazmat Release', priority: 'P1', scope: 'Downwind Shelter-in-Place Sector', targets: 2146, qrcId: '100-01', has100Mi: false, channels: ['Desktop Pop-Up', 'Mobile Push', 'Two-Way SMS', 'Outbound Voice', 'Email', 'Digital Signage', 'Giant / Small Voice'] },
-  { id: 'recall', name: 'Recall / CAT / EOC Activation', priority: 'P1', scope: 'Crisis Action Team & EOC Roster', targets: 380, qrcId: '300-01', has100Mi: false, channels: ['Desktop Pop-Up', 'Mobile Push', 'Two-Way SMS', 'Outbound Voice', 'Email'] },
+  { id: 'shooter', name: 'Active Shooter / Lockdown', priority: 'P1', scope: 'Building 420 Area (100-mi option)', targets: 2480, qrcId: '400-01', has100Mi: true, channels: ['Desktop Pop-Up', 'Mobile Push', 'Two-Way SMS', 'On-Base VoIP / Voice', 'External Email', 'Digital Signage', 'Giant / Small Voice'] },
+  { id: 'weather', name: 'Tornado / Severe Weather Warning', priority: 'P2', scope: 'Installation + 20-Mile Ring', targets: 5022, qrcId: '500-01', has100Mi: false, channels: ['Desktop Pop-Up', 'Mobile Push', 'Two-Way SMS', 'On-Base VoIP / Voice', 'External Email', 'Digital Signage', 'Giant / Small Voice'] },
+  { id: 'cbrn', name: 'CBRN / Hazmat Release', priority: 'P1', scope: 'Downwind Shelter-in-Place Sector', targets: 2146, qrcId: '100-01', has100Mi: false, channels: ['Desktop Pop-Up', 'Mobile Push', 'Two-Way SMS', 'On-Base VoIP / Voice', 'External Email', 'Digital Signage', 'Giant / Small Voice'] },
+  { id: 'recall', name: 'Recall / CAT / EOC Activation', priority: 'P1', scope: 'Crisis Action Team & EOC Roster', targets: 380, qrcId: '300-01', has100Mi: false, channels: ['Desktop Pop-Up', 'Mobile Push', 'Two-Way SMS', 'On-Base VoIP / Voice', 'External Email'] },
   { id: 'security', name: 'Security Incident', priority: 'P1', scope: 'Installation Perimeter & Access Gates', targets: 2480, qrcId: '400-03', has100Mi: false, channels: ['Desktop Pop-Up', 'Mobile Push', 'Two-Way SMS', 'Digital Signage', 'Giant / Small Voice'] },
-  { id: 'fpcon', name: 'FPCON Change', priority: 'P2', scope: 'All Installation Personnel & Signage', targets: 5022, qrcId: '400-02', has100Mi: false, channels: ['Desktop Pop-Up', 'Mobile Push', 'Email', 'Digital Signage'] },
-  { id: 'afpaas', name: 'Personnel Accountability (AFPAAS)', priority: 'P2', scope: 'All Covered Personnel & Families', targets: 5340, qrcId: '300-02', has100Mi: false, channels: ['Desktop Pop-Up', 'Mobile Push', 'Two-Way SMS', 'Outbound Voice', 'Email'] },
-  { id: 'disaster', name: 'Natural Disaster', priority: 'P1', scope: 'Installation + 50-Mile GAOI', targets: 5340, qrcId: '100-03', has100Mi: false, channels: ['Desktop Pop-Up', 'Mobile Push', 'Two-Way SMS', 'Outbound Voice', 'Email', 'Digital Signage', 'Giant / Small Voice'] },
-  { id: 'closure', name: 'Base Closure', priority: 'P2', scope: 'All Installation Gates & Personnel', targets: 5022, qrcId: '100-02', has100Mi: false, channels: ['Desktop Pop-Up', 'Mobile Push', 'Two-Way SMS', 'Email', 'Digital Signage'] },
-  { id: 'delay', name: 'Delayed Reporting', priority: 'P2', scope: 'All Assigned & Tenant Personnel', targets: 5022, qrcId: '500-02', has100Mi: false, channels: ['Desktop Pop-Up', 'Mobile Push', 'Two-Way SMS', 'Email'] },
-  { id: 'hurcon', name: 'HURCON / TCCOR Posture Change', priority: 'P2', scope: 'Installation + Off-Base Families', targets: 5340, qrcId: '500-03', has100Mi: false, channels: ['Desktop Pop-Up', 'Mobile Push', 'Two-Way SMS', 'Email', 'Digital Signage'] }
+  { id: 'fpcon', name: 'FPCON Change', priority: 'P2', scope: 'All Installation Personnel & Signage', targets: 5022, qrcId: '400-02', has100Mi: false, channels: ['Desktop Pop-Up', 'Mobile Push', 'External Email', 'Digital Signage'] },
+  { id: 'afpaas', name: 'Personnel Accountability (AFPAAS)', priority: 'P2', scope: 'All Covered Personnel & Families', targets: 5340, qrcId: '300-02', has100Mi: false, channels: ['Desktop Pop-Up', 'Mobile Push', 'Two-Way SMS', 'On-Base VoIP / Voice', 'External Email'] },
+  { id: 'disaster', name: 'Natural Disaster', priority: 'P1', scope: 'Installation + 50-Mile GAOI', targets: 5340, qrcId: '100-03', has100Mi: false, channels: ['Desktop Pop-Up', 'Mobile Push', 'Two-Way SMS', 'On-Base VoIP / Voice', 'External Email', 'Digital Signage', 'Giant / Small Voice'] },
+  { id: 'closure', name: 'Base Closure', priority: 'P2', scope: 'All Installation Gates & Personnel', targets: 5022, qrcId: '100-02', has100Mi: false, channels: ['Desktop Pop-Up', 'Mobile Push', 'Two-Way SMS', 'External Email', 'Digital Signage'] },
+  { id: 'delay', name: 'Delayed Reporting', priority: 'P2', scope: 'All Assigned & Tenant Personnel', targets: 5022, qrcId: '500-02', has100Mi: false, channels: ['Desktop Pop-Up', 'Mobile Push', 'Two-Way SMS', 'External Email'] },
+  { id: 'hurcon', name: 'HURCON / TCCOR Posture Change', priority: 'P2', scope: 'Installation + Off-Base Families', targets: 5340, qrcId: '500-03', has100Mi: false, channels: ['Desktop Pop-Up', 'Mobile Push', 'Two-Way SMS', 'External Email', 'Digital Signage'] }
 ];
 
 /* QRC Series 100-700 (AFMAN 10-207) */
@@ -2267,6 +2267,8 @@ function renderComposerInlineQrc() {
   const safeQrcId = escapeHtml(qrc.qrcId);
   const btnCls = state.exerciseMode ? 'btn-ex' : (sc.priority === 'P1' ? 'btn-p1' : 'btn-p2');
   const btnTxt = state.exerciseMode ? 'Launch EXERCISE Scenario' : 'Launch Scenario';
+  const bp = window.BatchBPermissions;
+  const canLaunch = bp ? bp.canLaunchBaseWide(bp.getEvaluatedUser(), bp.getCapabilities(), state.exerciseMode) : true;
   box.classList.remove('hidden');
   box.innerHTML = `
     <div class="row-between">
@@ -2278,7 +2280,7 @@ function renderComposerInlineQrc() {
         <div class="muted">${escapeHtml(qrc.ref)} · ${escapeHtml(qrc.rev)} · Synced with Scenarios &amp; QRCs view</div>
       </div>
       <div class="row-gap">
-        <button id="btn-comp-launch-scenario" class="btn ${btnCls} btn-sm" type="button" onclick="openLaunchModal('${escapeHtml(sc.id)}')">${btnTxt}</button>
+        ${canLaunch ? `<button id="btn-comp-launch-scenario" class="btn ${btnCls} btn-sm" type="button" onclick="openLaunchModal('${escapeHtml(sc.id)}')">${btnTxt}</button>` : ''}
         <button class="btn btn-sm" type="button" onclick="clearComposerScenarioSelection()">Clear</button>
       </div>
     </div>
@@ -2689,6 +2691,19 @@ function renderScenarioCard(sc) {
   const pillLbl = state.exerciseMode ? 'EXERCISE' : sc.priority;
   const btnCls = state.exerciseMode ? 'btn-ex' : (sc.priority === 'P1' ? 'btn-p1' : 'btn-p2');
   const btnTxt = state.exerciseMode ? 'Launch EXERCISE' : 'Launch';
+  const bp = window.BatchBPermissions;
+  const evUser = bp ? bp.getEvaluatedUser() : null;
+  const caps = bp ? bp.getCapabilities(evUser) : { canSendLive: true, canSendExercise: true };
+  const canLaunch = bp ? bp.canLaunchBaseWide(evUser, caps, state.exerciseMode) : true;
+  const isUngrantedEoc = evUser && evUser.role === 'EOC / CAT' && !evUser.canSendAlerts;
+
+  // DEF-002 (SM-19, SM-24, SM-25): Remove Launch for UCC/IG; Open as Draft for ungranted EOC/CAT
+  let actionHtml = '';
+  if (canLaunch) {
+    actionHtml = `<button class="btn ${btnCls} btn-safety" type="button" onclick="openLaunchModal('${sc.id}')">${btnTxt}</button>`;
+  } else if (isUngrantedEoc) {
+    actionHtml = `<button class="btn btn-sm" type="button" onclick="openScenarioAsDraft('${sc.id}')">Open as Draft</button>`;
+  }
   return `
     <div class="scenario-card" data-sc-id="${sc.id}">
       <div>
@@ -2700,10 +2715,28 @@ function renderScenarioCard(sc) {
       </div>
       <div class="sc-bottom">
         <span class="sc-count">${sc.targets.toLocaleString()} personnel</span>
-        <button class="btn ${btnCls} btn-safety" type="button" onclick="openLaunchModal('${sc.id}')">${btnTxt}</button>
+        ${actionHtml}
       </div>
     </div>
   `;
+}
+
+function openScenarioAsDraft(scId) {
+  const sc = SCENARIOS.find(s => s.id === scId);
+  if (!sc) return;
+  switchView('composer');
+  const preset = SCENARIO_COMPOSER_PRESETS[sc.id];
+  const h = document.getElementById('comp-headline');
+  const d = document.getElementById('comp-msg-duty');
+  const p = document.getElementById('comp-msg-personal');
+  if (h) h.value = sc.name;
+  if (d) d.value = (preset && preset.duty) || `For Sheppard AFB. ${sc.name}. Follow official protective action guidance until All Clear.`;
+  if (p) p.value = (preset && preset.personal) || `For Sheppard AFB. ${sc.name}. Follow official guidance.`;
+  state.composerSelectedScenarioId = sc.id;
+  updateComposerChecks();
+  syncComposerRail();
+  renderComposerInlineQrc();
+  showToast(`Opened "${sc.name}" in draft-only mode`);
 }
 
 function toggleHomeAllScenarios() {
@@ -3207,6 +3240,11 @@ function renderScenariosAndQrcs() {
       const safeId = escapeHtml(qrc.qrcId);
       const notifyCount = Array.isArray(qrc.notify) ? qrc.notify.length : 0;
       const reviewDue = qrc.reviewDue || 'Semi-annual review: 15 Jul 2026';
+      const bp = window.BatchBPermissions;
+      const evUser = bp ? bp.getEvaluatedUser() : null;
+      const caps = bp ? bp.getCapabilities(evUser) : { canManageTemplatesQrcs: true };
+      const canManageQrc = Boolean(caps.canManageTemplatesQrcs);
+      const canLaunch = bp ? bp.canLaunchBaseWide(evUser, caps, state.exerciseMode) : true;
       detailEl.innerHTML = `
         <div class="card-subtle qrc-detail-head">
           <div>
@@ -3218,9 +3256,9 @@ function renderScenariosAndQrcs() {
             <div class="muted">${escapeHtml(qrc.ref)} · ${escapeHtml(qrc.rev)} · ${escapeHtml(reviewDue)}</div>
           </div>
           <div class="row-gap qrc-detail-actions">
-            <button id="btn-edit-qrc" class="btn btn-sm" type="button" data-qrc-id="${safeId}" onclick="openQrcEditor(this.dataset.qrcId)">Edit QRC</button>
-            <button id="btn-delete-qrc" class="btn btn-sm btn-danger-outline" type="button" data-qrc-id="${safeId}" onclick="openDeleteQrcConfirm(this.dataset.qrcId)">Delete QRC</button>
-            <button class="btn ${lnkBtnCls} btn-safety" type="button" onclick="openLaunchModal('${escapeHtml(qrc.scId)}')">${lnkBtnTxt}</button>
+            ${canManageQrc ? `<button id="btn-edit-qrc" class="btn btn-sm" type="button" data-qrc-id="${safeId}" onclick="openQrcEditor(this.dataset.qrcId)">Edit QRC</button>` : ''}
+            ${canManageQrc ? `<button id="btn-delete-qrc" class="btn btn-sm btn-danger-outline" type="button" data-qrc-id="${safeId}" onclick="openDeleteQrcConfirm(this.dataset.qrcId)">Delete QRC</button>` : ''}
+            ${canLaunch ? `<button class="btn ${lnkBtnCls} btn-safety" type="button" onclick="openLaunchModal('${escapeHtml(qrc.scId)}')">${lnkBtnTxt}</button>` : ''}
           </div>
         </div>
         <div class="stack-sm">
@@ -3608,16 +3646,46 @@ function loadTemplateIntoComposer(id, opts) {
   );
 }
 
+function normalizeComposerSeverityTier(rawPrio) {
+  const p = String(rawPrio || '').trim();
+  if (p === 'Life Safety') return { tier: 'Life Safety', mappedFrom: '' };
+  if (p === 'Routine Advisory') return { tier: 'Routine Advisory', mappedFrom: '' };
+  if (p === 'Urgent' || p === 'Advisory' || p === 'Routine') {
+    return { tier: 'Routine Advisory', mappedFrom: p };
+  }
+  return { tier: 'Routine Advisory', mappedFrom: p };
+}
+
 function applyComposerTemplate(t, opts) {
   const hadScenario = Boolean(state.composerSelectedScenarioId);
   state.composerSelectedScenarioId = null;
-  state.composerSource = { type: 'template', id: t.id, name: t.name };
+  state.composerSource = {
+    type: 'template',
+    id: t.id,
+    name: t.name,
+    needsReview: Boolean(t.needsReview),
+    reviewFindings: Array.isArray(t.reviewFindings) ? t.reviewFindings.slice() : [],
+    overridden: false,
+    overriddenBy: '',
+    overrideReason: ''
+  };
   state.composerDirty = false;
   document.getElementById('comp-headline').value = t.name;
   document.getElementById('comp-msg-duty').value = t.duty;
   document.getElementById('comp-msg-personal').value = t.personal;
-  state.composerPriority = t.priority;
-  document.querySelectorAll('#comp-prio-group .seg-btn').forEach(b => b.classList.toggle('active', b.dataset.prio === t.priority));
+  const sev = normalizeComposerSeverityTier(t.priority);
+  state.composerPriority = sev.tier;
+  const mapNote = document.getElementById('comp-prio-map-note');
+  if (mapNote) {
+    if (sev.mappedFrom) {
+      mapNote.textContent = `Legacy priority "${sev.mappedFrom}" mapped to ${sev.tier}.`;
+      mapNote.classList.remove('hidden');
+    } else {
+      mapNote.classList.add('hidden');
+      mapNote.textContent = '';
+    }
+  }
+  document.querySelectorAll('#comp-prio-group .seg-btn').forEach(b => b.classList.toggle('active', b.dataset.prio === sev.tier));
   if (Array.isArray(t.groups) && t.groups.length) {
     state.composerGroups = new Set(t.groups);
   }
@@ -3716,11 +3784,23 @@ function recomputeComposerTargets() {
       duty += Number(dg.members) || 0;
     }
   });
+  const exFamChk = document.getElementById('comp-ex-include-families');
+  const includeExFam = state.exerciseMode ? Boolean(exFamChk && exFamChk.checked) : true;
+  const effFam = includeExFam ? fam : 0;
   const indCnt = state.composerIndividuals.size;
-  state.composerTargets = duty + byod + fam + indCnt;
+  state.composerTargets = duty + byod + effFam + indCnt;
   const rDuty = document.getElementById('rail-duty'); if (rDuty) rDuty.textContent = duty.toLocaleString();
   const rByod = document.getElementById('rail-byod'); if (rByod) rByod.textContent = byod.toLocaleString();
-  const rFam = document.getElementById('rail-fam'); if (rFam) rFam.textContent = fam.toLocaleString();
+  const rFam = document.getElementById('rail-fam'); if (rFam) rFam.textContent = effFam.toLocaleString();
+  const gfNote = document.getElementById('comp-geofence-home-note');
+  if (gfNote) {
+    if (effFam > 0) {
+      gfNote.classList.remove('hidden');
+      gfNote.textContent = `Includes ${effFam.toLocaleString()} off-base home addresses in selected zone. Home address is used even when location tracking is off.`;
+    } else {
+      gfNote.classList.add('hidden');
+    }
+  }
   const rIndRow = document.getElementById('rail-ind-row');
   const rInd = document.getElementById('rail-ind');
   if (rIndRow) rIndRow.classList.toggle('hidden', indCnt === 0);
@@ -3889,6 +3969,8 @@ function updateComposerChecks() {
     outWarnEl.classList.toggle('hidden', !(isOutdoor && !gvActive && !mpActive));
   }
   state._composerHasAction = hasAction;
+  updateVoicePreviewPanel();
+  updateComposerMismatchBlock();
 }
 
 function insertProtectiveAction() {
@@ -4109,6 +4191,21 @@ function syncComposerRail() {
   pill.textContent = state.exerciseMode ? 'EXERCISE' : state.composerPriority;
   pill.className = state.exerciseMode ? 'pill pill-ex' : (state.composerPriority === 'Life Safety' ? 'pill pill-p1' : (state.composerPriority === 'Urgent' ? 'pill pill-p2' : 'pill pill-blue'));
 
+  // SM-124: Show Include families in this drill toggle only in Exercise mode
+  const exFamWrap = document.getElementById('comp-ex-families-wrap');
+  if (exFamWrap) exFamWrap.classList.toggle('hidden', !state.exerciseMode);
+
+  // DEF-017: Voice preview & verification checkbox gating
+  const voiceActive = state.composerChannels.has('Giant / Small Voice') || state.composerChannels.has('On-Base VoIP / Voice');
+  const voiceVerifyWrap = document.getElementById('comp-voice-verify-wrap');
+  const voiceVerifyChk = document.getElementById('comp-voice-verify-chk');
+  if (voiceVerifyWrap) voiceVerifyWrap.classList.toggle('hidden', !voiceActive);
+  const voiceVerified = !voiceActive || Boolean(voiceVerifyChk && voiceVerifyChk.checked);
+  if (typeof updateVoicePreviewPanel === 'function') updateVoicePreviewPanel();
+
+  // DEF-009: Foreign-base template hard block check
+  const mismatchStatus = typeof updateComposerMismatchBlock === 'function' ? updateComposerMismatchBlock() : { blocked: false, count: 0 };
+
   const headEl = document.getElementById('comp-headline');
   const dutyEl = document.getElementById('comp-msg-duty');
   const verifyEl = document.getElementById('comp-verify-chk');
@@ -4122,15 +4219,19 @@ function syncComposerRail() {
   verifyEl.setAttribute('aria-invalid', String(!verified));
 
   const missing = [];
+  if (mismatchStatus.blocked) missing.push(`${mismatchStatus.count} unresolved installation mismatch${mismatchStatus.count === 1 ? '' : 'es'}`);
   if (!hasHeadline) missing.push('Subject / Headline');
   if (!hasMsg) missing.push('Message body');
   else if (!hasAction) missing.push('Protective Action wording');
   if (chCnt === 0) missing.push('at least one delivery channel');
+  if (!voiceVerified) missing.push('voice preview confirmation');
   if (!verified) missing.push('target verification checkbox');
 
   const ok = missing.length === 0;
   const sendBtn = document.getElementById('comp-send-btn');
-  const schedMode = document.getElementById('comp-sched-mode').value;
+  const schedSel = document.getElementById('comp-sched-mode');
+  if (schedSel) schedSel.disabled = Boolean(mismatchStatus.blocked);
+  const schedMode = schedSel ? schedSel.value : 'now';
   if (sendBtn) {
     const modeWord = state.exerciseMode ? 'EXERCISE' : 'LIVE';
     sendBtn.textContent = schedMode === 'now'
@@ -4139,10 +4240,10 @@ function syncComposerRail() {
     sendBtn.className = (state.exerciseMode
       ? 'btn btn-ex'
       : (state.composerPriority === 'Life Safety' ? 'btn btn-p1' : 'btn btn-primary')) + ' btn-safety btn-lockable';
-    /* HFE-09: Block Send when protective-action wording is missing (while keeping empty-field submit clickable for F5-02 inline error check) */
     const blockMissingPa = hasHeadline && hasMsg && verified && !hasAction;
-    sendBtn.disabled = blockMissingPa;
-    sendBtn.setAttribute('aria-disabled', String(blockMissingPa));
+    const shouldDisable = blockMissingPa || Boolean(mismatchStatus.blocked) || (voiceActive && !voiceVerified && hasHeadline && hasMsg && verified);
+    sendBtn.disabled = shouldDisable;
+    sendBtn.setAttribute('aria-disabled', String(shouldDisable));
   }
   if (ok) state._composerSubmitError = false;
   const hint = document.getElementById('comp-send-hint');
@@ -4570,15 +4671,36 @@ function renderRoster() {
   const q = ((document.getElementById('roster-search') || {}).value || '').toLowerCase();
   const st = document.getElementById('roster-status-sel').value;
   const un = document.getElementById('roster-unit-sel').value;
+  const hideTdy = Boolean((document.getElementById('chk-hide-tdy') || {}).checked);
   const rosterSrc = getActiveRoster();
   const queue = getActiveAssistQueue();
-  const rows = rosterSrc.filter(r => {
+  const bp = window.BatchBPermissions;
+  const caps = bp ? bp.getCapabilities() : { unitScoped: false, unitName: '' };
+  const scopedSrc = (caps.unitScoped && caps.unitName) ? rosterSrc.filter(r => r.unit === caps.unitName) : rosterSrc;
+
+  // SM-120: Split counts Unreported (local) vs Out of area (TDY/Deployed)
+  const outAreaCnt = scopedSrc.filter(r => r.tdy || r.deployed || r.outOfArea).length;
+  const localUnrepCnt = Math.max(0, scopedSrc.filter(r => r.resp === 'Unacknowledged' && !(r.tdy || r.deployed || r.outOfArea)).length);
+  const splitEl = document.getElementById('acc-tdy-split-txt');
+  if (splitEl) splitEl.textContent = `Unreported (local): ${localUnrepCnt} · Out of area (TDY/Deployed): ${outAreaCnt}`;
+
+  // DEF-018: Pin Needs Assistance to top (SM-106)
+  const rows = scopedSrc.filter(r => {
+    if (hideTdy && (r.tdy || r.deployed || r.outOfArea)) return false;
     if (state.accCategory !== 'All Categories' && r.cat !== state.accCategory) return false;
     if (st !== 'all' && r.resp !== st) return false;
     if (un !== 'all' && r.unit !== un) return false;
     if (q && !`${r.name} ${r.unit} ${r.cor} ${r.cat} ${r.resp}`.toLowerCase().includes(q)) return false;
     return true;
+  }).slice().sort((a, b) => {
+    const rank = x => (x.resp === 'Needs Assistance' ? 0 : (x.resp === 'Unacknowledged' ? 1 : 2));
+    return rank(a) - rank(b);
   });
+
+  if (typeof updateFollowupPanel === 'function') updateFollowupPanel(scopedSrc);
+
+  const retryMap = window.__arc275RetryCounts || {};
+  const expanded = window.__arc275ExpandedHouseholds || {};
 
   document.getElementById('roster-tbody').innerHTML = rows.map(r => {
     let pill = 'pill-p3', rowCls = '';
@@ -4586,10 +4708,29 @@ function renderRoster() {
     if (r.resp === 'Needs Assistance') { pill = 'pill-p1-solid'; rowCls = 'row-p1'; }
     if (r.resp === 'Unacknowledged') { pill = 'pill-p2'; rowCls = 'row-p2'; }
     const notified = queue.some(x => x.name === r.name && x.notified);
-    let act = '<span class="muted">—</span>';
-    if (r.resp === 'Needs Assistance') act = notified ? '<span class="pill pill-p2">CSS / COR Notified</span>' : `<button class="btn btn-p1 btn-sm" type="button" onclick="notifyCssCorByName('${r.name}')">Notify CSS / COR</button>`;
-    else if (r.resp === 'Unacknowledged') act = r.escalated ? '<span class="muted">Escalated ✓</span>' : `<button class="btn btn-sm" type="button" onclick="escalateSingle('${r.name}')">Escalate</button>`;
-    return `<tr class="${rowCls}"><td><strong>${r.name}</strong></td><td class="muted">${r.cat}</td><td>${r.unit}<div class="muted">COR: ${r.cor}</div></td><td><span class="pill ${pill}">${r.resp}</span></td><td class="muted">${r.channel}</td><td>${act}</td></tr>`;
+    const retries = Number(retryMap[r.name] || r.retries || 0);
+    const atCap = retries >= 3 && r.resp === 'Unacknowledged';
+    const isAcct = r.resp === 'Safe On Base' || r.resp === 'Safe Off Base' || r.resp === 'Needs Assistance';
+    const acctBadge = isAcct
+      ? `<span class="pill ${pill}">${r.resp === 'Needs Assistance' ? 'Needs Assistance' : (r.resp.startsWith('Safe') ? 'Reported Safe' : 'Already Accounted For')}</span>` +
+        (r.accountedAt ? `<div class="muted" style="font-size:10.5px;">Already Accounted For · ${escapeHtml(r.accountedAt)}</div>` : '')
+      : `<span class="pill ${pill}">${escapeHtml(r.resp)}</span>` + (atCap ? `<div class="chip-tdy" style="margin-top:3px; margin-left:0;">Retry limit reached · contact by phone</div>` : '');
+    const tdyChip = (r.tdy || r.deployed) ? `<span class="chip-tdy">${r.deployed ? 'Deployed' : 'TDY'}</span>` : '';
+    const safeNameAttr = escapeHtml(r.name).replace(/'/g, '&#39;');
+
+    let act = '';
+    if (r.resp === 'Needs Assistance') {
+      act = notified ? '<span class="pill pill-p2">CSS / COR Notified</span>' : `<button class="btn btn-p1 btn-sm" type="button" onclick="notifyCssCorByName('${safeNameAttr}')">Notify CSS / COR</button>`;
+    } else if (r.resp === 'Unacknowledged') {
+      act = (r.escalated ? '<span class="muted">Escalated ✓</span>' : `<button class="btn btn-sm" type="button" onclick="escalateSingle('${safeNameAttr}')">Escalate</button>`);
+    }
+    act += ` <button class="btn btn-sm" type="button" onclick="openProxyCheckinModal('${safeNameAttr}')" style="margin-left:4px;">Record proxy check-in</button>`;
+    const hasHh = r.cat === 'RegAF' || r.cat === 'DEERS Family Members';
+    const hhToggle = hasHh ? `<button class="btn btn-sm" type="button" style="padding:1px 6px; min-height:22px; margin-right:5px;" aria-label="Toggle household for ${escapeHtml(r.name)}" onclick="toggleHouseholdRow('${safeNameAttr}')">${expanded[r.name] ? '−' : '+'}</button>` : '';
+    const hhRow = (hasHh && expanded[r.name])
+      ? `<tr class="household-expand-row"><td colspan="6" style="background:var(--bg-subtle); font-size:12px; padding:8px 14px;"><strong>Household (DEERS / MilPDS synced only):</strong> Spouse &amp; roster-only child records linked to ${escapeHtml(r.name)} · Status: <em>${escapeHtml(r.hhStatus || r.resp)}</em> <button class="btn btn-sm" type="button" style="margin-left:8px;" onclick="markHouseholdSafe('${safeNameAttr}')">Mark Household Safe</button></td></tr>`
+      : '';
+    return `<tr class="${rowCls}"><td>${hhToggle}<strong>${escapeHtml(r.name)}</strong>${tdyChip}</td><td class="muted">${escapeHtml(r.cat)}</td><td>${escapeHtml(r.unit)}<div class="muted">COR: ${escapeHtml(r.cor)}</div></td><td>${acctBadge}</td><td class="muted">${escapeHtml(r.channel)}</td><td>${act}</td></tr>${hhRow}`;
   }).join('') || '<tr><td colspan="6" class="muted">No matching personnel records.</td></tr>';
 }
 
@@ -4600,10 +4741,17 @@ function escalateSingle(name) {
 
 function escalateUnacknowledged() {
   const a = getActiveAcc();
-  getActiveRoster().forEach(r => { if (r.resp === 'Unacknowledged') r.escalated = true; });
-  appendEventsLog('Accountability', `Escalated ${a.unack} unacknowledged personnel via SMS, Voice, and unit COR notification.`);
+  const bp = window.BatchBPermissions;
+  const caps = bp ? bp.getCapabilities() : { unitScoped: false, unitName: '' };
+  let count = 0;
+  getActiveRoster().forEach(r => {
+    if (caps.unitScoped && caps.unitName && r.unit !== caps.unitName) return;
+    if (r.resp === 'Unacknowledged') { r.escalated = true; count += 1; }
+  });
+  const targetLabel = (caps.unitScoped && caps.unitName) ? `${count} unacknowledged ${caps.unitName}` : `${a.unack} unacknowledged`;
+  appendEventsLog('Accountability', `Escalated ${targetLabel} personnel via SMS, Voice, and unit COR notification.`);
   renderRoster();
-  showToast(`Escalated ${a.unack} unacknowledged personnel`);
+  showToast(`Escalated ${targetLabel} personnel`);
 }
 
 function simulateCheckinWave() {
@@ -4641,13 +4789,25 @@ function exportCommanderMetrics() {
 
 function exportAfpaasCsv() {
   const evId = (state.activeAlerts[0] && state.activeAlerts[0].id) || 'PA-SPS-2026-1219-042';
+  const bp = window.BatchBPermissions;
+  const caps = bp ? bp.getCapabilities() : { unitScoped: false, unitName: '' };
+  let rowsSrc = getActiveRoster();
+  let scopeSlug = '';
+  if (caps.unitScoped && caps.unitName) {
+    rowsSrc = rowsSrc.filter(r => r.unit === caps.unitName);
+    scopeSlug = '_' + String(caps.unitName).replace(/[^A-Za-z0-9]/g, '');
+  }
+  const isoZ = window.RosterService ? window.RosterService.compactIsoZulu() : '202612220000Z';
   const rows = [
     ['Event_ID', 'Mode', 'GAOI', 'Covered_Category', 'Name', 'Unit', 'Unit_COR', 'Alert_Response_NonAFPAAS', 'Channel_Time'],
-    ...getActiveRoster().map(r => [evId, state.exerciseMode ? 'EXERCISE' : 'LIVE', document.getElementById('gaoi-select').value, r.cat, r.name, r.unit, r.cor, r.resp, r.channel])
+    ...rowsSrc.map(r => [evId, state.exerciseMode ? 'EXERCISE' : 'LIVE', document.getElementById('gaoi-select').value, r.cat, r.name, r.unit, r.cor, r.resp, r.channel])
   ];
   const csv = rows.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\n');
-  downloadFile(`AFPAAS_Compatible_Accountability_${evId}.csv`, csv, 'text/csv;charset=utf-8;');
-  showToast('Downloaded AFPAAS-compatible CSV');
+  const fileName = caps.unitScoped && caps.unitName
+    ? `AFPAAS_${evId}${scopeSlug}_${isoZ}.csv`
+    : `AFPAAS_Compatible_Accountability_${evId}.csv`;
+  downloadFile(fileName, csv, 'text/csv;charset=utf-8;');
+  showToast(caps.unitScoped && caps.unitName ? `Downloaded ${caps.unitName} AFPAAS CSV` : 'Downloaded AFPAAS-compatible CSV');
 }
 
 /* ==========================================================================
@@ -4790,6 +4950,9 @@ function confirmShiftChangeover() {
   state.logControllers = `${incoming} (relieved ${outgoing})`;
   document.getElementById('log-controllers').textContent = state.logControllers;
   appendEventsLog('Shift Changeover', `Completed AFMAN 10-207 4.2.6 handover checklist: Outgoing ${outgoing} briefed Incoming ${incoming} on open QRCs, Events Log, DDIL survivability, and GAOI accountability.`);
+  if (window.ShiftLogs && typeof window.ShiftLogs.recordShiftCompleted === 'function') {
+    window.ShiftLogs.recordShiftCompleted(outgoing, incoming);
+  }
   saveOpsState();
   showToast(`Recorded Shift Changeover: ${outgoing} -> ${incoming}`);
 }
@@ -5627,8 +5790,479 @@ function renderGroups() {
 function runDeltaSync() { document.getElementById('dir-sync-sub').textContent = `AD / Entra ID delta sync healthy (${zuluNow()} · 5,022 records · 0 duplicates)`; showToast('Directory delta sync completed'); }
 function openAddUserModal() { openModal('modal-user'); }
 function saveUser() { const n = document.getElementById('musr-name').value.trim(); if (!n) return; const d = document.getElementById('musr-dev').value; users.unshift({ id: 'u' + Date.now(), name: n, dir: 'Local', online: 'Offline', role: 'Normal', unit: document.getElementById('musr-unit').value, device: d, deviceLabel: d === 'GFE' ? 'GFE (CAC/PKI)' : 'BYOD Receive-Only', loc: document.getElementById('musr-loc').value, note: 'Added manually' }); closeModal('modal-user'); renderUsers(); renderPermissions(); showToast(`Added ${n}`); }
-function openAddGroupModal() { openModal('modal-group'); }
-function saveGroup() { const n = document.getElementById('mgrp-name').value.trim(); if (!n) return; groups.unshift({ id: 'G' + Date.now(), name: n, type: document.getElementById('mgrp-type').value, members: 25, source: 'Manual' }); closeModal('modal-group'); renderGroups(); showToast(`Created group "${n}"`); }
+function openAddGroupModal() {
+  const nameEl = document.getElementById('mgrp-name');
+  if (nameEl) nameEl.value = '';
+  const ownerEl = document.getElementById('mgrp-owner');
+  if (ownerEl) {
+    const bp = window.BatchBPermissions;
+    const evUser = bp ? bp.getEvaluatedUser() : null;
+    if (evUser && evUser.role === 'UCC / Commander' && evUser.unit) {
+      if (!Array.from(ownerEl.options).some(o => o.value === evUser.unit)) {
+        const opt = document.createElement('option');
+        opt.value = evUser.unit;
+        opt.textContent = evUser.unit;
+        ownerEl.appendChild(opt);
+      }
+      ownerEl.value = evUser.unit;
+      ownerEl.disabled = true;
+    } else {
+      ownerEl.value = 'WING';
+      ownerEl.disabled = false;
+    }
+  }
+  validateNewGroupModal();
+  openModal('modal-group');
+}
+
+function validateNewGroupModal() {
+  const nameEl = document.getElementById('mgrp-name');
+  const errEl = document.getElementById('mgrp-name-error');
+  const btn = document.getElementById('btn-mgrp-create');
+  const val = (nameEl ? nameEl.value : '').trim();
+  let err = '';
+  if (!val) {
+    err = 'Enter a group name.';
+  } else if (groups.some(g => String(g.name || '').trim().toLowerCase() === val.toLowerCase())) {
+    err = `A group named "${val}" already exists.`;
+  }
+  if (errEl) {
+    errEl.textContent = err;
+    errEl.classList.toggle('hidden', !err);
+  }
+  if (btn) btn.disabled = Boolean(err);
+  return !err;
+}
+
+function saveGroup() {
+  if (!validateNewGroupModal()) return;
+  const n = (document.getElementById('mgrp-name') || {}).value.trim();
+  const type = (document.getElementById('mgrp-type') || {}).value || 'Assigned';
+  const bp = window.BatchBPermissions;
+  const evUser = bp ? bp.getEvaluatedUser() : null;
+  const ownerEl = document.getElementById('mgrp-owner');
+  const unitOwner = (evUser && evUser.role === 'UCC / Commander' && evUser.unit)
+    ? evUser.unit
+    : ((ownerEl && ownerEl.value) || 'WING');
+  const createdAtZulu = window.RosterService ? window.RosterService.formatIsoZulu() : zuluNow();
+  const newGrp = {
+    id: 'G' + Date.now(),
+    name: n,
+    type,
+    memberPeople: [],
+    memberOrgs: [],
+    unitOwner,
+    members: 0,
+    source: 'Manual',
+    createdBy: evUser ? evUser.name : 'Operator',
+    createdAtZulu
+  };
+  groups.unshift(newGrp);
+  closeModal('modal-group');
+  if (bp && typeof bp.saveBatchBState === 'function') {
+    bp.saveBatchBState();
+    if (typeof bp.recordAudit === 'function') {
+      bp.recordAudit('Group Created', `Created group "${n}" (owner: ${unitOwner}) · 0 members.`);
+    }
+  }
+  renderGroups();
+  showToast(`Created group "${n}" · 0 members. Add members now.`);
+}
+
+/* ==========================================================================
+   ARC-275 DEF-009 (SM-63..SM-68): Foreign-Base Template Hard Block & Override
+   ========================================================================== */
+function scanComposerForeignBaseMismatches() {
+  if (!state.composerSource || state.composerSource.type !== 'template') return [];
+  const head = (document.getElementById('comp-headline') || {}).value || '';
+  const duty = (document.getElementById('comp-msg-duty') || {}).value || '';
+  const pers = (document.getElementById('comp-msg-personal') || {}).value || '';
+  const keptSet = new Set(state.composerSource.keptFindings || []);
+  const findings = [];
+  const scanRes = scanImportedTemplateGuardrail({ name: head, duty, personal: pers, groups: [], individuals: [], channels: [] });
+  (scanRes.findings || []).forEach(f => {
+    if (!keptSet.has(f)) findings.push(f);
+  });
+  // Retain unknown-group findings for visibility (shown as removed, non-blocking unless foreign base exists)
+  const unknownGrpFindings = (state.composerSource.reviewFindings || []).filter(f => /^Unknown group/i.test(f));
+  return { blocking: findings, info: unknownGrpFindings, all: [...findings, ...unknownGrpFindings] };
+}
+
+function updateComposerMismatchBlock() {
+  const box = document.getElementById('comp-mismatch-block');
+  const txt = document.getElementById('comp-mismatch-block-txt');
+  const panel = document.getElementById('comp-mismatch-review-panel');
+  if (!box) return { blocked: false, count: 0 };
+  if (!state.composerSource || state.composerSource.type !== 'template' || !state.composerSource.needsReview) {
+    box.classList.add('hidden');
+    return { blocked: false, count: 0 };
+  }
+  const scan = scanComposerForeignBaseMismatches();
+  const isOverridden = Boolean(state.composerSource.overridden);
+  const blockCount = scan.blocking.length;
+  const blocked = blockCount > 0 && !isOverridden;
+  if (blockCount === 0 && scan.info.length === 0) {
+    state.composerSource.needsReview = false;
+    box.classList.add('hidden');
+    return { blocked: false, count: 0 };
+  }
+  box.classList.remove('hidden');
+  if (txt) {
+    if (isOverridden) {
+      txt.textContent = `Override authorized by ${state.composerSource.overriddenBy}: ${state.composerSource.overrideReason}`;
+    } else if (blockCount > 0) {
+      txt.textContent = `Resolve ${blockCount} installation mismatch${blockCount === 1 ? '' : 'es'} before sending.`;
+    } else {
+      txt.textContent = 'Installation mismatch resolved. Removed unknown groups are listed below.';
+    }
+  }
+  const bp = window.BatchBPermissions;
+  const caps = bp ? bp.getCapabilities() : { canManageTemplatesQrcs: false };
+  const ovBtn = document.getElementById('btn-override-mismatches');
+  if (ovBtn) ovBtn.classList.toggle('hidden', !(blocked && caps.canManageTemplatesQrcs));
+  if (panel) {
+    panel.innerHTML = [
+      ...scan.blocking.map((f, idx) => `
+        <div class="card-subtle row-between" style="padding:6px 8px; gap:6px; flex-wrap:wrap; background:var(--surface);">
+          <span><strong>Mismatch:</strong> ${escapeHtml(f)}</span>
+          <span class="row-gap" style="gap:4px;">
+            <button class="btn btn-sm" type="button" onclick="replaceForeignBaseMismatch(${idx})">Replace with Sheppard AFB</button>
+            ${caps.canManageTemplatesQrcs ? `<button class="btn btn-sm" type="button" data-finding="${escapeHtml(f)}" onclick="keepMismatchConfirmed(this.dataset.finding)">Keep — confirmed correct</button>` : ''}
+          </span>
+        </div>
+      `),
+      ...scan.info.map(f => `<div class="muted" style="font-size:11.5px;">&#8226; ${escapeHtml(f)}</div>`)
+    ].join('');
+  }
+  return { blocked, count: blockCount };
+}
+
+function toggleMismatchReviewPanel(forceOpen) {
+  const panel = document.getElementById('comp-mismatch-review-panel');
+  if (!panel) return;
+  if (typeof forceOpen === 'boolean') panel.classList.toggle('hidden', !forceOpen);
+  else panel.classList.toggle('hidden');
+}
+
+function replaceForeignBaseMismatch() {
+  const baseRe = /\b(?:(?:For|At|To|From|In|Near|Across|Of)\s+)?([A-Z][A-Za-z]+(?:\s+[A-Z][A-Za-z]+){0,2}\s+(?:AFB|SFB|Air\s+Force\s+Base|Space\s+Force\s+Base))\b|\bJoint\s+Base\s+[A-Za-z]+(?:-[A-Za-z]+)?\b|\b(?:JBSA|JBLM|JBMDL|JBER|JBPHH|JBA)\b/g;
+  const replacer = (match, baseName) => {
+    const clean = (baseName || match).replace(/^(?:For|At|To|From|In|Near|Across|Of)\s+/i, '').trim();
+    if (/^Sheppard\s+(?:AFB|Air\s+Force\s+Base)$/i.test(clean)) return match;
+    const prefixMatch = match.match(/^((?:For|At|To|From|In|Near|Across|Of)\s+)/i);
+    return (prefixMatch ? prefixMatch[1] : '') + 'Sheppard AFB';
+  };
+  ['comp-headline', 'comp-msg-duty', 'comp-msg-personal'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el && el.value) el.value = el.value.replace(baseRe, replacer);
+  });
+  // Also preserve explicit case-insensitive cleanup for known test bases
+  ['comp-headline', 'comp-msg-duty', 'comp-msg-personal'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el && el.value) el.value = el.value.replace(/\bLackland\s+(?:AFB|Air\s+Force\s+Base)\b/gi, 'Sheppard AFB');
+  });
+  if (window.BatchBPermissions) {
+    window.BatchBPermissions.recordAudit('Mismatch Resolved', 'Replaced foreign installation references with Sheppard AFB.');
+  }
+  updateComposerChecks();
+  syncComposerRail();
+  showToast('Replaced foreign installation references with Sheppard AFB');
+}
+
+function keepMismatchConfirmed(finding) {
+  const bp = window.BatchBPermissions;
+  if (!bp || !bp.getCapabilities().canManageTemplatesQrcs) {
+    if (bp) bp.recordDeniedAttempt('Keep installation mismatch', 'Super User / CP Chief only');
+    return;
+  }
+  if (!state.composerSource) return;
+  state.composerSource.keptFindings = state.composerSource.keptFindings || [];
+  if (!state.composerSource.keptFindings.includes(finding)) state.composerSource.keptFindings.push(finding);
+  bp.recordAudit('Mismatch Kept', `Confirmed installation reference as correct: ${finding}`);
+  updateComposerChecks();
+  syncComposerRail();
+}
+
+function openMismatchOverrideModal() {
+  const bp = window.BatchBPermissions;
+  if (!bp || !bp.getCapabilities().canManageTemplatesQrcs) {
+    if (bp) bp.recordDeniedAttempt('Override installation mismatches', 'Super User / CP Chief only');
+    return;
+  }
+  const scan = scanComposerForeignBaseMismatches();
+  const list = document.getElementById('mismatch-ov-list');
+  if (list) list.innerHTML = (scan.blocking || []).map(f => `<li>${escapeHtml(f)}</li>`).join('');
+  const p = document.getElementById('mismatch-ov-phrase');
+  const r = document.getElementById('mismatch-ov-reason');
+  if (p) p.value = '';
+  if (r) r.value = '';
+  syncMismatchOverrideGate();
+  openModal('modal-mismatch-override');
+}
+
+function syncMismatchOverrideGate() {
+  const p = (document.getElementById('mismatch-ov-phrase') || {}).value || '';
+  const r = (document.getElementById('mismatch-ov-reason') || {}).value || '';
+  const btn = document.getElementById('btn-mismatch-ov-confirm');
+  if (btn) btn.disabled = !(p.trim() === 'SEND WITH MISMATCHES' && r.trim().length > 0);
+}
+
+function confirmMismatchOverride() {
+  const bp = window.BatchBPermissions;
+  if (!bp || !bp.getCapabilities().canManageTemplatesQrcs) return;
+  const p = (document.getElementById('mismatch-ov-phrase') || {}).value || '';
+  const r = (document.getElementById('mismatch-ov-reason') || {}).value || '';
+  if (p.trim() !== 'SEND WITH MISMATCHES' || !r.trim()) return;
+  const ev = bp.getEvaluatedUser();
+  state.composerSource.overridden = true;
+  state.composerSource.overriddenBy = ev ? `${ev.name} (${ev.cacId})` : 'Super User';
+  state.composerSource.overrideReason = r.trim();
+  bp.recordAudit('Mismatch Override', `Authorized SEND WITH MISMATCHES. Reason: ${r.trim()}`);
+  closeModal('modal-mismatch-override');
+  syncComposerRail();
+  showToast('Installation mismatch override authorized and audited');
+}
+
+/* ==========================================================================
+   ARC-275 DEF-017 (SM-101..SM-104): Voice / Giant Voice Pronunciation Preview
+   ========================================================================== */
+const DEFAULT_VOICE_LEXICON = {
+  SHEPPARD: 'SHEP-erd',
+  '82 CES': 'eighty-second Civil Engineer Squadron',
+  FPCON: 'EFF-pahn',
+  AFB: 'Air Force Base',
+  Bldg: 'Building',
+  EOC: 'Emergency Operations Center',
+  CAT: 'Crisis Action Team'
+};
+window.__arc275VoiceLexicon = window.__arc275VoiceLexicon || { ...DEFAULT_VOICE_LEXICON };
+let _voiceUndoBackup = null;
+
+function getSpokenVoiceText(rawText) {
+  let spoken = String(rawText || '').trim();
+  const lex = window.__arc275VoiceLexicon || DEFAULT_VOICE_LEXICON;
+  Object.keys(lex).forEach(term => {
+    const re = new RegExp(`\\b${term.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`, 'gi');
+    spoken = spoken.replace(re, lex[term]);
+  });
+  if (state.exerciseMode && spoken && !/^EXERCISE/i.test(spoken)) {
+    spoken = `EXERCISE — ${spoken} — EXERCISE`;
+  }
+  return spoken;
+}
+
+function updateVoicePreviewPanel() {
+  const panel = document.getElementById('comp-voice-preview-panel');
+  if (!panel) return;
+  const voiceOn = state.composerChannels.has('Giant / Small Voice') || state.composerChannels.has('On-Base VoIP / Voice');
+  panel.classList.toggle('hidden', !voiceOn);
+  if (!voiceOn) return;
+  const duty = (document.getElementById('comp-msg-duty') || {}).value || '';
+  const spoken = getSpokenVoiceText(duty);
+  const chars = spoken.length;
+  const secs = Math.max(1, Math.ceil(chars / 14));
+  const txtEl = document.getElementById('voice-spoken-text');
+  if (txtEl) txtEl.textContent = spoken || '(Enter alert body text to preview spoken transcript.)';
+  const durEl = document.getElementById('voice-duration-readout');
+  if (durEl) durEl.textContent = `Voice: ${chars} characters · about ${secs} seconds`;
+  const longWarn = document.getElementById('voice-long-warn');
+  if (longWarn) longWarn.classList.toggle('hidden', secs <= 60);
+  const lexList = document.getElementById('voice-lexicon-list');
+  if (lexList) {
+    const lex = window.__arc275VoiceLexicon || DEFAULT_VOICE_LEXICON;
+    lexList.innerHTML = Object.keys(lex).map(k => `<span class="pill">${escapeHtml(k)} → ${escapeHtml(lex[k])}</span>`).join('');
+  }
+}
+
+function playVoicePreview() {
+  const chk = document.getElementById('comp-voice-verify-chk');
+  const scrub = document.getElementById('voice-scrubber');
+  if (scrub) scrub.value = '100';
+  if (chk) chk.disabled = false;
+  showToast('Voice preview played using approved tone library');
+}
+
+function scrubVoicePreview(val) {
+  const scrub = document.getElementById('voice-scrubber');
+  if (scrub) scrub.value = String(val);
+}
+
+function saveVoiceLexiconEntry() {
+  const bp = window.BatchBPermissions;
+  if (!bp || !bp.getCapabilities().canManageTemplatesQrcs) {
+    if (bp) bp.recordDeniedAttempt('Edit voice lexicon', 'Super User / CP Chief only');
+    return;
+  }
+  const term = ((document.getElementById('voice-lex-term') || {}).value || '').trim();
+  const alias = ((document.getElementById('voice-lex-alias') || {}).value || '').trim();
+  if (!term || !alias) return;
+  window.__arc275VoiceLexicon[term] = alias;
+  document.getElementById('voice-lex-term').value = '';
+  document.getElementById('voice-lex-alias').value = '';
+  bp.recordAudit('Voice Lexicon Updated', `Added pronunciation alias "${term}" → "${alias}".`);
+  bp.saveBatchBState();
+  updateVoicePreviewPanel();
+}
+
+function applySuggestedVoiceWording() {
+  const ta = document.getElementById('comp-msg-duty');
+  if (!ta) return;
+  _voiceUndoBackup = ta.value;
+  ta.value = getSpokenVoiceText(ta.value).replace(/^EXERCISE — | — EXERCISE$/g, '');
+  const undoBtn = document.getElementById('btn-gv-undo-suggested');
+  if (undoBtn) undoBtn.classList.remove('hidden');
+  updateComposerChecks();
+  syncComposerRail();
+}
+
+function undoSuggestedVoiceWording() {
+  if (_voiceUndoBackup === null) return;
+  const ta = document.getElementById('comp-msg-duty');
+  if (ta) ta.value = _voiceUndoBackup;
+  _voiceUndoBackup = null;
+  const undoBtn = document.getElementById('btn-gv-undo-suggested');
+  if (undoBtn) undoBtn.classList.add('hidden');
+  updateComposerChecks();
+  syncComposerRail();
+}
+
+/* ==========================================================================
+   ARC-275 DEF-018 (SM-105..SM-109): Non-Responder Follow-Up, Retry Cap & Proxy
+   ========================================================================== */
+window.__arc275RetryCounts = window.__arc275RetryCounts || {};
+window.__arc275ExpandedHouseholds = window.__arc275ExpandedHouseholds || {};
+let _pendingProxyPerson = null;
+
+function updateFollowupPanel(scopedRows) {
+  const rows = Array.isArray(scopedRows) ? scopedRows : getActiveRoster();
+  const nonResp = rows.filter(r => r.resp === 'Unacknowledged').length;
+  const acct = rows.length - nonResp;
+  const prevEl = document.getElementById('followup-preview-txt');
+  const audEl = document.getElementById('followup-audience-line');
+  const nonRespOnly = Boolean((document.getElementById('chk-non-responders-only') || {}).checked);
+  if (prevEl) {
+    prevEl.textContent = nonRespOnly
+      ? `${nonResp} non-responders · ${acct} already accounted for excluded`
+      : `${rows.length} total recipients (includes ${acct} already accounted for)`;
+  }
+  const bp = window.BatchBPermissions;
+  const caps = bp ? bp.getCapabilities() : { unitScoped: false, unitName: '' };
+  const scopeLabel = (caps.unitScoped && caps.unitName) ? caps.unitName : 'All Installation Units';
+  if (audEl) audEl.textContent = `Sending follow-up to: ${scopeLabel} · ${nonRespOnly ? 'Non-responders only' : 'All recipients'}`;
+
+  const retryMap = window.__arc275RetryCounts || {};
+  const callList = rows.filter(r => r.resp === 'Unacknowledged' && Number(retryMap[r.name] || r.retries || 0) >= 3);
+  const callEl = document.getElementById('acc-manual-call-list');
+  if (callEl) {
+    if (callList.length > 0) {
+      callEl.classList.remove('hidden');
+      callEl.innerHTML = `<strong>Manual phone call list (retry cap 3 reached):</strong> ${callList.map(r => escapeHtml(r.name)).join(', ')}`;
+    } else {
+      callEl.classList.add('hidden');
+    }
+  }
+}
+
+function onToggleNonRespondersOnly() {
+  renderRoster();
+}
+
+function openFollowupModal() {
+  const nonRespOnly = Boolean((document.getElementById('chk-non-responders-only') || {}).checked);
+  const isEx = Boolean(state.exerciseMode);
+  const modePill = document.getElementById('followup-mode-pill');
+  if (modePill) {
+    modePill.textContent = isEx ? 'EXERCISE' : 'LIVE OPS';
+    modePill.className = isEx ? 'pill pill-ex' : 'pill pill-p1-solid';
+  }
+  const alertId = (state.activeAlerts[0] && state.activeAlerts[0].id) || 'PA-SPS-2026-1219-042';
+  const infoEl = document.getElementById('followup-modal-alert-info');
+  if (infoEl) infoEl.textContent = `Alert ID: ${alertId} · Mode: ${isEx ? 'EXERCISE' : 'LIVE'}`;
+  const warnEl = document.getElementById('followup-modal-warn');
+  if (warnEl) {
+    if (!nonRespOnly) {
+      warnEl.classList.remove('hidden');
+      warnEl.textContent = 'Target Non-Responders Only is OFF — this follow-up will include personnel who are already accounted for.';
+    } else {
+      warnEl.classList.add('hidden');
+    }
+  }
+  const aud = document.getElementById('followup-modal-audience');
+  if (aud) aud.textContent = (document.getElementById('followup-audience-line') || {}).textContent || '';
+  openModal('modal-followup');
+}
+
+function confirmSendFollowup() {
+  const nonRespOnly = Boolean((document.getElementById('chk-non-responders-only') || {}).checked);
+  const bp = window.BatchBPermissions;
+  const caps = bp ? bp.getCapabilities() : { unitScoped: false, unitName: '' };
+  const roster = getActiveRoster();
+  const scoped = (caps.unitScoped && caps.unitName) ? roster.filter(r => r.unit === caps.unitName) : roster;
+  let sent = 0, skippedCap = 0;
+  scoped.forEach(r => {
+    if (nonRespOnly && r.resp !== 'Unacknowledged') return;
+    const cur = Number(window.__arc275RetryCounts[r.name] || r.retries || 0);
+    if (cur >= 3) { skippedCap += 1; return; }
+    window.__arc275RetryCounts[r.name] = cur + 1;
+    r.retries = cur + 1;
+    sent += 1;
+  });
+  closeModal('modal-followup');
+  if (bp && typeof bp.recordAudit === 'function') {
+    bp.recordAudit('Follow-Up Sent', `Sent accountability follow-up to ${sent} recipients (nonRespondersOnly=${nonRespOnly}, retryCapSkipped=${skippedCap}).`);
+  }
+  renderRoster();
+  showToast(`Follow-up sent to ${sent} recipients${skippedCap ? ` (${skippedCap} at retry limit 3)` : ''}`);
+}
+
+function openProxyCheckinModal(personName) {
+  const r = getActiveRoster().find(x => x.name === personName);
+  if (!r) return;
+  const bp = window.BatchBPermissions;
+  const caps = bp ? bp.getCapabilities() : { unitScoped: false, unitName: '' };
+  if (caps.unitScoped && caps.unitName && r.unit !== caps.unitName) {
+    if (bp) bp.recordDeniedAttempt(`Proxy check-in (${personName})`, 'Unit leaders can only record proxy check-ins for their own unit');
+    return;
+  }
+  _pendingProxyPerson = personName;
+  const lbl = document.getElementById('proxy-checkin-person');
+  if (lbl) lbl.textContent = `${r.name} (${r.unit})`;
+  openModal('modal-proxy-checkin');
+}
+
+function confirmProxyCheckin() {
+  if (!_pendingProxyPerson) return;
+  const r = getActiveRoster().find(x => x.name === _pendingProxyPerson);
+  _pendingProxyPerson = null;
+  if (!r) { closeModal('modal-proxy-checkin'); return; }
+  const st = (document.getElementById('proxy-status-sel') || {}).value || 'Safe On Base';
+  const via = (document.getElementById('proxy-via-sel') || {}).value || 'Phone';
+  const zTs = window.RosterService ? window.RosterService.formatIsoZulu() : zuluNow();
+  const bp = window.BatchBPermissions;
+  const actor = bp && bp.getEvaluatedUser() ? bp.getEvaluatedUser().name : 'Operator';
+  r.resp = st;
+  r.channel = `Proxy (${via}) · ${actor} · ${zTs}`;
+  r.accountedAt = zTs;
+  closeModal('modal-proxy-checkin');
+  if (bp && typeof bp.recordAudit === 'function') {
+    bp.recordAudit('Proxy Check-In', `Recorded proxy check-in for ${r.name} (${r.unit}): ${st} via ${via} at ${zTs}.`);
+  }
+  renderAccountability();
+  showToast(`Recorded proxy check-in for ${r.name} (${st})`);
+}
+
+function toggleHouseholdRow(personName) {
+  window.__arc275ExpandedHouseholds[personName] = !window.__arc275ExpandedHouseholds[personName];
+  renderRoster();
+}
+
+function markHouseholdSafe(personName) {
+  const r = getActiveRoster().find(x => x.name === personName);
+  if (!r) return;
+  r.hhStatus = 'Safe (Household confirmed)';
+  renderRoster();
+  showToast(`Household marked safe for ${personName}`);
+}
 
 /* ==========================================================================
    All 8 Administration Sub-Pages Logic
@@ -7186,6 +7820,8 @@ function recomputeGis() {
   document.getElementById('gis-cnt-byod').textContent = byod.toLocaleString();
   document.getElementById('gis-cnt-tdy').textContent = tdy.toLocaleString();
   document.getElementById('gis-cnt-fam').textContent = fam.toLocaleString();
+  const homeSummaryEl = document.getElementById('gis-home-addr-summary');
+  if (homeSummaryEl) homeSummaryEl.textContent = `Includes ${fam.toLocaleString()} off-base home addresses in selected zone.`;
   const beforeExcl = total + excluded;
   document.getElementById('gis-cnt-total').textContent = total.toLocaleString();
   document.getElementById('gis-opsec-row').classList.toggle('hidden', excluded === 0);

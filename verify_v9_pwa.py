@@ -493,14 +493,14 @@ def run_v9_ux_regressions(browser, base_url):
             show_detail=True,
         )
 
-        # Verify Family Member still hides Need Assistance in simulator
+        # ARC-275 SM-88 / Batch B ARC-271 3b: Accountability alerts show Need Assistance for Family Member too
         sim_frame.locator("#mob-role-family").click()
         pg.wait_for_timeout(200)
-        fam_assist_hidden = not sim_frame.locator("#mob-btn-assist").is_visible()
+        fam_assist_vis = sim_frame.locator("#mob-btn-assist").is_visible()
         record(
-            f"V9-UX-05 (sim family) {w}x{h} {theme}: Family Member hides Need Assistance",
-            fam_assist_hidden,
-            f"assist_hidden={fam_assist_hidden}",
+            f"V9-UX-05 (sim family) {w}x{h} {theme}: Family Member shows Need Assistance on accountability alerts (SM-88)",
+            fam_assist_vis,
+            f"assist_vis={fam_assist_vis}",
         )
         sim_frame.locator("#mob-role-base").click()
         pg.wait_for_timeout(200)
@@ -565,12 +565,12 @@ def run_v9_ux_regressions(browser, base_url):
         p2_contrast = m.evaluate(JS_CONTRAST_CHECK, ["#mob-onboard-pending-banner"])
 
         if alert_mode == "EXERCISE":
-            # Must be amber (not alarm red) with EXERCISE + NOT A REAL EMERGENCY
+            # ARC-275 DEF-014 (SM-89): Must be purple (#6D28D9 / #7C3AED, not amber/red) with EXERCISE + NOT A REAL EMERGENCY
             rgb = [int(x) for x in re.findall(r"\d+", p1["bg"])[:3]]
-            is_amber = rgb[0] > 180 and rgb[1] > 110
+            is_purple = rgb[2] > rgb[0] and rgb[2] > rgb[1] and rgb[1] < 120
             record(
-                "V9-UX-06 (EXERCISE): Pending banners use amber styling & EXERCISE wording on Steps 1-2",
-                p1["vis"] and p2["vis"] and is_amber and
+                "V9-UX-06 (EXERCISE): Pending banners use purple styling & EXERCISE wording on Steps 1-2",
+                p1["vis"] and p2["vis"] and is_purple and
                 "EXERCISE" in p1["text"] and "NOT A REAL EMERGENCY" in p1["text"] and
                 "EXERCISE" in p2["text"] and "NOT A REAL EMERGENCY" in p2["text"] and
                 all(r["ok"] for r in p1_contrast + p2_contrast),
@@ -1201,10 +1201,10 @@ def run_browser_checks(base_url):
             mob.wait_for_timeout(800)
             ex_banner = mob.locator("#mob-alert-banner").inner_text()
             ex_title = mob.locator("#mob-alert-title").inner_text()
-            ex_assist_hidden = not mob.locator("#mob-btn-assist").is_visible()
-            record("Exercise alert delivered to phone with EXERCISE banner (Family hides Need Assistance)",
-                   "EXERCISE" in ex_banner and "NOT A REAL EMERGENCY" in ex_banner and "EXERCISE" in ex_title and ex_assist_hidden,
-                   f"banner={ex_banner} title={ex_title} assist_hidden={ex_assist_hidden}")
+            ex_assist_vis = mob.locator("#mob-btn-assist").is_visible()
+            record("Exercise alert delivered to phone with EXERCISE banner (Family shows Need Assistance on accountability alert, SM-88)",
+                   "EXERCISE" in ex_banner and "NOT A REAL EMERGENCY" in ex_banner and "EXERCISE" in ex_title and ex_assist_vis,
+                   f"banner={ex_banner} title={ex_title} assist_vis={ex_assist_vis}")
             mob.screenshot(path=os.path.join(SHOTS_DIR, "mobile_exercise_alert.png"))
 
             # Contrast spot check & double-tap slip protection on Safe ACK
@@ -1214,7 +1214,8 @@ def run_browser_checks(base_url):
             safe_rect = mob.locator("#mob-btn-safe").bounding_box()
             mob.locator("#mob-btn-safe").dblclick()
             mob.wait_for_timeout(900)
-            safe_confirmed = mob.locator("#mob-btn-safe").is_disabled() and "Acknowledged – Safe" in mob.locator("#mob-ack-status").inner_text()
+            ack_txt = mob.locator("#mob-ack-status").inner_text()
+            safe_confirmed = mob.locator("#mob-btn-safe").is_disabled() and "Reported Safe" in ack_txt and "EXERCISE" in ack_txt
             ex_rows = get_events_rows(desk, "EXERCISE")
             live_rows = get_events_rows(desk, "Live")
             ex_ack_hits = [r for r in ex_rows if "Mobile evaluator (Family Member) acknowledged – Safe" in r]

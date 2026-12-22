@@ -73,8 +73,38 @@
     pendingTerminateUserId: null,
     pendingGfeOverride: null,
     managingGroupId: null,
-    editingUserDrawerId: null
+    managingGroupReadOnly: false,
+    editingUserDrawerId: null,
+    dirPage: 1,
+    dirPageSize: 100,
+    storageFailing: false,
+    recoveryTimer: null,
+    deniedAuditedIds: {},
+    detachedShellFragment: null,
+    shellDetached: false
   };
+
+  function formatIsoZulu(dateLike) {
+    if (window.RosterService && typeof window.RosterService.formatIsoZulu === 'function') {
+      return window.RosterService.formatIsoZulu(dateLike);
+    }
+    var d = dateLike ? new Date(dateLike) : new Date();
+    if (isNaN(d.getTime())) d = new Date();
+    return d.getUTCFullYear() + '-' +
+      String(d.getUTCMonth() + 1).padStart(2, '0') + '-' +
+      String(d.getUTCDate()).padStart(2, '0') + ' ' +
+      String(d.getUTCHours()).padStart(2, '0') +
+      String(d.getUTCMinutes()).padStart(2, '0') + 'Z';
+  }
+
+  function ensureUserUsername(u) {
+    if (!u) return '';
+    if (u.username) return String(u.username);
+    var parts = String(u.fullName || u.name || u.id || 'user').toLowerCase().replace(/[^a-z0-9\s]/g, '').trim().split(/\s+/);
+    var derived = parts.length >= 2 ? (parts[0][0] + parts[parts.length - 1]) : (parts[0] || String(u.id || 'user'));
+    u.username = derived;
+    return u.username;
+  }
 
   function esc(str) {
     if (typeof window.escapeHtml === 'function') return window.escapeHtml(str);
@@ -191,7 +221,7 @@
         canSendExercise: true,
         canDraftOnly: false,
         canChangeFpcon: true,
-        canManageTemplatesQrcs: true,
+        canManageTemplatesQrcs: false,
         canManagePermissions: false,
         canPromoteSuperUser: false,
         canTerminateUsers: false,
@@ -211,7 +241,7 @@
       return {
         consoleAccess: true,
         canSendLive: false,
-        canSendExercise: true,
+        canSendExercise: false,
         canDraftOnly: true,
         canChangeFpcon: false,
         canManageTemplatesQrcs: false,
@@ -322,24 +352,47 @@
     return row;
   }
 
-  function recordDeniedAttempt(actionName, reason) {
+  function canLaunchBaseWide(evUser, caps, isExercise) {
+    var u = evUser || getEvaluatedUser();
+    var c = caps || getCapabilities(u);
+    if (!u || !c.consoleAccess) return false;
+    var ex = (typeof isExercise === 'boolean') ? isExercise : (typeof state !== 'undefined' && Boolean(state.exerciseMode));
+    if (u.role === 'UCC / Commander') return false;
+    if (u.role === 'EOC / CAT' && !u.canSendAlerts) return false;
+    return ex ? Boolean(c.canSendExercise) : Boolean(c.canSendLive);
+  }
+
+  function isGroupOwnedByUser(g, evUser, caps) {
+    var c = caps || getCapabilities(evUser);
+    if (c.canManageAllGroups) return true;
+    if (!c.canManageOwnUnitGroups) return false;
+    var owner = (g && g.unitOwner) ? String(g.unitOwner) : 'WING';
+    return Boolean(owner && c.unitName && owner === c.unitName);
+  }
+
+  function recordDeniedAttempt(actionName, reason, opts) {
     var u = getEvaluatedUser();
-    var zTs = formatZuluDT();
+    var zTs = formatIsoZulu();
     var act = actorLabel(u);
-    var detail = 'DENIED: ' + actionName + ' — ' + (reason || 'Insufficient CAC role permission') + ' (' + (u ? u.role : 'Unknown') + ').';
+    var roleLbl = u ? u.role : 'Unknown';
+    var detail = 'Access denied · ' + actionName + ' · ' + act + ' · ' + roleLbl + ' · ' + zTs;
+    if (reason) detail += ' (' + reason + ')';
     permState.auditLog.unshift({
-      id: 'DEN-' + Date.now(),
+      id: 'DEN-' + Date.now() + '-' + Math.floor(Math.random() * 1000),
       ts: zTs,
       actor: act,
       event: 'Access Denied',
       details: detail
     });
-    if (typeof window.appendEventsLog === 'function') {
-      window.appendEventsLog('Access Denied', detail + ' [Actor: ' + act + ']', 'LIVE');
+    if (typeof window.appendEventsLog === 'function' && !permState.shellDetached) {
+      window.appendEventsLog('Access Denied', detail, 'LIVE');
     }
     saveBatchBState();
-    renderPermissionsView();
-    if (typeof window.showToast === 'function') window.showToast(detail);
+    if (!permState.shellDetached) renderPermissionsView();
+    var msg = (opts && opts.toastMsg) ? opts.toastMsg : detail;
+    if ((!opts || !opts.silentToast) && typeof window.showToast === 'function' && !permState.shellDetached) {
+      window.showToast(msg);
+    }
   }
 
   /* ------------------------------------------------------------------------
@@ -512,6 +565,8 @@
         online: 'Online',
         role: 'UCC / Commander',
         unit: '80th Flying Training Wing (Tenant)',
+        primaryUnit: '80th Flying Training Wing (Tenant)',
+        attachedUnits: ['Sheppard AFB · 362 TRS'],
         dutyLocation: 'Sheppard AFB · Bldg 2100, 80 FTW Operations',
         mobilePhone: '(940) 555-0177',
         email: 'leila.patel@us.af.mil',
@@ -665,6 +720,9 @@
         online: 'Offline',
         role: 'User (Recipient)',
         unit: '362 TRS',
+        primaryUnit: '362 TRS',
+        tdy: true,
+        dutyStatus: 'TDY',
         dutyLocation: 'Sheppard AFB · Bldg 1018, Maintenance Training',
         mobilePhone: '(940) 555-0162',
         email: 'jordan.carter@us.af.mil',
@@ -738,22 +796,45 @@
       var def = defaultMemberMap[g.id];
       if (!Array.isArray(g.memberPeople)) g.memberPeople = def ? def.people.slice() : [];
       if (!Array.isArray(g.memberOrgs)) g.memberOrgs = def ? def.orgs.slice() : [];
-      if (def && def.unitOwner && !g.unitOwner) g.unitOwner = def.unitOwner;
+      if (!g.unitOwner) {
+        g.unitOwner = (def && def.unitOwner) ? def.unitOwner : 'WING';
+      }
       if (def && def.source) g.source = def.source;
       if (g.source === 'AD / Entra ID') g.source = 'Active Directory';
       if (g.source === 'Family Portal') g.source = 'DEERS / MilPDS';
     });
   }
 
+  function normalizeAllGroups() {
+    if (typeof groups === 'undefined' || !Array.isArray(groups)) return;
+    groups.forEach(function (g) {
+      if (!g) return;
+      if (!Array.isArray(g.memberPeople)) g.memberPeople = [];
+      if (!Array.isArray(g.memberOrgs)) g.memberOrgs = [];
+      if (!g.unitOwner) g.unitOwner = 'WING';
+      recomputeGroupMemberCount(g);
+    });
+  }
+
   function recomputeGroupMemberCount(g) {
-    var orgSum = (g.memberOrgs || []).reduce(function (sum, orgName) {
+    if (!g) return { uniqueTotal: 0, overlapCount: 0, peopleCount: 0, orgCount: 0 };
+    if (!Array.isArray(g.memberPeople)) g.memberPeople = [];
+    if (!Array.isArray(g.memberOrgs)) g.memberOrgs = [];
+    if (window.RosterService && typeof window.RosterService.computeGroupMembership === 'function') {
+      var res = window.RosterService.computeGroupMembership(g, typeof users !== 'undefined' ? users : [], ORGANIZATIONS);
+      g.members = res.uniqueTotal;
+      return res;
+    }
+    var orgSum = g.memberOrgs.reduce(function (sum, orgName) {
       var o = ORGANIZATIONS.find(function (x) { return x.name === orgName; });
       return sum + (o ? o.members : 25);
     }, 0);
-    g.members = orgSum + (g.memberPeople ? g.memberPeople.length : 0);
+    g.members = orgSum + g.memberPeople.length;
+    return { uniqueTotal: g.members, overlapCount: 0, peopleCount: g.memberPeople.length, orgCount: g.memberOrgs.length };
   }
 
   function ensureUnitRollupHas362() {
+    var addedLive362 = false;
     if (typeof UNIT_COR_ROLLUP !== 'undefined' && !UNIT_COR_ROLLUP.some(function (u) { return u.unit === '362 TRS'; })) {
       UNIT_COR_ROLLUP.unshift({
         unit: '362 TRS',
@@ -762,12 +843,61 @@
         accounted: 386,
         unack: 64
       });
+      addedLive362 = true;
+    }
+    // DEF-010 (SM-70): Keep default state.accLive reconciled with UNIT_COR_ROLLUP (2,930 == 2,930)
+    if (addedLive362 && typeof state !== 'undefined' && state.accLive) {
+      var accSum = state.accLive.safeOn + state.accLive.safeOff + state.accLive.assist + state.accLive.unack;
+      if (accSum === 2480) {
+        state.accLive.safeOn += 300;
+        state.accLive.safeOff += 83;
+        state.accLive.assist += 3;
+        state.accLive.unack += 64;
+      }
+    }
+    var addedEx362 = false;
+    if (typeof UNIT_COR_ROLLUP_EXERCISE !== 'undefined' && !UNIT_COR_ROLLUP_EXERCISE.some(function (u) { return u.unit === '362 TRS'; })) {
+      UNIT_COR_ROLLUP_EXERCISE.unshift({
+        unit: '362 TRS',
+        cor: 'MSgt Denise Carter (First Sgt)',
+        total: 450,
+        accounted: 400,
+        unack: 50
+      });
+      addedEx362 = true;
+    }
+    if (addedEx362 && typeof state !== 'undefined' && state.accExercise) {
+      var exSum = state.accExercise.safeOn + state.accExercise.safeOff + state.accExercise.assist + state.accExercise.unack;
+      if (exSum === 1240) {
+        state.accExercise.safeOn += 310;
+        state.accExercise.safeOff += 88;
+        state.accExercise.assist += 2;
+        state.accExercise.unack += 50;
+      }
+    }
+    if (typeof assistQueue !== 'undefined' && !assistQueue.some(function (a) { return a.unit === '362 TRS'; })) {
+      assistQueue.unshift(
+        { id: 'AS-362-1', name: 'SrA K. Martinez', unit: '362 TRS', cor: 'MSgt Denise Carter (First Sgt)', source: 'Mobile App · 1927Z', notified: false }
+      );
+    }
+    if (typeof assistQueueExercise !== 'undefined' && !assistQueueExercise.some(function (a) { return a.unit === '362 TRS'; })) {
+      assistQueueExercise.unshift(
+        { id: 'ASEX-362-1', name: '[EXERCISE] A1C D. Patel (Drill Roleplayer)', unit: '362 TRS', cor: 'MSgt Denise Carter (First Sgt)', source: 'Exercise Mobile App · 1524Z', notified: false }
+      );
     }
     if (typeof ROSTER !== 'undefined' && !ROSTER.some(function (r) { return r.unit === '362 TRS'; })) {
       ROSTER.unshift(
-        { name: 'SrA J. Carter', cat: 'RegAF', unit: '362 TRS', cor: 'MSgt Denise Carter', resp: 'Unacknowledged', channel: 'Retry Queued', escalated: false },
-        { name: 'TSgt C. Rivera', cat: 'RegAF', unit: '362 TRS', cor: 'MSgt Denise Carter', resp: 'Safe On Base', channel: 'Mobile App · 1924Z', escalated: false },
-        { name: 'Camille Rivera (Spouse)', cat: 'DEERS Family Members', unit: '362 TRS', cor: 'MSgt Denise Carter', resp: 'Safe Off Base', channel: 'Family App · 1925Z', escalated: false }
+        { name: 'SrA K. Martinez', cat: 'RegAF', unit: '362 TRS', cor: 'MSgt Denise Carter', resp: 'Needs Assistance', channel: 'Mobile App · 1927Z', escalated: false, retries: 0 },
+        { name: 'SrA J. Carter', cat: 'RegAF', unit: '362 TRS', cor: 'MSgt Denise Carter', resp: 'Unacknowledged', channel: 'Retry Queued', escalated: false, retries: 1, tdy: true },
+        { name: 'TSgt C. Rivera', cat: 'RegAF', unit: '362 TRS', cor: 'MSgt Denise Carter', resp: 'Safe On Base', channel: 'Mobile App · 1924Z', escalated: false, accountedAt: '2026-12-19 1924Z', tdy: false },
+        { name: 'Camille Rivera (Spouse)', cat: 'DEERS Family Members', unit: '362 TRS', cor: 'MSgt Denise Carter', resp: 'Safe Off Base', channel: 'Family App · 1925Z', escalated: false, accountedAt: '2026-12-19 1925Z' }
+      );
+    }
+    if (typeof ROSTER_EXERCISE !== 'undefined' && !ROSTER_EXERCISE.some(function (r) { return r.unit === '362 TRS'; })) {
+      ROSTER_EXERCISE.unshift(
+        { name: '[EXERCISE] A1C D. Patel', cat: 'RegAF', unit: '362 TRS', cor: 'MSgt Denise Carter', resp: 'Needs Assistance', channel: 'Exercise Mobile · 1524Z', escalated: false, retries: 0 },
+        { name: '[EXERCISE] SSgt M. Brooks', cat: 'RegAF', unit: '362 TRS', cor: 'MSgt Denise Carter', resp: 'Safe On Base', channel: 'Exercise App · 1520Z', escalated: false, accountedAt: '2026-12-19 1520Z' },
+        { name: '[EXERCISE] Amn L. Ortiz', cat: 'RegAF', unit: '362 TRS', cor: 'MSgt Denise Carter', resp: 'Unacknowledged', channel: 'Retry Queued', escalated: false, retries: 0 }
       );
     }
     var sel = document.getElementById('roster-unit-sel');
@@ -779,20 +909,103 @@
     }
   }
 
+  function applyStorageStatusUI(detail) {
+    var failBanner = document.getElementById('storage-failure-banner');
+    var failText = document.getElementById('storage-failure-text');
+    var recBanner = document.getElementById('storage-recovery-banner');
+    var recText = document.getElementById('storage-recovery-text');
+    var syncBtn = document.getElementById('btn-sync-toggle');
+    var syncLbl = document.getElementById('sync-label');
+
+    if (detail && detail.failing) {
+      permState.storageFailing = true;
+      var lastTs = detail.lastSavedAtZulu || 'unknown time';
+      if (failText) {
+        failText.textContent = 'Changes are not being saved. Your last saved copy is from ' + lastTs + '. Don\'t close this window. Use Export Backup, then reload.';
+      }
+      if (failBanner) failBanner.classList.remove('hidden');
+      if (recBanner) recBanner.classList.add('hidden');
+      if (syncBtn) syncBtn.classList.add('is-not-saving');
+      if (syncLbl) syncLbl.textContent = 'Not saving';
+    } else if (detail && detail.ok) {
+      var wasFailing = permState.storageFailing || detail.recovered;
+      permState.storageFailing = false;
+      if (failBanner) failBanner.classList.add('hidden');
+      if (syncBtn) syncBtn.classList.remove('is-not-saving');
+      if (syncLbl && !(typeof state !== 'undefined' && state.degradedMode)) {
+        syncLbl.textContent = 'Cloud + Local Sync';
+      }
+      if (wasFailing && recBanner && recText) {
+        recText.textContent = 'All changes saved · ' + (detail.savedAtZulu || formatIsoZulu());
+        recBanner.classList.remove('hidden');
+        if (permState.recoveryTimer) clearTimeout(permState.recoveryTimer);
+        permState.recoveryTimer = setTimeout(function () {
+          recBanner.classList.add('hidden');
+        }, 8000);
+      }
+    }
+  }
+
+  function buildPersistencePayload() {
+    return {
+      v: 2,
+      inspectedUserId: permState.inspectedUserId,
+      adLastSync: permState.adLastSync,
+      deersLastSync: permState.deersLastSync,
+      auditLog: permState.auditLog.slice(0, 200),
+      users: typeof users !== 'undefined' ? users : [],
+      groups: typeof groups !== 'undefined' ? groups : [],
+      shiftReviews: window.__arc275ShiftReviews || null,
+      shiftRecords: window.__arc275ShiftRecords || null,
+      voiceLexicon: window.__arc275VoiceLexicon || null
+    };
+  }
+
   function saveBatchBState() {
+    var payload = buildPersistencePayload();
+    syncGfeOverridesToStorage();
+    if (window.PingAlertStorage && typeof window.PingAlertStorage.saveAll === 'function') {
+      return window.PingAlertStorage.saveAll(payload).then(function (res) {
+        applyStorageStatusUI(res);
+        if (!res || !res.ok) {
+          if (typeof console !== 'undefined' && console.error) {
+            console.error('[BatchBPermissions] IndexedDB save failed:', res && res.error);
+          }
+          return { ok: false, error: (res && res.error) || 'Storage save failed' };
+        }
+        return res;
+      }).catch(function (err) {
+        var detail = { ok: false, failing: true, error: err && err.message ? err.message : String(err), lastSavedAtZulu: window.PingAlertStorage.getStatus().lastSavedAtZulu };
+        applyStorageStatusUI(detail);
+        if (typeof console !== 'undefined' && console.error) {
+          console.error('[BatchBPermissions] saveBatchBState rejected:', err);
+        }
+        return detail;
+      });
+    }
     try {
-      var payload = {
-        v: 1,
-        inspectedUserId: permState.inspectedUserId,
-        adLastSync: permState.adLastSync,
-        deersLastSync: permState.deersLastSync,
-        auditLog: permState.auditLog.slice(0, 80),
-        users: typeof users !== 'undefined' ? users : [],
-        groups: typeof groups !== 'undefined' ? groups : []
-      };
       window.localStorage.setItem(STORAGE_KEY_BATCH_B, JSON.stringify(payload));
-      syncGfeOverridesToStorage();
-    } catch (_) { /* ignore */ }
+      applyStorageStatusUI({ ok: true, savedAtZulu: formatIsoZulu() });
+      return Promise.resolve({ ok: true, savedAtZulu: formatIsoZulu() });
+    } catch (err) {
+      var fallbackDetail = { ok: false, failing: true, error: err.message || String(err), lastSavedAtZulu: null };
+      applyStorageStatusUI(fallbackDetail);
+      return Promise.resolve(fallbackDetail);
+    }
+  }
+
+  function retrySave() {
+    if (window.PingAlertStorage && typeof window.PingAlertStorage.setForceFailure === 'function') {
+      // Only callers explicitly clearing force failure do so; retry attempts real save.
+    }
+    return saveBatchBState();
+  }
+
+  function exportBackup() {
+    if (window.PingAlertStorage && typeof window.PingAlertStorage.exportBackupJson === 'function') {
+      return window.PingAlertStorage.exportBackupJson(buildPersistencePayload());
+    }
+    return { ok: false };
   }
 
   function syncGfeOverridesToStorage() {
@@ -814,24 +1027,48 @@
           });
         });
       }
-      // Also mirror any active GFE override globally so paired mobile simulator reflects it
       var anyDisabled = Object.values(overrides).find(function (o) { return o.disabledByCp; }) || null;
       var data = { devices: overrides, activeOverride: anyDisabled };
       window.localStorage.setItem(STORAGE_KEY_GFE, JSON.stringify(data));
       if (typeof BroadcastChannel !== 'undefined') {
-        try {
-          var bc = new BroadcastChannel('ping-alert-gfe-policy');
-          bc.postMessage({ type: 'gfe_policy_update', data: data });
-          bc.close();
-        } catch (_) {}
+        var bc = new BroadcastChannel('ping-alert-gfe-policy');
+        bc.postMessage({ type: 'gfe_policy_update', data: data });
+        bc.close();
       }
       var simIframe = document.getElementById('pwa-sim-iframe');
       if (simIframe && simIframe.contentWindow) {
-        try {
-          simIframe.contentWindow.postMessage({ __pingAlertGfePolicy: true, data: data }, '*');
-        } catch (_) {}
+        simIframe.contentWindow.postMessage({ __pingAlertGfePolicy: true, data: data }, '*');
       }
-    } catch (_) { /* ignore */ }
+    } catch (err) {
+      if (typeof console !== 'undefined' && console.warn) {
+        console.warn('[BatchBPermissions] GFE override mirror skipped:', err);
+      }
+    }
+  }
+
+  function applyHydratedState(parsed) {
+    if (!parsed) return;
+    if (Array.isArray(parsed.users) && parsed.users.length >= 1 && typeof users !== 'undefined') {
+      users.splice(0, users.length);
+      parsed.users.forEach(function (u) { ensureUserUsername(u); users.push(u); });
+    }
+    if (Array.isArray(parsed.groups) && parsed.groups.length > 0 && typeof groups !== 'undefined') {
+      groups.splice(0, groups.length);
+      parsed.groups.forEach(function (g) { groups.push(g); });
+    }
+    normalizeAllGroups();
+    if (Array.isArray(parsed.auditLog) && parsed.auditLog.length > 0) {
+      permState.auditLog = parsed.auditLog;
+    }
+    if (parsed.adLastSync) permState.adLastSync = parsed.adLastSync;
+    if (parsed.deersLastSync) permState.deersLastSync = parsed.deersLastSync;
+    if (parsed.shiftReviews) window.__arc275ShiftReviews = parsed.shiftReviews;
+    if (parsed.shiftRecords) window.__arc275ShiftRecords = parsed.shiftRecords;
+    if (parsed.voiceLexicon) window.__arc275VoiceLexicon = parsed.voiceLexicon;
+    if (parsed.inspectedUserId && users.some(function (u) { return u.id === parsed.inspectedUserId; })) {
+      permState.inspectedUserId = parsed.inspectedUserId;
+    }
+    syncGfeOverridesToStorage();
   }
 
   function restoreBatchBState() {
@@ -847,36 +1084,37 @@
     var defaults = buildDefaultUsers();
     if (typeof users !== 'undefined') {
       users.splice(0, users.length);
-      defaults.forEach(function (u) { users.push(u); });
+      defaults.forEach(function (u) { ensureUserUsername(u); users.push(u); });
     }
     enrichGroups();
+    normalizeAllGroups();
     ensureUnitRollupHas362();
-
-    try {
-      var raw = window.localStorage.getItem(STORAGE_KEY_BATCH_B);
-      if (raw) {
-        var parsed = JSON.parse(raw);
-        if (parsed && parsed.v === 1) {
-          if (Array.isArray(parsed.users) && parsed.users.length >= 6 && typeof users !== 'undefined') {
-            users.splice(0, users.length);
-            parsed.users.forEach(function (u) { users.push(u); });
-          }
-          if (Array.isArray(parsed.groups) && parsed.groups.length > 0 && typeof groups !== 'undefined') {
-            groups.splice(0, groups.length);
-            parsed.groups.forEach(function (g) { groups.push(g); });
-          }
-          if (Array.isArray(parsed.auditLog) && parsed.auditLog.length > 0) {
-            permState.auditLog = parsed.auditLog;
-          }
-          if (parsed.adLastSync) permState.adLastSync = parsed.adLastSync;
-          if (parsed.deersLastSync) permState.deersLastSync = parsed.deersLastSync;
-          if (parsed.inspectedUserId && users.some(function (u) { return u.id === parsed.inspectedUserId; })) {
-            permState.inspectedUserId = parsed.inspectedUserId;
-          }
-        }
-      }
-    } catch (_) { /* ignore */ }
     syncGfeOverridesToStorage();
+
+    if (window.PingAlertStorage && typeof window.PingAlertStorage.migrateFromLocalStorage === 'function') {
+      return window.PingAlertStorage.migrateFromLocalStorage(STORAGE_KEY_BATCH_B).then(function (migRes) {
+        if (migRes && !migRes.ok) {
+          applyStorageStatusUI({ ok: false, failing: true, error: migRes.error, lastSavedAtZulu: null });
+          // Keep reading legacy localStorage in memory so user loses nothing
+          try {
+            var legacyRaw = window.localStorage.getItem(STORAGE_KEY_BATCH_B);
+            if (legacyRaw) applyHydratedState(JSON.parse(legacyRaw));
+          } catch (readErr) {
+            console.error('[BatchBPermissions] legacy read error:', readErr);
+          }
+          return null;
+        }
+        return window.PingAlertStorage.loadAll();
+      }).then(function (loaded) {
+        if (loaded) applyHydratedState(loaded);
+        return loaded;
+      }).catch(function (err) {
+        console.error('[BatchBPermissions] IDB restore failed:', err);
+        applyStorageStatusUI({ ok: false, failing: true, error: err && err.message ? err.message : String(err), lastSavedAtZulu: null });
+        return null;
+      });
+    }
+    return Promise.resolve(null);
   }
 
   /* ------------------------------------------------------------------------
@@ -935,14 +1173,101 @@
       state: (document.getElementById('prof-home-state').value || '').trim(),
       zip: (document.getElementById('prof-home-zip').value || '').trim()
     };
-    saveBatchBState();
+    saveBatchBState().then(function (res) {
+      var st = document.getElementById('prof-contact-status');
+      if (st) {
+        st.textContent = (res && !res.ok)
+          ? 'Not saved — changes could not be written to local storage.'
+          : 'Saved contact details & Home Address at ' + formatZuluDT() + '.';
+        st.classList.remove('hidden');
+      }
+    });
     recordAudit('Profile Updated', 'Updated mobile phone, email, and Home Address on Profile for ' + op.name + ' (' + op.homeAddress.street + ', ' + op.homeAddress.city + ', ' + op.homeAddress.state + ' ' + op.homeAddress.zip + ').', actorLabel(op));
-    var st = document.getElementById('prof-contact-status');
-    if (st) {
-      st.textContent = 'Saved contact details & Home Address at ' + formatZuluDT() + '.';
-      st.classList.remove('hidden');
-    }
     if (typeof window.renderUsers === 'function') window.renderUsers();
+  }
+
+  /* ------------------------------------------------------------------------
+     DEF-001 (SM-10..SM-18): Full-Screen Recipient 403 Hard Lockout
+     Detaches app shell DOM nodes into a DocumentFragment so sidebar, topbar,
+     #main-content, broadcast strips, Issue All Clear, and modals do NOT exist
+     in the DOM while identity has consoleAccess === false.
+     ------------------------------------------------------------------------ */
+  function mountRecipientDenialScreen(evUser) {
+    if (permState.shellDetached) {
+      var existingId = document.getElementById('denied-identity-line');
+      if (existingId && evUser) existingId.textContent = evUser.name + ' · ' + evUser.role;
+      return;
+    }
+    // Close any open modal/drawer before detaching
+    document.querySelectorAll('.modal-backdrop.open').forEach(function (m) { m.classList.remove('open'); });
+    document.querySelectorAll('.drawer.open, .drawer-backdrop.open').forEach(function (d) { d.classList.remove('open'); });
+
+    var frag = document.createDocumentFragment();
+    var bodyChildren = Array.from(document.body.childNodes);
+    bodyChildren.forEach(function (node) {
+      if (node.nodeType === 1 && node.tagName === 'SCRIPT') return;
+      frag.appendChild(node);
+    });
+    permState.detachedShellFragment = frag;
+    permState.shellDetached = true;
+
+    if (isInspectingOther() && evUser) {
+      var evalBar = document.createElement('div');
+      evalBar.id = 'evaluator-control-bar';
+      evalBar.setAttribute('role', 'region');
+      evalBar.setAttribute('aria-label', 'Evaluator control');
+      evalBar.innerHTML =
+        '<div class="eval-bar-left">' +
+          '<span class="eval-bar-badge">Evaluator control</span>' +
+          '<span>Viewing permissions as: <strong>' + esc(evUser.name) + '</strong> · ' + esc(evUser.role) + '</span>' +
+        '</div>' +
+        '<button id="btn-eval-return" class="btn btn-sm" type="button" onclick="window.BatchBPermissions.resetInspection()">Return to Operator Session</button>';
+      document.body.appendChild(evalBar);
+    }
+
+    var mainEl = document.createElement('main');
+    mainEl.id = 'console-access-denied-main';
+    mainEl.setAttribute('role', 'main');
+    mainEl.innerHTML =
+      '<section id="console-access-denied" aria-labelledby="denied-heading">' +
+        '<div class="denied-eyebrow">403 · Access denied</div>' +
+        '<h1 id="denied-heading" tabindex="-1">You don\'t have access to the Ping Alert console.</h1>' +
+        '<p class="denied-body">The console is for Command Post operators. Your alerts and your Ping Alert profile are on your Ping Alert page and in the Ping Alert mobile app.</p>' +
+        '<div class="denied-identity" id="denied-identity-line">' + esc(evUser ? (evUser.name + ' · ' + evUser.role) : 'User (Recipient)') + '</div>' +
+        '<div class="denied-actions">' +
+          '<a id="btn-denied-my-page" class="btn btn-primary" href="./mobile/">Open My Ping Alert Page</a>' +
+          '<a id="btn-denied-mobile" class="btn btn-secondary" href="./mobile/">Open Mobile Companion</a>' +
+          '<button id="btn-denied-signout" class="btn btn-ghost" type="button" onclick="window.BatchBPermissions.resetInspection()">Sign Out</button>' +
+        '</div>' +
+        '<p class="denied-help">Need operator access? Contact the Command Post.</p>' +
+      '</section>';
+    document.body.appendChild(mainEl);
+
+    if (evUser && !permState.deniedAuditedIds[evUser.id]) {
+      permState.deniedAuditedIds[evUser.id] = true;
+      recordDeniedAttempt('Console', 'Recipient role denied console access', { silentToast: true });
+    }
+
+    var heading = document.getElementById('denied-heading');
+    if (heading) heading.focus();
+  }
+
+  function unmountRecipientDenialScreen() {
+    if (!permState.shellDetached) return;
+    var evalBar = document.getElementById('evaluator-control-bar');
+    if (evalBar) evalBar.remove();
+    var mainEl = document.getElementById('console-access-denied-main');
+    if (mainEl) mainEl.remove();
+    if (permState.detachedShellFragment) {
+      var firstScript = document.body.querySelector('script');
+      if (firstScript) {
+        document.body.insertBefore(permState.detachedShellFragment, firstScript);
+      } else {
+        document.body.appendChild(permState.detachedShellFragment);
+      }
+      permState.detachedShellFragment = null;
+    }
+    permState.shellDetached = false;
   }
 
   /* ------------------------------------------------------------------------
@@ -951,6 +1276,14 @@
   function renderInspectionBannerAndScope() {
     var evUser = getEvaluatedUser();
     var caps = getCapabilities(evUser);
+
+    // DEF-001: Hard lockout when identity has consoleAccess === false
+    if (evUser && !caps.consoleAccess) {
+      mountRecipientDenialScreen(evUser);
+      return;
+    } else if (permState.shellDetached) {
+      unmountRecipientDenialScreen();
+    }
 
     // Inspection banner
     var banner = document.getElementById('banner-perm-inspect');
@@ -966,17 +1299,7 @@
       }
     }
 
-    // Recipient 403 console denial banner
-    var denyBanner = document.getElementById('banner-recipient-denied');
-    if (denyBanner) {
-      var denied = evUser && !caps.consoleAccess;
-      denyBanner.classList.toggle('hidden', !denied);
-      if (denied) {
-        denyBanner.innerHTML = '<strong>HTTP 403 · Console Access Denied:</strong> You don\'t have access to the Ping Alert console. Contact the Command Post. <button class="btn btn-sm" type="button" onclick="window.BatchBPermissions.resetInspection()">Return to Operator Session</button>';
-      }
-    }
-
-    // Unit scope pills in Topbar, Accountability, Directory
+    // Unit scope pills across all 6 scoped surfaces (DEF-006 / SM-48)
     var scopeHtml = '';
     if (evUser && evUser.role === 'UCC / Commander') {
       if (evUser.viewAllUnits) {
@@ -985,10 +1308,79 @@
         scopeHtml = '<span class="scope-pill" data-scope-pill="unit">Unit scope: ' + esc(evUser.unit) + '</span>';
       }
     }
-    ['topbar-scope-slot', 'acc-scope-slot', 'dir-scope-slot'].forEach(function (slotId) {
+    ['topbar-scope-slot', 'acc-scope-slot', 'assist-scope-slot', 'dir-scope-slot', 'grp-scope-slot', 'export-scope-slot'].forEach(function (slotId) {
       var slot = document.getElementById(slotId);
       if (slot) slot.innerHTML = scopeHtml;
     });
+
+    // DEF-005 (SM-47): Export AFPAAS CSV label & tooltip scoped for unit leaders
+    var exportBtn = document.getElementById('btn-export-afpaas-csv');
+    if (exportBtn) {
+      if (caps.unitScoped && caps.unitName) {
+        exportBtn.textContent = 'Export AFPAAS CSV (' + caps.unitName + ')';
+        exportBtn.title = 'Exports ' + caps.unitName + ' personnel only.';
+      } else {
+        exportBtn.textContent = 'Export AFPAAS CSV';
+        exportBtn.title = 'Exports AFPAAS-compatible accountability CSV';
+      }
+    }
+
+    // DEF-002 (SM-23): Command Home scenario heading for UCC / IG
+    var scHeading = document.getElementById('home-scenarios-heading');
+    var scSub = document.getElementById('home-scenarios-sub');
+    if (scHeading && scSub) {
+      if (evUser && (evUser.role === 'UCC / Commander' || evUser.role === 'IG / Auditor')) {
+        scHeading.textContent = 'Emergency Scenarios (Reference)';
+        scSub.textContent = 'Launching base-wide alerts is limited to Command Post operators.';
+      } else {
+        scHeading.textContent = 'Quick-Launch Emergency Scenarios (AFMAN 10-207 Table 4.1)';
+        scSub.textContent = 'Use each scenario\'s Launch button to open its verification gate · Linked QRC opens on dispatch';
+      }
+    }
+
+    // DEF-008 (SM-09 / SM-59): Physically remove #btn-add-qrc & #btn-new-scenario from DOM for non-SU/CP Chief
+    var canQrc = Boolean(caps.canManageTemplatesQrcs);
+    var addQrcSlot = document.getElementById('qrc-add-slot');
+    if (addQrcSlot) {
+      addQrcSlot.innerHTML = canQrc
+        ? '<button id="btn-add-qrc" class="btn btn-primary btn-sm" type="button" onclick="openQrcEditor()" style="min-height:30px; padding:4px 9px;">+ Add QRC</button>'
+        : '';
+    }
+    var newScSlot = document.getElementById('sc-new-slot');
+    if (newScSlot) {
+      newScSlot.innerHTML = canQrc
+        ? '<button id="btn-new-scenario" class="btn btn-primary btn-sm" type="button" onclick="openScenarioEditor()">+ New Scenario</button>'
+        : '';
+    }
+    var qrcGovNote = document.getElementById('qrc-governance-note');
+    if (qrcGovNote) qrcGovNote.classList.toggle('hidden', canQrc);
+
+    // SM-22: Mark EMNS uses reference-only for unauthorized roles
+    var canLaunchAny = canLaunchBaseWide(evUser, caps);
+    var emnsHelper = document.getElementById('emns-uses-helper');
+    if (emnsHelper) {
+      emnsHelper.textContent = canLaunchAny
+        ? 'Click any use to open launch gate'
+        : 'Reference only — launching base-wide alerts requires Command Post authorization.';
+    }
+    document.querySelectorAll('.emns-use-item').forEach(function (chip) {
+      chip.setAttribute('data-launch-blocked', canLaunchAny ? '0' : '1');
+      chip.setAttribute('aria-disabled', String(!canLaunchAny));
+    });
+
+    // DEF-017 (SM-102): Voice lexicon editor visible only for SU / CP Chief
+    var lexEditor = document.getElementById('voice-lexicon-editor');
+    if (lexEditor) lexEditor.classList.toggle('hidden', !canQrc);
+
+    // DEF-009 (SM-66): Override mismatches button visible only for SU / CP Chief
+    var ovMismatchBtn = document.getElementById('btn-override-mismatches');
+    if (ovMismatchBtn) ovMismatchBtn.classList.toggle('hidden', !canQrc);
+
+    // DEF-002 (SM-22): GIS Launch button hidden for roles without launch capability
+    var gisLaunchBtn = document.getElementById('gis-btn-launch-zone');
+    if (gisLaunchBtn) {
+      gisLaunchBtn.classList.toggle('hidden', !canLaunchBaseWide(evUser, caps));
+    }
 
     // FPCON header pill gating
     var fpPill = document.getElementById('topbar-fpcon-pill');
@@ -1075,11 +1467,15 @@
     permState.inspectedUserId = u.id;
     saveBatchBState();
     renderInspectionBannerAndScope();
+    if (permState.shellDetached) return;
     renderPermissionsView();
+    if (typeof window.renderHome === 'function') window.renderHome();
+    if (typeof window.renderScenariosAndQrcs === 'function') window.renderScenariosAndQrcs();
     if (typeof window.renderUsers === 'function') window.renderUsers();
     if (typeof window.renderGroups === 'function') window.renderGroups();
     if (typeof window.renderAccountability === 'function') window.renderAccountability();
     if (typeof window.syncComposerRail === 'function') window.syncComposerRail();
+    if (window.ShiftLogs && typeof window.ShiftLogs.renderShiftReviewPanel === 'function') window.ShiftLogs.renderShiftReviewPanel();
   }
 
   function resetInspection() {
@@ -1420,21 +1816,56 @@
       recordDeniedAttempt("Terminate Super User (" + target.name + ')', 'At least two Super Users are required.');
       return;
     }
+    var uname = ensureUserUsername(target);
     permState.pendingTerminateUserId = target.id;
     document.getElementById('term-user-modal-title').textContent = 'Terminate access for ' + target.name + '?';
-    document.getElementById('term-user-reason-input').value = '';
-    document.getElementById('term-user-err').classList.add('hidden');
+    var reasonEl = document.getElementById('term-user-reason-input');
+    var unameEl = document.getElementById('term-user-username-input');
+    var unameLbl = document.getElementById('term-user-username-label');
+    if (reasonEl) reasonEl.value = '';
+    if (unameEl) {
+      unameEl.value = '';
+      unameEl.placeholder = uname;
+    }
+    if (unameLbl) unameLbl.textContent = 'Type the username "' + uname + '" to confirm';
+    var uErr = document.getElementById('term-user-username-err');
+    if (uErr) uErr.classList.add('hidden');
+    var errEl = document.getElementById('term-user-err');
+    if (errEl) errEl.classList.add('hidden');
+    syncTerminateGate();
     if (typeof window.openModal === 'function') window.openModal('modal-terminate-user');
-    // Default focus on Cancel (CF-66)
     var cancelBtn = document.getElementById('btn-term-user-cancel');
     if (cancelBtn) setTimeout(function () { cancelBtn.focus(); }, 30);
+  }
+
+  function syncTerminateGate() {
+    var target = users.find(function (u) { return u.id === permState.pendingTerminateUserId; });
+    var reasonInp = document.getElementById('term-user-reason-input');
+    var unameInp = document.getElementById('term-user-username-input');
+    var uErr = document.getElementById('term-user-username-err');
+    var confirmBtn = document.getElementById('btn-term-user-confirm');
+    var errEl = document.getElementById('term-user-err');
+    if (errEl) errEl.classList.add('hidden');
+
+    var reason = (reasonInp ? reasonInp.value : '').trim();
+    var typed = (unameInp ? unameInp.value : '').trim();
+    var expected = target ? ensureUserUsername(target) : '';
+    var matches = Boolean(expected && typed === expected);
+    if (uErr) {
+      uErr.classList.toggle('hidden', !typed || matches);
+      uErr.textContent = "Username doesn't match.";
+    }
+    if (confirmBtn) confirmBtn.disabled = !(reason.length > 0 && matches);
   }
 
   function confirmTerminateUserAccess() {
     var target = users.find(function (u) { return u.id === permState.pendingTerminateUserId; });
     if (!target) return;
     var reasonInp = document.getElementById('term-user-reason-input');
+    var unameInp = document.getElementById('term-user-username-input');
     var reason = (reasonInp ? reasonInp.value : '').trim();
+    var typed = (unameInp ? unameInp.value : '').trim();
+    var expected = ensureUserUsername(target);
     var errEl = document.getElementById('term-user-err');
     if (!reason) {
       if (errEl) {
@@ -1444,7 +1875,16 @@
       if (reasonInp) reasonInp.focus();
       return;
     }
-    var zTs = formatZuluDT();
+    if (typed !== expected) {
+      var uErr = document.getElementById('term-user-username-err');
+      if (uErr) {
+        uErr.textContent = "Username doesn't match.";
+        uErr.classList.remove('hidden');
+      }
+      if (unameInp) unameInp.focus();
+      return;
+    }
+    var zTs = formatIsoZulu();
     target.terminated = true;
     target.online = 'Terminated';
     target.terminatedAt = zTs;
@@ -1479,50 +1919,101 @@
   function getScopedUsers() {
     var evUser = getEvaluatedUser();
     var caps = getCapabilities(evUser);
+    var opts = { includeTerminated: true };
+    if (caps.unitScoped && caps.unitName) {
+      opts.unitName = caps.unitName;
+    }
+    if (window.RosterService && typeof window.RosterService.getDeduplicatedUsers === 'function') {
+      return window.RosterService.getDeduplicatedUsers(opts);
+    }
     if (caps.unitScoped && caps.unitName) {
       return users.filter(function (u) { return u.unit === caps.unitName; });
     }
     return users.slice();
   }
 
+  function setDirPage(pageNum) {
+    permState.dirPage = Math.max(1, Number(pageNum || 1));
+    renderDirectoryUsers();
+  }
+
   function renderDirectoryUsers() {
     renderAuthoritativeSyncHealth();
     var q = ((document.getElementById('dir-search') || {}).value || '').trim().toLowerCase();
     var dev = (document.getElementById('dir-dev-filter') || {}).value || 'all';
+    var hideTdy = Boolean((document.getElementById('dir-hide-tdy') || {}).checked);
     var baseList = getScopedUsers();
+    var activeCount = baseList.filter(function (u) { return !u.terminated; }).length;
+    var tabBtn = document.getElementById('dir-tab-users');
+    if (tabBtn) tabBtn.textContent = 'Users (' + activeCount.toLocaleString() + ')';
+
     var rows = baseList.filter(function (u) {
       if (dev !== 'all' && u.device !== dev) return false;
+      if (hideTdy && (u.tdy || u.deployed || u.outOfArea)) return false;
       if (q && !(u.name + ' ' + u.fullName + ' ' + u.unit + ' ' + u.dutyLocation + ' ' + u.note).toLowerCase().includes(q)) return false;
       return true;
     });
     var cntEl = document.getElementById('dir-count-txt');
     if (cntEl) cntEl.textContent = rows.length + ' of ' + baseList.length + ' authoritative records';
+
+    // DEF-004 (SM-42): Paginate Directory at 100 rows/page so DOM stays bounded at 5,000 users
+    var pageSize = permState.dirPageSize || 100;
+    var totalPages = Math.max(1, Math.ceil(rows.length / pageSize));
+    if (permState.dirPage > totalPages) permState.dirPage = 1;
+    var start = (permState.dirPage - 1) * pageSize;
+    var pageRows = rows.slice(start, start + pageSize);
+
     var tbody = document.getElementById('dir-users-tbody');
-    if (!tbody) return;
-    tbody.innerHTML = rows.map(function (u) {
-      var primaryDev = (u.devices && u.devices[0]) || { ownership: u.device || 'BYOD' };
-      var badge = primaryDev.ownership === 'GFE'
-        ? '<span class="device-badge-gfe">GFE · MDM Verified</span>'
-        : '<span class="device-badge-byod">BYOD</span>';
-      var trackTxt = primaryDev.ownership === 'GFE'
-        ? (primaryDev.trackingDisabledByCp ? '<span class="gfe-disabled-note">Disabled by Command Post · ' + esc(primaryDev.trackingDisabledAt) + '</span>' : '<span class="gfe-lock-note">On · Policy locked on device</span>')
-        : '<span class="muted">User-controlled on mobile</span>';
-      var termBadge = u.terminated ? ' <span class="pill pill-p1-solid">Terminated</span>' : '';
-      return '<tr class="clickable" data-dir-user="' + esc(u.id) + '" onclick="openUserDrawer(\'' + esc(u.id) + '\')">' +
-        '<td><strong>' + esc(u.rank ? (u.rank + ' · ') : '') + esc(u.fullName) + '</strong>' + termBadge + '<div class="muted">' + esc(u.name) + ' · ' + esc(u.source) + '</div></td>' +
-        '<td>' + esc(u.unit) + '<div class="muted">' + esc(u.dutyLocation) + '</div></td>' +
-        '<td>' + badge + '</td>' +
-        '<td>' + trackTxt + '</td>' +
-        '<td class="muted">' + esc(u.mobilePhone || '') + '<div class="muted">' + esc(u.email || '') + '</div></td>' +
-        '<td class="overflow-cell" onclick="event.stopPropagation()">' +
-          '<button class="btn btn-sm" type="button" onclick="toggleOverflow(event, \'ov-' + esc(u.id) + '\')" aria-label="Actions for ' + esc(u.name) + '">&#8943;</button>' +
-          '<div class="overflow-menu" id="ov-' + esc(u.id) + '">' +
-            '<button class="overflow-item" type="button" onclick="openUserDrawer(\'' + esc(u.id) + '\')">View / Edit Record</button>' +
-            '<button class="overflow-item" type="button" onclick="window.BatchBPermissions.openPermEditFromDirectory(\'' + esc(u.id) + '\')">Edit Permissions</button>' +
-          '</div>' +
-        '</td>' +
-        '</tr>';
-    }).join('') || '<tr><td colspan="6" class="muted">No authoritative personnel records match the current filter.</td></tr>';
+    if (tbody) {
+      tbody.innerHTML = pageRows.map(function (u) {
+        var primaryDev = (u.devices && u.devices[0]) || { ownership: u.device || 'BYOD' };
+        var badge = primaryDev.ownership === 'GFE'
+          ? '<span class="device-badge-gfe">GFE · MDM Verified</span>'
+          : '<span class="device-badge-byod">BYOD</span>';
+        var trackTxt = primaryDev.ownership === 'GFE'
+          ? (primaryDev.trackingDisabledByCp ? '<span class="gfe-disabled-note">Disabled by Command Post · ' + esc(primaryDev.trackingDisabledAt) + '</span>' : '<span class="gfe-lock-note">On · Policy locked on device</span>')
+          : '<span class="muted">User-controlled on mobile</span>';
+        var termBadge = u.terminated ? ' <span class="pill pill-p1-solid">Terminated</span>' : '';
+        var tdyChip = (u.tdy || u.deployed) ? '<span class="chip-tdy">' + esc(u.deployed ? 'Deployed' : 'TDY') + '</span>' : '';
+        var primUnit = u.primaryUnit || u.unit;
+        var attached = Array.isArray(u.attachedUnits) ? u.attachedUnits : [];
+        var orgChips = '<div style="margin-top:2px;"><span class="chip-org-primary">Primary: ' + esc(primUnit) + '</span>' +
+          attached.map(function (au) { return '<span class="chip-org-attached">Attached: ' + esc(au) + '</span>'; }).join('') +
+          '</div>';
+        return '<tr class="clickable" data-dir-user="' + esc(u.id) + '" onclick="openUserDrawer(\'' + esc(u.id) + '\')">' +
+          '<td><strong>' + esc(u.rank ? (u.rank + ' · ') : '') + esc(u.fullName) + '</strong>' + termBadge + tdyChip + '<div class="muted">' + esc(u.name) + ' · ' + esc(u.source) + '</div></td>' +
+          '<td>' + esc(u.unit) + '<div class="muted">' + esc(u.dutyLocation) + '</div>' + orgChips + '</td>' +
+          '<td>' + badge + '</td>' +
+          '<td>' + trackTxt + '</td>' +
+          '<td class="muted">' + esc(u.mobilePhone || '') + '<div class="muted">' + esc(u.email || '') + '</div></td>' +
+          '<td class="overflow-cell" onclick="event.stopPropagation()">' +
+            '<button class="btn btn-sm" type="button" onclick="toggleOverflow(event, \'ov-' + esc(u.id) + '\')" aria-label="Actions for ' + esc(u.name) + '">&#8943;</button>' +
+            '<div class="overflow-menu" id="ov-' + esc(u.id) + '">' +
+              '<button class="overflow-item" type="button" onclick="openUserDrawer(\'' + esc(u.id) + '\')">View / Edit Record</button>' +
+              '<button class="overflow-item" type="button" onclick="window.BatchBPermissions.openPermEditFromDirectory(\'' + esc(u.id) + '\')">Edit Permissions</button>' +
+            '</div>' +
+          '</td>' +
+          '</tr>';
+      }).join('') || '<tr><td colspan="6" class="muted">No authoritative personnel records match the current filter.</td></tr>';
+    }
+
+    var pagEl = document.getElementById('dir-pagination');
+    if (pagEl) {
+      if (rows.length > pageSize) {
+        pagEl.classList.remove('hidden');
+        var end = Math.min(rows.length, start + pageSize);
+        pagEl.innerHTML =
+          '<span class="muted">Showing ' + (start + 1).toLocaleString() + '–' + end.toLocaleString() + ' of ' + rows.length.toLocaleString() + '</span>' +
+          '<div class="row-gap">' +
+            '<button class="btn btn-sm" type="button" ' + (permState.dirPage <= 1 ? 'disabled' : '') + ' onclick="window.BatchBPermissions.setDirPage(' + (permState.dirPage - 1) + ')">Previous</button>' +
+            '<span class="muted">Page ' + permState.dirPage + ' of ' + totalPages + '</span>' +
+            '<button class="btn btn-sm" type="button" ' + (permState.dirPage >= totalPages ? 'disabled' : '') + ' onclick="window.BatchBPermissions.setDirPage(' + (permState.dirPage + 1) + ')">Next</button>' +
+          '</div>';
+      } else {
+        pagEl.classList.add('hidden');
+        pagEl.innerHTML = '';
+      }
+    }
     renderDirectoryGroups();
   }
 
@@ -1630,6 +2121,26 @@
         '</div>' +
 
         '<div class="user-fn-section">' +
+          '<div class="row-between"><h3>Organization Assignments (Multi-Org)</h3><span class="muted" style="font-size:11px;">Attaching never overwrites Primary</span></div>' +
+          '<div class="chip-row">' +
+            '<span class="chip-org-primary">Primary: ' + esc(u.primaryUnit || u.unit) + '</span>' +
+            (Array.isArray(u.attachedUnits) ? u.attachedUnits : []).map(function (au) {
+              return '<span class="chip-org-attached">Attached: ' + esc(au) + '</span>';
+            }).join('') +
+          '</div>' +
+          (isReadOnlyContact ? '' :
+            '<div class="row-gap" style="margin-top:4px;">' +
+              '<select id="ud-attach-unit-sel" class="select" style="flex:1; min-height:28px; font-size:12px;">' +
+                '<option value="Sheppard AFB · 362 TRS">Sheppard AFB · 362 TRS</option>' +
+                '<option value="82nd Civil Engineer Sq">82nd Civil Engineer Sq</option>' +
+                '<option value="82nd Training Group">82nd Training Group</option>' +
+                '<option value="80th Flying Training Wing (Tenant)">80th Flying Training Wing (Tenant)</option>' +
+              '</select>' +
+              '<button class="btn btn-sm" type="button" onclick="window.BatchBPermissions.attachUnitToUser(\'' + esc(u.id) + '\')">Attach Unit</button>' +
+            '</div>') +
+        '</div>' +
+
+        '<div class="user-fn-section">' +
           '<div class="row-between"><h3>Household Dependents</h3><span class="source-caption" style="margin:0;">Dependents synced from DEERS / MilPDS</span></div>' +
           dependentsHtml +
         '</div>' +
@@ -1647,6 +2158,23 @@
     if (typeof window.openDrawer === 'function') window.openDrawer('drawer-detail');
   }
 
+  function attachUnitToUser(userId) {
+    var u = users.find(function (x) { return x.id === userId; });
+    if (!u) return;
+    var sel = document.getElementById('ud-attach-unit-sel');
+    var orgName = sel ? sel.value : '';
+    if (!orgName) return;
+    if (!u.primaryUnit) u.primaryUnit = u.unit;
+    if (!Array.isArray(u.attachedUnits)) u.attachedUnits = [];
+    if (!u.attachedUnits.includes(orgName)) {
+      u.attachedUnits.push(orgName);
+      saveBatchBState();
+      recordAudit('Attached Unit Added', 'Attached ' + orgName + ' to ' + u.name + ' (Primary remains ' + u.primaryUnit + ').');
+    }
+    renderDirectoryUsers();
+    openRichUserDrawer(u.id);
+  }
+
   function saveUserDrawerEdits(userId) {
     var u = users.find(function (x) { return x.id === userId; });
     if (!u) return;
@@ -1658,10 +2186,13 @@
       state: (document.getElementById('ud-home-state').value || '').trim(),
       zip: (document.getElementById('ud-home-zip').value || '').trim()
     };
-    saveBatchBState();
+    saveBatchBState().then(function (res) {
+      var st = document.getElementById('ud-save-status');
+      if (st) {
+        st.textContent = (res && !res.ok) ? 'Not saved' : ('Saved at ' + formatZuluDT());
+      }
+    });
     recordAudit('User Record Updated', 'Updated contact & Home Address for ' + u.name + ' (' + u.mobilePhone + ', ' + u.email + ', ' + u.homeAddress.street + ', ' + u.homeAddress.city + ' ' + u.homeAddress.zip + ').');
-    var st = document.getElementById('ud-save-status');
-    if (st) st.textContent = 'Saved at ' + formatZuluDT();
     renderDirectoryUsers();
     if (u.id === SIGNED_IN_USER_ID) renderProfileIdentityAndContact();
   }
@@ -1733,18 +2264,16 @@
   }
 
   /* ------------------------------------------------------------------------
-     Groups Tab: Full Add/Remove People AND Organizations/Units (1c)
+     Groups Tab: Explicit Ownership Scoping (DEF-003, SM-28..SM-34) & Safe CRUD
      ------------------------------------------------------------------------ */
   function renderDirectoryGroups() {
+    normalizeAllGroups();
     var evUser = getEvaluatedUser();
     var caps = getCapabilities(evUser);
+    var isUnitLeader = Boolean(evUser && evUser.role === 'UCC / Commander');
     var q = ((document.getElementById('grp-search') || {}).value || '').trim().toLowerCase();
     var visibleGroups = groups.filter(function (g) {
-      if (caps.unitScoped && caps.unitName) {
-        var ownsUnit = g.unitOwner === caps.unitName || (g.memberOrgs || []).includes(caps.unitName) || g.name.includes(caps.unitName);
-        if (!ownsUnit) return false;
-      }
-      if (q && !(g.name + ' ' + g.source + ' ' + (g.memberOrgs || []).join(' ')).toLowerCase().includes(q)) return false;
+      if (q && !(g.name + ' ' + g.source + ' ' + (g.unitOwner || 'WING') + ' ' + (g.memberOrgs || []).join(' ')).toLowerCase().includes(q)) return false;
       return true;
     });
 
@@ -1753,20 +2282,36 @@
       tbody.innerHTML = visibleGroups.map(function (g) {
         var pplCnt = (g.memberPeople || []).length;
         var orgCnt = (g.memberOrgs || []).length;
-        var canManage = caps.canManageAllGroups || (caps.canManageOwnUnitGroups && (g.unitOwner === caps.unitName || (g.memberOrgs || []).includes(caps.unitName)));
-        return '<tr data-group-row="' + esc(g.id) + '">' +
+        var owner = g.unitOwner || 'WING';
+        var ownerDisplay = owner === 'WING' ? 'Wing' : owner;
+        var canManage = isGroupOwnedByUser(g, evUser, caps);
+        var ownerBadge = '';
+        if (isUnitLeader) {
+          if (owner === caps.unitName) {
+            ownerBadge = ' <span class="group-owner-badge is-own">Your Unit</span>';
+          } else {
+            ownerBadge = ' <span class="group-owner-badge is-readonly">&#128274; ' + esc(ownerDisplay) + ' Group · View Only</span>';
+          }
+        }
+        var actionsHtml = '';
+        if (canManage) {
+          actionsHtml =
+            '<button class="btn btn-sm" type="button" data-manage-group="' + esc(g.id) + '" onclick="window.BatchBPermissions.openGroupMembersModal(\'' + esc(g.id) + '\')">Manage Members</button>' +
+            '<button class="btn btn-sm" type="button" data-alert-group="' + esc(g.id) + '" onclick="window.BatchBPermissions.alertGroup(\'' + esc(g.id) + '\')">Alert Group</button>';
+        } else {
+          // DEF-003 (SM-31): Remove Manage Members & Alert Group on non-owned wing/other-unit groups
+          actionsHtml =
+            '<button class="btn btn-sm" type="button" data-view-group="' + esc(g.id) + '" onclick="window.BatchBPermissions.openGroupMembersModal(\'' + esc(g.id) + '\', true)">View Members</button>';
+        }
+        return '<tr data-group-row="' + esc(g.id) + '" data-group-owner="' + esc(owner) + '">' +
           '<td><strong>' + esc(g.name) + '</strong><div class="muted">' + pplCnt + ' individuals · ' + orgCnt + ' organizations</div></td>' +
+          '<td>' + esc(ownerDisplay) + ownerBadge + '</td>' +
           '<td><span class="pill ' + (g.type === 'Assigned' ? 'pill-blue' : 'pill-p3') + '">' + esc(g.type) + '</span></td>' +
           '<td data-group-members-count="' + esc(g.id) + '">' + Number(g.members || 0).toLocaleString() + '</td>' +
           '<td class="muted">' + esc(g.source) + '</td>' +
-          '<td class="row-gap">' +
-            (canManage
-              ? '<button class="btn btn-sm" type="button" data-manage-group="' + esc(g.id) + '" onclick="window.BatchBPermissions.openGroupMembersModal(\'' + esc(g.id) + '\')">Manage Members</button>'
-              : '<button class="btn btn-sm" type="button" disabled title="Read-only for this role">Manage Members</button>') +
-            '<button class="btn btn-sm" type="button" onclick="switchView(\'composer\')">Alert Group</button>' +
-          '</td>' +
+          '<td class="row-gap">' + actionsHtml + '</td>' +
           '</tr>';
-      }).join('') || '<tr><td colspan="5" class="muted">No groups in scope.</td></tr>';
+      }).join('') || '<tr><td colspan="6" class="muted">No groups in scope.</td></tr>';
     }
     var epBody = document.getElementById('dir-endpoints-tbody');
     if (epBody) {
@@ -1777,11 +2322,29 @@
     }
   }
 
-  function openGroupMembersModal(groupId) {
+  function alertGroup(groupId) {
     var g = groups.find(function (x) { return x.id === groupId; });
     if (!g) return;
+    var evUser = getEvaluatedUser();
+    var caps = getCapabilities(evUser);
+    if (!isGroupOwnedByUser(g, evUser, caps) && evUser && evUser.role === 'UCC / Commander') {
+      recordDeniedAttempt('Alert group ' + g.id, 'Unit leaders cannot alert wing or other-unit groups');
+      return;
+    }
+    if (typeof window.switchView === 'function') window.switchView('composer');
+  }
+
+  function openGroupMembersModal(groupId, forceReadOnly) {
+    normalizeAllGroups();
+    var g = groups.find(function (x) { return x.id === groupId; });
+    if (!g) return;
+    var evUser = getEvaluatedUser();
+    var caps = getCapabilities(evUser);
+    var canManage = isGroupOwnedByUser(g, evUser, caps);
+    var readOnly = Boolean(forceReadOnly || !canManage);
     permState.managingGroupId = g.id;
-    document.getElementById('grp-mem-title').textContent = 'Manage Members — ' + g.name;
+    permState.managingGroupReadOnly = readOnly;
+    document.getElementById('grp-mem-title').textContent = (readOnly ? 'View Members — ' : 'Manage Members — ') + g.name;
     document.getElementById('grp-mem-person-search').value = '';
     renderGroupMembersModalBody();
     if (typeof window.openModal === 'function') window.openModal('modal-group-members');
@@ -1790,41 +2353,56 @@
   function renderGroupMembersModalBody() {
     var g = groups.find(function (x) { return x.id === permState.managingGroupId; });
     if (!g) return;
-    document.getElementById('grp-mem-summary').textContent =
-      (g.memberPeople || []).length + ' individual people · ' + (g.memberOrgs || []).length + ' organizations · Total targeted: ' + Number(g.members || 0).toLocaleString();
+    if (!Array.isArray(g.memberPeople)) g.memberPeople = [];
+    if (!Array.isArray(g.memberOrgs)) g.memberOrgs = [];
+    var stats = recomputeGroupMemberCount(g);
+    var summary = 'Total targeted: ' + stats.uniqueTotal.toLocaleString() + ' unique people';
+    if (stats.overlapCount > 0) {
+      summary += ' · ' + stats.overlapCount + ' individually listed ' + (stats.overlapCount === 1 ? 'person is' : 'people are') + ' already included through their unit';
+    }
+    document.getElementById('grp-mem-summary').textContent = summary;
 
+    var readOnly = Boolean(permState.managingGroupReadOnly);
     var q = ((document.getElementById('grp-mem-person-search') || {}).value || '').trim().toLowerCase();
     var scoped = getScopedUsers();
 
     // Current individual members
     var curPplEl = document.getElementById('grp-mem-current-people');
     if (curPplEl) {
-      var pplIds = g.memberPeople || [];
+      var pplIds = g.memberPeople;
       curPplEl.innerHTML = pplIds.map(function (uid) {
         var u = users.find(function (x) { return x.id === uid; });
         var lbl = u ? (u.name + ' (' + u.unit + ')') : uid;
-        return '<div class="grp-member-row"><span>' + esc(lbl) + '</span><button class="btn btn-sm" type="button" data-grp-rem-person="' + esc(uid) + '" onclick="window.BatchBPermissions.removePersonFromGroup(\'' + esc(uid) + '\')">Remove</button></div>';
+        var remBtn = readOnly ? '' : '<button class="btn btn-sm" type="button" data-grp-rem-person="' + esc(uid) + '" onclick="window.BatchBPermissions.removePersonFromGroup(\'' + esc(uid) + '\')">Remove</button>';
+        return '<div class="grp-member-row"><span>' + esc(lbl) + '</span>' + remBtn + '</div>';
       }).join('') || '<div class="muted" style="padding:4px;">No individual people assigned.</div>';
     }
 
-    // Addable individual people
+    // Addable individual people (capped at 50 visible rows for 5,000-user scale)
     var addPplEl = document.getElementById('grp-mem-add-people');
     if (addPplEl) {
-      var availPpl = scoped.filter(function (u) {
-        if ((g.memberPeople || []).includes(u.id)) return false;
-        if (q && !(u.name + ' ' + u.fullName + ' ' + u.unit).toLowerCase().includes(q)) return false;
-        return true;
-      });
-      addPplEl.innerHTML = availPpl.map(function (u) {
-        return '<div class="grp-member-row"><span>' + esc(u.name) + ' <span class="muted">(' + esc(u.unit) + ')</span></span><button class="btn btn-primary btn-sm" type="button" data-grp-add-person="' + esc(u.id) + '" onclick="window.BatchBPermissions.addPersonToGroup(\'' + esc(u.id) + '\')">+ Add</button></div>';
-      }).join('') || '<div class="muted" style="padding:4px;">No matching people available to add.</div>';
+      if (readOnly) {
+        addPplEl.innerHTML = '<div class="muted" style="padding:4px;">Read-only view — contact the Command Post to request changes.</div>';
+      } else {
+        var availPpl = scoped.filter(function (u) {
+          if (g.memberPeople.includes(u.id)) return false;
+          if (q && !(u.name + ' ' + u.fullName + ' ' + u.unit).toLowerCase().includes(q)) return false;
+          return true;
+        });
+        var shownPpl = availPpl.slice(0, 50);
+        var capNote = availPpl.length > 50 ? '<div class="muted" style="padding:4px; font-size:11.5px;">Showing first 50 of ' + availPpl.length.toLocaleString() + ' matches — refine search to narrow list.</div>' : '';
+        addPplEl.innerHTML = shownPpl.map(function (u) {
+          return '<div class="grp-member-row"><span>' + esc(u.name) + ' <span class="muted">(' + esc(u.unit) + ')</span></span><button class="btn btn-primary btn-sm" type="button" data-grp-add-person="' + esc(u.id) + '" onclick="window.BatchBPermissions.addPersonToGroup(\'' + esc(u.id) + '\')">+ Add</button></div>';
+        }).join('') + capNote || '<div class="muted" style="padding:4px;">No matching people available to add.</div>';
+      }
     }
 
     // Current organizations/units
     var curOrgEl = document.getElementById('grp-mem-current-orgs');
     if (curOrgEl) {
-      curOrgEl.innerHTML = (g.memberOrgs || []).map(function (orgName) {
-        return '<div class="grp-member-row"><span><strong>' + esc(orgName) + '</strong></span><button class="btn btn-sm" type="button" data-grp-rem-org="' + esc(orgName) + '" onclick="window.BatchBPermissions.removeOrgFromGroup(\'' + esc(orgName) + '\')">Remove</button></div>';
+      curOrgEl.innerHTML = g.memberOrgs.map(function (orgName) {
+        var remBtn = readOnly ? '' : '<button class="btn btn-sm" type="button" data-grp-rem-org="' + esc(orgName) + '" onclick="window.BatchBPermissions.removeOrgFromGroup(\'' + esc(orgName) + '\')">Remove</button>';
+        return '<div class="grp-member-row"><span><strong>' + esc(orgName) + '</strong></span>' + remBtn + '</div>';
       }).join('') || '<div class="muted" style="padding:4px;">No organizations assigned.</div>';
     }
 
@@ -1833,14 +2411,18 @@
     var caps = getCapabilities(evUser);
     var addOrgEl = document.getElementById('grp-mem-add-orgs');
     if (addOrgEl) {
-      var availOrgs = ORGANIZATIONS.filter(function (o) {
-        if ((g.memberOrgs || []).includes(o.name)) return false;
-        if (caps.unitScoped && o.name !== caps.unitName) return false;
-        return true;
-      });
-      addOrgEl.innerHTML = availOrgs.map(function (o) {
-        return '<div class="grp-member-row"><span>' + esc(o.name) + ' <span class="muted">(' + o.members + ')</span></span><button class="btn btn-primary btn-sm" type="button" data-grp-add-org="' + esc(o.name) + '" onclick="window.BatchBPermissions.addOrgToGroup(\'' + esc(o.name) + '\')">+ Add</button></div>';
-      }).join('') || '<div class="muted" style="padding:4px;">All eligible organizations already in group.</div>';
+      if (readOnly) {
+        addOrgEl.innerHTML = '<div class="muted" style="padding:4px;">Read-only view.</div>';
+      } else {
+        var availOrgs = ORGANIZATIONS.filter(function (o) {
+          if (g.memberOrgs.includes(o.name)) return false;
+          if (caps.unitScoped && o.name !== caps.unitName) return false;
+          return true;
+        });
+        addOrgEl.innerHTML = availOrgs.map(function (o) {
+          return '<div class="grp-member-row"><span>' + esc(o.name) + ' <span class="muted">(' + o.members + ')</span></span><button class="btn btn-primary btn-sm" type="button" data-grp-add-org="' + esc(o.name) + '" onclick="window.BatchBPermissions.addOrgToGroup(\'' + esc(o.name) + '\')">+ Add</button></div>';
+        }).join('') || '<div class="muted" style="padding:4px;">All eligible organizations already in group.</div>';
+      }
     }
   }
 
@@ -1848,13 +2430,27 @@
     var g = groups.find(function (x) { return x.id === permState.managingGroupId; });
     var u = users.find(function (x) { return x.id === uid; });
     if (!g || !u) return;
-    if (!g.memberPeople.includes(uid)) {
-      g.memberPeople.push(uid);
-      recomputeGroupMemberCount(g);
-      saveBatchBState();
-      recordAudit('Group Updated', 'Added individual ' + u.name + ' to group "' + g.name + '" (members: ' + g.members + ').');
-      renderGroupMembersModalBody();
-      renderDirectoryGroups();
+    var evUser = getEvaluatedUser();
+    var caps = getCapabilities(evUser);
+    if (!isGroupOwnedByUser(g, evUser, caps)) {
+      recordDeniedAttempt('Manage group ' + g.id, 'Not group owner');
+      return;
+    }
+    try {
+      if (!Array.isArray(g.memberPeople)) g.memberPeople = [];
+      if (!Array.isArray(g.memberOrgs)) g.memberOrgs = [];
+      if (!g.memberPeople.includes(uid)) {
+        g.memberPeople.push(uid);
+        recomputeGroupMemberCount(g);
+        saveBatchBState();
+        recordAudit('Group Updated', 'Added individual ' + u.name + ' to group "' + g.name + '" (members: ' + g.members + ').');
+        renderGroupMembersModalBody();
+        renderDirectoryGroups();
+      }
+    } catch (err) {
+      var sumEl = document.getElementById('grp-mem-summary');
+      if (sumEl) sumEl.textContent = "Couldn't add " + u.name + '. Try again.';
+      console.error('[BatchBPermissions] addPersonToGroup error:', err);
     }
   }
 
@@ -1862,7 +2458,13 @@
     var g = groups.find(function (x) { return x.id === permState.managingGroupId; });
     var u = users.find(function (x) { return x.id === uid; });
     if (!g) return;
-    g.memberPeople = (g.memberPeople || []).filter(function (x) { return x !== uid; });
+    var evUser = getEvaluatedUser();
+    var caps = getCapabilities(evUser);
+    if (!isGroupOwnedByUser(g, evUser, caps)) {
+      recordDeniedAttempt('Manage group ' + g.id, 'Not group owner');
+      return;
+    }
+    g.memberPeople = (Array.isArray(g.memberPeople) ? g.memberPeople : []).filter(function (x) { return x !== uid; });
     recomputeGroupMemberCount(g);
     saveBatchBState();
     recordAudit('Group Updated', 'Removed individual ' + (u ? u.name : uid) + ' from group "' + g.name + '" (members: ' + g.members + ').');
@@ -1873,6 +2475,13 @@
   function addOrgToGroup(orgName) {
     var g = groups.find(function (x) { return x.id === permState.managingGroupId; });
     if (!g) return;
+    var evUser = getEvaluatedUser();
+    var caps = getCapabilities(evUser);
+    if (!isGroupOwnedByUser(g, evUser, caps)) {
+      recordDeniedAttempt('Manage group ' + g.id, 'Not group owner');
+      return;
+    }
+    if (!Array.isArray(g.memberOrgs)) g.memberOrgs = [];
     if (!g.memberOrgs.includes(orgName)) {
       g.memberOrgs.push(orgName);
       recomputeGroupMemberCount(g);
@@ -1886,7 +2495,13 @@
   function removeOrgFromGroup(orgName) {
     var g = groups.find(function (x) { return x.id === permState.managingGroupId; });
     if (!g) return;
-    g.memberOrgs = (g.memberOrgs || []).filter(function (x) { return x !== orgName; });
+    var evUser = getEvaluatedUser();
+    var caps = getCapabilities(evUser);
+    if (!isGroupOwnedByUser(g, evUser, caps)) {
+      recordDeniedAttempt('Manage group ' + g.id, 'Not group owner');
+      return;
+    }
+    g.memberOrgs = (Array.isArray(g.memberOrgs) ? g.memberOrgs : []).filter(function (x) { return x !== orgName; });
     recomputeGroupMemberCount(g);
     saveBatchBState();
     recordAudit('Group Updated', 'Removed organization "' + orgName + '" from group "' + g.name + '" (members: ' + g.members + ').');
@@ -1989,19 +2604,124 @@
       window.syncComposerRail.__batchBWrapped = true;
     }
 
-    // Wrap renderAccountability & renderRoster for Unit Scope (CF-60 / CF-61)
+    // DEF-001: Guard switchView / hashchange / popstate while recipient locked out
+    if (typeof window.switchView === 'function' && !window.switchView.__batchBWrapped) {
+      var origSwitchView = window.switchView;
+      window.switchView = function () {
+        var evUser = getEvaluatedUser();
+        var caps = getCapabilities(evUser);
+        if (evUser && !caps.consoleAccess) {
+          mountRecipientDenialScreen(evUser);
+          return;
+        }
+        return origSwitchView.apply(this, arguments);
+      };
+      window.switchView.__batchBWrapped = true;
+    }
+
+    // DEF-002: Fail-closed launch gates (openLaunchModal + executeScenarioLaunch + confirmLaunch)
+    if (typeof window.openLaunchModal === 'function' && !window.openLaunchModal.__batchBWrapped) {
+      var origOpenLaunch = window.openLaunchModal;
+      window.openLaunchModal = function (scId, customSc) {
+        var evUser = getEvaluatedUser();
+        var caps = getCapabilities(evUser);
+        if (!canLaunchBaseWide(evUser, caps)) {
+          recordDeniedAttempt('Launch scenario ' + (scId || 'custom'), 'Unauthorized role for base-wide launch');
+          return;
+        }
+        return origOpenLaunch.apply(this, arguments);
+      };
+      window.openLaunchModal.__batchBWrapped = true;
+    }
+
+    if (typeof window.executeScenarioLaunch === 'function' && !window.executeScenarioLaunch.__batchBWrapped) {
+      var origExecLaunch = window.executeScenarioLaunch;
+      window.executeScenarioLaunch = function () {
+        var evUser = getEvaluatedUser();
+        var caps = getCapabilities(evUser);
+        if (!canLaunchBaseWide(evUser, caps)) {
+          if (typeof window.closeModal === 'function') window.closeModal('modal-launch');
+          recordDeniedAttempt('Confirm & Launch scenario', 'Unauthorized role at dispatch time', {
+            toastMsg: "You don't have permission to launch alerts. Contact the Command Post."
+          });
+          return;
+        }
+        return origExecLaunch.apply(this, arguments);
+      };
+      window.executeScenarioLaunch.__batchBWrapped = true;
+      window.confirmLaunch = window.executeScenarioLaunch;
+    }
+
+    // DEF-008: Fail-closed QRC governance wrappers
+    ['openQrcEditor', 'saveQrcEditor', 'openDeleteQrcConfirm', 'confirmDeleteQrc', 'openScenarioEditor'].forEach(function (fnName) {
+      if (typeof window[fnName] === 'function' && !window[fnName].__batchBWrapped) {
+        var origFn = window[fnName];
+        window[fnName] = function () {
+          var evUser = getEvaluatedUser();
+          var caps = getCapabilities(evUser);
+          if (!caps.canManageTemplatesQrcs) {
+            recordDeniedAttempt(fnName, 'Approved QRCs are maintained by Command Post Chief and Super Users');
+            return;
+          }
+          return origFn.apply(this, arguments);
+        };
+        window[fnName].__batchBWrapped = true;
+      }
+    });
+
+    // Wrap renderAccountability & renderRoster for Unit Scope (DEF-006, SM-43..SM-51) & Reconciliation (DEF-010, SM-73)
     if (typeof window.renderAccountability === 'function' && !window.renderAccountability.__batchBWrapped) {
       var origRenderAcc = window.renderAccountability;
       window.renderAccountability = function () {
         var ret = origRenderAcc.apply(this, arguments);
         var evUser = getEvaluatedUser();
         var caps = getCapabilities(evUser);
+        var isEx = (typeof state !== 'undefined' && Boolean(state.exerciseMode));
         var unitSel = document.getElementById('roster-unit-sel');
-        if (caps.unitScoped && caps.unitName) {
+        var assistHead = document.getElementById('assist-queue-heading');
+        var mismatchBanner = document.getElementById('acc-scope-mismatch-banner');
+
+        if (caps.unitScoped && caps.unitName && window.RosterService) {
+          var sl = window.RosterService.computeUnitAccountabilitySlice(caps.unitName, isEx);
           if (unitSel) {
             unitSel.value = caps.unitName;
             unitSel.disabled = true;
           }
+          var setTxt = function (id, val) { var el = document.getElementById(id); if (el) el.textContent = val; };
+          setTxt('cnt-safe-on', sl.safeOn.toLocaleString());
+          setTxt('cnt-safe-off', sl.safeOff.toLocaleString());
+          setTxt('cnt-assist', sl.assist.toLocaleString());
+          setTxt('cnt-unack', sl.unack.toLocaleString());
+          setTxt('pct-safe-on', (sl.total > 0 ? ((sl.safeOn / sl.total) * 100).toFixed(1) : '0.0') + '%');
+          setTxt('pct-safe-off', (sl.total > 0 ? ((sl.safeOff / sl.total) * 100).toFixed(1) : '0.0') + '%');
+          setTxt('pct-assist', (sl.total > 0 ? ((sl.assist / sl.total) * 100).toFixed(1) : '0.0') + '%');
+          setTxt('pct-unack', (sl.total > 0 ? ((sl.unack / sl.total) * 100).toFixed(1) : '0.0') + '%');
+          var setW = function (id, val) { var el = document.getElementById(id); if (el) el.style.width = (sl.total > 0 ? (val / sl.total) * 100 : 0) + '%'; };
+          setW('seg-on', sl.safeOn); setW('seg-off', sl.safeOff); setW('seg-ast', sl.assist); setW('seg-un', sl.unack);
+          var accPill = document.getElementById('acc-status-pill');
+          if (accPill && !(typeof state !== 'undefined' && state.reportingSuspended)) {
+            accPill.textContent = (isEx ? 'EXERCISE · ' : '') + sl.pct + '% Accounted (' + sl.accounted.toLocaleString() + ' / ' + sl.total.toLocaleString() + ')';
+          }
+          var dotEl = document.getElementById('nav-assist-dot');
+          if (dotEl) dotEl.textContent = String(sl.assist);
+          if (assistHead) assistHead.textContent = 'Needs Assistance — ' + caps.unitName + ' Follow-Up';
+          setTxt('assist-open-pill', sl.pendingRouting + ' Pending CSS / COR');
+          setTxt('assist-split-explain', sl.assist + ' total ' + (isEx ? 'EXERCISE ' : '') + caps.unitName + ' Needs Assistance responses: ' + sl.routedCount + ' already routed to unit CSS/COR, ' + sl.pendingRouting + ' pending');
+
+          var assistTbody = document.getElementById('assist-queue-tbody');
+          if (assistTbody) {
+            assistTbody.innerHTML = sl.assistItems.map(function (x) {
+              return '<tr class="' + (x.notified ? 'row-p2' : 'row-p1') + '">' +
+                '<td><span class="pill ' + (isEx ? 'pill-ex' : 'pill-p1-solid') + '">' + (isEx ? 'EXERCISE · ' : '') + 'Needs Assistance</span></td>' +
+                '<td><strong>' + esc(x.name) + '</strong></td>' +
+                '<td>' + esc(x.unit) + '<div class="muted">' + esc(x.cor) + '</div></td>' +
+                '<td class="muted">' + esc(x.source) + '</td>' +
+                '<td>' + (x.notified ? '<span class="pill pill-p2">CSS / COR Notified</span>' : '<span class="pill pill-p1">Awaiting Coordination</span>') + '</td>' +
+                '<td>' + (x.notified ? '<span class="muted">Follow-Up Active</span>' : '<button class="btn ' + (isEx ? 'btn-ex' : 'btn-p1') + ' btn-sm" type="button" onclick="notifyCssCor(\'' + esc(x.id) + '\')">Notify CSS / COR</button>') + '</td>' +
+              '</tr>';
+            }).join('') || '<tr><td colspan="6" class="muted">No Needs Assistance items for ' + esc(caps.unitName) + '.</td></tr>';
+          }
+
           var unitTbody = document.getElementById('acc-units-tbody');
           if (unitTbody) {
             Array.from(unitTbody.querySelectorAll('tr')).forEach(function (tr) {
@@ -2016,8 +2736,41 @@
               if (!txt.includes(caps.unitName) && !txt.includes('No matching')) tr.remove();
             });
           }
-        } else if (unitSel) {
-          unitSel.disabled = false;
+          // Scope consistency check (SM-49)
+          var outOfScopeFound = false;
+          if (assistTbody) {
+            Array.from(assistTbody.querySelectorAll('tr')).forEach(function (tr) {
+              if (tr.textContent && !tr.textContent.includes('No Needs Assistance') && !tr.textContent.includes(caps.unitName)) outOfScopeFound = true;
+            });
+          }
+          if (mismatchBanner) mismatchBanner.classList.toggle('hidden', !outOfScopeFound);
+          var recBadge = document.getElementById('acc-reconcile-badge');
+          if (recBadge) {
+            recBadge.className = 'pill pill-p3';
+            recBadge.textContent = 'Counts reconciled · ' + formatIsoZulu();
+          }
+        } else {
+          if (unitSel) unitSel.disabled = false;
+          if (assistHead) assistHead.textContent = 'Needs Assistance — Command Post Follow-Up Routing';
+          if (mismatchBanner) mismatchBanner.classList.add('hidden');
+          // Reconciliation badge (DEF-010, SM-73)
+          if (window.RosterService) {
+            var accObj = isEx ? state.accExercise : state.accLive;
+            var rollupArr = isEx ? (typeof UNIT_COR_ROLLUP_EXERCISE !== 'undefined' ? UNIT_COR_ROLLUP_EXERCISE : []) : (typeof UNIT_COR_ROLLUP !== 'undefined' ? UNIT_COR_ROLLUP : []);
+            var chk = window.RosterService.checkReconciliation(accObj, rollupArr);
+            var rb = document.getElementById('acc-reconcile-badge');
+            if (rb) {
+              if (chk.reconciled) {
+                rb.className = 'pill pill-p3';
+                rb.textContent = 'Counts reconciled · ' + chk.checkedAtZulu;
+                rb.title = 'Unit roll-up (' + chk.rollupTotal.toLocaleString() + ') matches accountability total (' + chk.accTotal.toLocaleString() + ').';
+              } else {
+                rb.className = 'pill pill-p2';
+                rb.textContent = 'Count mismatch: unit roll-up ' + chk.rollupTotal.toLocaleString() + ' vs accountability ' + chk.accTotal.toLocaleString();
+                rb.title = 'Difference of ' + chk.diff + ' records between unit roll-up and accountability tiles.';
+              }
+            }
+          }
         }
         renderInspectionBannerAndScope();
         return ret;
@@ -2033,32 +2786,70 @@
           try {
             window.localStorage.removeItem(STORAGE_KEY_BATCH_B);
             window.localStorage.removeItem(STORAGE_KEY_GFE);
-          } catch (_) {}
+          } catch (err) {
+            console.warn('[BatchBPermissions] localStorage clear warning:', err);
+          }
+          if (window.PingAlertStorage && typeof window.PingAlertStorage.clearAll === 'function') {
+            window.PingAlertStorage.clearAll().catch(function (err) {
+              console.error('[BatchBPermissions] IDB clear error:', err);
+            });
+          }
         }
         return origDest.apply(this, arguments);
       };
       window.executeDestructive.__batchBWrapped = true;
     }
+
+    // DEF-001 (SM-15): Enforce denial on hashchange / popstate
+    window.addEventListener('hashchange', function () {
+      var evUser = getEvaluatedUser();
+      var caps = getCapabilities(evUser);
+      if (evUser && !caps.consoleAccess) mountRecipientDenialScreen(evUser);
+    });
+    window.addEventListener('popstate', function () {
+      var evUser = getEvaluatedUser();
+      var caps = getCapabilities(evUser);
+      if (evUser && !caps.consoleAccess) mountRecipientDenialScreen(evUser);
+    });
   }
 
   function init() {
-    restoreBatchBState();
     installHooks();
+    if (window.PingAlertStorage && typeof window.PingAlertStorage.onStatusChange === 'function') {
+      window.PingAlertStorage.onStatusChange(applyStorageStatusUI);
+    }
+    var readyPromise = restoreBatchBState().then(function () {
+      renderProfileIdentityAndContact();
+      renderInspectionBannerAndScope();
+      renderPermissionsView();
+      renderDirectoryUsers();
+      if (typeof window.renderHome === 'function') window.renderHome();
+      if (typeof window.renderScenariosAndQrcs === 'function') window.renderScenariosAndQrcs();
+      if (typeof window.renderAccountability === 'function') window.renderAccountability();
+      if (typeof window.syncComposerRail === 'function') window.syncComposerRail();
+    });
+    // Render synchronously immediately with default seeded data so boot is fast and never blank
     renderProfileIdentityAndContact();
     renderInspectionBannerAndScope();
     renderPermissionsView();
     renderDirectoryUsers();
+    if (typeof window.renderHome === 'function') window.renderHome();
+    if (typeof window.renderScenariosAndQrcs === 'function') window.renderScenariosAndQrcs();
     if (typeof window.renderAccountability === 'function') window.renderAccountability();
     if (typeof window.syncComposerRail === 'function') window.syncComposerRail();
+    if (window.BatchBPermissions) window.BatchBPermissions.ready = readyPromise;
   }
 
   window.BatchBPermissions = {
     init: init,
+    ready: Promise.resolve(),
     ROLE_LIST: ROLE_LIST,
     ORGANIZATIONS: ORGANIZATIONS,
     getSignedInUser: getSignedInUser,
     getEvaluatedUser: getEvaluatedUser,
     getCapabilities: getCapabilities,
+    canLaunchBaseWide: canLaunchBaseWide,
+    isGroupOwnedByUser: isGroupOwnedByUser,
     getSuperUserCount: getSuperUserCount,
     setInspectedIdentity: setInspectedIdentity,
     resetInspection: resetInspection,
@@ -2069,22 +2860,31 @@
     savePermEditModal: savePermEditModal,
     confirmSuPromotion: confirmSuPromotion,
     openTerminateUserModal: openTerminateUserModal,
+    syncTerminateGate: syncTerminateGate,
     confirmTerminateUserAccess: confirmTerminateUserAccess,
     openGfeOverrideModal: openGfeOverrideModal,
     confirmGfeOverride: confirmGfeOverride,
     saveUserDrawerEdits: saveUserDrawerEdits,
+    attachUnitToUser: attachUnitToUser,
+    setDirPage: setDirPage,
+    alertGroup: alertGroup,
     openGroupMembersModal: openGroupMembersModal,
     renderGroupMembersModalBody: renderGroupMembersModalBody,
     addPersonToGroup: addPersonToGroup,
     removePersonFromGroup: removePersonFromGroup,
     addOrgToGroup: addOrgToGroup,
     removeOrgFromGroup: removeOrgFromGroup,
+    saveBatchBState: saveBatchBState,
+    retrySave: retrySave,
+    exportBackup: exportBackup,
     exportAuditCsv: exportAuditCsv,
     recordAudit: recordAudit,
     recordDeniedAttempt: recordDeniedAttempt,
     renderPermissionsView: renderPermissionsView,
     renderProfileIdentityAndContact: renderProfileIdentityAndContact,
-    renderInspectionBannerAndScope: renderInspectionBannerAndScope
+    renderInspectionBannerAndScope: renderInspectionBannerAndScope,
+    recomputeGroupMemberCount: recomputeGroupMemberCount,
+    normalizeAllGroups: normalizeAllGroups
   };
 
   if (document.readyState === 'loading') {

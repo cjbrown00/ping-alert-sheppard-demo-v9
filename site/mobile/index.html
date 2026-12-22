@@ -171,6 +171,7 @@
 
         <!-- Active alert card -->
         <article id="mob-alert-card" class="mob-alert-card hidden" role="alert" aria-live="assertive">
+          <div class="mob-ex-watermark" aria-hidden="true">EXERCISE</div>
           <div id="mob-alert-banner" class="mob-banner mob-banner-live">EMERGENCY ALERT</div>
           <div class="mob-alert-body">
             <div class="mob-alert-title-row">
@@ -215,26 +216,116 @@
             <button id="mob-conn-mdm-gfe" class="mob-role-btn" type="button" aria-pressed="false">GFE (MDM managed)</button>
           </div>
 
-          <div class="mob-track-row">
+          <div class="mob-track-row" id="mob-loc-track-row">
             <div class="mob-track-copy">
               <strong>Location Tracking</strong>
               <span id="mob-loc-state-text" class="mob-mdm-note">Off · User-controlled on BYOD device</span>
               <span id="mob-loc-managed-note" class="mob-managed-note hidden">Managed by Command Post</span>
             </div>
             <label class="mob-switch-wrap" for="mob-loc-toggle">
-              <input id="mob-loc-toggle" type="checkbox" aria-label="Location Tracking" />
+              <input id="mob-loc-toggle" type="checkbox" role="switch" aria-checked="false" aria-label="Location Tracking" />
               <span class="mob-switch-slider" aria-hidden="true"></span>
             </label>
           </div>
 
-          <div id="mob-self-service-box" class="mob-self-service-box">
-            <span class="mob-label">Self-Service Offboarding (Zero CP Outprocessing)</span>
-            <p class="mob-mdm-note">Active Duty / AD &amp; DEERS transfers offboard automatically. BYOD users may switch base or unlink anytime:</p>
-            <div class="mob-self-service-actions">
-              <button id="mob-btn-switch-base" class="mob-btn mob-btn-secondary" type="button">Switch Base</button>
-              <button id="mob-btn-unlink-device" class="mob-btn mob-btn-ghost" type="button">Unlink This Device</button>
+          <div id="mob-self-service-box" class="mob-self-service-box"></div>
+        </section>
+
+        <!-- DEF-012 (SM-86): Household Panel (DEERS / MilPDS only, shown on Accountability tab) -->
+        <section id="mob-household-panel" class="mob-card mob-settings-card hidden" aria-label="Household dependents synced from DEERS and MilPDS">
+          <div class="mob-settings-head">
+            <span class="mob-label">Household</span>
+            <span class="mob-resp-pill">DEERS / MilPDS</span>
+          </div>
+          <p class="mob-mdm-note">Dependents synced from DEERS / MilPDS. Sponsor or spouse can update status for roster-only children below.</p>
+          <div id="mob-household-list" class="mob-hh-list"></div>
+        </section>
+
+        <!-- DEF-012 (SM-82..SM-87): Recipient Profile & Quiet Hours Panel (shown on Profile tab) -->
+        <section id="mob-profile-panel" class="mob-card mob-settings-card hidden" aria-label="Recipient profile and quiet hours">
+          <div class="mob-settings-head">
+            <span class="mob-label">Profile &amp; Targeting Address</span>
+            <span id="mob-profile-own-badge" class="mob-own-badge mob-own-byod">BYOD</span>
+          </div>
+
+          <div class="mob-readonly-row">
+            <div class="mob-readonly-head">
+              <span class="mob-label">Full Name</span>
+              <span class="mob-lock-badge">&#128274; READ-ONLY</span>
             </div>
-            <div id="mob-self-service-status" class="mob-mdm-note hidden" role="status" aria-live="polite"></div>
+            <div id="mob-prof-fullname" class="mob-readonly-val">Marcus A. Jones</div>
+            <div id="mob-prof-fullname-src" class="mob-mdm-note">Synced from Active Directory · Cannot be edited in Ping Alert</div>
+          </div>
+
+          <div class="mob-readonly-row">
+            <div class="mob-readonly-head">
+              <span class="mob-label">Rank / Role</span>
+              <span class="mob-lock-badge">&#128274; READ-ONLY</span>
+            </div>
+            <div id="mob-prof-rank-role" class="mob-readonly-val">SSgt · Active Duty</div>
+          </div>
+
+          <div class="mob-readonly-row">
+            <div class="mob-readonly-head">
+              <span class="mob-label">Duty Location</span>
+              <span class="mob-lock-badge">&#128274; READ-ONLY</span>
+            </div>
+            <div id="mob-prof-dutyloc" class="mob-readonly-val">Sheppard AFB · 362 TRS, Bldg 1020</div>
+            <div class="mob-mdm-note">Synced from Active Directory · Unit Assignment</div>
+          </div>
+
+          <form id="mob-addr-form" class="mob-addr-form" novalidate>
+            <span class="mob-label">Home Address (Editable)</span>
+            <p class="mob-mdm-note">Home Address and Duty Location drive geographic and off-base warning targeting even when location tracking is off.</p>
+            <label class="mob-field-lbl" for="mob-addr-street">Street Address</label>
+            <input id="mob-addr-street" class="mob-text-input" type="text" autocorrect="off" spellcheck="false" autocomplete="street-address" placeholder="e.g., 412 Falcon Crest Dr" />
+            <div class="mob-addr-row">
+              <div>
+                <label class="mob-field-lbl" for="mob-addr-city">City</label>
+                <input id="mob-addr-city" class="mob-text-input" type="text" autocorrect="off" spellcheck="false" placeholder="Wichita Falls" />
+              </div>
+              <div>
+                <label class="mob-field-lbl" for="mob-addr-state">State</label>
+                <input id="mob-addr-state" class="mob-text-input" type="text" maxlength="2" autocorrect="off" autocapitalize="characters" spellcheck="false" placeholder="TX" />
+              </div>
+              <div>
+                <label class="mob-field-lbl" for="mob-addr-zip">ZIP</label>
+                <input id="mob-addr-zip" class="mob-text-input" type="text" maxlength="5" inputmode="numeric" autocorrect="off" spellcheck="false" placeholder="76311" />
+              </div>
+            </div>
+            <div id="mob-addr-err" class="mob-error hidden" role="alert"></div>
+            <div id="mob-addr-saved" class="mob-status-callout is-ok hidden" role="status"></div>
+            <button id="mob-addr-save-btn" class="mob-btn mob-btn-primary" type="submit">Save Home Address</button>
+          </form>
+
+          <div class="mob-tiers-box">
+            <span class="mob-label">Notification Tiers &amp; Quiet Hours</span>
+            <div class="mob-tier-row">
+              <div>
+                <strong>LIFE SAFETY / EMERGENCY</strong>
+                <div class="mob-mdm-note">Required · Never muted or silenced by Quiet Hours</div>
+              </div>
+              <input type="checkbox" checked disabled aria-label="Life Safety alerts required" />
+            </div>
+            <div class="mob-tier-row">
+              <div>
+                <strong>ROUTINE / INFORMATIONAL</strong>
+                <div class="mob-mdm-note">Routine Advisory Push can be muted during Quiet Hours</div>
+              </div>
+              <input id="mob-routine-mute" type="checkbox" aria-label="Mute Routine Advisory Push" />
+            </div>
+            <div class="mob-tier-row">
+              <div>
+                <strong>Quiet Hours (Routine only)</strong>
+                <div class="mob-mdm-note">Example: mids shift 0800–1600</div>
+              </div>
+              <select id="mob-quiet-hours-sel" class="mob-select" aria-label="Routine quiet hours window">
+                <option value="off">Off</option>
+                <option value="0800-1600">Mids (0800–1600)</option>
+                <option value="2200-0600">Nights (2200–0600)</option>
+              </select>
+            </div>
+            <p class="mob-mdm-note mob-stop-note"><strong>SMS STOP Notice:</strong> Replying <code>STOP</code> to carrier SMS texts can block all text messages, including Life Safety emergencies. Keep app notifications enabled.</p>
           </div>
         </section>
 
@@ -264,6 +355,25 @@
         </aside>
       </section>
     </main>
+
+    <nav id="mob-bottom-nav" class="mob-bottom-nav hidden" role="tablist" aria-label="Mobile navigation">
+      <button class="mob-bnav-btn active" type="button" role="tab" aria-selected="true" data-mob-tab="home">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>
+        <span>Home</span>
+      </button>
+      <button class="mob-bnav-btn" type="button" role="tab" aria-selected="false" data-mob-tab="alerts">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+        <span>Alerts</span>
+      </button>
+      <button class="mob-bnav-btn" type="button" role="tab" aria-selected="false" data-mob-tab="accountability">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
+        <span>Accountability</span>
+      </button>
+      <button class="mob-bnav-btn" type="button" role="tab" aria-selected="false" data-mob-tab="profile">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+        <span>Profile</span>
+      </button>
+    </nav>
 
     <footer class="mob-footer">
       <span>Zero PII · Receive-only companion · Sheppard AFB (82 TRW)</span>

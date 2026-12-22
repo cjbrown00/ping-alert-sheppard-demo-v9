@@ -141,7 +141,7 @@ html[data-theme="dark"] .perm-demo-panel {
   gap: 5px;
   padding: 2px 8px;
   border-radius: 999px;
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 700;
   background: var(--blue-bg);
   color: var(--blue-ink);
@@ -155,7 +155,7 @@ html[data-theme="dark"] .perm-demo-panel {
   gap: 5px;
   padding: 2px 8px;
   border-radius: 999px;
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 700;
   background: var(--bg-hover);
   color: var(--ink-2);
@@ -536,6 +536,241 @@ html[data-theme="dark"] .perm-demo-panel {
 
 #topbar-scope-slot:empty,
 #acc-scope-slot:empty,
-#dir-scope-slot:empty {
+#assist-scope-slot:empty,
+#dir-scope-slot:empty,
+#grp-scope-slot:empty,
+#export-scope-slot:empty {
   display: none;
+}
+
+/* =========================================================================
+   ARC-275 Waves 1-3: Denial Lockout, Storage Banner, Ownership Badges, Polish
+   ========================================================================= */
+
+/* DEF-001: Evaluator-only inspection bar above hard-locked 403 screen */
+#evaluator-control-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 8px 16px;
+  background: #1E293B;
+  color: #F8FAFC;
+  border-bottom: 2px solid #F59E0B;
+  font-size: 12.5px;
+}
+
+.eval-bar-left {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.eval-bar-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #F59E0B;
+  color: #0F172A;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+
+/* DEF-001: Dedicated full-screen 403 denial view */
+#console-access-denied-main {
+  min-height: calc(100vh - 50px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px 16px;
+  background: var(--bg-app);
+  color: var(--ink-1);
+}
+
+#console-access-denied {
+  width: 100%;
+  max-width: 560px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-strong);
+  border-radius: 12px;
+  padding: 32px 28px;
+  box-shadow: 0 12px 32px rgba(15, 23, 42, 0.08);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+#console-access-denied .denied-eyebrow {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--p2-ink);
+}
+
+#console-access-denied h1 {
+  margin: 0;
+  font-size: 24px;
+  line-height: 1.25;
+  color: var(--ink-1);
+  outline: none;
+}
+
+#console-access-denied h1:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 4px;
+  border-radius: 4px;
+}
+
+#console-access-denied .denied-body {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--ink-2);
+}
+
+#console-access-denied .denied-identity {
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: var(--bg-subtle);
+  border: 1px solid var(--border);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink-1);
+}
+
+#console-access-denied .denied-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 4px;
+}
+
+#console-access-denied .denied-actions .btn {
+  min-height: 36px;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+#console-access-denied .denied-help {
+  margin: 4px 0 0;
+  font-size: 12.5px;
+  color: var(--muted);
+}
+
+/* DEF-004: Persistent non-dismissible storage failure banner & recovery toast */
+.storage-failure-banner {
+  background: var(--p2-bg) !important;
+  border-bottom: 2px solid var(--p2-border) !important;
+  color: var(--p2-ink) !important;
+  font-weight: 600;
+}
+
+.storage-fail-icon {
+  font-size: 16px;
+  line-height: 1;
+}
+
+.storage-recovery-banner {
+  background: var(--p3-bg) !important;
+  border-bottom: 1px solid var(--p3-border) !important;
+  color: var(--p3-ink) !important;
+  font-weight: 600;
+}
+
+#btn-sync-toggle.is-not-saving {
+  background: var(--p2-bg);
+  border-color: var(--p2-border);
+  color: var(--p2-ink);
+}
+
+#btn-sync-toggle.is-not-saving .status-dot {
+  background: #D97706;
+}
+
+/* DEF-003: Group ownership badges */
+.group-owner-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  border: 1px solid var(--border-strong);
+  white-space: nowrap;
+}
+
+.group-owner-badge.is-own {
+  background: var(--p3-bg);
+  border-color: var(--p3-border);
+  color: var(--p3-ink);
+}
+
+.group-owner-badge.is-readonly {
+  background: var(--bg-subtle);
+  border-color: var(--border-strong);
+  color: var(--ink-2);
+}
+
+/* DEF-008: Keep Delete QRC clearly spaced from sibling actions */
+.qrc-detail-actions {
+  gap: 10px;
+}
+
+/* DEF-021: TDY / Deployed & Multi-Org Chips */
+.chip-tdy {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 6px;
+  border-radius: 999px;
+  font-size: 10.5px;
+  font-weight: 700;
+  background: var(--p2-bg);
+  border: 1px solid var(--p2-border);
+  color: var(--p2-ink);
+  margin-left: 4px;
+}
+
+.chip-org-primary,
+.chip-org-attached {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 6px;
+  border-radius: 6px;
+  font-size: 10.5px;
+  font-weight: 600;
+  margin-top: 3px;
+  margin-right: 4px;
+}
+
+.chip-org-primary {
+  background: var(--blue-bg);
+  border: 1px solid var(--blue-border);
+  color: var(--blue-ink);
+}
+
+.chip-org-attached {
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-strong);
+  color: var(--ink-2);
+}
+
+/* SM-118: Routine advisory coalesced pop-up card */
+.dpop-coalesced-card {
+  pointer-events: auto;
+  background: var(--bg-surface);
+  color: var(--ink-1);
+  border: 1px solid var(--border-strong);
+  border-left: 4px solid var(--blue);
+  border-radius: 10px;
+  padding: 12px 14px;
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.14);
 }

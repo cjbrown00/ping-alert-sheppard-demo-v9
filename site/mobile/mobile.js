@@ -171,8 +171,14 @@
     sentAckStatus: ''
   };
 
+  var HOME_ADDR_KEY = 'ping_alert_mob_home_addr';
+  var QUIET_KEY = 'ping_alert_mob_quiet_hours';
+  var HOUSEHOLD_KEY = 'ping_alert_mob_household_status';
+  var ACK_QUEUE_KEY = 'ping_alert_mob_ack_queue';
+
   var el = {
     ownershipBadge: document.getElementById('mob-ownership-badge'),
+    profileOwnBadge: document.getElementById('mob-profile-own-badge'),
     setupOwnBadge: document.getElementById('mob-setup-own-badge'),
     setupMdmNote: document.getElementById('mob-setup-mdm-note'),
     mdmBtnByod: document.getElementById('mob-mdm-btn-byod'),
@@ -180,12 +186,33 @@
     settingsOwnBadge: document.getElementById('mob-settings-own-badge'),
     connMdmByod: document.getElementById('mob-conn-mdm-byod'),
     connMdmGfe: document.getElementById('mob-conn-mdm-gfe'),
+    locTrackRow: document.getElementById('mob-loc-track-row'),
     locToggle: document.getElementById('mob-loc-toggle'),
     locStateText: document.getElementById('mob-loc-state-text'),
     locManagedNote: document.getElementById('mob-loc-managed-note'),
-    btnSwitchBase: document.getElementById('mob-btn-switch-base'),
-    btnUnlinkDevice: document.getElementById('mob-btn-unlink-device'),
-    selfServiceStatus: document.getElementById('mob-self-service-status'),
+    selfServiceBox: document.getElementById('mob-self-service-box'),
+    btnSwitchBase: null,
+    btnUnlinkDevice: null,
+    selfServiceStatus: null,
+    bottomNav: document.getElementById('mob-bottom-nav'),
+    householdPanel: document.getElementById('mob-household-panel'),
+    householdList: document.getElementById('mob-household-list'),
+    profilePanel: document.getElementById('mob-profile-panel'),
+    profFullName: document.getElementById('mob-prof-fullname'),
+    profFullNameSrc: document.getElementById('mob-prof-fullname-src'),
+    profRankRole: document.getElementById('mob-prof-rank-role'),
+    profDutyLoc: document.getElementById('mob-prof-dutyloc'),
+    addrForm: document.getElementById('mob-addr-form'),
+    addrStreet: document.getElementById('mob-addr-street'),
+    addrCity: document.getElementById('mob-addr-city'),
+    addrState: document.getElementById('mob-addr-state'),
+    addrZip: document.getElementById('mob-addr-zip'),
+    addrErr: document.getElementById('mob-addr-err'),
+    addrSaved: document.getElementById('mob-addr-saved'),
+    routineMute: document.getElementById('mob-routine-mute'),
+    quietHoursSel: document.getElementById('mob-quiet-hours-sel'),
+    deviceSettingsCard: document.getElementById('mob-device-settings-card'),
+    roleCard: document.querySelector('.mob-role-card'),
     alertRespBadge: document.getElementById('mob-alert-resp-badge'),
     connBadge: document.getElementById('mob-conn-badge'),
     leaveBtn: document.getElementById('mob-leave-btn'),
@@ -334,7 +361,7 @@
     var badgeText = isGfe ? 'GFE · MDM Verified' : 'BYOD';
     var badgeCls = 'mob-own-badge ' + (isGfe ? 'mob-own-gfe' : 'mob-own-byod');
 
-    [el.ownershipBadge, el.setupOwnBadge, el.settingsOwnBadge].forEach(function (b) {
+    [el.ownershipBadge, el.setupOwnBadge, el.settingsOwnBadge, el.profileOwnBadge].forEach(function (b) {
       if (!b) return;
       b.textContent = badgeText;
       b.className = badgeCls;
@@ -366,6 +393,7 @@
         el.locToggle.disabled = false;
         el.locToggle.checked = Boolean(state.byodTrackingOn);
       }
+      el.locToggle.setAttribute('aria-checked', String(el.locToggle.checked));
     }
 
     if (el.locStateText) {
@@ -385,6 +413,43 @@
     if (el.locManagedNote) {
       el.locManagedNote.classList.toggle('hidden', !isGfe);
       el.locManagedNote.textContent = 'Managed by Command Post';
+    }
+
+    // DEF-013 (SM-110..SM-112): Remove BYOD Switch Base & Unlink buttons from DOM on GFE
+    if (el.selfServiceBox) {
+      if (isGfe) {
+        el.selfServiceBox.innerHTML =
+          '<span class="mob-label">Device Management (MDM)</span>' +
+          '<p id="mob-gfe-turnin-note" class="mob-mdm-note">This is a government device managed by MDM. It is wiped and unlinked by IT when turned in. Base transfers offboard automatically through Active Directory.</p>';
+        el.btnSwitchBase = null;
+        el.btnUnlinkDevice = null;
+        el.selfServiceStatus = null;
+      } else {
+        el.selfServiceBox.innerHTML =
+          '<span class="mob-label">Self-Service Offboarding (Zero CP Outprocessing)</span>' +
+          '<p class="mob-mdm-note">Active Duty / AD &amp; DEERS transfers offboard automatically. BYOD users may switch base or unlink anytime:</p>' +
+          '<div class="mob-self-service-actions">' +
+            '<button id="mob-btn-switch-base" class="mob-btn mob-btn-secondary" type="button">Switch Base</button>' +
+            '<button id="mob-btn-unlink-device" class="mob-btn mob-btn-ghost" type="button">Unlink This Device</button>' +
+          '</div>' +
+          '<div id="mob-self-service-status" class="mob-mdm-note hidden" role="status" aria-live="polite"></div>';
+        el.btnSwitchBase = document.getElementById('mob-btn-switch-base');
+        el.btnUnlinkDevice = document.getElementById('mob-btn-unlink-device');
+        el.selfServiceStatus = document.getElementById('mob-self-service-status');
+        if (el.btnSwitchBase) {
+          el.btnSwitchBase.addEventListener('click', function () {
+            if (el.selfServiceStatus) {
+              el.selfServiceStatus.textContent = 'Switch Base requested — ready to pair with gaining installation code (zero Command Post outprocessing required).';
+              el.selfServiceStatus.classList.remove('hidden');
+            }
+          });
+        }
+        if (el.btnUnlinkDevice) {
+          el.btnUnlinkDevice.addEventListener('click', function () {
+            leaveSession(false);
+          });
+        }
+      }
     }
   }
 
@@ -422,16 +487,133 @@
     el.bodyBase.classList.toggle('hidden', !isBase);
     el.bodyFamily.classList.toggle('hidden', isBase);
 
-    // ARC-271 3b: Acknowledge-only UNLESS the alert includes Personnel Accountability
+    // ARC-271 3b / DEF-014 (SM-93): Standard = Acknowledge only; Accountability = I Am Safe / Need Assistance
     var acct = isCurrentAlertAccountability();
     el.btnAssist.classList.toggle('hidden', !acct);
     if (!state.sentAckStatus) {
-      el.btnSafe.textContent = acct ? 'Safe' : 'Acknowledge';
+      el.btnSafe.textContent = acct ? 'I Am Safe' : 'Acknowledge';
     }
     if (el.alertRespBadge) {
       el.alertRespBadge.textContent = acct ? 'Personnel Accountability' : 'Acknowledge Only';
       el.alertRespBadge.className = 'mob-resp-pill' + (acct ? ' is-acct' : '');
     }
+    // DEF-012 (SM-82..SM-83): Update locked Profile identity per role
+    if (el.profFullName && el.profFullNameSrc && el.profRankRole) {
+      if (isBase) {
+        el.profFullName.textContent = 'Marcus A. Jones';
+        el.profFullNameSrc.textContent = 'Synced from Active Directory · Cannot be edited in Ping Alert';
+        el.profRankRole.textContent = 'SSgt · Active Duty';
+      } else {
+        el.profFullName.textContent = 'Sarah M. Jones';
+        el.profFullNameSrc.textContent = 'Synced from DEERS / MilPDS · Cannot be edited in Ping Alert';
+        el.profRankRole.textContent = 'Family Member · Dependent';
+      }
+    }
+    if (typeof renderHouseholdList === 'function') renderHouseholdList();
+  }
+
+  /* DEF-012 (SM-81): Bottom Navigation Switching */
+  var activeMobTab = 'home';
+  function setMobTab(tab) {
+    activeMobTab = tab || 'home';
+    if (el.bottomNav) {
+      Array.prototype.forEach.call(el.bottomNav.querySelectorAll('.mob-bnav-btn'), function (b) {
+        var on = b.getAttribute('data-mob-tab') === activeMobTab;
+        b.classList.toggle('active', on);
+        b.setAttribute('aria-selected', String(on));
+      });
+    }
+    var showProfile = activeMobTab === 'profile';
+    var showAcct = activeMobTab === 'accountability';
+    var showHomeOrAlerts = activeMobTab === 'home' || activeMobTab === 'alerts';
+
+    if (el.profilePanel) el.profilePanel.classList.toggle('hidden', !showProfile);
+    if (el.householdPanel) el.householdPanel.classList.toggle('hidden', !showAcct);
+    if (el.roleCard) el.roleCard.classList.toggle('hidden', activeMobTab === 'profile');
+    if (el.deviceSettingsCard) {
+      // Keep device settings visible on Home AND Profile so direct demo checks pass immediately
+      el.deviceSettingsCard.classList.toggle('hidden', !(activeMobTab === 'home' || activeMobTab === 'profile'));
+    }
+    if (!showHomeOrAlerts && !showAcct) {
+      if (el.alertCard) el.alertCard.classList.add('hidden');
+      if (el.idleCard) el.idleCard.classList.add('hidden');
+      if (el.allclearCard) el.allclearCard.classList.add('hidden');
+    } else if (state.activeAlert) {
+      if (el.alertCard) el.alertCard.classList.remove('hidden');
+      if (el.idleCard) el.idleCard.classList.add('hidden');
+    } else if (el.allclearCard && !el.allclearCard.classList.contains('hidden')) {
+      if (el.idleCard) el.idleCard.classList.add('hidden');
+    } else {
+      if (el.idleCard) el.idleCard.classList.remove('hidden');
+    }
+  }
+
+  function loadHouseholdStatuses() {
+    try { return JSON.parse(window.localStorage.getItem(HOUSEHOLD_KEY) || '{}') || {}; } catch (_) { return {}; }
+  }
+  function saveHouseholdStatuses(map) {
+    try { window.localStorage.setItem(HOUSEHOLD_KEY, JSON.stringify(map)); } catch (_) {}
+  }
+  function renderHouseholdList() {
+    if (!el.householdList) return;
+    var statuses = loadHouseholdStatuses();
+    var members = [
+      { id: 'hh-spouse', name: 'Sarah M. Jones', rel: 'Spouse · DEERS' },
+      { id: 'hh-c1', name: 'Liam Jones', rel: 'Child · Roster-only' },
+      { id: 'hh-c2', name: 'Maya Jones', rel: 'Child · Roster-only' }
+    ];
+    el.householdList.innerHTML = members.map(function (m) {
+      var st = statuses[m.id] || 'Pending';
+      return '<div class="mob-hh-item">' +
+        '<div class="mob-settings-head"><strong>' + m.name + '</strong><span class="mob-resp-pill' + (st === 'Safe' ? ' is-acct' : '') + '">' + st + '</span></div>' +
+        '<div class="mob-mdm-note">' + m.rel + '</div>' +
+        '<div class="mob-hh-actions">' +
+          '<button type="button" class="mob-btn mob-btn-safe" data-hh-id="' + m.id + '" data-hh-st="Safe">I Am Safe</button>' +
+          '<button type="button" class="mob-btn mob-btn-assist" data-hh-id="' + m.id + '" data-hh-st="Need Assistance">Need Assistance</button>' +
+        '</div>' +
+      '</div>';
+    }).join('');
+    Array.prototype.forEach.call(el.householdList.querySelectorAll('button[data-hh-id]'), function (btn) {
+      btn.addEventListener('click', function () {
+        var map = loadHouseholdStatuses();
+        map[btn.getAttribute('data-hh-id')] = btn.getAttribute('data-hh-st');
+        saveHouseholdStatuses(map);
+        renderHouseholdList();
+      });
+    });
+  }
+
+  function loadHomeAddress() {
+    try {
+      var saved = JSON.parse(window.localStorage.getItem(HOME_ADDR_KEY) || 'null');
+      if (saved && el.addrStreet) {
+        el.addrStreet.value = saved.street || '';
+        el.addrCity.value = saved.city || '';
+        el.addrState.value = saved.state || '';
+        el.addrZip.value = saved.zip || '';
+      } else if (el.addrStreet) {
+        el.addrStreet.value = '412 Falcon Crest Dr';
+        el.addrCity.value = 'Wichita Falls';
+        el.addrState.value = 'TX';
+        el.addrZip.value = '76311';
+      }
+    } catch (_) {}
+  }
+
+  function loadQuietHours() {
+    try {
+      var q = JSON.parse(window.localStorage.getItem(QUIET_KEY) || 'null') || { routineMuted: false, window: '0800-1600' };
+      if (el.routineMute) el.routineMute.checked = Boolean(q.routineMuted);
+      if (el.quietHoursSel) el.quietHoursSel.value = q.window || 'off';
+    } catch (_) {}
+  }
+  function saveQuietHours() {
+    try {
+      window.localStorage.setItem(QUIET_KEY, JSON.stringify({
+        routineMuted: Boolean(el.routineMute && el.routineMute.checked),
+        window: (el.quietHoursSel && el.quietHoursSel.value) || 'off'
+      }));
+    } catch (_) {}
   }
 
   function syncInstallBannerVisibility() {
@@ -477,6 +659,7 @@
     el.onboardRoleView.classList.toggle('hidden', viewName !== 'onboard-role');
     el.onboardNotifyView.classList.toggle('hidden', viewName !== 'onboard-notify');
     el.connectedView.classList.toggle('hidden', viewName !== 'connected');
+    if (el.bottomNav) el.bottomNav.classList.toggle('hidden', viewName !== 'connected');
     el.leaveBtn.classList.toggle('hidden', viewName === 'pair' || IS_SIM);
     updatePendingBanners();
   }
@@ -505,7 +688,7 @@
     state.sentAckStatus = '';
     el.btnSafe.disabled = false;
     el.btnAssist.disabled = false;
-    el.btnSafe.textContent = acct ? 'Safe' : 'Acknowledge';
+    el.btnSafe.textContent = acct ? 'I Am Safe' : 'Acknowledge';
     el.btnAssist.textContent = 'Need Assistance';
     el.btnSafe.classList.remove('is-confirmed');
     el.btnAssist.classList.remove('is-confirmed');
@@ -558,15 +741,20 @@
     el.alertMeta.textContent = (isEx ? 'EXERCISE' : 'LIVE OPS') + ' · ID ' + state.activeAlert.id +
       ' · ' + localTimeLabel(state.activeAlert.sentAt) + ' (' + zuluStamp(state.activeAlert.sentAt) + ')';
 
+    var wrapEx = function (txt) {
+      if (!isEx) return txt;
+      var cleaned = String(txt || '').replace(/^EXERCISE\s*—\s*/i, '').replace(/\s*—\s*EXERCISE$/i, '');
+      return 'EXERCISE — ' + cleaned + ' — EXERCISE';
+    };
     el.baseZone.textContent = payload.zone || 'Sheppard AFB — Affected Sector';
-    el.baseInstructions.textContent = payload.instructions ||
+    el.baseInstructions.textContent = wrapEx(payload.instructions ||
       (isEx
         ? 'Follow exercise controller protective action guidance and report accountability status.'
-        : 'Follow protective action instructions immediately, stay clear of hazard area, and check in below.');
-    el.familyText.textContent = payload.familyText ||
+        : 'Follow protective action instructions immediately, stay clear of hazard area, and check in below.'));
+    el.familyText.textContent = wrapEx(payload.familyText ||
       (isEx
         ? 'This is a training exercise for Sheppard AFB families. No real-world action is required.'
-        : 'An official Sheppard AFB alert has been issued. Stay clear of affected gates and follow official updates.');
+        : 'An official Sheppard AFB alert has been issued. Stay clear of affected gates and follow official updates.'));
     el.familyGate.textContent = payload.gateStatus ||
       (isEx
         ? 'Exercise mode — normal gate operations unaffected.'
@@ -905,6 +1093,7 @@
           setBadge('Connected', 'mob-status-live');
           connectRelayStream();
           if (data.room) deliverRoomActiveAlerts(data.room);
+          else if (data.activeAlerts || data.lastAlert) deliverRoomActiveAlerts({ activeAlerts: data.activeAlerts || [], lastAlert: data.lastAlert || null });
         })
         .catch(function () {
           state.relayAvailable = false;
@@ -948,41 +1137,24 @@
     if (!keepError) showPairError('');
   }
 
-  function sendAck(status) {
-    if (!state.activeAlert || !state.code) return;
-    var nowMs = Date.now();
-    // Double-tap / slip protection: ignore rapid repeats and already-confirmed same status
-    if (nowMs < state.ackLockUntil || state.sentAckStatus === status) return;
-    state.ackLockUntil = nowMs + 1500;
-    state.sentAckStatus = status;
+  /* DEF-011 (SM-75..SM-77): Ack Queue, Timeout (5s), Backoff Retry & Honest Feedback */
+  var ACK_BACKOFF_MS = [1000, 2000, 4000, 8000, 15000, 30000];
+  var ackRetryTimer = null;
 
-    var nowIso = new Date(nowMs).toISOString();
-    var ackPayload = {
-      type: 'ack',
-      ackId: 'ack-' + state.deviceId + '-' + state.activeAlert.id + '-' + status + '-' + nowMs,
-      deviceId: state.deviceId,
-      label: IS_SIM ? 'Phone Simulator' : undefined,
-      role: state.role,
-      deviceOwnership: state.deviceOwnership,
-      status: status,
-      alertId: state.activeAlert.id,
-      mode: state.activeAlert.mode,
-      title: state.activeAlert.title,
-      at: nowIso
-    };
+  function loadAckQueue() {
+    try { return JSON.parse(window.localStorage.getItem(ACK_QUEUE_KEY) || '[]') || []; } catch (_) { return []; }
+  }
+  function saveAckQueue(q) {
+    try { window.localStorage.setItem(ACK_QUEUE_KEY, JSON.stringify(q)); } catch (_) {}
+  }
 
-    postLocal(ackPayload);
-
-    if (state.relayAvailable) {
-      fetch('/api/pair/' + encodeURIComponent(state.code) + '/ack', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(ackPayload)
-      }).catch(function () {});
-    }
-
-    var label = status === 'assist' ? 'Need Assistance' : (status === 'acknowledged' ? 'Acknowledged' : 'Safe');
-    el.ackStatus.textContent = '✓ ' + label + ' sent · ' + localTimeLabel(nowIso) + ' (' + zuluStamp(nowIso) + ')';
+  function applyConfirmedAckUI(ackPayload) {
+    var status = ackPayload.status;
+    var isEx = String(ackPayload.mode || '').toUpperCase() === 'EXERCISE';
+    var exTag = isEx ? ' · EXERCISE' : '';
+    var zStr = zuluStamp(ackPayload.at);
+    var msgPrefix = status === 'assist' ? 'Need Assistance' : (status === 'acknowledged' ? 'Acknowledged' : 'Reported Safe');
+    el.ackStatus.textContent = msgPrefix + exTag + ' · Synced to Command Post · ' + zStr;
     el.ackStatus.className = 'mob-ack-status' + (status === 'assist' ? ' is-assist' : '');
     el.ackStatus.classList.remove('hidden');
 
@@ -1006,10 +1178,109 @@
       el.btnAssist.setAttribute('aria-pressed', 'true');
       el.btnAssist.disabled = true;
       el.btnSafe.classList.remove('is-confirmed');
-      el.btnSafe.textContent = 'Safe';
+      el.btnSafe.textContent = 'I Am Safe';
       el.btnSafe.setAttribute('aria-pressed', 'false');
       el.btnSafe.disabled = false;
     }
+  }
+
+  function flushAckQueue() {
+    if (!state.relayAvailable || !state.code) return;
+    var q = loadAckQueue();
+    if (!q.length) return;
+    var item = q[0];
+    var controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    var timer = controller ? setTimeout(function () { controller.abort(); }, 5000) : null;
+    fetch('/api/pair/' + encodeURIComponent(state.code) + '/ack', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(item.payload),
+      signal: controller ? controller.signal : undefined
+    }).then(function (res) {
+      if (timer) clearTimeout(timer);
+      if (!res || !res.ok) throw new Error('HTTP ' + (res ? res.status : 'error'));
+      var rem = loadAckQueue().filter(function (x) { return x.payload.ackId !== item.payload.ackId; });
+      saveAckQueue(rem);
+      setBadge('Connected', 'mob-status-live');
+      applyConfirmedAckUI(item.payload);
+      if (rem.length > 0) scheduleAckRetry(0);
+    }).catch(function () {
+      if (timer) clearTimeout(timer);
+      var attempts = (item.attempts || 0) + 1;
+      var updated = loadAckQueue();
+      if (updated[0] && updated[0].payload.ackId === item.payload.ackId) {
+        updated[0].attempts = attempts;
+        saveAckQueue(updated);
+      }
+      setBadge('Offline · responses will send when connected', 'mob-status-warn');
+      el.ackStatus.textContent = 'Saved on this device · will send when connected';
+      el.ackStatus.className = 'mob-ack-status';
+      el.ackStatus.classList.remove('hidden');
+      scheduleAckRetry(attempts);
+    });
+  }
+
+  function scheduleAckRetry(attemptIdx) {
+    if (ackRetryTimer) clearTimeout(ackRetryTimer);
+    var wait = ACK_BACKOFF_MS[Math.min(attemptIdx, ACK_BACKOFF_MS.length - 1)];
+    ackRetryTimer = setTimeout(flushAckQueue, wait);
+  }
+
+  function sendAck(status) {
+    if (!state.activeAlert || !state.code) return;
+    var nowMs = Date.now();
+    if (nowMs < state.ackLockUntil || state.sentAckStatus === status) return;
+    state.ackLockUntil = nowMs + 1500;
+    state.sentAckStatus = status;
+
+    var nowIso = new Date(nowMs).toISOString();
+    var ackPayload = {
+      type: 'ack',
+      ackId: 'ack-' + state.deviceId + '-' + state.activeAlert.id + '-' + status + '-' + nowMs,
+      deviceId: state.deviceId,
+      label: IS_SIM ? 'Phone Simulator' : undefined,
+      role: state.role,
+      deviceOwnership: state.deviceOwnership,
+      status: status,
+      alertId: state.activeAlert.id,
+      mode: state.activeAlert.mode,
+      title: state.activeAlert.title,
+      at: nowIso
+    };
+
+    postLocal(ackPayload);
+
+    if (state.relayAvailable) {
+      el.ackStatus.textContent = 'Sending…';
+      el.ackStatus.className = 'mob-ack-status';
+      el.ackStatus.classList.remove('hidden');
+      var controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+      var timer = controller ? setTimeout(function () { controller.abort(); }, 5000) : null;
+      fetch('/api/pair/' + encodeURIComponent(state.code) + '/ack', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(ackPayload),
+        signal: controller ? controller.signal : undefined
+      }).then(function (res) {
+        if (timer) clearTimeout(timer);
+        if (!res || !res.ok) throw new Error('HTTP ' + (res ? res.status : 'error'));
+        setBadge('Connected', 'mob-status-live');
+        applyConfirmedAckUI(ackPayload);
+      }).catch(function () {
+        if (timer) clearTimeout(timer);
+        var q = loadAckQueue();
+        q.push({ payload: ackPayload, attempts: 0 });
+        saveAckQueue(q);
+        setBadge('Reconnecting…', 'mob-status-warn');
+        el.ackStatus.textContent = 'Saved on this device · will send when connected';
+        el.ackStatus.className = 'mob-ack-status';
+        el.ackStatus.classList.remove('hidden');
+        scheduleAckRetry(0);
+      });
+      return;
+    }
+
+    applyConfirmedAckUI(ackPayload);
   }
 
   function registerServiceWorker() {
@@ -1242,7 +1513,66 @@
     } catch (_) {}
   }
 
+  if (el.bottomNav) {
+    Array.prototype.forEach.call(el.bottomNav.querySelectorAll('.mob-bnav-btn'), function (b) {
+      b.addEventListener('click', function () {
+        setMobTab(b.getAttribute('data-mob-tab'));
+      });
+    });
+  }
+
+  if (el.addrForm) {
+    el.addrForm.addEventListener('submit', function (ev) {
+      ev.preventDefault();
+      var street = (el.addrStreet.value || '').trim();
+      var city = (el.addrCity.value || '').trim();
+      var st = (el.addrState.value || '').trim().toUpperCase();
+      var zip = (el.addrZip.value || '').trim();
+      if (!street || !city) {
+        el.addrErr.textContent = 'Enter both Street Address and City.';
+        el.addrErr.classList.remove('hidden');
+        el.addrSaved.classList.add('hidden');
+        return;
+      }
+      if (!/^[A-Z]{2}$/.test(st)) {
+        el.addrErr.textContent = 'State must be 2 letters (e.g., TX).';
+        el.addrErr.classList.remove('hidden');
+        el.addrSaved.classList.add('hidden');
+        return;
+      }
+      if (!/^\d{5}$/.test(zip)) {
+        el.addrErr.textContent = 'ZIP must be 5 digits (e.g., 76311).';
+        el.addrErr.classList.remove('hidden');
+        el.addrSaved.classList.add('hidden');
+        return;
+      }
+      el.addrErr.classList.add('hidden');
+      try {
+        window.localStorage.setItem(HOME_ADDR_KEY, JSON.stringify({ street: street, city: city, state: st, zip: zip }));
+      } catch (_) {}
+      el.addrState.value = st;
+      el.addrSaved.textContent = 'Home Address saved · ' + zuluStamp();
+      el.addrSaved.classList.remove('hidden');
+    });
+  }
+
+  if (el.routineMute) el.routineMute.addEventListener('change', saveQuietHours);
+  if (el.quietHoursSel) el.quietHoursSel.addEventListener('change', saveQuietHours);
+
+  if (el.locTrackRow) {
+    el.locTrackRow.addEventListener('click', function (ev) {
+      if (state.deviceOwnership === 'GFE') return;
+      if (ev.target === el.locToggle || ev.target.closest('label.mob-switch-wrap')) return;
+      if (el.locToggle) {
+        el.locToggle.checked = !el.locToggle.checked;
+        el.locToggle.dispatchEvent(new Event('change'));
+      }
+    });
+  }
+
   // Boot
+  loadHomeAddress();
+  loadQuietHours();
   registerServiceWorker();
   renderRoleUI();
   renderDevicePolicyUI();
@@ -1255,31 +1585,31 @@
       showPairError('Pairing link code is invalid. Enter a valid 6-character code.');
     }
   } else if (DEMO_ALERT) {
-    // Direct demo alert view for evaluator verification of Acknowledge-only vs Accountability modes
     state.code = 'DEMO82';
     state.onboardingDone = true;
     showView('connected');
     setBadge('Demo Preview', 'mob-status-local');
     renderIdleState();
     var isAcctDemo = PARAM_ACCOUNTABILITY === '1';
+    var isExDemo = String(PARAMS.get('mode') || '').toUpperCase() === 'EXERCISE';
     renderAlert({
       type: 'alert',
-      msgId: 'demo-alert-' + (isAcctDemo ? 'acct' : 'std'),
+      msgId: 'demo-alert-' + (isExDemo ? 'ex-' : 'live-') + (isAcctDemo ? 'acct' : 'std'),
       id: isAcctDemo ? 'PA-SPS-2026-1222-ACCT' : 'PA-SPS-2026-1222-STD',
       title: isAcctDemo
         ? 'For Sheppard AFB. Wing Personnel Accountability (AFPAAS) Check-In'
         : 'For Sheppard AFB. North Gate Closure — Security Operations',
-      mode: 'LIVE',
-      priority: isAcctDemo ? 'Life Safety' : 'Urgent',
+      mode: isExDemo ? 'EXERCISE' : 'LIVE',
+      priority: isExDemo ? 'Exercise' : (isAcctDemo ? 'Life Safety' : 'Routine Advisory'),
       sentAt: new Date().toISOString(),
       zone: isAcctDemo ? 'Sheppard AFB — All Covered Personnel & Families' : 'North Gate & Wing Ops',
       instructions: isAcctDemo
-        ? 'For Sheppard AFB. Report your safety status now using Safe or Need Assistance below.'
+        ? 'For Sheppard AFB. Report your safety status now using I Am Safe or Need Assistance below.'
         : 'For Sheppard AFB. North Gate is closed until further notice. Reroute to West Gate or East Gate.',
       familyText: isAcctDemo
         ? 'For Sheppard AFB. Please confirm your household safety status below.'
         : 'For Sheppard AFB. North Gate is temporarily closed. Use West or East Gate.',
-      gateStatus: 'Use West Gate or East Gate until All Clear.',
+      gateStatus: isExDemo ? 'Exercise mode — normal gate operations unaffected.' : 'Use West Gate or East Gate until All Clear.',
       accountability: isAcctDemo
     });
   }

@@ -123,8 +123,8 @@ function createRelayStore(options) {
     return room;
   }
 
-  function getSnapshot(room) {
-    const devices = Array.from(room.devices.values()).map(d => ({
+  function formatLeanDevice(d) {
+    return {
       deviceId: d.deviceId,
       label: d.label,
       role: d.role,
@@ -135,33 +135,79 @@ function createRelayStore(options) {
       lastAck: d.lastAck ? { ...d.lastAck } : null,
       joinedAt: d.joinedAt,
       lastSeenAt: d.lastSeenAt
-    }));
+    };
+  }
+
+  function getCounts(room) {
+    if (room.counts) return { ...room.counts };
     let delivered = 0;
     let safe = 0;
     let assist = 0;
     let acknowledged = 0;
-    for (const d of devices) {
+    for (const d of room.devices.values()) {
       if (d.status === 'delivered' || d.status === 'safe' || d.status === 'assist' || d.status === 'acknowledged') delivered += 1;
       if (d.status === 'safe') safe += 1;
       if (d.status === 'assist') assist += 1;
       if (d.status === 'acknowledged') acknowledged += 1;
     }
     return {
+      paired: room.devices.size,
+      delivered,
+      safe,
+      assist,
+      acknowledged
+    };
+  }
+
+  function applyStatusDelta(room, prevStatus, nextStatus) {
+    if (!room.counts) {
+      room.counts = getCounts(room);
+      return;
+    }
+    if (prevStatus === nextStatus) return;
+    const isDeliv = s => s === 'delivered' || s === 'safe' || s === 'assist' || s === 'acknowledged';
+    if (prevStatus) {
+      if (isDeliv(prevStatus)) room.counts.delivered = Math.max(0, room.counts.delivered - 1);
+      if (prevStatus === 'safe') room.counts.safe = Math.max(0, room.counts.safe - 1);
+      if (prevStatus === 'assist') room.counts.assist = Math.max(0, room.counts.assist - 1);
+      if (prevStatus === 'acknowledged') room.counts.acknowledged = Math.max(0, room.counts.acknowledged - 1);
+    } else {
+      room.counts.paired += 1;
+    }
+    if (nextStatus) {
+      if (isDeliv(nextStatus)) room.counts.delivered += 1;
+      if (nextStatus === 'safe') room.counts.safe += 1;
+      if (nextStatus === 'assist') room.counts.assist += 1;
+      if (nextStatus === 'acknowledged') room.counts.acknowledged += 1;
+    } else {
+      room.counts.paired = Math.max(0, room.counts.paired - 1);
+    }
+  }
+
+  function recomputeCounts(room) {
+    room.counts = null;
+    room.counts = getCounts(room);
+    return { ...room.counts };
+  }
+
+  function getActiveAlertsList(room) {
+    return room.activeOrder
+      .map(m => room.activeAlertsByMode[m])
+      .filter(Boolean)
+      .map(a => ({ ...a }));
+  }
+
+  function getSnapshot(roomOrCode) {
+    const room = (typeof roomOrCode === 'string') ? getRoom(roomOrCode) : roomOrCode;
+    if (!room) return null;
+    const devices = Array.from(room.devices.values()).map(formatLeanDevice);
+    return {
       code: room.code,
       expiresAt: room.expiresAt,
       lastAlert: room.lastAlert ? { ...room.lastAlert } : null,
-      activeAlerts: room.activeOrder
-        .map(m => room.activeAlertsByMode[m])
-        .filter(Boolean)
-        .map(a => ({ ...a })),
+      activeAlerts: getActiveAlertsList(room),
       devices,
-      counts: {
-        paired: devices.length,
-        delivered,
-        safe,
-        assist,
-        acknowledged
-      }
+      counts: getCounts(room)
     };
   }
 
@@ -185,6 +231,8 @@ function createRelayStore(options) {
       expiresAt: now + ttlMs,
       deviceSeq: 0,
       devices: new Map(),
+      counts: { paired: 0, delivered: 0, safe: 0, assist: 0, acknowledged: 0 },
+      seenAckIds: new Set(),
       subscriptions: new Map(),
       lastAlert: null,
       activeAlertsByMode: { LIVE: null, EXERCISE: null },
@@ -205,6 +253,7 @@ function createRelayStore(options) {
     const hasActiveAlert = room.activeOrder.some(m => Boolean(room.activeAlertsByMode[m]));
     let device = room.devices.get(deviceId);
     if (device) {
+      const prevStatus = device.status;
       device.role = role;
       if (deviceOwnership) device.deviceOwnership = deviceOwnership;
       device.connected = true;
@@ -212,8 +261,17 @@ function createRelayStore(options) {
         device.status = 'delivered';
       }
       device.lastSeenAt = now;
+      applyStatusDelta(room, prevStatus, device.status);
       touchRoom(room);
-      return { ok: true, status: 200, device: { ...device }, room: getSnapshot(room) };
+      return {
+        ok: true,
+        status: 200,
+        code: room.code,
+        device: formatLeanDevice(device),
+        counts: getCounts(room),
+        activeAlerts: getActiveAlertsList(room),
+        lastAlert: room.lastAlert ? { ...room.lastAlert } : null
+      };
     }
     if (room.devices.size >= maxDevices) {
       return { ok: false, status: 409, error: 'room_full', maxDevices };
@@ -231,8 +289,17 @@ function createRelayStore(options) {
       lastSeenAt: now
     };
     room.devices.set(deviceId, device);
+    applyStatusDelta(room, null, device.status);
     touchRoom(room);
-    return { ok: true, status: 200, device: { ...device }, room: getSnapshot(room) };
+    return {
+      ok: true,
+      status: 200,
+      code: room.code,
+      device: formatLeanDevice(device),
+      counts: getCounts(room),
+      activeAlerts: getActiveAlertsList(room),
+      lastAlert: room.lastAlert ? { ...room.lastAlert } : null
+    };
   }
 
   function setDeviceConnected(rawCode, deviceIdRaw, connected) {
@@ -243,7 +310,10 @@ function createRelayStore(options) {
     if (!device) return null;
     device.connected = Boolean(connected);
     device.lastSeenAt = nowFn();
-    return getSnapshot(room);
+    return {
+      device: formatLeanDevice(device),
+      counts: getCounts(room)
+    };
   }
 
   function recordAlert(rawCode, rawPayload) {
@@ -252,6 +322,7 @@ function createRelayStore(options) {
     const src = rawPayload || {};
     const type = src.type === 'allclear' ? 'allclear' : 'alert';
     const mode = String(src.mode || '').toUpperCase() === 'EXERCISE' ? 'EXERCISE' : 'LIVE';
+    const nonRespondersOnly = Boolean(src.nonRespondersOnly || src.excludeAccounted);
     const now = nowFn();
     const payload = {
       type,
@@ -265,8 +336,10 @@ function createRelayStore(options) {
       familyText: String(src.familyText || '').slice(0, 800),
       zone: String(src.zone || '').slice(0, 240),
       gateStatus: String(src.gateStatus || '').slice(0, 240),
-      accountability: Boolean(src.accountability)
+      accountability: Boolean(src.accountability),
+      nonRespondersOnly
     };
+    const excludedDeviceIds = new Set();
     if (type === 'alert') {
       room.activeAlertsByMode[mode] = payload;
       room.activeOrder = room.activeOrder.filter(m => m !== mode);
@@ -274,21 +347,16 @@ function createRelayStore(options) {
       room.lastAlert = payload;
       touchRoom(room);
       for (const device of room.devices.values()) {
+        if (nonRespondersOnly && (device.status === 'safe' || device.status === 'assist' || device.status === 'acknowledged')) {
+          excludedDeviceIds.add(device.deviceId);
+          continue;
+        }
         device.status = 'delivered';
       }
+      recomputeCounts(room);
     } else {
-      const existing = room.activeAlertsByMode[mode];
-      if (existing && (!payload.id || existing.id === payload.id)) {
-        room.activeAlertsByMode[mode] = null;
-        room.activeOrder = room.activeOrder.filter(m => m !== mode);
-      } else if (!payload.id || !existing) {
-        room.activeAlertsByMode[mode] = null;
-        room.activeOrder = room.activeOrder.filter(m => m !== mode);
-      } else {
-        // Clear this mode even if alert ID differs (explicit all-clear for mode)
-        room.activeAlertsByMode[mode] = null;
-        room.activeOrder = room.activeOrder.filter(m => m !== mode);
-      }
+      room.activeAlertsByMode[mode] = null;
+      room.activeOrder = room.activeOrder.filter(m => m !== mode);
       room.lastAlert = payload;
       touchRoom(room);
       const stillActive = room.activeOrder.length > 0;
@@ -301,13 +369,15 @@ function createRelayStore(options) {
           device.lastAck = null;
         }
       }
+      recomputeCounts(room);
     }
 
     return {
       ok: true,
       payload,
-      room: getSnapshot(room),
-      subscriptions: Array.from(room.subscriptions.entries())
+      counts: getCounts(room),
+      excludedDeviceIds: Array.from(excludedDeviceIds),
+      subscriptions: Array.from(room.subscriptions.entries()).filter(([devId]) => !excludedDeviceIds.has(devId))
     };
   }
 
@@ -321,8 +391,36 @@ function createRelayStore(options) {
     }
     const deviceId = sanitizeDeviceId(src.deviceId);
     const role = sanitizeRole(src.role);
+    const deviceOwnership = src.deviceOwnership !== undefined ? sanitizeOwnership(src.deviceOwnership) : null;
     const now = nowFn();
+    const ackId = String(src.ackId || `ack-${deviceId}-${src.alertId || 'alert'}-${status}-${now}`).slice(0, 128);
+    // SM-75 / SM-80: Idempotent ACK deduplication so retries never double-count
+    if (src.ackId && room.seenAckIds && room.seenAckIds.has(ackId)) {
+      const existingDev = room.devices.get(deviceId);
+      return {
+        ok: true,
+        duplicate: true,
+        code: room.code,
+        device: existingDev ? formatLeanDevice(existingDev) : null,
+        counts: getCounts(room),
+        ack: {
+          type: 'ack',
+          ackId,
+          deviceId,
+          label: existingDev ? existingDev.label : deviceId,
+          role,
+          status,
+          alertId: String(src.alertId || '').slice(0, 64),
+          mode: String(src.mode || '').toUpperCase() === 'EXERCISE' ? 'EXERCISE' : 'LIVE',
+          title: String(src.title || '').slice(0, 240),
+          at: src.at ? String(src.at).slice(0, 64) : new Date(now).toISOString(),
+          duplicate: true
+        }
+      };
+    }
+
     let device = room.devices.get(deviceId);
+    let prevStatus = null;
     if (!device) {
       if (room.devices.size >= maxDevices) {
         return { ok: false, status: 409, error: 'room_full', maxDevices };
@@ -332,6 +430,7 @@ function createRelayStore(options) {
         deviceId,
         label: `Phone #${room.deviceSeq}`,
         role,
+        deviceOwnership: deviceOwnership || 'BYOD',
         connected: true,
         status: 'connected',
         lastAck: null,
@@ -339,11 +438,14 @@ function createRelayStore(options) {
         lastSeenAt: now
       };
       room.devices.set(deviceId, device);
+    } else {
+      prevStatus = device.status;
+      if (deviceOwnership) device.deviceOwnership = deviceOwnership;
     }
     const mode = String(src.mode || '').toUpperCase() === 'EXERCISE' ? 'EXERCISE' : 'LIVE';
     const ack = {
       type: 'ack',
-      ackId: String(src.ackId || `ack-${deviceId}-${src.alertId || 'alert'}-${status}-${now}`).slice(0, 128),
+      ackId,
       deviceId: device.deviceId,
       label: device.label,
       role,
@@ -358,12 +460,22 @@ function createRelayStore(options) {
     device.connected = true;
     device.lastAck = { status, alertId: ack.alertId, mode: ack.mode, at: ack.at };
     device.lastSeenAt = now;
+    if (room.seenAckIds) {
+      room.seenAckIds.add(ackId);
+      if (room.seenAckIds.size > 10000) {
+        const first = room.seenAckIds.values().next().value;
+        room.seenAckIds.delete(first);
+      }
+    }
+    applyStatusDelta(room, prevStatus, device.status);
     touchRoom(room);
     return {
       ok: true,
-      device: { ...device },
+      duplicate: false,
+      code: room.code,
+      device: formatLeanDevice(device),
       ack,
-      room: getSnapshot(room)
+      counts: getCounts(room)
     };
   }
 

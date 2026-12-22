@@ -372,8 +372,9 @@ def main():
             pg.screenshot(path=os.path.join(OUT_DIR, "templates-arc265.png"), full_page=False)
 
             # ------------------------------------------------------------------
-            # 3. ARC-266: QRC Checklist Full CRUD
+            # 3. ARC-266: QRC Checklist Full CRUD (ARC-275 DEF-008: SU / CP Chief only)
             # ------------------------------------------------------------------
+            pg.evaluate("() => window.BatchBPermissions && window.BatchBPermissions.setInspectedIdentity('u2')")
             pg.click('.nav-item[data-view="scenarios"]')
             pg.wait_for_timeout(250)
             pg.click('#sc-tabs [data-sc-tab="qrcs"]')
@@ -618,6 +619,8 @@ def main():
                 pg.wait_for_timeout(150)
             pg.screenshot(path=os.path.join(OUT_DIR, "composer-arc265-arc272.png"), full_page=False)
             pg.check("#comp-verify-chk")
+            if pg.locator("#comp-voice-verify-chk").is_visible():
+                pg.check("#comp-voice-verify-chk")
             pg.click("#comp-send-btn")
             pg.wait_for_timeout(300)
             conf_check = pg.evaluate("""() => ({

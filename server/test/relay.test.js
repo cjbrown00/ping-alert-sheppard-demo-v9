@@ -50,7 +50,7 @@ test('room TTL expires inactive rooms and refreshes on activity', () => {
   now = 106000;
   const joined = store.joinDevice(code, { deviceId: 'dev-1', role: 'base' });
   assert.equal(joined.ok, true);
-  assert.equal(joined.room.expiresAt, 116000);
+  assert.equal(store.getSnapshot(code).expiresAt, 116000);
 
   // At +12s (past original 110s, before refreshed 116s) room is still alive
   now = 112000;
@@ -81,7 +81,7 @@ test('room enforces max 10 devices and allows role update for existing device', 
   const updated = store.joinDevice(code, { deviceId: 'phone-1', role: 'family' });
   assert.equal(updated.ok, true);
   assert.equal(updated.device.role, 'family');
-  assert.equal(updated.room.counts.paired, 10);
+  assert.equal(updated.counts.paired, 10);
 });
 
 test('rate limiter allows up to maxRequests per window and resets afterward', () => {
@@ -117,8 +117,8 @@ test('alert delivery, ACK updates, and All Clear reset accountability counts acc
     mode: 'EXERCISE'
   });
   assert.equal(alertRes.ok, true);
-  assert.equal(alertRes.room.counts.paired, 2);
-  assert.equal(alertRes.room.counts.delivered, 2);
+  assert.equal(alertRes.counts.paired, 2);
+  assert.equal(alertRes.counts.delivered, 2);
 
   const ack1 = store.recordAck(code, {
     deviceId: 'd1',
@@ -128,7 +128,7 @@ test('alert delivery, ACK updates, and All Clear reset accountability counts acc
     mode: 'EXERCISE'
   });
   assert.equal(ack1.ok, true);
-  assert.equal(ack1.room.counts.assist, 1);
+  assert.equal(ack1.counts.assist, 1);
 
   const ack2 = store.recordAck(code, {
     deviceId: 'd2',
@@ -138,8 +138,8 @@ test('alert delivery, ACK updates, and All Clear reset accountability counts acc
     mode: 'EXERCISE'
   });
   assert.equal(ack2.ok, true);
-  assert.equal(ack2.room.counts.safe, 1);
-  assert.equal(ack2.room.counts.delivered, 2);
+  assert.equal(ack2.counts.safe, 1);
+  assert.equal(ack2.counts.delivered, 2);
 
   const badAck = store.recordAck(code, { deviceId: 'd2', role: 'family', status: 'bogus' });
   assert.equal(badAck.ok, false);
@@ -147,9 +147,9 @@ test('alert delivery, ACK updates, and All Clear reset accountability counts acc
 
   const clearRes = store.recordAlert(code, { type: 'allclear', id: 'PA-1', mode: 'EXERCISE' });
   assert.equal(clearRes.ok, true);
-  assert.equal(clearRes.room.counts.delivered, 0);
-  assert.equal(clearRes.room.counts.safe, 0);
-  assert.equal(clearRes.room.counts.assist, 0);
+  assert.equal(clearRes.counts.delivered, 0);
+  assert.equal(clearRes.counts.safe, 0);
+  assert.equal(clearRes.counts.assist, 0);
 });
 
 test('self-contained QR encoder builds valid matrices and SVGs for pairing URLs', () => {
@@ -187,23 +187,24 @@ test('late-join active alerts preserved per mode and cleared selectively on All 
   const joined = store.joinDevice(code, { deviceId: 'late-1', role: 'base' });
   assert.equal(joined.ok, true);
   assert.equal(joined.device.status, 'delivered');
-  assert.equal(joined.room.counts.delivered, 1);
-  assert.equal(joined.room.activeAlerts.length, 2);
-  assert.equal(joined.room.activeAlerts[0].mode, 'LIVE');
-  assert.equal(joined.room.activeAlerts[1].mode, 'EXERCISE');
+  assert.equal(joined.counts.delivered, 1);
+  assert.equal(joined.activeAlerts.length, 2);
+  assert.equal(joined.activeAlerts[0].mode, 'LIVE');
+  assert.equal(joined.activeAlerts[1].mode, 'EXERCISE');
 
   // Acknowledge EXERCISE alert, then clear EXERCISE — LIVE must remain active
   store.recordAck(code, { deviceId: 'late-1', role: 'base', status: 'safe', alertId: 'PA-EX-1', mode: 'EXERCISE' });
   const exClear = store.recordAlert(code, { type: 'allclear', id: 'PA-EX-1', mode: 'EXERCISE' });
-  assert.equal(exClear.room.activeAlerts.length, 1);
-  assert.equal(exClear.room.activeAlerts[0].mode, 'LIVE');
-  assert.equal(exClear.room.counts.delivered, 1);
-  assert.equal(exClear.room.counts.safe, 0);
+  const exSnap = store.getSnapshot(code);
+  assert.equal(exSnap.activeAlerts.length, 1);
+  assert.equal(exSnap.activeAlerts[0].mode, 'LIVE');
+  assert.equal(exClear.counts.delivered, 1);
+  assert.equal(exClear.counts.safe, 0);
 
   // Clear LIVE — no active alerts remain and device returns to connected
   const liveClear = store.recordAlert(code, { type: 'allclear', id: 'PA-LIVE-1', mode: 'LIVE' });
-  assert.equal(liveClear.room.activeAlerts.length, 0);
-  assert.equal(liveClear.room.counts.delivered, 0);
+  assert.equal(store.getSnapshot(code).activeAlerts.length, 0);
+  assert.equal(liveClear.counts.delivered, 0);
 });
 
 function httpReq(port, path, method, body) {
@@ -300,4 +301,83 @@ test('POST /api/pair/:code/end notifies connected SSE clients with session_ended
   } finally {
     await new Promise(resolve => server.close(resolve));
   }
+});
+
+test('ARC-275 DEF-011: lean join/ack payloads omit full devices[], snapshot returns full devices[]', async () => {
+  const { server } = createRelayServer({ ttlMs: 60000, maxDevices: 20 });
+  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+  const port = server.address().port;
+  try {
+    const created = await httpReq(port, '/api/pair/create', 'POST', {});
+    assert.equal(created.status, 201);
+    const code = created.body.code;
+
+    const j1 = await httpReq(port, `/api/pair/${code}/join`, 'POST', { deviceId: 'dev-a', role: 'base' });
+    assert.equal(j1.status, 200);
+    assert.equal(j1.body.ok, true);
+    assert.equal(j1.body.room, undefined);
+    assert.equal(j1.body.devices, undefined);
+    assert.equal(j1.body.counts.paired, 1);
+    assert.equal(j1.body.device.deviceId, 'dev-a');
+
+    await httpReq(port, `/api/pair/${code}/join`, 'POST', { deviceId: 'dev-b', role: 'family' });
+    const a1 = await httpReq(port, `/api/pair/${code}/ack`, 'POST', {
+      ackId: 'idem-ack-1',
+      deviceId: 'dev-a',
+      role: 'base',
+      status: 'safe',
+      alertId: 'AL-1',
+      mode: 'LIVE'
+    });
+    assert.equal(a1.status, 200);
+    assert.equal(a1.body.ok, true);
+    assert.equal(a1.body.duplicate, false);
+    assert.equal(a1.body.room, undefined);
+    assert.equal(a1.body.devices, undefined);
+    assert.equal(a1.body.counts.safe, 1);
+
+    // Duplicate ackId is idempotent
+    const a1Dup = await httpReq(port, `/api/pair/${code}/ack`, 'POST', {
+      ackId: 'idem-ack-1',
+      deviceId: 'dev-a',
+      role: 'base',
+      status: 'safe',
+      alertId: 'AL-1',
+      mode: 'LIVE'
+    });
+    assert.equal(a1Dup.status, 200);
+    assert.equal(a1Dup.body.duplicate, true);
+    assert.equal(a1Dup.body.counts.safe, 1);
+
+    // Full snapshot endpoint returns devices[]
+    const snap = await httpReq(port, `/api/pair/${code}/snapshot`, 'GET');
+    assert.equal(snap.status, 200);
+    assert.equal(snap.body.ok, true);
+    assert.equal(Array.isArray(snap.body.room.devices), true);
+    assert.equal(snap.body.room.devices.length, 2);
+  } finally {
+    await new Promise(resolve => server.close(resolve));
+  }
+});
+
+test('ARC-275 SM-107: nonRespondersOnly alert skips already-accounted devices server-side', () => {
+  const store = createRelayStore({ ttlMs: 60000, maxDevices: 10 });
+  const { code } = store.createRoom();
+  store.joinDevice(code, { deviceId: 'safe-dev', role: 'base' });
+  store.joinDevice(code, { deviceId: 'unack-dev', role: 'base' });
+  store.recordAlert(code, { type: 'alert', id: 'AL-1', title: 'Initial', mode: 'LIVE', accountability: true });
+  store.recordAck(code, { ackId: 'a-1', deviceId: 'safe-dev', role: 'base', status: 'safe', alertId: 'AL-1', mode: 'LIVE' });
+
+  const follow = store.recordAlert(code, {
+    type: 'alert',
+    id: 'AL-1-FU',
+    title: 'Follow-Up',
+    mode: 'LIVE',
+    accountability: true,
+    nonRespondersOnly: true
+  });
+  assert.equal(follow.ok, true);
+  assert.deepEqual(follow.excludedDeviceIds, ['safe-dev']);
+  assert.equal(follow.counts.safe, 1);
+  assert.equal(follow.counts.delivered, 2);
 });

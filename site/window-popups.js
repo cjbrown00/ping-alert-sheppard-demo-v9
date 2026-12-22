@@ -808,7 +808,9 @@
     renderLivePreview();
   }
 
-  /* Non-Blocking On-Screen Pop-Up Overlay Layer (CF-09..CF-17) */
+  /* Non-Blocking On-Screen Pop-Up Overlay Layer (CF-09..CF-17, SM-118) */
+  let routineExpanded = false;
+
   function showOnScreen(tplOrId, overrides) {
     const tpl = typeof tplOrId === 'string' ? getPopupById(tplOrId) : tplOrId;
     if (!tpl) return null;
@@ -822,13 +824,21 @@
       collapsed: false,
       receipt: null
     };
-    // Life Safety always sits above Routine (CF-15)
-    if (entry.tpl.severity === 'Life Safety') {
-      activeScreenOverlays.unshift(entry);
-    } else {
-      activeScreenOverlays.push(entry);
+    // SM-118: Newer same-type routine advisory supersedes older one
+    if (entry.tpl.severity !== 'Life Safety' && entry.tpl.id) {
+      activeScreenOverlays = activeScreenOverlays.filter(x => !(x.tpl.severity !== 'Life Safety' && x.tpl.id === entry.tpl.id));
     }
-    if (activeScreenOverlays.length > 3) activeScreenOverlays = activeScreenOverlays.slice(0, 3);
+    // Life Safety never coalesced and always sits on top; Live above Exercise
+    activeScreenOverlays.push(entry);
+    activeScreenOverlays.sort((a, b) => {
+      const aLs = a.tpl.severity === 'Life Safety' ? 0 : 1;
+      const bLs = b.tpl.severity === 'Life Safety' ? 0 : 1;
+      if (aLs !== bLs) return aLs - bLs;
+      const aEx = a.exercise ? 1 : 0;
+      const bEx = b.exercise ? 1 : 0;
+      return aEx - bEx;
+    });
+    if (activeScreenOverlays.length > 10) activeScreenOverlays = activeScreenOverlays.slice(0, 10);
     renderScreenOverlays();
 
     const autoSec = entry.tpl.severity === 'Life Safety' ? 0 : Math.max(0, parseInt(entry.tpl.autoDismissSec, 10) || 0);
@@ -844,11 +854,25 @@
     showOnScreen(draft);
   }
 
+  function clearRoutineAdvisories() {
+    activeScreenOverlays = activeScreenOverlays.filter(x => x.tpl.severity === 'Life Safety');
+    routineExpanded = false;
+    renderScreenOverlays();
+  }
+
+  function toggleRoutineExpanded() {
+    routineExpanded = !routineExpanded;
+    renderScreenOverlays();
+  }
+
   function renderScreenOverlays() {
     const layer = document.getElementById('desktop-popup-overlay-layer');
     if (!layer) return;
     layer.classList.toggle('hidden', activeScreenOverlays.length === 0);
-    layer.innerHTML = activeScreenOverlays.map(ov => `
+    const lifeSafetyItems = activeScreenOverlays.filter(x => x.tpl.severity === 'Life Safety');
+    const routineItems = activeScreenOverlays.filter(x => x.tpl.severity !== 'Life Safety');
+
+    const lsHtml = lifeSafetyItems.map(ov => `
       <div class="dpop-overlay-item" data-overlay-id="${esc(ov.overlayId)}">
         ${renderPopupCardMarkup(ov.tpl, {
           onScreen: true,
@@ -861,6 +885,37 @@
         })}
       </div>
     `).join('');
+
+    let routineHtml = '';
+    if (routineItems.length >= 2 && !routineExpanded) {
+      routineHtml = `
+        <div class="dpop-overlay-item dpop-coalesced-card" role="region" aria-modal="false" data-popup-coalesced="1">
+          <div class="row-between" style="gap:8px;">
+            <strong>${routineItems.length} new advisories</strong>
+            <div class="row-gap" style="gap:6px;">
+              <button class="btn btn-sm" type="button" onclick="window.DesktopPopups && window.DesktopPopups.toggleRoutineExpanded()">View all</button>
+              <button class="btn btn-sm" type="button" onclick="window.DesktopPopups && window.DesktopPopups.clearRoutineAdvisories()">Clear advisories</button>
+            </div>
+          </div>
+          <div class="muted" style="font-size:12px; margin-top:4px;">Latest: ${esc(routineItems[routineItems.length - 1].headlineOverride || routineItems[routineItems.length - 1].tpl.title)}</div>
+        </div>
+      `;
+    } else {
+      routineHtml = routineItems.map(ov => `
+        <div class="dpop-overlay-item" data-overlay-id="${esc(ov.overlayId)}">
+          ${renderPopupCardMarkup(ov.tpl, {
+            onScreen: true,
+            overlayId: ov.overlayId,
+            headlineOverride: ov.headlineOverride,
+            bodyOverride: ov.bodyOverride,
+            exercise: ov.exercise,
+            collapsed: ov.collapsed,
+            receipt: ov.receipt
+          })}
+        </div>
+      `).join('');
+    }
+    layer.innerHTML = lsHtml + routineHtml;
   }
 
   function ackOverlay(overlayId, label) {
@@ -1024,6 +1079,8 @@
     ackOverlay,
     toggleOverlayCollapse,
     dismissOverlay,
+    clearRoutineAdvisories,
+    toggleRoutineExpanded,
     populateComposerSelector,
     onComposerPopupChange,
     syncComposerPopupSummary,

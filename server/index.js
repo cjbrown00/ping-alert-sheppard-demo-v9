@@ -618,13 +618,23 @@ function createRelayServer(options) {
       return;
     }
 
-    // /api/pair/:code/(join|stream|alert|ack|subscribe|end)
-    const pairMatch = pathname.match(/^\/api\/pair\/([^/]+)\/(join|stream|alert|ack|subscribe|end)$/);
+    // /api/pair/:code/(join|stream|alert|ack|subscribe|end|snapshot)
+    const pairMatch = pathname.match(/^\/api\/pair\/([^/]+)\/(join|stream|alert|ack|subscribe|end|snapshot)$/);
     if (pairMatch) {
       const code = normalizeCode(pairMatch[1]);
       const action = pairMatch[2];
       if (!isValidCode(code)) {
         sendJson(res, 404, { error: 'room_not_found' });
+        return;
+      }
+
+      if (action === 'snapshot' && method === 'GET') {
+        const snap = store.getSnapshot(code);
+        if (!snap) {
+          sendJson(res, 404, { error: 'room_not_found' });
+          return;
+        }
+        sendJson(res, 200, { ok: true, room: snap });
         return;
       }
 
@@ -645,7 +655,7 @@ function createRelayServer(options) {
             sendJson(res, joined.status, { error: joined.error });
             return;
           }
-          broadcastSse(code, 'device_update', { device: joined.device, room: joined.room }, c => c.role === 'console');
+          broadcastSse(code, 'device_update', { device: joined.device, counts: joined.counts }, c => c.role === 'console');
         } else {
           store.touchRoom(room);
         }
@@ -672,9 +682,9 @@ function createRelayServer(options) {
         req.on('close', () => {
           removeSseClient(code, client);
           if (!isConsole && deviceId && !hasDeviceStream(code, deviceId)) {
-            const snap = store.setDeviceConnected(code, deviceId, false);
-            if (snap) {
-              broadcastSse(code, 'device_update', { room: snap }, c => c.role === 'console');
+            const disc = store.setDeviceConnected(code, deviceId, false);
+            if (disc) {
+              broadcastSse(code, 'device_update', { device: disc.device, counts: disc.counts }, c => c.role === 'console');
             }
           }
         });
@@ -701,8 +711,16 @@ function createRelayServer(options) {
           sendJson(res, result.status, { error: result.error });
           return;
         }
-        broadcastSse(code, 'device_update', { device: result.device, room: result.room }, c => c.role === 'console');
-        sendJson(res, 200, { ok: true, device: result.device, room: result.room });
+        // DEF-011: Return lean { ok, code, counts, device } payload — omit full devices[] array
+        broadcastSse(code, 'device_update', { device: result.device, counts: result.counts }, c => c.role === 'console');
+        sendJson(res, 200, {
+          ok: true,
+          code: result.code,
+          counts: result.counts,
+          device: result.device,
+          activeAlerts: result.activeAlerts,
+          lastAlert: result.lastAlert
+        });
         return;
       }
 
@@ -713,8 +731,9 @@ function createRelayServer(options) {
           return;
         }
         const eventName = result.payload.type === 'allclear' ? 'allclear' : 'alert';
-        const deliveredSse = broadcastSse(code, eventName, result.payload, c => c.role !== 'console');
-        broadcastSse(code, 'state', result.room, c => c.role === 'console');
+        const exclSet = new Set(result.excludedDeviceIds || []);
+        const deliveredSse = broadcastSse(code, eventName, result.payload, c => c.role !== 'console' && !exclSet.has(c.deviceId));
+        broadcastSse(code, 'state', { code, counts: result.counts, lastAlert: result.payload }, c => c.role === 'console');
 
         let pushAttempted = 0;
         if (push.enabled && push.client && result.subscriptions.length > 0) {
@@ -740,7 +759,7 @@ function createRelayServer(options) {
           }
         }
 
-        sendJson(res, 200, { ok: true, deliveredSse, pushAttempted, room: result.room });
+        sendJson(res, 200, { ok: true, code, deliveredSse, pushAttempted, excludedCount: exclSet.size, counts: result.counts });
         return;
       }
 
@@ -750,8 +769,11 @@ function createRelayServer(options) {
           sendJson(res, result.status, { error: result.error });
           return;
         }
-        broadcastSse(code, 'ack', { ack: result.ack, device: result.device, room: result.room }, c => c.role === 'console');
-        sendJson(res, 200, { ok: true, device: result.device, ack: result.ack, room: result.room });
+        // DEF-011: Return lean { ok, code, counts, device, ack } payload — omit full devices[] array
+        if (!result.duplicate) {
+          broadcastSse(code, 'ack', { ack: result.ack, device: result.device, counts: result.counts }, c => c.role === 'console');
+        }
+        sendJson(res, 200, { ok: true, duplicate: Boolean(result.duplicate), code: result.code, counts: result.counts, device: result.device, ack: result.ack });
         return;
       }
 

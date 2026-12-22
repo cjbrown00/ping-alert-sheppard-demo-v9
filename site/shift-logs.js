@@ -547,7 +547,7 @@
       generatedAt: generatedAt,
       operatorCac: opCac,
       controllers: (typeof state !== 'undefined' && state.logControllers) || 'TSgt A. Morgan, SSgt K. Brooks',
-      reviewedBy: (typeof state !== 'undefined' && state.logReviewedBy) || 'Pending Shift Review',
+      reviewedBy: getLatestShiftReviewSummary(),
       entries: entries
     };
   }
@@ -661,12 +661,178 @@
     }
   }
 
+  /* ------------------------------------------------------------------------
+     DEF-016 (SM-96..SM-100): CP Chief Next-Duty-Day Shift Log Review Sign-Off
+     ------------------------------------------------------------------------ */
+  var _pendingReviewShiftId = null;
+
+  function ensureShiftRecords() {
+    if (!Array.isArray(window.__arc275ShiftRecords) || window.__arc275ShiftRecords.length === 0) {
+      window.__arc275ShiftRecords = [
+        {
+          id: 'SHIFT-20261219-A',
+          windowLabel: '2026-12-19 1200Z–2359Z',
+          status: 'Shift Changeover Completed',
+          outgoing: 'TSgt A. Morgan',
+          incoming: 'SSgt K. Brooks',
+          completedAtZulu: '2026-12-19 2359Z',
+          review: null
+        },
+        {
+          id: 'SHIFT-20261218-C',
+          windowLabel: '2026-12-18 0001Z–2359Z',
+          status: 'Shift Changeover Completed',
+          outgoing: 'SMSgt J. Grant',
+          incoming: 'TSgt A. Morgan',
+          completedAtZulu: '2026-12-18 2359Z',
+          review: null
+        }
+      ];
+    }
+    return window.__arc275ShiftRecords;
+  }
+
+  function formatIsoZuluLocal(dateLike) {
+    if (window.RosterService && typeof window.RosterService.formatIsoZulu === 'function') {
+      return window.RosterService.formatIsoZulu(dateLike);
+    }
+    var d = dateLike ? new Date(dateLike) : new Date();
+    if (isNaN(d.getTime())) d = new Date();
+    return d.getUTCFullYear() + '-' +
+      String(d.getUTCMonth() + 1).padStart(2, '0') + '-' +
+      String(d.getUTCDate()).padStart(2, '0') + ' ' +
+      String(d.getUTCHours()).padStart(2, '0') +
+      String(d.getUTCMinutes()).padStart(2, '0') + 'Z';
+  }
+
+  function recordShiftCompleted(outgoing, incoming) {
+    var recs = ensureShiftRecords();
+    var zTs = formatIsoZuluLocal();
+    recs.unshift({
+      id: 'SHIFT-' + Date.now(),
+      windowLabel: zTs.slice(0, 10) + ' Handover ' + zTs.slice(11),
+      status: 'Shift Changeover Completed',
+      outgoing: outgoing || 'Outgoing Controller',
+      incoming: incoming || 'Incoming Controller',
+      completedAtZulu: zTs,
+      review: null
+    });
+    if (window.BatchBPermissions && typeof window.BatchBPermissions.saveBatchBState === 'function') {
+      window.BatchBPermissions.saveBatchBState();
+    }
+    renderShiftReviewPanel();
+  }
+
+  function getLatestShiftReviewSummary() {
+    var recs = ensureShiftRecords();
+    var reviewed = recs.find(function (s) { return s.review && s.review.reviewerName; });
+    if (reviewed && reviewed.review) {
+      return 'Reviewed / Initialed by ' + reviewed.review.reviewerName + ' · ' + reviewed.review.reviewerCac + ' · ' + reviewed.review.reviewedAtZulu;
+    }
+    return 'Pending CP Chief review';
+  }
+
+  function renderShiftReviewPanel() {
+    var panel = document.getElementById('shift-review-panel');
+    if (!panel) return;
+    var recs = ensureShiftRecords();
+    var bp = window.BatchBPermissions;
+    var evUser = bp ? bp.getEvaluatedUser() : null;
+    var canReviewRole = Boolean(evUser && (evUser.role === 'Super User' || evUser.role === 'Command Post Chief'));
+
+    panel.innerHTML =
+      '<div class="row-between" style="flex-wrap:wrap; gap:6px;">' +
+        '<strong style="font-size:13px;">Completed Shifts &amp; CP Chief Next-Duty-Day Review (AFMAN 10-207 2.6.12)</strong>' +
+        '<span class="muted" style="font-size:12px;">Independent reviewer required</span>' +
+      '</div>' +
+      recs.map(function (s) {
+        var isSigned = Boolean(s.review);
+        var onShift = Boolean(evUser && (String(s.outgoing || '').indexOf(evUser.name) !== -1 || String(s.incoming || '').indexOf(evUser.name) !== -1));
+        var statusPill = isSigned
+          ? '<span class="pill pill-p3">Reviewed / Initialed</span>'
+          : '<span class="pill pill-p2">Awaiting CP Chief review</span>';
+        var actionHtml = '';
+        if (isSigned) {
+          actionHtml = '<span class="muted" style="font-size:11.5px;">Locked · ' + esc(s.review.reviewerName) + ' · ' + esc(s.review.reviewerCac) + ' · ' + esc(s.review.reviewedAtZulu) + '</span>';
+        } else if (canReviewRole) {
+          if (onShift) {
+            actionHtml = '<button class="btn btn-sm" type="button" disabled title="Independent reviewer required — you were on this shift.">Review / Initial Log</button>' +
+              '<div class="muted" style="font-size:11px;">Independent reviewer required — you were on this shift.</div>';
+          } else {
+            actionHtml = '<button class="btn btn-primary btn-sm" type="button" data-review-shift="' + esc(s.id) + '" onclick="window.ShiftLogs.openShiftReviewModal(\'' + esc(s.id) + '\')">Review / Initial Log</button>';
+          }
+        }
+        return '<div class="card-subtle row-between" style="padding:8px 10px; gap:8px; flex-wrap:wrap; background:var(--surface);">' +
+          '<div>' +
+            '<strong>' + esc(s.windowLabel) + '</strong> · <span class="muted">' + esc(s.status) + '</span> ' + statusPill +
+            '<div class="muted" style="font-size:11.5px;">Controllers: ' + esc(s.outgoing) + ' → ' + esc(s.incoming) + (isSigned && s.review.remark ? ' · Remark: ' + esc(s.review.remark) : '') + '</div>' +
+          '</div>' +
+          '<div>' + actionHtml + '</div>' +
+        '</div>';
+      }).join('');
+  }
+
+  function openShiftReviewModal(shiftId) {
+    var bp = window.BatchBPermissions;
+    var evUser = bp ? bp.getEvaluatedUser() : null;
+    if (!evUser || (evUser.role !== 'Super User' && evUser.role !== 'Command Post Chief')) {
+      if (bp) bp.recordDeniedAttempt('Review / Initial Shift Log', 'Super User / CP Chief only');
+      return;
+    }
+    var recs = ensureShiftRecords();
+    var s = recs.find(function (x) { return x.id === shiftId; });
+    if (!s || s.review) return;
+    if (String(s.outgoing || '').indexOf(evUser.name) !== -1 || String(s.incoming || '').indexOf(evUser.name) !== -1) {
+      if (bp) bp.recordDeniedAttempt('Review / Initial Shift Log', 'Independent reviewer required — you were on this shift.');
+      return;
+    }
+    _pendingReviewShiftId = shiftId;
+    var msg = document.getElementById('shift-rev-msg');
+    if (msg) msg.textContent = 'Mark shift ' + s.windowLabel + ' as Reviewed / Initialed? Once signed, this shift log is locked and future corrections must be appended as amendments.';
+    var rem = document.getElementById('shift-rev-remark');
+    if (rem) rem.value = '';
+    if (typeof window.openModal === 'function') window.openModal('modal-shift-review');
+  }
+
+  function confirmShiftReview() {
+    if (!_pendingReviewShiftId) return;
+    var bp = window.BatchBPermissions;
+    var evUser = bp ? bp.getEvaluatedUser() : null;
+    if (!evUser || (evUser.role !== 'Super User' && evUser.role !== 'Command Post Chief')) return;
+    var recs = ensureShiftRecords();
+    var s = recs.find(function (x) { return x.id === _pendingReviewShiftId; });
+    _pendingReviewShiftId = null;
+    if (!s || s.review) return;
+    var zTs = formatIsoZuluLocal();
+    var remark = ((document.getElementById('shift-rev-remark') || {}).value || '').trim();
+    s.review = {
+      reviewerName: evUser.name,
+      reviewerCac: evUser.cacId || 'CAC',
+      reviewerRole: evUser.role,
+      reviewedAtZulu: zTs,
+      remark: remark
+    };
+    if (typeof state !== 'undefined') {
+      state.logReviewedBy = 'Reviewed / Initialed by ' + evUser.name + ' · ' + s.review.reviewerCac + ' · ' + zTs;
+      var lb = document.getElementById('log-reviewed-by');
+      if (lb) lb.textContent = state.logReviewedBy;
+    }
+    if (typeof window.closeModal === 'function') window.closeModal('modal-shift-review');
+    if (bp) {
+      bp.recordAudit('Shift Log Reviewed', 'Reviewed / Initialed shift ' + s.windowLabel + ' by ' + evUser.name + ' (' + s.review.reviewerCac + ') at ' + zTs + (remark ? ' — ' + remark : '') + '.');
+      bp.saveBatchBState();
+    }
+    renderShiftReviewPanel();
+    if (typeof window.showToast === 'function') window.showToast('Shift ' + s.windowLabel + ' marked Reviewed / Initialed');
+  }
+
   function init() {
     seedNamedExerciseEntries();
     installHooks();
     updateClockWithCentralZone();
     renderWeeklyTestBadge();
     renderNormalizedEventsLog();
+    renderShiftReviewPanel();
     var schedInp = document.getElementById('comp-sched-dt');
     if (schedInp) schedInp.addEventListener('input', updateComposerEffectiveReadout);
   }
@@ -684,7 +850,12 @@
     executePrintShiftLog: executePrintShiftLog,
     renderWeeklyTestBadge: renderWeeklyTestBadge,
     logWeeklyEmnsTest: fixedLogWeeklyEmnsTest,
-    updateComposerEffectiveReadout: updateComposerEffectiveReadout
+    updateComposerEffectiveReadout: updateComposerEffectiveReadout,
+    recordShiftCompleted: recordShiftCompleted,
+    renderShiftReviewPanel: renderShiftReviewPanel,
+    openShiftReviewModal: openShiftReviewModal,
+    confirmShiftReview: confirmShiftReview,
+    getLatestShiftReviewSummary: getLatestShiftReviewSummary
   };
 
   if (document.readyState === 'loading') {

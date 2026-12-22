@@ -311,8 +311,10 @@ html, body {
 }
 
 .mob-pending-alert.is-exercise {
-  background: #F59E0B;
-  border-color: #B45309;
+  background: #6D28D9;
+  border-color: #A78BFA;
+  color: #FFFFFF;
+}
   color: #0F172A;
 }
 
@@ -532,6 +534,7 @@ html, body {
 /* Alert & All Clear cards */
 .mob-alert-card,
 .mob-allclear-card {
+  position: relative;
   border-radius: 14px;
   overflow: hidden;
   border: 2px solid #EF4444;
@@ -539,7 +542,28 @@ html, body {
 }
 
 .mob-alert-card.is-exercise {
-  border-color: var(--m-amber);
+  border-color: #7C3AED;
+}
+
+.mob-ex-watermark {
+  display: none;
+  position: absolute;
+  inset: 0;
+  align-items: center;
+  justify-content: center;
+  font-size: 46px;
+  font-weight: 900;
+  letter-spacing: 0.14em;
+  color: #A78BFA;
+  opacity: 0.08;
+  transform: rotate(-24deg);
+  pointer-events: none;
+  user-select: none;
+  z-index: 0;
+}
+
+.mob-alert-card.is-exercise .mob-ex-watermark {
+  display: flex;
 }
 
 .mob-allclear-card {
@@ -547,6 +571,8 @@ html, body {
 }
 
 .mob-banner {
+  position: relative;
+  z-index: 1;
   padding: 12px 14px;
   font-size: 14px;
   font-weight: 800;
@@ -561,8 +587,8 @@ html, body {
 }
 
 .mob-banner-exercise {
-  background: var(--m-amber);
-  color: var(--m-amber-ink);
+  background: #6D28D9;
+  color: #FFFFFF;
 }
 
 .mob-banner-clear {
@@ -571,6 +597,8 @@ html, body {
 }
 
 .mob-alert-body {
+  position: relative;
+  z-index: 1;
   padding: 12px 14px;
   display: flex;
   flex-direction: column;
@@ -718,6 +746,37 @@ html, body {
   color: #FEE2E2;
 }
 
+/* DEF-014 (SM-92): Non-red purple Need Assistance button on Exercise alerts */
+.mob-alert-card.is-exercise .mob-btn-assist {
+  background: #4C1D95;
+  border: 2px solid #A78BFA;
+  color: #FFFFFF;
+  min-height: 56px;
+}
+
+.mob-alert-card.is-exercise .mob-btn-assist:hover:not(:disabled) {
+  background: #5B21B6;
+}
+
+.mob-alert-card.is-exercise .mob-btn-assist.is-confirmed {
+  background: #3B0764;
+  border: 2px solid #C4B5FD;
+  color: #F5F3FF;
+}
+
+.mob-alert-card.is-exercise .mob-ack-status.is-assist {
+  background: #3B0764;
+  border-color: #A78BFA;
+  color: #F5F3FF;
+}
+
+/* DEF-011 (SM-77): Amber reconnecting/offline status badge */
+.mob-status-warn {
+  background: #78350F;
+  border: 1px solid #F59E0B;
+  color: #FEF3C7;
+}
+
 .mob-btn-ghost {
   appearance: none;
   background: transparent;
@@ -826,7 +885,7 @@ html, body {
   align-items: center;
   padding: 3px 8px;
   border-radius: 999px;
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 800;
   white-space: nowrap;
 }
@@ -882,6 +941,7 @@ html, body {
   gap: 12px;
 }
 
+/* DEF-019 (SM-113): Ensure location tracking switch hit area >= 44x44px */
 .mob-track-row {
   display: flex;
   align-items: center;
@@ -891,6 +951,8 @@ html, body {
   border: 1px solid #334155;
   border-radius: 10px;
   padding: 10px 12px;
+  min-height: 56px;
+  cursor: pointer;
 }
 
 .mob-track-copy {
@@ -904,14 +966,23 @@ html, body {
   position: relative;
   display: inline-flex;
   align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
   flex-shrink: 0;
 }
 
 .mob-switch-wrap input {
   width: 48px;
-  height: 28px;
+  height: 44px;
   accent-color: #2563EB;
   cursor: pointer;
+}
+
+.mob-switch-wrap input:focus-visible {
+  outline: 3px solid #60A5FA;
+  outline-offset: 2px;
+  border-radius: 8px;
 }
 
 .mob-switch-wrap input:disabled {
@@ -956,4 +1027,179 @@ html, body {
   background: #14532D;
   color: #DCFCE7;
   border-color: #22C55E;
+}
+
+/* DEF-012 (SM-81..SM-87): Bottom nav, Profile, Household, Quiet Hours */
+.mob-bottom-nav {
+  position: sticky;
+  bottom: 0;
+  z-index: 20;
+  display: flex;
+  align-items: stretch;
+  background: #0F172A;
+  border-top: 1px solid #334155;
+  padding: 4px 4px calc(4px + env(safe-area-inset-bottom, 0px));
+}
+
+.mob-bnav-btn {
+  flex: 1;
+  min-width: 0;
+  min-height: 48px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: #CBD5E1;
+  font-family: inherit;
+  font-size: 10.5px;
+  font-weight: 700;
+  cursor: pointer;
+  padding: 4px 2px;
+}
+
+.mob-bnav-btn.active {
+  background: #1E3A8A;
+  color: #FFFFFF;
+}
+
+.mob-bnav-btn:focus-visible {
+  outline: 3px solid #60A5FA;
+  outline-offset: 1px;
+}
+
+.mob-readonly-row {
+  background: #0B1120;
+  border: 1px solid #334155;
+  border-radius: 10px;
+  padding: 9px 11px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.mob-readonly-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.mob-lock-badge {
+  font-size: 10px;
+  font-weight: 800;
+  color: #CBD5E1;
+  background: #1E293B;
+  border: 1px solid #475569;
+  border-radius: 999px;
+  padding: 2px 6px;
+}
+
+.mob-readonly-val {
+  font-size: 15px;
+  font-weight: 700;
+  color: #FFFFFF;
+}
+
+.mob-addr-form {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  border-top: 1px solid #334155;
+  padding-top: 10px;
+}
+
+.mob-addr-row {
+  display: grid;
+  grid-template-columns: 1.5fr 0.7fr 0.9fr;
+  gap: 6px;
+}
+
+.mob-field-lbl {
+  display: block;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: #CBD5E1;
+  margin-bottom: 2px;
+}
+
+.mob-text-input,
+.mob-select {
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  border: 1px solid #475569;
+  background: #0B1120;
+  color: #FFFFFF;
+  font-family: inherit;
+  font-size: 14px;
+}
+
+.mob-tiers-box {
+  border-top: 1px solid #334155;
+  padding-top: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.mob-tier-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  background: #0B1120;
+  border: 1px solid #334155;
+  border-radius: 10px;
+  padding: 9px 11px;
+}
+
+.mob-tier-row input[type="checkbox"] {
+  width: 24px;
+  height: 24px;
+  flex-shrink: 0;
+}
+
+.mob-tier-row .mob-select {
+  width: auto;
+  max-width: 165px;
+}
+
+.mob-stop-note {
+  background: #1E293B;
+  border: 1px solid #475569;
+  border-radius: 8px;
+  padding: 8px 10px;
+}
+
+.mob-hh-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.mob-hh-item {
+  background: #0B1120;
+  border: 1px solid #334155;
+  border-radius: 10px;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.mob-hh-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.mob-hh-actions .mob-btn {
+  min-height: 44px;
+  padding: 8px 10px;
+  font-size: 13px;
 }

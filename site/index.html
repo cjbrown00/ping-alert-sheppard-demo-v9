@@ -208,7 +208,19 @@
           <span id="perm-inspect-banner-text">Viewing permissions as: TSgt A. Morgan · Emergency Actions Controller</span>
           <button class="btn btn-sm" type="button" onclick="window.BatchBPermissions && window.BatchBPermissions.resetInspection()">Return to TSgt A. Morgan (EAC)</button>
         </div>
-        <div id="banner-recipient-denied" class="ops-banner banner-degraded hidden" role="alert"></div>
+        <div id="storage-failure-banner" class="ops-banner storage-failure-banner hidden" role="alert" aria-live="assertive">
+          <div class="ops-banner-left">
+            <span class="storage-fail-icon" aria-hidden="true">&#9888;</span>
+            <span id="storage-failure-text">Changes are not being saved. Your last saved copy is from —. Don't close this window. Use Export Backup, then reload.</span>
+          </div>
+          <div class="row-gap">
+            <button id="btn-storage-retry" class="btn btn-sm" type="button" onclick="window.BatchBPermissions && window.BatchBPermissions.retrySave()">Retry Save</button>
+            <button id="btn-storage-export" class="btn btn-primary btn-sm" type="button" onclick="window.BatchBPermissions && window.BatchBPermissions.exportBackup()">Export Backup</button>
+          </div>
+        </div>
+        <div id="storage-recovery-banner" class="ops-banner storage-recovery-banner hidden" role="status" aria-live="polite">
+          <span id="storage-recovery-text">All changes saved.</span>
+        </div>
         <div id="banner-live-strip" class="mode-strip mode-strip-live" role="status">
           <span class="mode-strip-tag">LIVE OPS</span>
           <span>Real-world Sheppard AFB (82 TRW) alerting enabled · All 7 channels armed</span>
@@ -345,8 +357,8 @@
           <div id="home-quicklaunch-section">
             <div class="section-head">
               <div>
-                <h2 class="section-title">Quick-Launch Emergency Scenarios (AFMAN 10-207 Table 4.1)</h2>
-                <div class="section-sub">Use each scenario's Launch button to open its verification gate · Linked QRC opens on dispatch</div>
+                <h2 class="section-title" id="home-scenarios-heading">Quick-Launch Emergency Scenarios (AFMAN 10-207 Table 4.1)</h2>
+                <div class="section-sub" id="home-scenarios-sub">Use each scenario's Launch button to open its verification gate · Linked QRC opens on dispatch</div>
               </div>
               <div class="row-gap">
                 <button id="btn-toggle-all-sc" class="btn btn-sm" type="button" onclick="toggleHomeAllScenarios()">Show All 11 Scenarios</button>
@@ -596,13 +608,12 @@
                     <input id="comp-headline" class="input" type="text" value="North Gate Closure — Security Operations" />
                   </div>
                   <div>
-                    <span class="field-label">Priority</span>
-                    <div class="seg-group" id="comp-prio-group">
-                      <button class="seg-btn" type="button" data-prio="Routine">Routine</button>
-                      <button class="seg-btn" type="button" data-prio="Advisory">Advisory</button>
-                      <button class="seg-btn seg-p2 active" type="button" data-prio="Urgent">Urgent</button>
+                    <span class="field-label">Severity Tier</span>
+                    <div class="seg-group" id="comp-prio-group" role="group" aria-label="Alert severity tier">
                       <button class="seg-btn seg-p1" type="button" data-prio="Life Safety">Life Safety</button>
+                      <button class="seg-btn active" type="button" data-prio="Routine Advisory">Routine Advisory</button>
                     </div>
+                    <div id="comp-prio-map-note" class="muted hidden" style="font-size:11px; margin-top:3px;"></div>
                   </div>
                 </div>
 
@@ -655,7 +666,44 @@
                     </div>
 
                     <div id="comp-gv-warn" class="card-subtle hidden" style="background:var(--p2-bg); border-color:var(--p2-border); color:var(--p2-ink); font-size:12px;">
-                      <strong>Giant Voice Clarity Warning:</strong> <span id="comp-gv-warn-txt">Message contains numbers or acronyms. Spell out words for outdoor Giant Voice intelligibility.</span>
+                      <div class="row-between" style="flex-wrap:wrap; gap:6px;">
+                        <span><strong>Giant Voice Clarity Warning:</strong> <span id="comp-gv-warn-txt">Message contains numbers or acronyms. Spell out words for outdoor Giant Voice intelligibility.</span></span>
+                        <span class="row-gap" style="gap:6px;">
+                          <button id="btn-gv-apply-suggested" class="btn btn-sm" type="button" onclick="applySuggestedVoiceWording()">Apply suggested wording</button>
+                          <button id="btn-gv-undo-suggested" class="btn btn-sm hidden" type="button" onclick="undoSuggestedVoiceWording()">Undo</button>
+                        </span>
+                      </div>
+                    </div>
+
+                    <!-- DEF-017: Voice / Giant Voice Pronunciation Preview Panel -->
+                    <div id="comp-voice-preview-panel" class="card-subtle stack-sm hidden" aria-label="Voice pronunciation preview">
+                      <div class="row-between" style="flex-wrap:wrap; gap:6px;">
+                        <strong style="font-size:12.5px;">Voice Pronunciation Preview</strong>
+                        <span id="voice-duration-readout" class="muted" style="font-size:12px;">Voice: 0 characters · about 0 seconds</span>
+                      </div>
+                      <div id="voice-long-warn" class="hidden" style="color:var(--p2-ink); background:var(--p2-bg); border:1px solid var(--p2-border); border-radius:6px; padding:6px 9px; font-size:12px; font-weight:600;">Long voice message. Consider shortening.</div>
+                      <div class="row-gap" style="flex-wrap:wrap; align-items:center;">
+                        <button id="btn-voice-preview-play" class="btn btn-sm" type="button" onclick="playVoicePreview()">Preview voice</button>
+                        <input id="voice-scrubber" type="range" min="0" max="100" value="0" aria-label="Voice preview position" style="flex:1; min-width:120px;" oninput="scrubVoicePreview(this.value)" />
+                        <select id="voice-tone-sel" class="select" aria-label="Approved alert tone" style="width:170px; min-height:28px; padding:3px 7px; font-size:12px;">
+                          <option value="standard-chime">Approved: Standard Chime</option>
+                          <option value="tornado-wail">Approved: Weather Alert Tone</option>
+                          <option value="attention-signal">Approved: Attention Signal</option>
+                        </select>
+                      </div>
+                      <div>
+                        <span class="field-label" style="margin-bottom:3px;">Spoken text</span>
+                        <div id="voice-spoken-text" class="card-subtle" style="font-size:12px; padding:8px 10px; background:var(--surface);"></div>
+                      </div>
+                      <div id="voice-lexicon-editor" class="hidden stack-sm" style="border-top:1px solid var(--border); padding-top:8px;">
+                        <strong style="font-size:12px;">Pronunciation Lexicon (CP Chief / Super User)</strong>
+                        <div id="voice-lexicon-list" class="chip-row"></div>
+                        <div class="row-gap" style="flex-wrap:wrap;">
+                          <input id="voice-lex-term" class="input" type="text" placeholder="Term (e.g., 82 CES)" style="width:130px; min-height:28px; padding:3px 7px;" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" />
+                          <input id="voice-lex-alias" class="input" type="text" placeholder="Spoken as..." style="flex:1; min-width:140px; min-height:28px; padding:3px 7px;" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" />
+                          <button id="btn-voice-lex-save" class="btn btn-sm" type="button" onclick="saveVoiceLexiconEntry()">Save Alias</button>
+                        </div>
+                      </div>
                     </div>
                   </div>
                 </div>
@@ -787,6 +835,27 @@
                 <div class="row-between"><span class="muted">Signage Revert</span><strong id="rail-ttl">2 hours</strong></div>
               </div>
 
+              <label id="comp-voice-verify-wrap" class="hidden" style="display:flex; align-items:flex-start; gap:8px; cursor:pointer; font-size:12px; font-weight:600; padding:8px 10px; border:1px solid var(--p2-border); background:var(--p2-bg); border-radius:8px;">
+                <input type="checkbox" id="comp-voice-verify-chk" style="margin-top:2px;" onchange="syncComposerRail()" />
+                <span id="comp-voice-verify-txt">I listened to the voice preview</span>
+              </label>
+
+              <label id="comp-ex-families-wrap" class="hidden" style="display:flex; align-items:center; gap:8px; cursor:pointer; font-size:12px; font-weight:600; padding:8px 10px; border:1px solid var(--ex-border); background:var(--ex-bg); color:var(--ex-ink); border-radius:8px;">
+                <input type="checkbox" id="comp-ex-include-families" onchange="recomputeComposerTargets(); syncComposerRail();" />
+                <span>Include families in this drill</span>
+              </label>
+
+              <div id="comp-geofence-home-note" class="muted hidden" style="font-size:11.5px; line-height:1.35;"></div>
+
+              <div id="comp-mismatch-block" class="card-subtle hidden" role="alert" style="background:var(--p2-bg); border-color:var(--p2-border); color:var(--p2-ink); font-size:12px;">
+                <div style="font-weight:700;" id="comp-mismatch-block-txt">Resolve 0 installation mismatches before sending.</div>
+                <div class="row-gap" style="margin-top:6px; flex-wrap:wrap;">
+                  <button id="btn-review-mismatches" class="btn btn-sm" type="button" onclick="toggleMismatchReviewPanel(true)">Review mismatches</button>
+                  <button id="btn-override-mismatches" class="btn btn-sm btn-p1-soft hidden" type="button" onclick="openMismatchOverrideModal()">Override and send</button>
+                </div>
+                <div id="comp-mismatch-review-panel" class="stack-sm hidden" style="margin-top:8px;"></div>
+              </div>
+
               <label style="display:flex; align-items:flex-start; gap:8px; cursor:pointer; font-size:12.5px; font-weight:600; padding:10px 12px; border:1px solid var(--blue-border); background:var(--blue-bg); border-radius:8px;">
                 <input type="checkbox" id="comp-verify-chk" style="margin-top:2px;" onchange="syncComposerRail()" />
                 <span id="comp-verify-txt">I verified the target count of 1,084 recipients and required protective actions.</span>
@@ -819,17 +888,23 @@
               <button class="btn btn-sm" type="button" onclick="escalateUnacknowledged()">Escalate Unacknowledged</button>
               <button class="btn btn-sm" type="button" onclick="simulateCheckinWave()">Simulate Live Check-In Wave</button>
               <button class="btn btn-sm" type="button" onclick="exportCommanderMetrics()">Commander Metrics (Non-PII)</button>
-              <button class="btn btn-primary btn-sm" type="button" onclick="exportAfpaasCsv()">Export AFPAAS CSV</button>
+              <span id="export-scope-slot"></span>
+              <button id="btn-export-afpaas-csv" class="btn btn-primary btn-sm" type="button" onclick="exportAfpaasCsv()">Export AFPAAS CSV</button>
               <button id="btn-acc-all-clear" class="btn btn-standdown-soft btn-safety acc-allclear-sep" type="button" disabled aria-disabled="true" title="Disabled: no active alert is currently broadcasting" onclick="openCancelModal()">Issue All Clear</button>
             </div>
+          </div>
+
+          <div id="acc-scope-mismatch-banner" class="card-subtle hidden" role="alert" style="background:var(--p2-bg); border-color:var(--p2-border); color:var(--p2-ink); font-size:12.5px; font-weight:600;">
+            Scope mismatch — counts may include other units. Refresh or contact the Command Post.
           </div>
 
           <!-- Progress Toward 100% + GAOI & 48-Hour Duty-Status Marker -->
           <div class="card stack">
             <div class="row-between">
-              <div class="row-gap">
+              <div class="row-gap" style="flex-wrap:wrap;">
                 <h2 class="section-title">Progress Toward 100% Accountability</h2>
                 <span class="pill pill-p3" id="acc-status-pill">74.4% Accounted (1,845 / 2,480)</span>
+                <span class="pill" id="acc-reconcile-badge" title="Checks that unit roll-up total equals accountability tile total">Counts reconciled</span>
               </div>
               <div class="row-gap" style="font-size:12px;">
                 <label class="muted" for="gaoi-select">GAOI:</label>
@@ -883,11 +958,33 @@
             </div>
           </div>
 
+          <!-- DEF-018: Smart Non-Responder Follow-Up Panel -->
+          <div id="acc-followup-panel" class="card stack-sm" aria-label="Accountability follow-up targeting">
+            <div class="row-between" style="flex-wrap:wrap; gap:8px;">
+              <div>
+                <h2 class="section-title" style="font-size:14px;">Follow-Up / Retry Targeting</h2>
+                <div class="muted" id="followup-audience-line" style="font-size:12px;">Sending follow-up to: active accountability audience</div>
+              </div>
+              <div class="row-gap" style="flex-wrap:wrap;">
+                <label style="display:inline-flex; align-items:center; gap:6px; font-size:12.5px; font-weight:600; cursor:pointer;">
+                  <input type="checkbox" id="chk-non-responders-only" checked onchange="onToggleNonRespondersOnly()" />
+                  Target Non-Responders Only
+                </label>
+                <span id="followup-preview-txt" class="pill pill-blue">0 non-responders · 0 already accounted for excluded</span>
+                <button id="btn-send-followup" class="btn btn-primary btn-sm" type="button" onclick="openFollowupModal()">Send Follow-Up</button>
+              </div>
+            </div>
+            <div id="acc-manual-call-list" class="muted hidden" style="font-size:12px;"></div>
+          </div>
+
           <!-- Needs Assistance Command Post Follow-Up Queue (Routes to CSS / First Sergeant / COR) -->
           <div class="card" style="padding:0; overflow:hidden; border-color:var(--p1-border);">
             <div class="row-between" style="padding:14px 20px; background:var(--p1-bg); border-bottom:1px solid var(--p1-border);">
               <div>
-                <h2 class="section-title" style="color:var(--p1-ink);">Needs Assistance — Command Post Follow-Up Routing</h2>
+                <div class="row-gap" style="flex-wrap:wrap;">
+                  <h2 class="section-title" id="assist-queue-heading" style="color:var(--p1-ink);">Needs Assistance — Command Post Follow-Up Routing</h2>
+                  <span id="assist-scope-slot"></span>
+                </div>
                 <div class="muted" id="assist-split-explain" style="color:var(--p1-ink);">47 total Needs Assistance responses: 44 routed to unit CSS/COR, 3 pending initial Command Post routing below</div>
               </div>
               <span class="pill pill-p1-solid" id="assist-open-pill">3 Pending CSS / COR</span>
@@ -943,8 +1040,15 @@
           <!-- By-Name Accountability Drill-Down Roster -->
           <div class="card">
             <div class="section-head">
-              <h2 class="section-title">By-Name Personnel Accountability Roster</h2>
-              <div class="row-gap">
+              <div class="stack-sm" style="gap:3px;">
+                <h2 class="section-title">By-Name Personnel Accountability Roster</h2>
+                <div id="acc-tdy-split-txt" class="muted" style="font-size:12px;">Unreported (local): 0 · Out of area (TDY/Deployed): 0</div>
+              </div>
+              <div class="row-gap" style="flex-wrap:wrap;">
+                <label style="display:inline-flex; align-items:center; gap:5px; font-size:12px; font-weight:600; cursor:pointer;">
+                  <input type="checkbox" id="chk-hide-tdy" onchange="renderRoster()" />
+                  Hide TDY / deployed
+                </label>
                 <input id="roster-search" class="input" type="search" aria-label="Search roster by name, unit, or COR" placeholder="Search name, unit, COR..." style="width:230px; min-height:30px; padding:4px 9px;" oninput="renderRoster()" />
                 <select id="roster-status-sel" class="select" aria-label="Filter roster by alert response" style="width:160px; min-height:30px; padding:4px 8px;" onchange="renderRoster()">
                   <option value="all">All Alert Responses</option>
@@ -1060,6 +1164,7 @@
             </div>
 
             <div id="events-log-container" class="stack-sm"></div>
+            <div id="shift-review-panel" class="card-subtle stack-sm" aria-label="Completed shifts awaiting CP Chief review"></div>
           </div>
         </section>
 
@@ -1073,9 +1178,10 @@
               </div>
               <div class="row-gap">
                 <button class="btn btn-sm" type="button" onclick="exportScenariosJson()">Export JSON</button>
-                <button class="btn btn-primary btn-sm" type="button" onclick="openScenarioEditor()">+ New Scenario</button>
+                <span id="sc-new-slot"><button id="btn-new-scenario" class="btn btn-primary btn-sm" type="button" onclick="openScenarioEditor()">+ New Scenario</button></span>
               </div>
             </div>
+            <div id="qrc-governance-note" class="muted hidden" style="font-size:12px; margin-bottom:10px; font-weight:600;">Approved QRCs are maintained by the Command Post Chief and Super Users.</div>
 
             <div class="tab-strip" id="sc-tabs" role="tablist" aria-label="Scenarios and QRCs tabs">
               <button class="tab-btn active" type="button" role="tab" aria-selected="true" data-sc-tab="qrcs" onclick="setScenariosTab('qrcs')">QRC Series (100–700)</button>
@@ -1091,7 +1197,7 @@
               <div class="card-subtle stack-sm" style="margin-bottom:12px;">
                 <div class="row-between">
                   <strong style="font-size:12.5px;">Authorized EMNS uses (AFMAN 10-207 Table 4.1)</strong>
-                  <span class="muted" style="font-size:12px;">Click any use to open launch gate</span>
+                  <span id="emns-uses-helper" class="muted" style="font-size:12px;">Click any use to open launch gate</span>
                 </div>
                 <div class="emns-use-list">
                   <button class="emns-use-item" type="button" onclick="openLaunchModal('shooter')">Active Shooter / Lockdown</button>
@@ -1111,7 +1217,7 @@
                 <div class="card-subtle" style="padding:10px;">
                   <div class="row-between" style="padding:2px 4px 8px;">
                     <div class="field-label" style="margin:0;">QRC Series</div>
-                    <button id="btn-add-qrc" class="btn btn-primary btn-sm" type="button" onclick="openQrcEditor()" style="min-height:30px; padding:4px 9px;">+ Add QRC</button>
+                    <span id="qrc-add-slot"><button id="btn-add-qrc" class="btn btn-primary btn-sm" type="button" onclick="openQrcEditor()" style="min-height:30px; padding:4px 9px;">+ Add QRC</button></span>
                   </div>
                   <div class="tree-list" id="qrc-series-list"></div>
                 </div>
@@ -1345,6 +1451,11 @@
 
                 <div id="gis-opsec-note" class="card-subtle hidden" style="background:var(--ex-bg); border-color:var(--ex-border); font-size:12px; color:var(--ex-ink); padding:8px 10px;">
                   <strong>OPSEC Exclusion Active:</strong> 152 personnel in Bldg 426 subtracted from geospatial tracking and routed by unit roster only.
+                </div>
+
+                <div id="gis-home-geofence-note" class="card-subtle" style="background:var(--blue-bg); border-color:var(--blue-border); font-size:12px; color:var(--ink-1); padding:8px 10px;">
+                  <strong id="gis-home-addr-summary">Includes 0 off-base home addresses in selected zone.</strong>
+                  <div class="muted" style="margin-top:2px;">Home address is used even when location tracking is off.</div>
                 </div>
 
                 <div class="card-subtle stack-sm" style="gap:4px; padding:8px 10px;">
@@ -1629,27 +1740,35 @@
               </div>
             </div>
             <div class="tab-strip" id="dir-tabs">
-              <button class="tab-btn active" type="button" data-dir-tab="users" onclick="setDirectoryTab('users')">Users (5,022)</button>
+              <button id="dir-tab-users" class="tab-btn active" type="button" data-dir-tab="users" onclick="setDirectoryTab('users')">Users</button>
               <button class="tab-btn" type="button" data-dir-tab="groups" onclick="setDirectoryTab('groups')">Groups</button>
               <button class="tab-btn" type="button" data-dir-tab="endpoints" onclick="setDirectoryTab('endpoints')">Endpoints</button>
               <button class="tab-btn" type="button" data-dir-tab="policy" onclick="setDirectoryTab('policy')">Location Policy</button>
             </div>
             <div id="dir-pane-users" class="tab-pane active">
-              <div class="row-between" style="margin-bottom:12px;">
-                <div class="row-gap">
+              <div class="row-between" style="margin-bottom:12px; flex-wrap:wrap; gap:8px;">
+                <div class="row-gap" style="flex-wrap:wrap;">
                   <input id="dir-search" class="input" type="search" aria-label="Search directory users by name, unit, or COR" placeholder="Search name, unit, duty location..." style="width:220px; min-height:30px; padding:4px 9px;" oninput="renderUsers()" />
                   <select id="dir-dev-filter" class="select" aria-label="Filter users by device ownership" style="width:170px; min-height:30px; padding:4px 8px;" onchange="renderUsers()"><option value="all">All Devices</option><option value="GFE">GFE · MDM Verified</option><option value="BYOD">BYOD</option></select>
+                  <label style="display:inline-flex; align-items:center; gap:5px; font-size:12px; font-weight:600; cursor:pointer;">
+                    <input type="checkbox" id="dir-hide-tdy" onchange="renderUsers()" />
+                    Hide TDY / deployed
+                  </label>
                 </div>
                 <span class="muted" id="dir-count-txt">12 authoritative records</span>
               </div>
               <div class="table-wrap"><table class="data-table"><thead><tr><th>Name / Source</th><th>Unit / Duty Location</th><th>Device Ownership</th><th>Location Tracking</th><th>Contact</th><th></th></tr></thead><tbody id="dir-users-tbody"></tbody></table></div>
+              <div id="dir-pagination" class="row-between hidden" style="margin-top:10px; font-size:12px;"></div>
             </div>
             <div id="dir-pane-groups" class="tab-pane">
-              <div class="row-between" style="margin-bottom:12px;">
-                <input id="grp-search" class="input" type="search" aria-label="Search recipient groups" placeholder="Search groups..." style="width:200px; min-height:30px; padding:4px 9px;" oninput="renderGroups()" />
-                <button class="btn btn-primary btn-sm" type="button" onclick="openAddGroupModal()">+ New Group</button>
+              <div class="row-between" style="margin-bottom:12px; flex-wrap:wrap; gap:8px;">
+                <div class="row-gap" style="flex-wrap:wrap;">
+                  <input id="grp-search" class="input" type="search" aria-label="Search recipient groups" placeholder="Search groups..." style="width:200px; min-height:30px; padding:4px 9px;" oninput="renderGroups()" />
+                  <span id="grp-scope-slot"></span>
+                </div>
+                <button id="btn-new-group" class="btn btn-primary btn-sm" type="button" onclick="openAddGroupModal()">+ New Group</button>
               </div>
-              <div class="table-wrap"><table class="data-table"><thead><tr><th>Group Name</th><th>Type</th><th>Members</th><th>Source</th><th>Action</th></tr></thead><tbody id="dir-groups-tbody"></tbody></table></div>
+              <div class="table-wrap"><table class="data-table"><thead><tr><th>Group Name</th><th>Owner</th><th>Type</th><th>Members</th><th>Source</th><th>Action</th></tr></thead><tbody id="dir-groups-tbody"></tbody></table></div>
             </div>
             <div id="dir-pane-endpoints" class="tab-pane"><div class="table-wrap"><table class="data-table"><thead><tr><th>Endpoint</th><th>Location</th><th>Classification</th><th>Behavior</th><th>Status</th></tr></thead><tbody id="dir-endpoints-tbody"></tbody></table></div></div>
             <div id="dir-pane-policy" class="tab-pane">
@@ -1942,6 +2061,10 @@
                 <div class="row-between"><strong>Giant Voice &amp; Signage</strong><span class="status-tag status-tag-p3">120 / 120 OK</span></div>
                 <div class="muted" style="margin-top:4px;">12 Outdoor PA · 24 Indoor PA · 46 Signage · 38 Room Strobes</div>
               </div>
+            </div>
+            <div id="monitoring-relay-health" class="card-subtle row-between" role="status" aria-live="polite">
+              <span><strong>Mobile Companion Relay:</strong> <span id="monitoring-relay-health-txt" class="status-tag status-tag-p3">Relay: OK</span></span>
+              <span id="monitoring-relay-pending-txt" class="muted" style="font-size:12px;">0 responses pending</span>
             </div>
 
             <div class="tab-strip" id="mon-tabs">
@@ -2783,7 +2906,7 @@
     </div>
   </div>
   <div id="modal-user" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="usr-modal-title"><div class="modal-dialog"><div class="modal-header"><h2 class="modal-title" id="usr-modal-title" tabindex="-1">Add Recipient</h2></div><div class="modal-body"><div class="grid-2"><div><label class="field-label" for="musr-name">Rank &amp; Name</label><input id="musr-name" class="input" type="text" /></div><div><label class="field-label" for="musr-unit">Unit</label><select id="musr-unit" class="select"><option>82nd Civil Engineer Sq</option><option>82nd Training Group</option><option>82nd Logistics Readiness Sq</option><option>80th Flying Training Wing (Tenant)</option></select></div></div><div class="grid-2"><div><label class="field-label" for="musr-dev">Device Policy</label><select id="musr-dev" class="select"><option value="GFE">GFE (CAC/PKI)</option><option value="BYOD">BYOD Receive-Only</option></select></div><div><label class="field-label" for="musr-loc">Location Mode</label><select id="musr-loc" class="select"><option>Location Off</option><option>Always-On Low-Battery</option><option>On-Alert-Response Only</option></select></div></div></div><div class="modal-footer modal-footer-split"><button class="btn" type="button" onclick="closeModal('modal-user')">Cancel</button><button class="btn btn-primary" type="button" onclick="saveUser()">Add</button></div></div></div>
-  <div id="modal-group" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="grp-modal-title"><div class="modal-dialog"><div class="modal-header"><h2 class="modal-title" id="grp-modal-title" tabindex="-1">New Group</h2></div><div class="modal-body"><div class="grid-2"><div><label class="field-label" for="mgrp-name">Group Name</label><input id="mgrp-name" class="input" type="text" /></div><div><label class="field-label" for="mgrp-type">Type</label><select id="mgrp-type" class="select"><option value="Assigned">Assigned</option><option value="Opt-In">Opt-In</option></select></div></div></div><div class="modal-footer modal-footer-split"><button class="btn" type="button" onclick="closeModal('modal-group')">Cancel</button><button class="btn btn-primary" type="button" onclick="saveGroup()">Create</button></div></div></div>
+  <div id="modal-group" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="grp-modal-title"><div class="modal-dialog"><div class="modal-header"><h2 class="modal-title" id="grp-modal-title" tabindex="-1">New Group</h2></div><div class="modal-body"><div class="grid-2"><div><label class="field-label" for="mgrp-name">Group Name</label><input id="mgrp-name" class="input" type="text" autocomplete="off" spellcheck="false" oninput="validateNewGroupModal()" /><div id="mgrp-name-error" class="gis-inline-error hidden" aria-live="polite"></div></div><div><label class="field-label" for="mgrp-type">Type</label><select id="mgrp-type" class="select"><option value="Assigned">Assigned</option><option value="Opt-In">Opt-In</option></select></div></div><div style="margin-top:10px;"><label class="field-label" for="mgrp-owner">Owner</label><select id="mgrp-owner" class="select"><option value="WING">Wing</option><option value="362 TRS">362 TRS</option><option value="82nd Training Wing Command Post">82nd Training Wing Command Post</option><option value="82nd Civil Engineer Sq">82nd Civil Engineer Sq</option><option value="80th Flying Training Wing (Tenant)">80th Flying Training Wing (Tenant)</option></select></div></div><div class="modal-footer modal-footer-split"><button class="btn" type="button" onclick="closeModal('modal-group')">Cancel</button><button id="btn-mgrp-create" class="btn btn-primary" type="button" onclick="saveGroup()" disabled>Create Group</button></div></div></div>
   <div id="modal-needs" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="needs-modal-title"><div class="modal-dialog"><div class="modal-header"><h2 class="modal-title" id="needs-modal-title" tabindex="-1">Log Needs Assessment (M&amp;FRC Handoff)</h2></div><div class="modal-body"><div class="grid-2"><div><label class="field-label" for="mneeds-who">Member / Family</label><input id="mneeds-who" class="input" type="text" placeholder="e.g., SSgt M. Bennett" /></div><div><label class="field-label" for="mneeds-cat">Category</label><select id="mneeds-cat" class="select"><option value="lodging">Temporary Lodging</option><option value="medical">Medical / Care</option><option value="transport">Transportation</option><option value="financial">Financial / Legal</option></select></div></div><div><label class="field-label" for="mneeds-note">Notes for M&amp;FRC Case Manager</label><textarea id="mneeds-note" class="textarea" rows="2"></textarea></div></div><div class="modal-footer modal-footer-split"><button class="btn" type="button" onclick="closeModal('modal-needs')">Cancel</button><button class="btn btn-primary" type="button" onclick="submitNeeds()">Hand Off to M&amp;FRC</button></div></div></div>
 
   <!-- Mode Switch Confirmation Modal (HFE-01) -->
@@ -3016,13 +3139,18 @@
         <p style="margin:0;"><strong>Ends this user's active sessions now. Other operators stay signed in.</strong></p>
         <div>
           <label class="field-label" for="term-user-reason-input">Reason for Termination (Required)</label>
-          <input id="term-user-reason-input" class="input" type="text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="e.g., PCS departure / role reassignment" oninput="document.getElementById('term-user-err').classList.add('hidden')" />
+          <input id="term-user-reason-input" class="input" type="text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="e.g., PCS departure / role reassignment" oninput="window.BatchBPermissions && window.BatchBPermissions.syncTerminateGate()" />
+        </div>
+        <div>
+          <label id="term-user-username-label" class="field-label" for="term-user-username-input">Type the username to confirm</label>
+          <input id="term-user-username-input" class="input" type="text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="Exact username" oninput="window.BatchBPermissions && window.BatchBPermissions.syncTerminateGate()" />
+          <div id="term-user-username-err" class="gis-inline-error hidden" aria-live="polite">Username doesn't match.</div>
         </div>
         <div id="term-user-err" class="gis-inline-error hidden" role="alert"></div>
       </div>
-      <div class="modal-footer modal-footer-destructive">
+      <div class="modal-footer modal-footer-destructive" style="gap:16px;">
         <button id="btn-term-user-cancel" class="btn btn-safety-cancel" type="button" onclick="closeModal('modal-terminate-user')">Cancel</button>
-        <button id="btn-term-user-confirm" class="btn btn-p1 btn-safety" type="button" onclick="window.BatchBPermissions && window.BatchBPermissions.confirmTerminateUserAccess()">Terminate user's access</button>
+        <button id="btn-term-user-confirm" class="btn btn-p1 btn-safety" type="button" disabled onclick="window.BatchBPermissions && window.BatchBPermissions.confirmTerminateUserAccess()">Terminate user's access</button>
       </div>
     </div>
   </div>
@@ -3435,9 +3563,110 @@
   <!-- Non-Blocking On-Screen Desktop Pop-Up Overlay Layer (ARC-272 / CF-09) -->
   <div id="desktop-popup-overlay-layer" class="dpop-overlay-layer hidden" aria-live="polite" aria-label="Desktop Window Pop-Up notifications"></div>
 
+  <!-- DEF-009: Mismatch Override Modal (Super User / CP Chief only) -->
+  <div id="modal-mismatch-override" class="modal-backdrop layer-2" role="dialog" aria-modal="true" aria-labelledby="mismatch-ov-title">
+    <div class="modal-dialog modal-p1">
+      <div class="modal-header">
+        <h2 class="modal-title" id="mismatch-ov-title" tabindex="-1" style="color:var(--p1-ink);">Override Installation Mismatches</h2>
+        <span class="pill pill-p1-solid">Super User / CP Chief</span>
+      </div>
+      <div class="modal-body stack-sm">
+        <p style="margin:0;">The following unresolved findings remain:</p>
+        <ul id="mismatch-ov-list" style="margin:0; padding-left:18px; font-size:12.5px;"></ul>
+        <div>
+          <label class="field-label" for="mismatch-ov-phrase">Type <code>SEND WITH MISMATCHES</code> to confirm</label>
+          <input id="mismatch-ov-phrase" class="input" type="text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" oninput="syncMismatchOverrideGate()" />
+        </div>
+        <div>
+          <label class="field-label" for="mismatch-ov-reason">Override Reason (Required)</label>
+          <input id="mismatch-ov-reason" class="input" type="text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="Explain why sending with mismatches is authorized" oninput="syncMismatchOverrideGate()" />
+        </div>
+      </div>
+      <div class="modal-footer modal-footer-split" style="gap:16px;">
+        <button class="btn btn-safety-cancel" type="button" onclick="closeModal('modal-mismatch-override')">Cancel</button>
+        <button id="btn-mismatch-ov-confirm" class="btn btn-p1 btn-safety" type="button" disabled onclick="confirmMismatchOverride()">Authorize Override</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- DEF-016: CP Chief Shift Review Confirmation Modal -->
+  <div id="modal-shift-review" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="shift-rev-title">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <h2 class="modal-title" id="shift-rev-title" tabindex="-1">Review / Initial Shift Log</h2>
+        <span class="pill pill-blue">Independent Reviewer</span>
+      </div>
+      <div class="modal-body stack-sm">
+        <p id="shift-rev-msg" style="margin:0;"></p>
+        <div>
+          <label class="field-label" for="shift-rev-remark">Optional Remark</label>
+          <input id="shift-rev-remark" class="input" type="text" autocomplete="off" spellcheck="false" placeholder="e.g., Reviewed all QRC entries and handovers" />
+        </div>
+      </div>
+      <div class="modal-footer modal-footer-split">
+        <button class="btn" type="button" onclick="closeModal('modal-shift-review')">Cancel</button>
+        <button id="btn-confirm-shift-review" class="btn btn-primary" type="button" onclick="window.ShiftLogs && window.ShiftLogs.confirmShiftReview()">Confirm Reviewed / Initialed</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- DEF-018: Proxy Check-In & Follow-Up Modals -->
+  <div id="modal-proxy-checkin" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="proxy-checkin-title">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <h2 class="modal-title" id="proxy-checkin-title" tabindex="-1">Record Proxy Check-In</h2>
+      </div>
+      <div class="modal-body stack-sm">
+        <p id="proxy-checkin-person" style="margin:0; font-weight:600;"></p>
+        <div class="grid-2">
+          <div>
+            <label class="field-label" for="proxy-status-sel">Accountability Status</label>
+            <select id="proxy-status-sel" class="select">
+              <option value="Safe On Base">Safe On Base</option>
+              <option value="Safe Off Base">Safe Off Base</option>
+              <option value="Needs Assistance">Needs Assistance</option>
+            </select>
+          </div>
+          <div>
+            <label class="field-label" for="proxy-via-sel">Reported via</label>
+            <select id="proxy-via-sel" class="select">
+              <option value="Phone">Phone</option>
+              <option value="Radio">Radio</option>
+              <option value="In person">In person</option>
+            </select>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer modal-footer-split">
+        <button class="btn" type="button" onclick="closeModal('modal-proxy-checkin')">Cancel</button>
+        <button class="btn btn-primary" type="button" onclick="confirmProxyCheckin()">Save Proxy Check-In</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="modal-followup" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="followup-modal-title">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <h2 class="modal-title" id="followup-modal-title" tabindex="-1">Send Accountability Follow-Up</h2>
+        <span id="followup-mode-pill" class="pill pill-blue">LIVE OPS</span>
+      </div>
+      <div class="modal-body stack-sm">
+        <div id="followup-modal-alert-info" class="card-subtle" style="font-size:12.5px;"></div>
+        <div id="followup-modal-warn" class="card-subtle hidden" style="background:var(--p2-bg); border-color:var(--p2-border); color:var(--p2-ink); font-size:12.5px;"></div>
+        <p id="followup-modal-audience" style="margin:0; font-size:13px;"></p>
+      </div>
+      <div class="modal-footer modal-footer-split">
+        <button class="btn" type="button" onclick="closeModal('modal-followup')">Cancel</button>
+        <button id="btn-confirm-followup" class="btn btn-primary" type="button" onclick="confirmSendFollowup()">Send Follow-Up</button>
+      </div>
+    </div>
+  </div>
+
   <script src="./alert-translations.js"></script>
   <script src="./app.js"></script>
   <script src="./window-popups.js"></script>
+  <script src="./storage-idb.js"></script>
+  <script src="./roster-service.js"></script>
   <script src="./permissions.js"></script>
   <script src="./shift-logs.js"></script>
   <script src="./alert-detail.js"></script>

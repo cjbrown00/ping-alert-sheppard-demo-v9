@@ -243,6 +243,7 @@ def main():
               body: document.getElementById('modal-terminate-user').innerText
             })""")
             pg.fill("#term-user-reason-input", "IG inspection concluded — temporary access ended")
+            pg.fill("#term-user-username-input", "kcho")
             pg.click("#btn-term-user-confirm")
             pg.wait_for_timeout(250)
             term_after = pg.evaluate("""() => {
@@ -611,6 +612,8 @@ def main():
             pg.fill("#comp-headline", "North Gate Perimeter Check")
             pg.select_option("#comp-response-mode", "accountability")
             pg.check("#comp-verify-chk")
+            if pg.locator("#comp-voice-verify-chk").is_visible():
+                pg.check("#comp-voice-verify-chk")
             pg.click("#comp-send-btn")
             pg.wait_for_timeout(250)
             pg.click("#send-conf-go-btn")
@@ -791,7 +794,7 @@ def main():
             check(
                 "ARC-271 3b + 1b: Mobile accountability alert shows Safe & Need Assistance; GFE badges 'GFE · MDM Verified' with tracking ON & policy locked",
                 m_acct["ownBadge"] == "GFE · MDM Verified"
-                and m_acct["btnSafeTxt"] == "Safe"
+                and m_acct["btnSafeTxt"] == "I Am Safe"
                 and m_acct["assistVis"]
                 and m_acct["assistTxt"] == "Need Assistance"
                 and m_acct["locDisabled"]
