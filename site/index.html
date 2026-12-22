@@ -109,6 +109,12 @@
                 <span>Alert History</span>
               </span>
             </button>
+            <button class="nav-item" type="button" role="tab" aria-selected="false" data-view="scheduled" aria-label="Scheduled Alerts" title="Scheduled Alerts">
+              <span class="nav-item-left">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+                <span>Scheduled Alerts</span>
+              </span>
+            </button>
             <button class="nav-item" type="button" role="tab" aria-selected="false" data-view="directory" aria-label="Users &amp; Groups" title="Users &amp; Groups">
               <span class="nav-item-left">
                 <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
@@ -326,7 +332,7 @@
             </div>
           </div>
 
-          <!-- Single Authoritative Incident-State Header (HFE-08) -->
+          <!-- Single Authoritative Incident-State Header (HFE-08 / CH-61) -->
           <div id="home-incident-state" class="incident-state-bar state-standby" role="status" aria-live="polite">
             <div class="row-gap">
               <span class="status-dot" id="home-state-dot"></span>
@@ -336,252 +342,65 @@
             <span class="muted" id="home-state-right">Last closed: PA-SPS-2026-1219-042</span>
           </div>
 
-          <!-- Active Alert Multi-Language Broadcast Panel (ARC-264) -->
-          <div id="home-active-alert-langs" class="card stack-sm hidden" role="region" aria-label="Active alert multi-language broadcast"></div>
+          <!-- TIER 1: Issues Requiring Immediate Attention (CH-09..CH-18) -->
+          <div id="home-tier-issues" class="home-tier-band" role="region" aria-label="Issues Requiring Immediate Attention"></div>
 
-          <!-- Top Operational Priority Row: Full-Width Above-the-Fold Action Needed Panel (FPCON accessible via header pill) -->
-          <div class="home-ops-top-grid">
-            <div id="home-action-needed" class="card action-needed-card" role="region" aria-label="Action Needed">
-              <div class="action-needed-head">
-                <div>
-                  <h2 class="section-title">Action Needed</h2>
-                  <div class="section-sub">Pending Command Post decisions requiring controller action</div>
-                </div>
-                <span id="home-action-count-badge" class="pill pill-p1-solid">0 actions needed</span>
-              </div>
-              <div id="home-action-list" class="action-needed-list"></div>
-            </div>
+          <!-- TIER 2: Active Alerts (CH-19..CH-27) -->
+          <div id="home-tier-active" class="home-tier-band" role="region" aria-label="Active Alerts">
+            <div id="home-tier-active-body"></div>
+            <div id="home-active-alert-langs" class="card stack-sm hidden" role="region" aria-label="Active alert multi-language broadcast"></div>
           </div>
 
-          <!-- Quick-Launch Emergency Scenarios (AFMAN 10-207 Table 4.1 — Compact Grid Above Fold) -->
-          <div id="home-quicklaunch-section">
-            <div class="section-head">
+          <!-- TIER 3: Launch a QRC Alert (CH-28..CH-37) -->
+          <div id="home-tier-qrc" class="home-tier-band card card-compact" role="region" aria-label="Launch a QRC Alert">
+            <div class="section-head home-tier-head">
               <div>
-                <h2 class="section-title" id="home-scenarios-heading">Quick-Launch Emergency Scenarios (AFMAN 10-207 Table 4.1)</h2>
-                <div class="section-sub" id="home-scenarios-sub">Use each scenario's Launch button to open its verification gate · Linked QRC opens on dispatch</div>
+                <h2 class="section-title" id="home-scenarios-heading">Launch a QRC Alert</h2>
+                <div class="section-sub" id="home-scenarios-sub">Each QRC opens its Launch window with its saved targeting, channels and languages. You can edit before launch.</div>
               </div>
               <div class="row-gap">
-                <button id="btn-toggle-all-sc" class="btn btn-sm" type="button" onclick="toggleHomeAllScenarios()">Show All 11 Scenarios</button>
+                <button id="btn-toggle-all-sc" class="btn btn-sm" type="button" onclick="toggleHomeAllScenarios()">Show All 11 QRCs</button>
                 <button class="btn btn-sm" type="button" onclick="switchView('scenarios')">Open Scenarios &amp; QRCs</button>
               </div>
             </div>
-            <div class="home-scenarios-compact" id="home-scenarios-grid"></div>
+            <div class="home-qrc-grid" id="home-qrc-grid"></div>
           </div>
 
-          <!-- System Health KPI Row (4 Radial Cards + Compact Telemetry Strip for Credits / Relays / CAP) -->
-          <div class="grid-4" id="home-kpi-row">
-            <div class="kpi-card">
-              <div class="kpi-ring">
-                <svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="19" fill="none" stroke="#E2E8F0" stroke-width="4.5"/><circle id="ring-surv-arc" cx="24" cy="24" r="19" fill="none" stroke="#16A34A" stroke-width="4.5" stroke-dasharray="119.4" stroke-dashoffset="0" stroke-linecap="round"/></svg>
-                <span class="kpi-ring-val" id="ring-surv-pct">100%</span>
-              </div>
-              <div class="kpi-body">
-                <div class="kpi-label">Survivability Sync</div>
-                <div class="kpi-value" id="kpi-surv-val">Cloud + Local</div>
-                <div class="kpi-meta" id="kpi-surv-meta">Synced live · Ready</div>
-              </div>
-            </div>
+          <!-- TIER 4: Scheduled Alerts Preview (CH-38..CH-42) -->
+          <div id="home-tier-scheduled" class="home-tier-band card card-compact" role="region" aria-label="Scheduled Alerts"></div>
 
-            <div class="kpi-card">
-              <div class="kpi-ring">
-                <svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="19" fill="none" stroke="#E2E8F0" stroke-width="4.5"/><circle cx="24" cy="24" r="19" fill="none" stroke="#2563EB" stroke-width="4.5" stroke-dasharray="119.4" stroke-dashoffset="5" stroke-linecap="round"/></svg>
-                <span class="kpi-ring-val">96%</span>
-              </div>
-              <div class="kpi-body">
-                <div class="kpi-label">Desktop Endpoints</div>
-                <div class="kpi-value">4,812 / 5,022</div>
-                <div class="kpi-meta">38 mission-critical consoles</div>
-              </div>
-            </div>
+          <!-- TIER 5: System Health (CH-53..CH-60) -->
+          <div id="home-tier-health" class="home-tier-band card card-compact" role="region" aria-label="System Health"></div>
 
-            <div class="kpi-card">
-              <div class="kpi-ring">
-                <svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="19" fill="none" stroke="#E2E8F0" stroke-width="4.5"/><circle cx="24" cy="24" r="19" fill="none" stroke="#0284C7" stroke-width="4.5" stroke-dasharray="119.4" stroke-dashoffset="26" stroke-linecap="round"/></svg>
-                <span class="kpi-ring-val">78%</span>
-              </div>
-              <div class="kpi-body">
-                <div class="kpi-label">Mobile Zero-Trust</div>
-                <div class="kpi-value">3,946 Enrolled</div>
-                <div class="kpi-meta">1,212 GFE · 2,734 BYOD</div>
-              </div>
+          <!-- Compact Shift Tools Strip (CH-04) -->
+          <div id="home-shift-tools" class="home-shift-tools" role="region" aria-label="Shift tools">
+            <div class="row-gap" style="gap:10px;">
+              <strong style="font-size:12.5px;">Shift tools</strong>
+              <button id="btn-home-recent-sends" class="btn-link-inline" type="button" onclick="switchView('history'); setHistoryTab('sent');">Recent Sends</button>
             </div>
-
-            <div class="kpi-card">
-              <div class="kpi-ring">
-                <svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="19" fill="none" stroke="#E2E8F0" stroke-width="4.5"/><circle id="ring-chan-arc" cx="24" cy="24" r="19" fill="none" stroke="#16A34A" stroke-width="4.5" stroke-dasharray="119.4" stroke-dashoffset="0" stroke-linecap="round"/></svg>
-                <span class="kpi-ring-val" id="ring-chan-pct">7/7</span>
-              </div>
-              <div class="kpi-body">
-                <div class="kpi-label">Delivery Channels</div>
-                <div class="kpi-value" id="kpi-chan-val">All Operational</div>
-                <div class="kpi-meta" id="kpi-chan-meta">12 Giant Voice · 46 signage</div>
-              </div>
-            </div>
-          </div>
-
-          <!-- Secondary Telemetry Strip: Credits, Relays, CAP Feeds, FPCON & Weekly EMNS Test -->
-          <div class="card card-compact row-between" style="font-size:12.5px;">
-            <div class="row-gap" style="gap:12px;">
-              <span><span class="muted">SMS Credits:</span> <strong>99,097</strong></span>
-              <span><span class="muted">Web Relays:</span> <strong>12/12</strong></span>
-              <span><span class="muted">CAP Feeds:</span> <strong>4 Active</strong></span>
-              <span><span id="home-fpcon-label" class="muted">FPCON:</span> <strong id="home-fpcon-val">Bravo</strong></span>
-              <span><span class="muted">Weekly EMNS Test:</span> <strong id="weekly-test-badge" style="color:var(--p3-ink);">Passed · 18 Dec 2026 1400Z</strong></span>
-            </div>
-            <div class="row-gap">
+            <div class="row-gap" style="gap:10px;">
+              <span style="font-size:12.5px;"><span class="muted">Weekly EMNS Test:</span> <strong id="weekly-test-badge" style="color:var(--p3-ink);">Passed · 18 Dec 2026 1400Z</strong></span>
               <button id="btn-home-print-shift-log" class="btn btn-sm" type="button" onclick="window.ShiftLogs && window.ShiftLogs.openPrintShiftLogModal()">Print Zulu Shift Log</button>
               <button id="btn-weekly-test" class="btn btn-sm" type="button" onclick="logWeeklyEmnsTest()">Log Weekly Test</button>
             </div>
           </div>
-
-          <!-- Incident Notification Timeliness & 100% Accountability Progress (After-Action when idle) -->
-          <div class="card stack-sm" id="home-timeliness-card">
-            <div class="row-between">
-              <div>
-                <h2 class="section-title" id="home-timeliness-title">Last Incident Timeliness &amp; Accountability Benchmarks (After-Action)</h2>
-                <div class="section-sub" id="home-incident-sub">Last closed incident: Active Shooter / Lockdown (PA-SPS-2026-1219-042) · Closed · Target milestones per DoDI 6055.17 / AFMAN 10-207</div>
-              </div>
-              <div class="row-gap">
-                <button id="btn-live-demo" class="btn btn-sm" type="button" onclick="startLiveIncidentDemo()" title="Runs simulated training cascade logged exclusively to the Exercise Events Log">Exercise Incident Demo</button>
-                <button id="btn-live-demo-pause" class="btn btn-sm hidden" type="button" onclick="togglePauseLiveDemo()">Pause</button>
-                <button id="btn-live-demo-reset" class="btn btn-sm hidden" type="button" onclick="resetLiveIncidentDemo()">Reset</button>
-                <button id="btn-home-recipient-preview" class="btn btn-sm" type="button" onclick="openRecipientPreview('home')">Recipient Preview</button>
-                <span class="pill pill-p3" id="home-acc-progress">Last Event Accountability: 74.4% toward 100%</span>
-              </div>
-            </div>
-            <div class="timeliness-grid">
-              <div class="milestone-box">
-                <div class="row-between">
-                  <strong style="font-size:12.5px;">2-Min Issue Benchmark</strong>
-                  <span class="status-tag status-tag-p3" id="home-bench-2m-tag">01:12 · Met</span>
-                </div>
-                <div class="bar-track"><div class="bar-fill fill-p3" id="home-bench-2m-bar" style="width:100%;"></div></div>
-                <div class="muted" id="home-bench-2m-desc">Alert originated and queued across 7 channels</div>
-              </div>
-              <div class="milestone-box">
-                <div class="row-between">
-                  <strong style="font-size:12.5px;">10-Min Reach (&ge;90% / 100% Resp.)</strong>
-                  <span class="status-tag status-tag-p3" id="home-bench-10m-tag">96.4% · Met</span>
-                </div>
-                <div class="bar-track"><div class="bar-fill fill-p3" id="home-bench-10m-bar" style="width:96.4%;"></div></div>
-                <div class="muted" id="home-bench-10m-desc">Protective actions delivered · 100% emergency responders reached</div>
-              </div>
-              <div class="milestone-box">
-                <div class="row-between">
-                  <strong style="font-size:12.5px;">1-Hr Full Reach (100% Target)</strong>
-                  <span class="status-tag status-tag-blue" id="home-bench-60m-tag">98.8% · Recorded</span>
-                </div>
-                <div class="bar-track"><div class="bar-fill fill-blue" id="home-bench-60m-bar" style="width:98.8%;"></div></div>
-                <div class="muted" id="home-bench-60m-desc">Automated retry ladder verified for remaining endpoints</div>
-              </div>
-            </div>
-
-            <!-- Training / Exercise Incident Cascade Simulation Panel (Logs ONLY to Exercise Events Log) -->
-            <div id="live-demo-panel" class="live-demo-panel hidden" aria-live="polite">
-              <div class="row-between">
-                <div class="row-gap">
-                  <span class="status-tag status-tag-ex" id="demo-status-pill">Exercise Simulation Running</span>
-                  <strong style="font-size:13px;">EXERCISE — Active Shooter / Lockdown Cascade (Training Only)</strong>
-                  <span class="muted" id="demo-arc-label">60-min training arc · Logged exclusively to Exercise Events Log</span>
-                </div>
-                <strong class="demo-clock-pill" id="demo-sim-clock">T+00:00</strong>
-              </div>
-
-              <!-- 7-Channel Delivery Strip -->
-              <div class="demo-channels-grid" id="demo-channels-grid"></div>
-
-              <!-- Personnel Accountability Wave Roll-Up -->
-              <div class="card-subtle stack-sm" style="gap:6px;">
-                <div class="row-between">
-                  <strong style="font-size:12.5px;">Exercise Personnel Accountability Wave Roll-Up</strong>
-                  <strong id="demo-acc-readout" style="font-size:13px; color:var(--p3-ink);">74.4% (1,845 / 2,480)</strong>
-                </div>
-                <div class="bar-track" style="height:10px;"><div class="bar-fill fill-p3" id="demo-acc-bar" style="width:74.4%;"></div></div>
-                <div class="row-between muted">
-                  <span id="demo-acc-wave-lbl">Baseline · 74.4% &rarr; 86.2% &rarr; 93.8% &rarr; 98.6%</span>
-                  <span id="demo-acc-counts">Safe On: 1,412 · Safe Off: 386 · Needs Assist: 47 · Unack: 635</span>
-                </div>
-              </div>
-
-              <!-- Needs Assistance Pop-In Card -->
-              <div id="demo-needs-assist-card" class="demo-assist-card hidden">
-                <div class="row-between">
-                  <div>
-                    <div class="row-gap" style="margin-bottom:2px;">
-                      <span class="status-tag status-tag-ex">EXERCISE · Needs Assistance</span>
-                      <strong>SrA J. Carter · Bldg 420 East Wing</strong>
-                    </div>
-                    <div class="muted" id="demo-assist-meta">Two-Way SMS (Reply 3) · Unit: 82nd Civil Engineer Sq · Assigned COR: MSgt R. Alvarez</div>
-                  </div>
-                  <button id="btn-demo-notify-cor" class="btn btn-ex btn-sm" type="button" onclick="notifyDemoCssCor()">Notify CSS / COR</button>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <!-- Bottom Dashboard Tabs Matching demo.pingalert.net -->
-          <div class="card">
-            <div class="section-head" style="margin-bottom:10px;">
-              <h2 class="section-title">Command Dashboard</h2>
-              <input id="home-dash-search" class="input" type="search" aria-label="Search alert inbox or recent sends" placeholder="Search inbox or sends..." style="width:200px; min-height:30px; padding:4px 9px;" oninput="renderHomeDashboard()" />
-            </div>
-            <div id="home-dash-action-bar" class="home-dash-action-bar" role="status" aria-live="polite"></div>
-            <div class="tab-strip" id="home-dash-tabs" role="tablist" aria-label="Command Dashboard views">
-              <button class="tab-btn active" type="button" role="tab" aria-selected="true" data-htab="inbox" onclick="setHomeDashTab('inbox')">Alert Inbox</button>
-              <button class="tab-btn" type="button" role="tab" aria-selected="false" data-htab="recent" onclick="setHomeDashTab('recent')">Recent Sends</button>
-              <button class="tab-btn" type="button" role="tab" aria-selected="false" data-htab="cap" onclick="setHomeDashTab('cap')">Queued CAP Feeds <span class="status-tag status-tag-p1" id="home-cap-cnt">2</span></button>
-              <button class="tab-btn" type="button" role="tab" aria-selected="false" data-htab="profile" onclick="setHomeDashTab('profile')">Profile</button>
-              <button class="tab-btn" type="button" role="tab" aria-selected="false" data-htab="devices" onclick="setHomeDashTab('devices')">Devices</button>
-              <button class="tab-btn" type="button" role="tab" aria-selected="false" data-htab="assigned" onclick="setHomeDashTab('assigned')">Assigned Groups</button>
-              <button class="tab-btn" type="button" role="tab" aria-selected="false" data-htab="optin" onclick="setHomeDashTab('optin')">Opt-In Groups</button>
-              <button class="tab-btn" type="button" role="tab" aria-selected="false" data-htab="access" onclick="setHomeDashTab('access')">Access</button>
-              <button class="tab-btn" type="button" role="tab" aria-selected="false" data-htab="downloads" onclick="setHomeDashTab('downloads')">Downloads</button>
-            </div>
-            <div id="home-dash-content"></div>
-          </div>
+          <div id="home-tier-issues-announce" class="sr-only" aria-live="assertive" aria-atomic="true"></div>
         </section>
 
-        <!-- 2. NEW ALERT COMPOSER, SCENARIOS & QRCs, AND TEMPLATES WORKSPACE -->
+        <!-- 2. NEW ALERT COMPOSER (ARC-278 Simplified Clean On-the-Fly Composer) -->
         <section id="view-composer" class="view-panel" aria-label="New Alert Composer">
           <div class="split-composer">
             <div class="stack">
-              <!-- Unified Scenarios, QRCs & Alert Templates Workbench -->
-              <div id="composer-workbench-panel" class="card stack-sm">
-                <div class="row-between">
-                  <div>
-                    <h2 class="section-title">New Alert · Scenarios, QRCs &amp; Templates</h2>
-                    <div class="section-sub">Pick an AFMAN 10-207 Table 4.1 scenario to pre-fill message &amp; open its linked QRC inline, or apply a template</div>
-                  </div>
-                  <div class="tab-strip comp-wb-tabs" id="comp-wb-tabs" role="tablist" aria-label="New Alert workspace tools">
-                    <button class="tab-btn active" type="button" role="tab" aria-selected="true" data-wbtab="scenarios" onclick="setComposerWorkbenchTab('scenarios')">Scenarios &amp; QRCs (11)</button>
-                    <button class="tab-btn" type="button" role="tab" aria-selected="false" data-wbtab="templates" onclick="setComposerWorkbenchTab('templates')">Alert Templates <span class="status-tag status-tag-blue" id="comp-wb-tpl-cnt">4</span></button>
-                  </div>
-                </div>
-
-                <div id="comp-wb-pane-scenarios" class="stack-sm">
-                  <div class="row-gap">
-                    <input id="comp-sc-search" class="input" type="search" aria-label="Filter scenarios or QRC IDs" placeholder="Filter 11 AFMAN 10-207 Table 4.1 scenarios or QRC IDs…" style="flex:1; min-width:200px; min-height:32px; padding:4px 9px;" oninput="renderComposerScenarioPicker()" />
-                    <button class="btn btn-sm" type="button" onclick="switchView('scenarios')">Full Scenarios &amp; QRCs View</button>
-                  </div>
-                  <div id="comp-sc-picker-grid" class="comp-sc-picker-grid"></div>
-                  <div id="comp-inline-qrc" class="comp-inline-qrc hidden" aria-live="polite"></div>
-                </div>
-
-                <div id="comp-wb-pane-templates" class="stack-sm hidden">
-                  <div class="row-between">
-                    <span class="muted">Pre-formatted AFMAN 10-207 alert templates ready to load into the composer below.</span>
-                    <button class="btn btn-sm" type="button" onclick="switchView('templates')">Manage Templates</button>
-                  </div>
-                  <div id="comp-templates-strip" class="comp-templates-strip"></div>
-                </div>
-              </div>
-
               <div class="card stack">
-                <div class="row-between">
-                  <h2 class="section-title">Originate Notification</h2>
-                  <div class="row-gap">
-                    <select id="comp-template-sel" class="select" style="width:210px; min-height:30px; padding:4px 8px;" aria-label="Load template" onchange="loadTemplateIntoComposer(this.value)">
-                      <option value="">Load from template…</option>
+                <div class="row-between" style="flex-wrap:wrap; gap:8px;">
+                  <div>
+                    <h2 class="section-title">New Alert</h2>
+                    <div class="section-sub">Compose an alert on the fly or pre-fill every field from a saved template or QRC</div>
+                  </div>
+                  <div class="row-gap" style="flex-wrap:wrap;">
+                    <label class="field-label" for="comp-template-sel" style="margin:0;">Use Template (optional):</label>
+                    <select id="comp-template-sel" class="select" style="width:240px; min-height:32px; padding:4px 8px;" aria-label="Use Template (optional)" onchange="loadTemplateIntoComposer(this.value)">
+                      <option value="">Blank / Custom Alert</option>
                     </select>
                     <button class="btn btn-sm" type="button" onclick="loadAfpaasBroadcast()">Load AFPAAS Message</button>
                     <button class="btn btn-sm" type="button" onclick="switchView('gis')">Target on Map</button>
@@ -708,13 +527,17 @@
                   </div>
                 </div>
 
-                <!-- Recipient Groups, Individual Recipients & Bilingual Second Language Selector (ARC-264 / ARC-265) -->
+                <!-- Recipient Groups, Individual Recipients, Include Dependents & Alert Languages (ARC-278) -->
                 <div class="grid-2">
                   <div class="stack-sm">
                     <div>
                       <span class="field-label">Target Groups</span>
                       <div class="chip-row" id="comp-group-chips"></div>
                     </div>
+                    <label class="include-dep-row" for="comp-include-dependents">
+                      <input type="checkbox" id="comp-include-dependents" checked onchange="onComposerDependentsToggle()" />
+                      <span><strong>Include Dependents</strong> <span class="muted" id="comp-dep-hint">(adds DEERS family members to live recipient count)</span></span>
+                    </label>
                     <div id="comp-ind-section" class="comp-ind-section">
                       <div class="row-between" style="margin-bottom:4px;">
                         <label class="field-label" for="comp-ind-search" style="margin-bottom:0;">Individual Recipients <span id="comp-ind-count" class="muted" style="font-weight:500;">(0 selected)</span></label>
@@ -725,23 +548,30 @@
                       <div id="comp-ind-list" class="ind-picker-list hidden" role="listbox" aria-label="Directory people"></div>
                     </div>
                   </div>
-                  <div>
-                    <label class="field-label" for="comp-trans-sel">Second Language</label>
-                    <select id="comp-trans-sel" class="select" onchange="onComposerSecondLangChange()">
-                      <option value="none" selected>None (English only)</option>
-                      <option value="de">Deutsch (German)</option>
-                      <option value="ja">日本語 (Japanese)</option>
-                      <option value="ko">한국어 (Korean)</option>
-                      <option value="it">Italiano (Italian)</option>
-                      <option value="es">Español (Spanish)</option>
-                    </select>
-                    <div class="muted" style="font-size:11.5px; margin-top:4px;">Outgoing alert is English plus the selected second language (via Google Translate).</div>
+                  <div class="stack-sm">
+                    <div>
+                      <span class="field-label">Alert Languages <span class="muted" style="font-weight:500;">(default English only)</span></span>
+                      <div class="chip-row" id="comp-lang-chips" role="group" aria-label="Toggleable alert languages"></div>
+                      <select id="comp-trans-sel" class="select sr-only" aria-label="Second Language" onchange="onComposerSecondLangChange()">
+                        <option value="none" selected>None (English only)</option>
+                        <option value="de">Deutsch (German)</option>
+                        <option value="ja">日本語 (Japanese)</option>
+                        <option value="ko">한국어 (Korean)</option>
+                        <option value="it">Italiano (Italian)</option>
+                        <option value="es">Español (Spanish)</option>
+                      </select>
+                      <div class="muted" style="font-size:11.5px; margin-top:4px;">Select additional languages to translate outgoing alerts (via Google Translate).</div>
+                    </div>
+                    <div>
+                      <span class="field-label">Target Devices</span>
+                      <div class="chip-row" id="comp-device-chips" role="group" aria-label="Target device types"></div>
+                    </div>
                   </div>
                 </div>
                 <div id="comp-trans-preview" class="comp-trans-preview hidden" aria-live="polite" aria-label="Live bilingual alert preview"></div>
               </div>
 
-              <!-- Delivery Channels, Scheduling & Emergency Override -->
+              <!-- Delivery Channels, Desktop Pop-Up, Response Options, Sound & Scheduling -->
               <div class="card stack">
                 <div class="row-between">
                   <h2 class="section-title">Delivery Channels</h2>
@@ -755,18 +585,39 @@
                   Select at least one active channel to send this notification.
                 </div>
 
-                <!-- Desktop Window Pop-Up Attachment (ARC-272) -->
+                <!-- Desktop Window Pop-Up Attachment + Preview + Response Options + Sound (ARC-278 / ARC-279 / ARC-280) -->
                 <div class="card-subtle stack-sm" id="comp-popup-section">
-                  <div class="row-between">
-                    <label class="field-label" for="comp-popup-sel" style="margin-bottom:0;">Desktop Window Pop-Up</label>
+                  <div class="row-between" style="flex-wrap:wrap; gap:6px;">
+                    <label class="field-label" for="comp-popup-sel" style="margin-bottom:0;">Desktop Window Pop-Up (Auto-Matched)</label>
                     <div class="row-gap">
-                      <button id="btn-comp-popup-preview" class="btn btn-sm" type="button" disabled onclick="window.DesktopPopups && window.DesktopPopups.previewAttachedInComposer()">Preview Pop-Up</button>
+                      <button id="btn-comp-popup-preview" class="btn btn-primary btn-sm" type="button" onclick="window.DesktopPopups && window.DesktopPopups.previewAttachedInComposer()">Preview Desktop Notification</button>
                       <button class="btn btn-sm" type="button" onclick="switchView('popups')">Manage Pop-Ups</button>
                     </div>
                   </div>
                   <select id="comp-popup-sel" class="select" aria-label="Attach Desktop Window Pop-Up template" onchange="window.DesktopPopups && window.DesktopPopups.onComposerPopupChange()">
-                    <option value="">None (Standard Desktop Notification)</option>
+                    <option value="">Auto — Live Composer Content</option>
                   </select>
+
+                  <div class="stack-sm" style="margin-top:6px; border-top:1px solid var(--border); padding-top:8px;">
+                    <div class="row-between">
+                      <span class="field-label" style="margin:0;">Desktop Pop-Up Response Options <span class="muted" style="font-weight:500;">(1–4 buttons shown directly on pop-up)</span></span>
+                      <button id="btn-comp-add-resp" class="btn btn-sm" type="button" onclick="addComposerResponseOption()">+ Add Response Option</button>
+                    </div>
+                    <div id="comp-response-options" class="resp-options-editor"></div>
+                  </div>
+
+                  <div class="row-between" style="margin-top:4px; border-top:1px solid var(--border); padding-top:8px; flex-wrap:wrap; gap:8px;">
+                    <label style="display:inline-flex; align-items:center; gap:6px; font-size:12.5px; font-weight:600; cursor:pointer;">
+                      <input type="checkbox" id="comp-sound-toggle" onchange="onComposerSoundToggle()" />
+                      Play Alert Sound (&le;3s)
+                    </label>
+                    <select id="comp-sound-tone" class="select" aria-label="Desktop alert sound tone" style="width:200px; min-height:28px; padding:3px 8px; font-size:12px;" onchange="onComposerSoundToggle()">
+                      <option value="soft-chime">Soft Chime (1.2s)</option>
+                      <option value="chime-double">Double Alert Chime (1.8s)</option>
+                      <option value="urgent-pulse">Urgent Attention Pulse (2.4s)</option>
+                      <option value="klaxon-3">Emergency Alert Tone (2.8s)</option>
+                    </select>
+                  </div>
                 </div>
 
                 <div class="grid-2">
@@ -1244,13 +1095,56 @@
           </div>
         </section>
 
-        <!-- 6. GIS & GEOFENCES (Docked Left Controls + Unobstructed Map Canvas + Right Inspector) -->
+        <!-- 6. GIS & GEOFENCES (ARC-277 Part 2: Left Rail + Upper-Right Map + Bottom Dock + Full-Screen Projection) -->
         <section id="view-gis" class="view-panel" aria-label="GIS and Geofences">
-          <div class="split-gis-3">
-            <!-- Docked Left Tool / Preset / Layer Panel (Never overlaps base buildings) -->
-            <aside class="card card-compact gis-dock-left">
-              <div>
-                <div class="field-label" style="margin-bottom:4px;">Basemap / Mode</div>
+          <div class="gis-workspace">
+            <!-- Left Control Rail (scrolls internally, CG-44 order) -->
+            <aside class="card card-compact gis-rail-left" aria-label="GIS map controls">
+              <!-- 1. Zone Summary & Targeted Population -->
+              <div class="gis-rail-group gis-rail-summary-group">
+                <div class="gis-rail-heading">Zone Summary &amp; Targeted Population</div>
+                <div class="row-between" style="margin-top:4px;">
+                  <div style="min-width:0; flex:1;">
+                    <h2 class="section-title" id="gis-zone-name" style="font-size:13px;">Building 420 — 500 m Cordon</h2>
+                    <div class="muted" id="gis-zone-desc">500 m radius · 0.79 km²</div>
+                  </div>
+                  <span class="pill pill-p1" id="gis-zone-pill">P1 Zone</span>
+                </div>
+                <div class="card-subtle stack-sm" style="gap:4px; padding:8px 10px; margin-top:6px;">
+                  <div class="row-between">
+                    <span class="muted">Total Targeted Personnel</span>
+                    <strong id="gis-cnt-total" aria-live="polite" aria-atomic="true" style="font-size:18px; color:var(--ink-1);">0</strong>
+                  </div>
+                  <div id="gis-opsec-summary" class="hidden" style="font-size:12px; color:var(--ex-ink); font-weight:600;"></div>
+                  <label class="gis-layer-row" style="border-top:1px solid var(--border); padding-top:4px;">
+                    <span style="color:var(--ex-ink); font-weight:600;">OPSEC Exclusion (Bldg 426)</span>
+                    <input type="checkbox" id="chk-gis-opsec-rail" checked onchange="toggleGisOpsec(this.checked)" />
+                  </label>
+                  <div class="row-between" style="font-size:12px;"><span class="muted">On-Base Duty / GFE</span><strong id="gis-cnt-duty">0</strong></div>
+                  <div class="row-between" style="font-size:12px;"><span class="muted">BYOD (work-center fallback)</span><strong id="gis-cnt-byod">0</strong></div>
+                  <div class="row-between" style="font-size:12px;"><span class="muted">TDY Visitors</span><strong id="gis-cnt-tdy">0</strong></div>
+                  <div class="row-between" style="font-size:12px;"><span class="muted">Off-Base Family Residences</span><strong id="gis-cnt-fam">0</strong></div>
+                  <div id="gis-opsec-row" class="row-between hidden" style="font-size:12px; color:var(--ex-ink); border-top:1px dashed var(--ex-border); padding-top:4px;">
+                    <span>OPSEC Exclusion Subtracted</span>
+                    <strong id="gis-cnt-excluded">-152</strong>
+                  </div>
+                </div>
+                <div id="gis-opsec-note" class="card-subtle hidden" style="background:var(--ex-bg); border-color:var(--ex-border); font-size:12px; color:var(--ex-ink); padding:6px 8px; margin-top:5px;">
+                  <strong>OPSEC Exclusion Active:</strong> 152 personnel in Bldg 426 subtracted from geospatial tracking and routed by unit roster only.
+                </div>
+                <div id="gis-home-geofence-note" class="card-subtle" style="background:var(--blue-bg); border-color:var(--blue-border); font-size:12px; color:var(--ink-1); padding:6px 8px; margin-top:5px;">
+                  <strong id="gis-home-addr-summary">Includes 0 off-base home addresses in selected zone.</strong>
+                  <div class="muted" style="margin-top:2px;">Home address is used even when location tracking is off.</div>
+                </div>
+                <div class="card-subtle stack-sm" style="gap:3px; padding:6px 8px; margin-top:5px;">
+                  <div class="row-between"><strong style="font-size:12px;">Hardware in Zone</strong><span class="muted" id="gis-hw-count">0 GV · 0 Signage</span></div>
+                  <div class="muted" id="gis-hw-list" style="font-size:12px;">None in geometry</div>
+                </div>
+              </div>
+
+              <!-- 2. Basemap / Mode -->
+              <div class="gis-rail-group">
+                <div class="gis-rail-heading">Basemap / Mode</div>
                 <div class="gis-mode-list" id="gis-basemap-group" role="radiogroup" aria-label="Map basemap mode">
                   <button class="gis-mode-btn active" type="button" role="radio" aria-checked="true" data-basemap="satellite">Google Satellite</button>
                   <button class="gis-mode-btn" type="button" role="radio" aria-checked="false" data-basemap="hybrid">Google Hybrid</button>
@@ -1260,8 +1154,9 @@
                 </div>
               </div>
 
-              <div style="border-top:1px solid var(--border); padding-top:8px;">
-                <div class="field-label" style="margin-bottom:4px;">Targeting Tool</div>
+              <!-- 3. Targeting Tool -->
+              <div class="gis-rail-group">
+                <div class="gis-rail-heading">Targeting Tool</div>
                 <div class="seg-group" id="gis-tool-group" style="width:100%;">
                   <button class="seg-btn active" style="flex:1; padding:5px 4px; font-size:12px;" type="button" data-tool="select" aria-pressed="true">Select</button>
                   <button class="seg-btn" style="flex:1; padding:5px 4px; font-size:12px;" type="button" data-tool="polygon" aria-pressed="false">Polygon</button>
@@ -1280,22 +1175,21 @@
                 </div>
               </div>
 
-              <div id="gis-radius-box" class="hidden" style="border-top:1px solid var(--border); padding-top:8px;">
-                <div class="field-label" style="margin-bottom:4px;">Custom Radius</div>
-                <div class="row-gap" style="gap:4px;">
-                  <input id="gis-rad-val" class="input" type="text" inputmode="decimal" value="5" aria-label="Custom radius value" aria-invalid="false" style="width:62px; min-height:28px; padding:3px 6px; font-size:12px;" />
-                  <select id="gis-rad-unit" class="select" aria-label="Custom radius unit" style="width:52px; min-height:28px; padding:2px 4px; font-size:12px;">
-                    <option value="mi" selected>mi</option>
-                    <option value="m">m</option>
-                  </select>
-                  <button class="btn btn-primary btn-sm" id="gis-btn-rad-set" type="button" onclick="applyCustomGisRadius()">Set</button>
+              <!-- 4. Ring / Radius & Base Presets -->
+              <div class="gis-rail-group">
+                <div class="gis-rail-heading">Ring / Radius &amp; Base Presets</div>
+                <div id="gis-radius-box" class="hidden" style="margin-bottom:8px;">
+                  <div class="row-gap" style="gap:4px;">
+                    <input id="gis-rad-val" class="input" type="text" inputmode="decimal" value="5" aria-label="Custom radius value" aria-invalid="false" style="width:68px; min-height:32px; padding:4px 6px; font-size:12px;" />
+                    <select id="gis-rad-unit" class="select" aria-label="Custom radius unit" style="width:56px; min-height:32px; padding:3px 4px; font-size:12px;">
+                      <option value="mi" selected>mi</option>
+                      <option value="m">m</option>
+                    </select>
+                    <button class="btn btn-primary btn-sm" id="gis-btn-rad-set" type="button" onclick="applyCustomGisRadius()">Set</button>
+                  </div>
+                  <div id="gis-rad-error" class="gis-inline-error hidden" role="alert" aria-live="polite"></div>
                 </div>
-                <div id="gis-rad-error" class="gis-inline-error hidden" role="alert" aria-live="polite"></div>
-              </div>
-
-              <div style="border-top:1px solid var(--border); padding-top:8px;">
-                <div class="field-label" style="margin-bottom:5px;">Preset Zones</div>
-                <div class="grid-2" style="gap:4px;">
+                <div class="grid-2" style="gap:5px;">
                   <button class="gis-preset-btn" type="button" data-gis-preset="bldg420" aria-pressed="false">Bldg 420</button>
                   <button class="gis-preset-btn" type="button" data-gis-preset="northgate" aria-pressed="false">North Gate</button>
                   <button class="gis-preset-btn" type="button" data-gis-preset="flightline" aria-pressed="false">Flightline</button>
@@ -1305,12 +1199,11 @@
                 </div>
               </div>
 
-              <div style="border-top:1px solid var(--border); padding-top:8px;">
-                <div class="row-between" style="margin-bottom:5px; gap:4px;">
-                  <div class="field-label" style="margin:0;">Map Layers</div>
-                </div>
+              <!-- 5. Map Layers -->
+              <div class="gis-rail-group">
+                <div class="gis-rail-heading">Map Layers</div>
                 <button id="gis-btn-toggle-layers" class="btn btn-sm" type="button" style="width:100%; margin-bottom:6px;" onclick="toggleAllGisLayers()">Hide All Layers</button>
-                <div class="stack-sm" id="gis-layers-list" style="gap:6px;">
+                <div class="stack-sm" id="gis-layers-list" style="gap:4px;">
                   <label class="gis-layer-row"><span>Base Facilities &amp; Outline</span><input type="checkbox" id="chk-gis-facilities" checked onchange="toggleGisLayer('facilities', this.checked)" /></label>
                   <label class="gis-layer-row"><span>Facility Labels</span><input type="checkbox" id="chk-gis-facility-labels" checked onchange="toggleGisLayer('facilityLabels', this.checked)" /></label>
                   <label class="gis-layer-row"><span>20-Mile Ring</span><input type="checkbox" id="chk-gis-ring20" checked onchange="toggleGisLayer('ring20', this.checked)" /></label>
@@ -1323,8 +1216,26 @@
                 </div>
               </div>
 
-              <div style="border-top:1px solid var(--border); padding-top:8px;">
-                <div class="field-label" style="margin-bottom:5px;">Google Earth &amp; Export</div>
+              <!-- 6. Saved Geofences -->
+              <details class="gis-rail-group" open>
+                <summary class="gis-rail-heading gis-rail-summary"><span>Saved Geofences</span><span class="muted" id="gis-saved-cnt">2 saved</span></summary>
+                <div class="stack-sm" id="gis-saved-list" style="margin-top:6px;"></div>
+              </details>
+
+              <!-- 7. Facility Inspector -->
+              <details class="gis-rail-group" id="gis-facility-card" open>
+                <summary class="gis-rail-heading gis-rail-summary"><span>Facility Inspector</span><span class="pill pill-p3" id="gis-fac-acc-pill">96.2%</span></summary>
+                <div class="stack-sm" style="margin-top:6px; gap:4px; font-size:12px;">
+                  <strong id="gis-fac-name" style="font-size:13px;">Bldg 420 · 82 TRW Command Post</strong>
+                  <div class="row-between"><span class="muted">Occupancy</span><strong id="gis-fac-occ">556 personnel</strong></div>
+                  <div class="row-between"><span class="muted">Accountability</span><strong id="gis-fac-acc">96.2% (535 / 556)</strong></div>
+                  <div class="row-between"><span class="muted">Nearest Giant Voice</span><strong id="gis-fac-gv">GV-2 · Operational (76 dB)</strong></div>
+                </div>
+              </details>
+
+              <!-- 8. Google Earth & Export -->
+              <div class="gis-rail-group">
+                <div class="gis-rail-heading">Google Earth &amp; Export</div>
                 <div class="stack-sm" style="gap:5px;">
                   <a id="gis-btn-open-earth" class="btn btn-sm" style="width:100%; text-decoration:none;" href="https://earth.google.com/web/@33.988800,-98.491900,310a,4000d,35y,0h,45t,0r" target="_blank" rel="noopener noreferrer">Open in Google Earth</a>
                   <button id="gis-btn-export-kml" class="btn btn-sm" style="width:100%;" type="button" onclick="exportGisKml()">Export KML (Google Earth)</button>
@@ -1332,164 +1243,139 @@
               </div>
             </aside>
 
-            <!-- Google Maps / Google Earth Canvas + Synced Transparent Interactive SVG Overlay -->
-            <div class="gis-stage tool-select gis-mode-imagery" id="gis-stage">
-              <div class="gis-canvas-wrap" id="gis-canvas-wrap">
-                <div class="gis-basemap-layer" id="gis-basemap-layer">
-                  <iframe id="gis-gmaps-iframe" class="gis-gmaps-iframe" title="Google Maps basemap" loading="lazy" referrerpolicy="no-referrer-when-downgrade" aria-hidden="true"></iframe>
-                  <div id="gis-gmaps-js-host" class="gis-gmaps-host hidden" aria-hidden="true"></div>
-                  <div id="gis-gmaps-3d-host" class="gis-gmaps-host hidden" aria-hidden="true"></div>
+            <!-- Upper-Right Map Cell & Full-Screen Projection Root (CG-42, CG-45, CG-48..58) -->
+            <div class="gis-map-cell">
+              <div id="gis-stage-fs-root" class="gis-stage-fs-root">
+                <!-- Map Toolbar (40px, right-aligned) -->
+                <div id="gis-map-toolbar" class="gis-map-toolbar">
+                  <span class="gis-scale-pill" id="gis-lod-pill">Base Tactical · 1:10,000</span>
+                  <div class="seg-group gis-scale-seg" id="gis-scale-group">
+                    <button class="seg-btn active" style="padding:4px 8px; min-height:28px; font-size:12px;" type="button" data-scale="base" onclick="setGisScale('base')">Base</button>
+                    <button class="seg-btn" style="padding:4px 8px; min-height:28px; font-size:12px;" type="button" data-scale="regional" onclick="setGisScale('regional')">20 mi</button>
+                    <button class="seg-btn" style="padding:4px 8px; min-height:28px; font-size:12px;" type="button" data-scale="wide" onclick="setGisScale('wide')">100 mi</button>
+                  </div>
+                  <button id="gis-btn-map-fullscreen" class="btn btn-primary gis-fs-enter-btn" type="button" aria-pressed="false" title="Expand Map to Full Screen (F)" onclick="enterGisProjection()">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg>
+                    <span>Expand Map to Full Screen</span>
+                  </button>
                 </div>
 
-                <svg id="gis-svg" class="gis-overlay-svg" viewBox="0 0 552 560" width="100%" tabindex="-1" aria-label="Interactive installation and regional map">
-                  <rect id="gis-bg-rect" x="0" y="0" width="552" height="560" fill="#EFF3F7" fill-opacity="0" />
-                  <g id="gis-grid-layer"></g>
-                  <g id="gis-geography-layer"></g>
-                  <g id="gis-rings-layer"></g>
-                  <g id="gis-acoustic-layer"></g>
-                  <g id="gis-structures-layer"></g>
-                  <g id="gis-communities-layer"></g>
-                  <g id="gis-geometry-layer"></g>
-                  <g id="gis-hardware-layer"></g>
-                  <g id="gis-labels-layer"></g>
-                  <g id="gis-scalebar-layer"></g>
-                </svg>
+                <!-- Projection Overlays (visible only in Full-Screen Projection Mode) -->
+                <div id="gis-fs-header" class="gis-fs-header hidden" role="banner">
+                  <span class="gis-fs-inst">Sheppard AFB</span>
+                  <span id="gis-fs-mode-badge" class="gis-fs-mode-badge is-live">LIVE OPS</span>
+                  <span id="gis-fs-alert-title" class="gis-fs-sep">No active alert</span>
+                  <span id="gis-fs-zone-title" class="gis-fs-sep">Building 420 — 500 m Cordon</span>
+                  <span id="gis-fs-clock" class="gis-fs-clock">0000Z</span>
+                </div>
+                <button id="gis-btn-map-exit-fs" class="gis-fs-exit-btn hidden" type="button" onclick="exitGisProjection()">Exit Full Screen (Esc)</button>
+                <div id="gis-fs-headcount" class="gis-fs-headcount hidden" aria-live="polite">0 targeted · Building 420</div>
 
-                <div class="gis-float-tr">
-                  <div class="row-gap">
-                    <span class="gis-scale-pill" id="gis-lod-pill">Base Tactical · 1:10,000</span>
-                    <div class="seg-group gis-scale-seg" id="gis-scale-group">
-                      <button class="seg-btn active" style="padding:4px 8px; min-height:28px; font-size:12px;" type="button" data-scale="base" onclick="setGisScale('base')">Base</button>
-                      <button class="seg-btn" style="padding:4px 8px; min-height:28px; font-size:12px;" type="button" data-scale="regional" onclick="setGisScale('regional')">20 mi</button>
-                      <button class="seg-btn" style="padding:4px 8px; min-height:28px; font-size:12px;" type="button" data-scale="wide" onclick="setGisScale('wide')">100 mi</button>
+                <!-- Compact Floating Projection Dock (no launch/send/clear/save controls) -->
+                <div id="gis-fs-dock" class="gis-fs-dock hidden" role="toolbar" aria-label="Projection map navigation">
+                  <button class="gis-fs-dock-btn" type="button" onclick="zoomGisBy(1.45)" aria-label="Zoom out">&#8722;</button>
+                  <button class="gis-fs-dock-btn" type="button" onclick="zoomGisBy(0.68)" aria-label="Zoom in">&#43;</button>
+                  <button class="gis-fs-dock-btn" type="button" onclick="fitGisToZone()">Fit active zone</button>
+                  <button class="gis-fs-dock-btn" type="button" onclick="setGisScale('base')">Reset to Sheppard AFB</button>
+                  <span class="gis-fs-dock-div" aria-hidden="true"></span>
+                  <button class="gis-fs-dock-btn" type="button" data-fs-scale="base" onclick="setGisScale('base')">Base</button>
+                  <button class="gis-fs-dock-btn" type="button" data-fs-scale="regional" onclick="setGisScale('regional')">20 mi</button>
+                  <button class="gis-fs-dock-btn" type="button" data-fs-scale="wide" onclick="setGisScale('wide')">100 mi</button>
+                </div>
+
+                <!-- Projection Layer Pill (closed by default, CG-53) -->
+                <div id="gis-fs-layers-wrap" class="gis-fs-layers-wrap hidden">
+                  <div id="gis-fs-layers-popover" class="gis-fs-layers-popover hidden" role="dialog" aria-label="Map layers"></div>
+                  <button id="gis-fs-layers-pill" class="gis-fs-layers-pill" type="button" aria-expanded="false" onclick="toggleGisFsLayersPopover()">Layers</button>
+                </div>
+                <div id="gis-fs-live" class="sr-only" aria-live="polite"></div>
+
+                <!-- Map Canvas -->
+                <div class="gis-stage tool-select gis-mode-imagery" id="gis-stage">
+                  <div class="gis-canvas-wrap" id="gis-canvas-wrap">
+                    <div class="gis-basemap-layer" id="gis-basemap-layer">
+                      <iframe id="gis-gmaps-iframe" class="gis-gmaps-iframe" title="Google Maps basemap" loading="lazy" referrerpolicy="no-referrer-when-downgrade" aria-hidden="true"></iframe>
+                      <div id="gis-gmaps-js-host" class="gis-gmaps-host hidden" aria-hidden="true"></div>
+                      <div id="gis-gmaps-3d-host" class="gis-gmaps-host hidden" aria-hidden="true"></div>
+                    </div>
+
+                    <svg id="gis-svg" class="gis-overlay-svg" viewBox="0 0 786 532" width="100%" tabindex="-1" aria-label="Interactive installation and regional map">
+                      <rect id="gis-bg-rect" x="0" y="0" width="786" height="532" fill="#EFF3F7" fill-opacity="0" />
+                      <g id="gis-grid-layer"></g>
+                      <g id="gis-geography-layer"></g>
+                      <g id="gis-rings-layer"></g>
+                      <g id="gis-acoustic-layer"></g>
+                      <g id="gis-structures-layer"></g>
+                      <g id="gis-communities-layer"></g>
+                      <g id="gis-geometry-layer"></g>
+                      <g id="gis-hardware-layer"></g>
+                      <g id="gis-labels-layer"></g>
+                      <g id="gis-scalebar-layer"></g>
+                    </svg>
+
+                    <div id="gis-heatmap-legend" class="gis-heatmap-legend hidden" role="status" aria-label="Accountability Heat Map Legend">
+                      <strong>Accountability Heat Map</strong>
+                      <div class="gis-hm-items">
+                        <span><i class="hm-swatch hm-green"></i>&ge;95%</span>
+                        <span><i class="hm-swatch hm-amber"></i>75–94%</span>
+                        <span><i class="hm-swatch hm-red"></i>&lt;75% / Assist</span>
+                      </div>
                     </div>
                   </div>
-                  <div class="gis-zoom-stack">
-                    <button class="gis-dock-btn" id="gis-btn-zoom-in" type="button" onclick="zoomGisBy(0.68)" aria-label="Zoom in" title="Zoom in">
-                      <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><line x1="8" y1="3" x2="8" y2="13"/><line x1="3" y1="8" x2="13" y2="8"/></svg>
-                    </button>
-                    <button class="gis-dock-btn" id="gis-btn-zoom-out" type="button" onclick="zoomGisBy(1.45)" aria-label="Zoom out" title="Zoom out">
-                      <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><line x1="3" y1="8" x2="13" y2="8"/></svg>
-                    </button>
-                    <button class="gis-dock-btn" id="gis-btn-fit" type="button" onclick="fitGisToZone()" aria-label="Fit active zone" title="Fit active zone">
-                      <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="8" r="3.5"/><line x1="8" y1="1.5" x2="8" y2="4"/><line x1="8" y1="12" x2="8" y2="14.5"/><line x1="1.5" y1="8" x2="4" y2="8"/><line x1="12" y1="8" x2="14.5" y2="8"/></svg>
-                    </button>
+
+                  <div id="gis-earth-banner" class="gis-inline-banner hidden" role="status" aria-live="polite">
+                    <div class="gis-inline-banner-copy">
+                      <strong id="gis-earth-banner-title">Google Earth 3D Preview (Keyless)</strong>
+                      <span id="gis-earth-banner-text">Tilted satellite preview active. Add a Google Maps Platform API key in Settings for live Photorealistic 3D Tiles, or open directly in Google Earth.</span>
+                    </div>
+                    <div class="row-gap" style="gap:6px; flex-shrink:0;">
+                      <a id="gis-banner-open-earth" class="btn btn-primary btn-sm" style="text-decoration:none;" href="https://earth.google.com/web/@33.988800,-98.491900,310a,4000d,35y,0h,45t,0r" target="_blank" rel="noopener noreferrer">Open in Google Earth</a>
+                      <button id="gis-banner-settings-btn" class="btn btn-sm" type="button" onclick="openGisApiKeySettings()">Add API Key in Settings</button>
+                    </div>
+                  </div>
+
+                  <div id="gis-offline-banner" class="gis-inline-banner gis-offline-banner hidden" role="status" aria-live="polite">
+                    <div class="gis-inline-banner-copy">
+                      <strong id="gis-offline-banner-title">Offline Basemap Active (WAN Cut · DDIL)</strong>
+                      <span id="gis-offline-banner-text">Auto-switched to Tactical Vector (Offline) during WAN outage. Base LAN geofencing and targeting remain 100% operational.</span>
+                    </div>
+                    <div class="row-gap" style="gap:6px; flex-shrink:0;">
+                      <button id="gis-btn-return-basemap" class="btn btn-primary btn-sm hidden" type="button" onclick="returnToPriorGisBasemap()">Return to Prior Basemap</button>
+                      <button class="btn btn-sm" type="button" onclick="document.getElementById('gis-offline-banner').classList.add('hidden'); if(window.refreshGisViewport) refreshGisViewport('offline-dismiss');">Dismiss</button>
+                    </div>
                   </div>
                 </div>
-
-                <div id="gis-heatmap-legend" class="gis-heatmap-legend hidden" role="status" aria-label="Accountability Heat Map Legend">
-                  <strong>Accountability Heat Map</strong>
-                  <div class="gis-hm-items">
-                    <span><i class="hm-swatch hm-green"></i>&ge;95%</span>
-                    <span><i class="hm-swatch hm-amber"></i>75–94%</span>
-                    <span><i class="hm-swatch hm-red"></i>&lt;75% / Assist</span>
-                  </div>
-                </div>
-              </div>
-
-              <div id="gis-earth-banner" class="gis-inline-banner hidden" role="status" aria-live="polite">
-                <div class="gis-inline-banner-copy">
-                  <strong id="gis-earth-banner-title">Google Earth 3D Preview (Keyless)</strong>
-                  <span id="gis-earth-banner-text">Tilted satellite preview active. Add a Google Maps Platform API key in Settings for live Photorealistic 3D Tiles, or open directly in Google Earth.</span>
-                </div>
-                <div class="row-gap" style="gap:6px; flex-shrink:0;">
-                  <a id="gis-banner-open-earth" class="btn btn-primary btn-sm" style="text-decoration:none;" href="https://earth.google.com/web/@33.988800,-98.491900,310a,4000d,35y,0h,45t,0r" target="_blank" rel="noopener noreferrer">Open in Google Earth</a>
-                  <button id="gis-banner-settings-btn" class="btn btn-sm" type="button" onclick="openGisApiKeySettings()">Add API Key in Settings</button>
-                </div>
-              </div>
-
-              <div id="gis-offline-banner" class="gis-inline-banner gis-offline-banner hidden" role="status" aria-live="polite">
-                <div class="gis-inline-banner-copy">
-                  <strong id="gis-offline-banner-title">Offline Basemap Active (WAN Cut · DDIL)</strong>
-                  <span id="gis-offline-banner-text">Auto-switched to Tactical Vector (Offline) during WAN outage. Base LAN geofencing and targeting remain 100% operational.</span>
-                </div>
-                <div class="row-gap" style="gap:6px; flex-shrink:0;">
-                  <button id="gis-btn-return-basemap" class="btn btn-primary btn-sm hidden" type="button" onclick="returnToPriorGisBasemap()">Return to Prior Basemap</button>
-                  <button class="btn btn-sm" type="button" onclick="document.getElementById('gis-offline-banner').classList.add('hidden')">Dismiss</button>
-                </div>
-              </div>
-
-              <div class="gis-bottom-bar">
-                <div class="row-gap" style="gap:8px;">
-                  <span class="gis-engine-pill" id="gis-engine-pill">Basemap: Google Satellite (Keyless) · Link: Cloud + Local Sync</span>
-                  <span id="gis-hint-txt">Drag to pan · Scroll to zoom · Click facility polygons or press Enter to inspect</span>
-                </div>
-                <strong id="gis-coords-txt" style="color:var(--ink-1);">Sheppard AFB, TX: 33.9888° N, 98.4919° W</strong>
               </div>
             </div>
 
-            <aside class="stack gis-right-rail">
-              <!-- Sticky Zone Targeting Summary + OPSEC Toggle + Launch CTA Above Fold (HFE-12) -->
-              <div class="card card-compact stack-sm gis-sticky-summary">
-                <div class="row-between">
-                  <div style="min-width:0; flex:1;">
-                    <h2 class="section-title" id="gis-zone-name">Building 420 — 500 m Cordon</h2>
-                    <div class="muted" id="gis-zone-desc">500 m radius · 0.79 km²</div>
-                  </div>
-                  <span class="pill pill-p1" id="gis-zone-pill">P1 Zone</span>
-                </div>
-
-                <div class="card-subtle stack-sm" style="gap:5px; padding:10px 12px;">
-                  <div class="row-between">
-                    <span class="muted">Total Targeted Personnel</span>
-                    <strong id="gis-cnt-total" aria-live="polite" aria-atomic="true" style="font-size:20px; color:var(--ink-1);">0</strong>
-                  </div>
-                  <div id="gis-opsec-summary" class="hidden" style="font-size:12px; color:var(--ex-ink); font-weight:600;"></div>
-                  <label class="gis-layer-row" style="border-top:1px solid var(--border); padding-top:5px;">
-                    <span style="color:var(--ex-ink); font-weight:600;">OPSEC Exclusion (Bldg 426)</span>
-                    <input type="checkbox" id="chk-gis-opsec-rail" checked onchange="toggleGisOpsec(this.checked)" />
-                  </label>
-                  <div class="row-between" style="font-size:12px;"><span class="muted">On-Base Duty / GFE</span><strong id="gis-cnt-duty">0</strong></div>
-                  <div class="row-between" style="font-size:12px;"><span class="muted">BYOD (work-center fallback)</span><strong id="gis-cnt-byod">0</strong></div>
-                  <div class="row-between" style="font-size:12px;"><span class="muted">TDY Visitors</span><strong id="gis-cnt-tdy">0</strong></div>
-                  <div class="row-between" style="font-size:12px;"><span class="muted">Off-Base Family Residences</span><strong id="gis-cnt-fam">0</strong></div>
-                  <div id="gis-opsec-row" class="row-between hidden" style="font-size:12px; color:var(--ex-ink); border-top:1px dashed var(--ex-border); padding-top:4px;">
-                    <span>OPSEC Exclusion Subtracted</span>
-                    <strong id="gis-cnt-excluded">-152</strong>
-                  </div>
-                </div>
-
-                <div id="gis-opsec-note" class="card-subtle hidden" style="background:var(--ex-bg); border-color:var(--ex-border); font-size:12px; color:var(--ex-ink); padding:8px 10px;">
-                  <strong>OPSEC Exclusion Active:</strong> 152 personnel in Bldg 426 subtracted from geospatial tracking and routed by unit roster only.
-                </div>
-
-                <div id="gis-home-geofence-note" class="card-subtle" style="background:var(--blue-bg); border-color:var(--blue-border); font-size:12px; color:var(--ink-1); padding:8px 10px;">
-                  <strong id="gis-home-addr-summary">Includes 0 off-base home addresses in selected zone.</strong>
-                  <div class="muted" style="margin-top:2px;">Home address is used even when location tracking is off.</div>
-                </div>
-
-                <div class="card-subtle stack-sm" style="gap:4px; padding:8px 10px;">
-                  <div class="row-between"><strong style="font-size:12px;">Hardware in Zone</strong><span class="muted" id="gis-hw-count">0 GV · 0 Signage</span></div>
-                  <div class="muted" id="gis-hw-list" style="font-size:12px;">None in geometry</div>
-                </div>
-
-                <div class="stack-sm" style="gap:6px;">
-                  <button id="gis-btn-launch-zone" class="btn btn-p1 btn-safety" type="button" onclick="launchGisZone()">Launch Alert for Zone</button>
-                  <div class="row-gap">
-                    <button class="btn btn-primary btn-sm" style="flex:1;" type="button" onclick="transferZoneToComposer()">Use in New Alert</button>
-                    <button class="btn btn-sm" type="button" onclick="openSaveGeofenceModal()">Save Zone</button>
-                  </div>
-                </div>
+            <!-- Bottom Control Dock (CG-43, full workspace width, 60px) -->
+            <div id="gis-bottom-dock" class="gis-bottom-dock" role="toolbar" aria-label="GIS map actions and zone bar">
+              <div class="gis-dock-group">
+                <button class="btn btn-sm gis-dock-nav-btn" id="gis-btn-zoom-out" type="button" onclick="zoomGisBy(1.45)" aria-label="Zoom out" title="Zoom out">&#8722;</button>
+                <button class="btn btn-sm gis-dock-nav-btn" id="gis-btn-zoom-in" type="button" onclick="zoomGisBy(0.68)" aria-label="Zoom in" title="Zoom in">&#43;</button>
+                <button class="btn btn-sm" id="gis-btn-fit" type="button" onclick="fitGisToZone()" aria-label="Fit active zone" title="Fit active zone">Fit</button>
+                <button class="btn btn-sm" id="gis-btn-reset-base" type="button" onclick="setGisScale('base')" title="Reset camera to Sheppard AFB">Reset to Sheppard AFB</button>
               </div>
-
-              <div class="card card-compact stack-sm" id="gis-facility-card">
-                <div class="row-between">
-                  <h3 class="section-title">Facility Tactical Inspector</h3>
-                  <span class="pill pill-p3" id="gis-fac-acc-pill">96.2%</span>
-                </div>
-                <strong id="gis-fac-name" style="font-size:13px;">Bldg 420 · 82 TRW Command Post</strong>
-                <div class="stack-sm" style="gap:4px; font-size:12px;">
-                  <div class="row-between"><span class="muted">Occupancy</span><strong id="gis-fac-occ">556 personnel</strong></div>
-                  <div class="row-between"><span class="muted">Accountability</span><strong id="gis-fac-acc">96.2% (535 / 556)</strong></div>
-                  <div class="row-between"><span class="muted">Nearest Giant Voice</span><strong id="gis-fac-gv">GV-2 · Operational (76 dB)</strong></div>
-                </div>
+              <span class="gis-dock-sep" aria-hidden="true"></span>
+              <div class="gis-dock-group gis-dock-meta" title="Drag to pan · Scroll to zoom · Click facility polygons or press Enter to inspect">
+                <strong id="gis-coords-txt" class="gis-dock-coords">33.9888° N, 98.4919° W</strong>
+                <span class="gis-engine-pill gis-dock-engine" id="gis-engine-pill">Basemap: Google Satellite</span>
+                <span id="gis-hint-txt" class="sr-only">Drag to pan · Scroll to zoom · Click facility polygons or press Enter to inspect</span>
               </div>
-
-              <div class="card card-compact stack-sm">
-                <div class="row-between"><h3 class="section-title">Saved Geofences</h3><span class="muted" id="gis-saved-cnt">2 saved</span></div>
-                <div class="stack-sm" id="gis-saved-list"></div>
+              <span class="gis-dock-sep" aria-hidden="true"></span>
+              <div id="gis-dock-zone-summary" class="gis-dock-summary" title="Selected geofence summary">Building 420 — 500 m Cordon · 0 targeted</div>
+              <span class="gis-dock-sep" aria-hidden="true"></span>
+              <div class="gis-dock-group">
+                <button class="btn btn-sm" id="gis-dock-undo" type="button" disabled onclick="undoGisVertex()">Undo</button>
+                <button class="btn btn-sm" id="gis-dock-clear" type="button" onclick="clearGisGeometry()">Clear</button>
               </div>
-            </aside>
+              <span class="gis-dock-sep" aria-hidden="true"></span>
+              <div class="gis-dock-group gis-dock-actions">
+                <button class="btn btn-sm" id="gis-dock-use-composer" type="button" onclick="transferZoneToComposer()">Use in New Alert</button>
+                <button class="btn btn-sm" id="gis-dock-save-zone" type="button" onclick="openSaveGeofenceModal()">Save Zone</button>
+                <span id="gis-launch-btn-slot"><button id="gis-btn-launch-zone" class="btn btn-p1 btn-safety gis-dock-launch" type="button" onclick="launchGisZone()">Launch Alert for Zone</button></span>
+              </div>
+            </div>
           </div>
         </section>
 
@@ -1525,30 +1411,31 @@
           </div>
         </section>
 
-        <!-- 8B. DESKTOP WINDOW POP-UPS BUILDER (ARC-272) -->
+        <!-- 8B. DESKTOP WINDOW POP-UPS BUILDER (ARC-279 + ARC-280: All Editable, 1-4 Responses, Zero Auto-Dismiss, Sound <=3s) -->
         <section id="view-popups" class="view-panel" aria-label="Desktop Window Pop-Ups">
           <div class="stack">
             <div class="card">
               <div class="section-head">
                 <div>
                   <h2 class="section-title">Desktop Window Pop-Up Builder</h2>
-                  <div class="section-sub">AETC / USAF MAJCOM baselines and customizable Sheppard AFB non-blocking desktop pop-up templates</div>
+                  <div class="section-sub">Customizable Sheppard AFB non-blocking desktop pop-up templates · Persistent until alert expires or recipient responds</div>
                 </div>
                 <div class="row-gap">
-                  <button id="btn-popup-test-screen" class="btn btn-sm" type="button" onclick="window.DesktopPopups && window.DesktopPopups.testCurrentOnScreen()">Test Pop-Up on Screen</button>
-                  <button id="btn-popup-new" class="btn btn-primary btn-sm" type="button" onclick="window.DesktopPopups && window.DesktopPopups.startNewLocal()">+ New Local Pop-Up</button>
+                  <button id="btn-home-recipient-preview" class="btn btn-sm" type="button" onclick="openRecipientPreview('home')">Recipient Preview</button>
+                  <button id="btn-popup-test-screen" class="btn btn-sm" type="button" onclick="window.DesktopPopups && window.DesktopPopups.testCurrentOnScreen()">Preview Desktop Notification</button>
+                  <button id="btn-popup-new" class="btn btn-primary btn-sm" type="button" onclick="window.DesktopPopups && window.DesktopPopups.startNewLocal()">+ New Pop-Up Template</button>
                 </div>
               </div>
               <div id="popup-builder-status" class="tpl-io-status hidden" role="status" aria-live="polite"></div>
 
-              <!-- MAJCOM Baselines (6 Read-Only Standards) -->
+              <!-- Standard Desktop Pop-Up Templates (All Editable & Savable — ARC-280) -->
               <div class="stack-sm" style="margin-bottom:16px;">
                 <div class="row-between">
                   <div>
-                    <strong style="font-size:13.5px;">MAJCOM Baseline Templates (AETC / USAF Standards)</strong>
-                    <div class="muted" style="font-size:12px;">Read-only baselines · Use directly in an alert or Clone to Local to customize</div>
+                    <strong style="font-size:13.5px;">Standard Pop-Up Templates</strong>
+                    <div class="muted" style="font-size:12px;">Click any template to edit and save in place, duplicate, or attach to an alert</div>
                   </div>
-                  <span class="pill pill-majcom">6 MAJCOM Baselines</span>
+                  <span class="pill pill-blue" id="popup-std-count">7 Standard Templates</span>
                 </div>
                 <div id="popup-majcom-grid" class="dpop-majcom-grid"></div>
               </div>
@@ -1557,11 +1444,8 @@
               <div class="dpop-builder-split">
                 <div class="card-subtle stack" id="popup-editor-card">
                   <div class="row-between">
-                    <strong id="popup-editor-heading" style="font-size:14px;">Previewing MAJCOM Baseline</strong>
-                    <span id="popup-editor-mode-badge" class="pill pill-majcom">Read-Only Baseline</span>
-                  </div>
-                  <div id="popup-readonly-note" class="card-subtle" style="background:var(--blue-bg); border-color:var(--blue-border); font-size:12px;">
-                    <strong>MAJCOM Baseline (Read-Only):</strong> Click <strong>Clone to Local</strong> on any baseline or <strong>+ New Local Pop-Up</strong> to edit fields.
+                    <strong id="popup-editor-heading" style="font-size:14px;">Editing Pop-Up Template</strong>
+                    <span id="popup-editor-mode-badge" class="pill pill-blue">Editable</span>
                   </div>
                   <div class="grid-2">
                     <div>
@@ -1569,11 +1453,12 @@
                       <input id="pop-title" class="input" type="text" autocomplete="off" spellcheck="false" autocapitalize="off" autocorrect="off" oninput="window.DesktopPopups.onBuilderFieldChange()" />
                     </div>
                     <div>
-                      <label class="field-label" for="pop-severity">Severity Tier</label>
+                      <label class="field-label" for="pop-severity">Severity Tier (Stacking Order)</label>
                       <select id="pop-severity" class="select" onchange="window.DesktopPopups.onBuilderFieldChange()">
-                        <option value="Routine Advisory">Routine Advisory</option>
-                        <option value="Urgent">Urgent</option>
-                        <option value="Life Safety">Life Safety</option>
+                        <option value="Life Safety">Life Safety / Emergency (Top)</option>
+                        <option value="Urgent">Urgent / Warning</option>
+                        <option value="Advisory">Advisory</option>
+                        <option value="Routine">Routine</option>
                       </select>
                     </div>
                   </div>
@@ -1612,41 +1497,43 @@
                         <option value="top-right">Top-Right Toast</option>
                         <option value="center-modal">Center Modal</option>
                         <option value="bottom-ticker">Bottom Ticker</option>
-                        <option value="full-screen">Full-Screen Life Safety</option>
+                        <option value="full-screen">Full-Screen Alert</option>
                       </select>
                     </div>
                     <div>
-                      <label class="field-label" for="pop-ack-label">Acknowledgment Button Label</label>
-                      <input id="pop-ack-label" class="input" type="text" autocomplete="off" oninput="window.DesktopPopups.onBuilderFieldChange()" />
-                    </div>
-                  </div>
-                  <div class="grid-3">
-                    <div>
-                      <label class="field-label" for="pop-resp-mode">Response Requested</label>
+                      <label class="field-label" for="pop-resp-mode">Response Mode</label>
                       <select id="pop-resp-mode" class="select" onchange="window.DesktopPopups.onBuilderFieldChange()">
+                        <option value="custom">Custom Response Buttons (1–4)</option>
                         <option value="ack">Acknowledge Only</option>
                         <option value="accountability">Personnel Accountability (Safe / Assist)</option>
                       </select>
                     </div>
-                    <div>
-                      <label class="field-label" for="pop-sound">Sound / Chime</label>
-                      <select id="pop-sound" class="select" onchange="window.DesktopPopups.onBuilderFieldChange()">
-                        <option value="none">Silent (No Audio)</option>
-                        <option value="soft-chime">Soft Chime</option>
-                        <option value="chime-double">Double Alert Chime</option>
-                        <option value="urgent-pulse">Urgent Attention Pulse</option>
-                        <option value="klaxon-3">Life Safety Alert Tone</option>
-                      </select>
-                    </div>
-                    <div>
-                      <label class="field-label" for="pop-auto-dismiss">Auto-Dismiss (sec)</label>
-                      <input id="pop-auto-dismiss" class="input" type="number" min="0" max="300" step="5" oninput="window.DesktopPopups.onBuilderFieldChange()" />
-                    </div>
                   </div>
-                  <div id="pop-auto-dismiss-hint" class="muted" style="font-size:11.5px; margin-top:-6px;"></div>
+                  <!-- Configurable Response Options (1 to 4 buttons) -->
+                  <div class="stack-sm">
+                    <div class="row-between">
+                      <span class="field-label" style="margin:0;">Response Options <span class="muted" style="font-weight:500;">(1–4 clickable buttons on pop-up)</span></span>
+                      <button id="btn-pop-add-resp" class="btn btn-sm" type="button" onclick="window.DesktopPopups.addBuilderResponseOption()">+ Add Option</button>
+                    </div>
+                    <div id="pop-response-options" class="resp-options-editor"></div>
+                  </div>
+                  <!-- Play Alert Sound (<= 3s) -->
+                  <div class="row-between" style="flex-wrap:wrap; gap:8px;">
+                    <label style="display:inline-flex; align-items:center; gap:6px; font-size:12.5px; font-weight:600; cursor:pointer;">
+                      <input type="checkbox" id="pop-sound-enabled" onchange="window.DesktopPopups.onBuilderFieldChange()" />
+                      Play Alert Sound (&le;3s)
+                    </label>
+                    <select id="pop-sound" class="select" aria-label="Alert sound tone" style="width:220px;" onchange="window.DesktopPopups.onBuilderFieldChange()">
+                      <option value="soft-chime">Soft Chime (1.2s)</option>
+                      <option value="chime-double">Double Alert Chime (1.8s)</option>
+                      <option value="urgent-pulse">Urgent Attention Pulse (2.4s)</option>
+                      <option value="klaxon-3">Emergency Alert Tone (2.8s)</option>
+                    </select>
+                  </div>
+                  <div class="muted" style="font-size:11.5px;">Desktop pop-ups remain visible until the alert expires or the recipient responds/dismisses. No auto-dismiss timer.</div>
                   <div class="row-between" style="padding-top:4px;">
-                    <button class="btn btn-sm" type="button" onclick="window.DesktopPopups.testCurrentOnScreen()">Preview on Screen</button>
-                    <button id="btn-popup-save" class="btn btn-primary btn-sm hidden" type="button" onclick="window.DesktopPopups.saveLocalForm()">Save Local Pop-Up</button>
+                    <button class="btn btn-sm" type="button" onclick="window.DesktopPopups.testCurrentOnScreen()">Preview Desktop Notification</button>
+                    <button id="btn-popup-save" class="btn btn-primary btn-sm" type="button" onclick="window.DesktopPopups.saveLocalForm()">Save Changes</button>
                   </div>
                 </div>
 
@@ -1681,18 +1568,18 @@
                 </div>
               </div>
 
-              <!-- Local Pop-Up Templates Table -->
+              <!-- Custom Local Pop-Up Templates Table -->
               <div class="stack-sm" style="margin-top:18px;">
                 <div class="row-between">
                   <div>
-                    <strong style="font-size:13.5px;">Local Pop-Up Templates <span class="pill pill-blue" id="popup-local-count">2</span></strong>
-                    <div class="muted" style="font-size:12px;">Customizable Sheppard AFB desktop templates persisted locally</div>
+                    <strong style="font-size:13.5px;">Custom Pop-Up Templates <span class="pill pill-blue" id="popup-local-count">2</span></strong>
+                    <div class="muted" style="font-size:12px;">Additional Sheppard AFB desktop pop-up templates persisted locally</div>
                   </div>
                 </div>
                 <div class="table-wrap">
                   <table class="data-table">
                     <thead>
-                      <tr><th>Template</th><th>Severity</th><th>Placement</th><th>Timer</th><th>Actions</th></tr>
+                      <tr><th>Template</th><th>Severity</th><th>Placement</th><th>Responses</th><th>Actions</th></tr>
                     </thead>
                     <tbody id="popup-local-tbody"></tbody>
                   </table>
@@ -1720,10 +1607,141 @@
               <button class="tab-btn" type="button" data-hist-tab="confirmations" onclick="setHistoryTab('confirmations')">Confirmations</button>
             </div>
             <div id="hist-pane-sent" class="tab-pane active"><div class="table-wrap"><table class="data-table"><thead><tr><th>Alert</th><th>Author</th><th>Sent</th><th>Targeted</th><th>Outcome</th><th>Action</th></tr></thead><tbody id="hist-sent-tbody"></tbody></table></div></div>
-            <div id="hist-pane-scheduled" class="tab-pane"><div class="table-wrap"><table class="data-table"><thead><tr><th>Scheduled Alert</th><th>Audience</th><th>Scheduled For</th><th>Author</th><th>Actions</th></tr></thead><tbody id="hist-sched-tbody"></tbody></table></div></div>
-            <div id="hist-pane-recurring" class="tab-pane"><div class="table-wrap"><table class="data-table"><thead><tr><th>Schedule Name</th><th>Cadence</th><th>Next Run</th><th>Status</th><th>Action</th></tr></thead><tbody id="hist-recur-tbody"></tbody></table></div></div>
+            <div id="hist-pane-scheduled" class="tab-pane">
+              <div class="row-between" style="margin-bottom:10px;"><span class="muted">Full schedule filtering and management live on the dedicated Scheduled Alerts page.</span><button class="btn btn-primary btn-sm" type="button" onclick="switchView('scheduled')">Open Scheduled Alerts</button></div>
+              <div class="table-wrap"><table class="data-table"><thead><tr><th>Scheduled Alert</th><th>Audience</th><th>Scheduled For</th><th>Author</th><th>Actions</th></tr></thead><tbody id="hist-sched-tbody"></tbody></table></div>
+            </div>
+            <div id="hist-pane-recurring" class="tab-pane">
+              <div class="row-between" style="margin-bottom:10px;"><span class="muted">Full recurring schedule management lives on the dedicated Scheduled Alerts page.</span><button class="btn btn-primary btn-sm" type="button" onclick="switchView('scheduled')">Open Scheduled Alerts</button></div>
+              <div class="table-wrap"><table class="data-table"><thead><tr><th>Schedule Name</th><th>Cadence</th><th>Next Run</th><th>Status</th><th>Action</th></tr></thead><tbody id="hist-recur-tbody"></tbody></table></div>
+            </div>
             <div id="hist-pane-archived" class="tab-pane"><div class="table-wrap"><table class="data-table"><thead><tr><th>Archived Alert</th><th>Author</th><th>Closed</th><th>Final Rate</th><th>Action</th></tr></thead><tbody id="hist-arch-tbody"></tbody></table></div></div>
-            <div id="hist-pane-confirmations" class="tab-pane"><div class="table-wrap"><table class="data-table"><thead><tr><th>Incident</th><th>Safe On (1)</th><th>Safe Off (2)</th><th>Needs Assist (3)</th><th>Unack</th><th>Top Channels</th></tr></thead><tbody id="hist-conf-tbody"></tbody></table></div></div>
+            <div id="hist-pane-confirmations" class="tab-pane stack">
+              <div class="table-wrap"><table class="data-table"><thead><tr><th>Incident</th><th>Safe On (1)</th><th>Safe Off (2)</th><th>Needs Assist (3)</th><th>Unack</th><th>Top Channels</th></tr></thead><tbody id="hist-conf-tbody"></tbody></table></div>
+
+              <!-- Moved from Command Home (CH-04): After-Action Benchmarks & Exercise Incident Demo -->
+              <div class="card-subtle stack-sm" id="hist-after-action">
+                <div class="row-between">
+                  <div>
+                    <h3 class="section-title" id="home-timeliness-title">Last Incident Timeliness &amp; Accountability Benchmarks (After-Action)</h3>
+                    <div class="section-sub" id="home-incident-sub">Last closed incident: Active Shooter / Lockdown (PA-SPS-2026-1219-042) · Closed · Target milestones per DoDI 6055.17 / AFMAN 10-207</div>
+                  </div>
+                  <div class="row-gap">
+                    <button id="btn-live-demo" class="btn btn-sm" type="button" onclick="startLiveIncidentDemo()" title="Runs simulated training cascade logged exclusively to the Exercise Events Log">Exercise Incident Demo</button>
+                    <button id="btn-live-demo-pause" class="btn btn-sm hidden" type="button" onclick="togglePauseLiveDemo()">Pause</button>
+                    <button id="btn-live-demo-reset" class="btn btn-sm hidden" type="button" onclick="resetLiveIncidentDemo()">Reset</button>
+                    <span class="pill pill-p3" id="home-acc-progress">Last Event Accountability: 74.4% toward 100%</span>
+                  </div>
+                </div>
+                <div class="timeliness-grid">
+                  <div class="milestone-box">
+                    <div class="row-between">
+                      <strong style="font-size:12.5px;">2-Min Issue Benchmark</strong>
+                      <span class="status-tag status-tag-p3" id="home-bench-2m-tag">01:12 · Met</span>
+                    </div>
+                    <div class="bar-track"><div class="bar-fill fill-p3" id="home-bench-2m-bar" style="width:100%;"></div></div>
+                    <div class="muted" id="home-bench-2m-desc">Alert originated and queued across 7 channels</div>
+                  </div>
+                  <div class="milestone-box">
+                    <div class="row-between">
+                      <strong style="font-size:12.5px;">10-Min Reach (&ge;90% / 100% Resp.)</strong>
+                      <span class="status-tag status-tag-p3" id="home-bench-10m-tag">96.4% · Met</span>
+                    </div>
+                    <div class="bar-track"><div class="bar-fill fill-p3" id="home-bench-10m-bar" style="width:96.4%;"></div></div>
+                    <div class="muted" id="home-bench-10m-desc">Protective actions delivered · 100% emergency responders reached</div>
+                  </div>
+                  <div class="milestone-box">
+                    <div class="row-between">
+                      <strong style="font-size:12.5px;">1-Hr Full Reach (100% Target)</strong>
+                      <span class="status-tag status-tag-blue" id="home-bench-60m-tag">98.8% · Recorded</span>
+                    </div>
+                    <div class="bar-track"><div class="bar-fill fill-blue" id="home-bench-60m-bar" style="width:98.8%;"></div></div>
+                    <div class="muted" id="home-bench-60m-desc">Automated retry ladder verified for remaining endpoints</div>
+                  </div>
+                </div>
+
+                <!-- Training / Exercise Incident Cascade Simulation Panel (Logs ONLY to Exercise Events Log) -->
+                <div id="live-demo-panel" class="live-demo-panel hidden" aria-live="polite">
+                  <div class="row-between">
+                    <div class="row-gap">
+                      <span class="status-tag status-tag-ex" id="demo-status-pill">Exercise Simulation Running</span>
+                      <strong style="font-size:13px;">EXERCISE — Active Shooter / Lockdown Cascade (Training Only)</strong>
+                      <span class="muted" id="demo-arc-label">60-min training arc · Logged exclusively to Exercise Events Log</span>
+                    </div>
+                    <strong class="demo-clock-pill" id="demo-sim-clock">T+00:00</strong>
+                  </div>
+                  <div class="demo-channels-grid" id="demo-channels-grid"></div>
+                  <div class="card-subtle stack-sm" style="gap:6px;">
+                    <div class="row-between">
+                      <strong style="font-size:12.5px;">Exercise Personnel Accountability Wave Roll-Up</strong>
+                      <strong id="demo-acc-readout" style="font-size:13px; color:var(--p3-ink);">74.4% (1,845 / 2,480)</strong>
+                    </div>
+                    <div class="bar-track" style="height:10px;"><div class="bar-fill fill-p3" id="demo-acc-bar" style="width:74.4%;"></div></div>
+                    <div class="row-between muted">
+                      <span id="demo-acc-wave-lbl">Baseline · 74.4% &rarr; 86.2% &rarr; 93.8% &rarr; 98.6%</span>
+                      <span id="demo-acc-counts">Safe On: 1,412 · Safe Off: 386 · Needs Assist: 47 · Unack: 635</span>
+                    </div>
+                  </div>
+                  <div id="demo-needs-assist-card" class="demo-assist-card hidden">
+                    <div class="row-between">
+                      <div>
+                        <div class="row-gap" style="margin-bottom:2px;">
+                          <span class="status-tag status-tag-ex">EXERCISE · Needs Assistance</span>
+                          <strong>SrA J. Carter · Bldg 420 East Wing</strong>
+                        </div>
+                        <div class="muted" id="demo-assist-meta">Two-Way SMS (Reply 3) · Unit: 82nd Civil Engineer Sq · Assigned COR: MSgt R. Alvarez</div>
+                      </div>
+                      <button id="btn-demo-notify-cor" class="btn btn-ex btn-sm" type="button" onclick="notifyDemoCssCor()">Notify CSS / COR</button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 9B. SCHEDULED ALERTS DEDICATED PAGE (ARC-277 CH-43..CH-52) -->
+        <section id="view-scheduled" class="view-panel" aria-label="Scheduled Alerts">
+          <div class="card stack-sm">
+            <div class="section-head" style="margin-bottom:6px;">
+              <div>
+                <h2 class="section-title">Scheduled Alerts</h2>
+                <div class="section-sub">Upcoming, recurring, paused and completed schedules</div>
+              </div>
+              <div class="row-gap" style="flex-wrap:wrap;">
+                <input id="sched-search" class="input" type="search" aria-label="Search scheduled alerts" placeholder="Search scheduled alerts" style="width:220px; min-height:32px; padding:4px 9px;" oninput="renderScheduledAlertsPage()" />
+                <span id="sched-new-btn-slot"><button id="btn-sched-new" class="btn btn-primary btn-sm" type="button" onclick="openScheduleAlertComposer()">+ Schedule Alert</button></span>
+              </div>
+            </div>
+
+            <div class="row-between sched-filter-bar" style="flex-wrap:wrap; gap:8px;">
+              <div class="chip-row" id="sched-status-filters" role="group" aria-label="Filter by schedule status"></div>
+              <div class="chip-row" id="sched-mode-filters" role="group" aria-label="Filter by schedule mode"></div>
+            </div>
+            <div id="sched-result-count" class="muted" role="status" aria-live="polite" style="font-size:12px;"></div>
+
+            <div class="table-wrap">
+              <table id="sched-table" class="data-table sched-data-table">
+                <thead>
+                  <tr>
+                    <th scope="col">Scheduled Alert</th>
+                    <th scope="col">Mode</th>
+                    <th scope="col">Next Run</th>
+                    <th scope="col">Recurrence</th>
+                    <th scope="col">Target Scope</th>
+                    <th scope="col" class="sched-col-hide-1024">Channels</th>
+                    <th scope="col" class="sched-col-hide-1024">Created By</th>
+                    <th scope="col">Status</th>
+                    <th scope="col">Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="sched-tbody"></tbody>
+              </table>
+            </div>
+            <div id="sched-empty" class="card-subtle row-between hidden">
+              <span class="muted">No scheduled alerts match these filters.</span>
+              <button class="btn btn-sm" type="button" onclick="clearScheduledFilters()">Clear filters</button>
+            </div>
           </div>
         </section>
 
@@ -1764,6 +1782,11 @@
               <div class="row-between" style="margin-bottom:12px; flex-wrap:wrap; gap:8px;">
                 <div class="row-gap" style="flex-wrap:wrap;">
                   <input id="grp-search" class="input" type="search" aria-label="Search recipient groups" placeholder="Search groups..." style="width:200px; min-height:30px; padding:4px 9px;" oninput="renderGroups()" />
+                  <div class="chip-row" id="grp-type-filters" role="group" aria-label="Filter groups by type">
+                    <button class="chip-toggle active" type="button" data-grp-type="all" aria-pressed="true" onclick="setGroupTypeFilter('all')">All</button>
+                    <button class="chip-toggle" type="button" data-grp-type="Assigned" aria-pressed="false" onclick="setGroupTypeFilter('Assigned')">Assigned</button>
+                    <button class="chip-toggle" type="button" data-grp-type="Opt-In" aria-pressed="false" onclick="setGroupTypeFilter('Opt-In')">Opt-In</button>
+                  </div>
                   <span id="grp-scope-slot"></span>
                 </div>
                 <button id="btn-new-group" class="btn btn-primary btn-sm" type="button" onclick="openAddGroupModal()">+ New Group</button>
@@ -2336,6 +2359,32 @@
                 <div class="profile-detail-row"><span class="muted">Devices</span><strong><span class="device-badge-gfe">GFE · MDM Verified</span></strong></div>
               </div>
 
+              <!-- Moved from Command Dashboard (CH-03): My Devices, My Access, Apps & Downloads -->
+              <div id="profile-my-devices" class="card-subtle stack-sm">
+                <strong style="font-size:13px;">My Devices</strong>
+                <div class="profile-detail-row"><span>GFE Workstation · WS-CP-02</span><span class="pill pill-p3">Online</span></div>
+                <div class="profile-detail-row"><span>GFE Mobile · iPhone 15 (MDM)</span><span class="pill pill-blue">CAC Derived</span></div>
+              </div>
+
+              <div id="profile-my-access" class="card-subtle stack-sm">
+                <strong style="font-size:13px;">My Access</strong>
+                <div class="profile-detail-row"><span class="muted">Scenario Access</span><strong>All 11 AFMAN 10-207 Table 4.1 Scenarios</strong></div>
+                <div class="profile-detail-row"><span class="muted">QRC Series</span><strong>100 through 700</strong></div>
+                <div class="profile-detail-row"><span class="muted">Template &amp; Draft Access</span><strong>Full Watch-Floor Access</strong></div>
+              </div>
+
+              <div id="profile-downloads" class="card-subtle stack-sm">
+                <strong style="font-size:13px;">Apps &amp; Downloads</strong>
+                <div class="row-between">
+                  <div><strong style="font-size:12.5px;">Ping Alert Desktop Client (Windows MSI)</strong><div class="muted">GPO / SCCM silent installer</div></div>
+                  <button class="btn btn-primary btn-sm" type="button" onclick="showToast('Prepared Desktop Client MSI installer')">Download</button>
+                </div>
+                <div class="row-between">
+                  <div><strong style="font-size:12.5px;">Mobile App MDM Configuration</strong><div class="muted">iOS &amp; Android GFE / BYOD profile</div></div>
+                  <button class="btn btn-sm" type="button" onclick="showToast('Prepared Mobile MDM profile')">Download</button>
+                </div>
+              </div>
+
               <div class="card-subtle stack-sm">
                 <div>
                   <strong style="font-size:13px;">Session Persistence &amp; Clean Reset</strong>
@@ -2702,37 +2751,101 @@
     </div>
   </div>
 
+  <!-- Fully Editable Launch Modal (ARC-277 CH-33 + ARC-278 + ARC-279) -->
   <div id="modal-launch" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="launch-title">
-    <div id="launch-box" class="modal-dialog modal-p1">
+    <div id="launch-box" class="modal-dialog modal-lg modal-p1">
       <div class="modal-header">
-        <div><h2 class="modal-title" id="launch-title" tabindex="-1">Launch Scenario</h2><div class="muted" id="launch-sub">Linked QRC opens automatically upon dispatch</div></div>
-        <span class="pill pill-p1-solid" id="launch-pill">P1</span>
+        <div>
+          <h2 class="modal-title" id="launch-title" tabindex="-1">Launch QRC Alert</h2>
+          <div class="muted" id="launch-sub">Live edits apply to this launch only and do not overwrite the saved QRC</div>
+        </div>
+        <div class="row-gap">
+          <span id="launch-edited-badge" class="pill pill-p2 hidden">Edited for this launch</span>
+          <button id="launch-reset-btn" class="btn btn-sm hidden" type="button" onclick="resetLaunchModalToBaseline()">Reset to saved QRC</button>
+          <button id="launch-edit-toggle" class="btn btn-sm" type="button" aria-pressed="true" onclick="toggleLaunchEditMode()">Edit Fields</button>
+          <span class="pill pill-p1-solid" id="launch-pill">P1</span>
+        </div>
       </div>
-      <div class="modal-body">
+      <div class="modal-body stack-sm">
         <div id="launch-concurrent-warn" class="card-subtle hidden" role="alert" style="background:var(--p2-bg); border-color:var(--p2-border); color:var(--p2-ink); font-size:12.5px;"></div>
         <div class="card-subtle">
-          <div class="row-between"><strong id="launch-sc-name" style="font-size:15px;">Active Shooter / Lockdown</strong><strong id="launch-sc-count" style="font-size:17px;">2,480 personnel</strong></div>
+          <div class="row-between"><strong id="launch-sc-name" style="font-size:14.5px;">Active Shooter / Lockdown</strong><strong id="launch-sc-count" style="font-size:17px;">2,480 personnel</strong></div>
           <div class="muted" id="launch-sc-zone" style="margin-top:3px;">Building 420 Area · QRC 400-01</div>
+        </div>
+
+        <!-- Editable Subject / Headline & Alert Message Body -->
+        <div class="stack-sm">
+          <div>
+            <label class="field-label" for="launch-subject-input">Subject / Headline</label>
+            <input id="launch-subject-input" class="input" type="text" autocomplete="off" oninput="onLaunchFieldEdited()" />
+          </div>
+          <div>
+            <label class="field-label" for="launch-body-input">Alert Message Body</label>
+            <textarea id="launch-body-input" class="textarea" rows="3" oninput="onLaunchFieldEdited()"></textarea>
+          </div>
+        </div>
+
+        <!-- Interactive Target Groups, Individual Recipients & Include Dependents -->
+        <div class="card-subtle stack-sm">
+          <div class="row-between">
+            <span class="field-label" style="margin:0;">Target Groups</span>
+            <label style="display:inline-flex; align-items:center; gap:6px; font-size:12.5px; font-weight:600; cursor:pointer;">
+              <input type="checkbox" id="launch-include-dependents" onchange="onLaunchDependentsToggle()" />
+              Include Dependents
+            </label>
+          </div>
+          <div class="chip-row" id="launch-group-chips" role="group" aria-label="Launch target groups"></div>
+          <div class="stack-sm" style="gap:4px;">
+            <div class="row-between">
+              <label class="field-label" for="launch-ind-search" style="margin:0;">Individual Recipients <span id="launch-ind-count" class="muted" style="font-weight:500;">(0 selected)</span></label>
+            </div>
+            <div id="launch-ind-chips" class="chip-row"></div>
+            <input id="launch-ind-search" class="input" type="search" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="Search directory people to add to this launch…" style="min-height:28px; padding:3px 8px; font-size:12px;" oninput="renderLaunchIndividuals()" />
+            <div id="launch-ind-list" class="ind-picker-list hidden" role="listbox" aria-label="Launch individual recipients"></div>
+          </div>
         </div>
 
         <!-- 100-Mile Ring Option for Active Shooter / Lockdown -->
         <div id="launch-100mi-row" class="card-subtle hidden">
           <label style="display:flex; align-items:center; justify-content:space-between; gap:8px; cursor:pointer; font-size:12.5px; font-weight:600;">
             <span>Include 100-Mile Off-Base Warning Ring (+3,904 personnel &amp; families)</span>
-            <input type="checkbox" id="launch-100mi-chk" onchange="syncLaunchCount()" />
+            <input type="checkbox" id="launch-100mi-chk" onchange="syncLaunchCount(); onLaunchFieldEdited();" />
           </label>
           <div style="margin-top:6px; padding-top:6px; border-top:1px dashed var(--border); font-size:12px; color:var(--ink-2);">
             <strong>QRC step:</strong> Notify the Air Force Service Watch Cell (AFWSC) within the reporting window.
           </div>
         </div>
 
-        <div><span class="field-label">Channels</span><div class="chip-row" id="launch-ch-list"></div></div>
-        <div><span class="field-label">Alert Languages</span><div class="chip-row" id="launch-lang-list"></div></div>
+        <!-- Interactive Toggleable Delivery Channels & Alert Languages -->
+        <div><span class="field-label">Delivery Channels (click to toggle for this launch)</span><div class="chip-row" id="launch-ch-list" role="group" aria-label="Launch delivery channels"></div></div>
+        <div><span class="field-label">Alert Languages (defaults to saved selection)</span><div class="chip-row" id="launch-lang-list" role="group" aria-label="Launch alert languages"></div></div>
+
+        <!-- Auto-Matched Desktop Pop-Up + Preview + Response Options + Sound -->
+        <div class="card-subtle stack-sm">
+          <div class="row-between" style="flex-wrap:wrap; gap:6px;">
+            <label class="field-label" for="launch-popup-sel" style="margin:0;">Desktop Window Pop-Up</label>
+            <button id="btn-launch-popup-preview" class="btn btn-primary btn-sm" type="button" onclick="previewLaunchDesktopNotification()">Preview Desktop Notification</button>
+          </div>
+          <select id="launch-popup-sel" class="select" onchange="onLaunchFieldEdited()"></select>
+          <div class="stack-sm" style="gap:4px;">
+            <div class="row-between">
+              <span class="field-label" style="margin:0;">Response Options (1–4)</span>
+              <button id="btn-launch-add-resp" class="btn btn-sm" type="button" onclick="addLaunchResponseOption()">+ Add Option</button>
+            </div>
+            <div id="launch-response-options" class="resp-options-editor"></div>
+          </div>
+          <label style="display:inline-flex; align-items:center; gap:6px; font-size:12.5px; font-weight:600; cursor:pointer;">
+            <input type="checkbox" id="launch-sound-toggle" onchange="onLaunchFieldEdited()" />
+            Play Alert Sound (&le;3s)
+          </label>
+        </div>
 
         <div class="card-subtle row-between">
           <div><strong style="font-size:12.5px;">Emergency Override (Bypass Silent / DND)</strong><div class="muted" id="launch-ov-sub">OFF by default · Requires second confirmation</div></div>
           <button id="launch-ov-btn" class="toggle-pill danger" type="button" aria-pressed="false" onclick="requestOverride('launch')"><span id="launch-ov-lbl">OFF</span><span class="sw-track"><span class="sw-knob"></span></span></button>
         </div>
+
+        <div id="launch-summary-line" class="card-subtle" style="font-size:12.5px; font-weight:600;">Sending to: 2,480 personnel · Building 420 Area · LIVE</div>
 
         <label style="display:flex; align-items:flex-start; gap:8px; cursor:pointer; font-size:13px; font-weight:600; padding:10px 12px; border:1px solid var(--border-strong); border-radius:8px;">
           <input type="checkbox" id="launch-verify-chk" style="margin-top:2px;" onchange="syncLaunchGate()" />
@@ -2823,18 +2936,18 @@
   </div>
 
   <div id="modal-save-geo" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="save-geo-title"><div class="modal-dialog"><div class="modal-header"><h2 class="modal-title" id="save-geo-title" tabindex="-1">Save Geofence</h2></div><div class="modal-body"><div><label class="field-label" for="sgeo-name">Name</label><input id="sgeo-name" class="input" type="text" /></div><div><label class="field-label" for="sgeo-prio">Priority</label><select id="sgeo-prio" class="select"><option value="P1">P1 Critical</option><option value="P2">P2 Warning</option><option value="Operational">Operational</option></select></div></div><div class="modal-footer modal-footer-split"><button class="btn" type="button" onclick="closeModal('modal-save-geo')">Cancel</button><button class="btn btn-primary" type="button" onclick="confirmSaveGeofence()">Save</button></div></div></div>
-  <div id="modal-template" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="tpl-modal-title"><div class="modal-dialog modal-lg"><div class="modal-header"><h2 class="modal-title" id="tpl-modal-title" tabindex="-1">New Template</h2></div><div class="modal-body"><div class="grid-2"><div><label class="field-label" for="mtpl-name">Name</label><input id="mtpl-name" class="input" type="text" autocomplete="off" spellcheck="false" autocapitalize="off" autocorrect="off" oninput="document.getElementById('mtpl-error').classList.add('hidden')" /></div><div><label class="field-label" for="mtpl-prio">Priority</label><select id="mtpl-prio" class="select"><option value="Life Safety">Life Safety</option><option value="Urgent" selected>Urgent</option><option value="Advisory">Advisory</option><option value="Routine">Routine</option></select></div></div><div><label class="field-label" for="mtpl-duty">Long Message</label><textarea id="mtpl-duty" class="textarea" rows="2" spellcheck="false" autocapitalize="off" autocorrect="off" oninput="document.getElementById('mtpl-error').classList.add('hidden')"></textarea></div><div><label class="field-label" for="mtpl-pers">Condensed SMS</label><textarea id="mtpl-pers" class="textarea" rows="2" spellcheck="false" autocapitalize="off" autocorrect="off"></textarea></div><div><span class="field-label">Target Groups / Units</span><div class="chip-row" id="mtpl-group-chips" role="group" aria-label="Template target groups"></div></div><div><label class="field-label" for="mtpl-ind-search">Individual People <span id="mtpl-ind-count" class="muted" style="font-weight:500;">(0 selected)</span></label><div id="mtpl-ind-selected" class="chip-row" style="margin-bottom:6px;" aria-label="Selected template individuals"></div><input id="mtpl-ind-search" class="input" type="search" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="Filter directory personnel by name or unit…" oninput="renderTemplateModalIndividuals()" /><div id="mtpl-ind-list" class="ind-picker-list" role="listbox" aria-label="Selectable directory personnel"></div></div><div><span class="field-label">Delivery Channels</span><div class="chip-row" id="mtpl-channel-chips" role="group" aria-label="Template delivery channels"></div></div><div><span class="field-label">Second Language</span><div class="chip-row" id="mtpl-lang-chips" role="group" aria-label="Template languages"></div></div><div id="mtpl-error" class="gis-inline-error hidden" role="alert" aria-live="polite"></div></div><div class="modal-footer modal-footer-split"><button class="btn" type="button" onclick="closeModal('modal-template')">Cancel</button><button id="btn-mtpl-save" class="btn btn-primary" type="button" onclick="saveTemplate()">Save</button></div></div></div>
+  <div id="modal-template" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="tpl-modal-title"><div class="modal-dialog modal-lg"><div class="modal-header"><h2 class="modal-title" id="tpl-modal-title" tabindex="-1">New Template</h2></div><div class="modal-body"><div class="grid-2"><div><label class="field-label" for="mtpl-name">Name</label><input id="mtpl-name" class="input" type="text" autocomplete="off" spellcheck="false" autocapitalize="off" autocorrect="off" oninput="document.getElementById('mtpl-error').classList.add('hidden')" /></div><div><label class="field-label" for="mtpl-prio">Severity</label><select id="mtpl-prio" class="select"><option value="Life Safety">Life Safety</option><option value="Urgent" selected>Urgent</option><option value="Advisory">Advisory</option><option value="Routine">Routine</option></select></div></div><div><label class="field-label" for="mtpl-duty">Long Message</label><textarea id="mtpl-duty" class="textarea" rows="2" spellcheck="false" autocapitalize="off" autocorrect="off" oninput="document.getElementById('mtpl-error').classList.add('hidden')"></textarea></div><div><label class="field-label" for="mtpl-pers">Condensed SMS</label><textarea id="mtpl-pers" class="textarea" rows="2" spellcheck="false" autocapitalize="off" autocorrect="off"></textarea></div><div class="row-between"><div><span class="field-label" style="margin:0;">Target Groups / Units</span></div><label style="display:inline-flex; align-items:center; gap:6px; font-size:12.5px; font-weight:600; cursor:pointer;"><input type="checkbox" id="mtpl-include-dependents" checked /> Include Dependents</label></div><div class="chip-row" id="mtpl-group-chips" role="group" aria-label="Template target groups"></div><div><label class="field-label" for="mtpl-ind-search">Individual People <span id="mtpl-ind-count" class="muted" style="font-weight:500;">(0 selected)</span></label><div id="mtpl-ind-selected" class="chip-row" style="margin-bottom:6px;" aria-label="Selected template individuals"></div><input id="mtpl-ind-search" class="input" type="search" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="Filter directory personnel by name or unit…" oninput="renderTemplateModalIndividuals()" /><div id="mtpl-ind-list" class="ind-picker-list" role="listbox" aria-label="Selectable directory personnel"></div></div><div><span class="field-label">Delivery Channels</span><div class="chip-row" id="mtpl-channel-chips" role="group" aria-label="Template delivery channels"></div></div><div><span class="field-label">Alert Languages</span><div class="chip-row" id="mtpl-lang-chips" role="group" aria-label="Template languages"></div></div><div><span class="field-label">Target Devices</span><div class="chip-row" id="mtpl-device-chips" role="group" aria-label="Template target devices"></div></div><div class="grid-2"><div><label class="field-label" for="mtpl-popup-sel">Matched Desktop Pop-Up</label><select id="mtpl-popup-sel" class="select"></select></div><div style="display:flex; align-items:flex-end;"><label style="display:inline-flex; align-items:center; gap:6px; font-size:12.5px; font-weight:600; cursor:pointer; padding-bottom:6px;"><input type="checkbox" id="mtpl-sound-toggle" /> Play Alert Sound (&le;3s)</label></div></div><div><div class="row-between" style="margin-bottom:4px;"><span class="field-label" style="margin:0;">Response Options (1–4)</span><button id="btn-mtpl-add-resp" class="btn btn-sm" type="button" onclick="addTemplateModalResponseOption()">+ Add Option</button></div><div id="mtpl-response-options" class="resp-options-editor"></div></div><div id="mtpl-error" class="gis-inline-error hidden" role="alert" aria-live="polite"></div></div><div class="modal-footer modal-footer-split"><button class="btn" type="button" onclick="closeModal('modal-template')">Cancel</button><button id="btn-mtpl-save" class="btn btn-primary" type="button" onclick="saveTemplate()">Save</button></div></div></div>
   <div id="modal-scenario" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="sc-modal-title"><div class="modal-dialog"><div class="modal-header"><h2 class="modal-title" id="sc-modal-title" tabindex="-1">New Scenario</h2></div><div class="modal-body"><div class="grid-2"><div><label class="field-label" for="msc-name">Name</label><input id="msc-name" class="input" type="text" /></div><div><label class="field-label" for="msc-prio">Priority</label><select id="msc-prio" class="select"><option value="P1">P1 Critical</option><option value="P2" selected>P2 Warning</option></select></div></div><div class="grid-2"><div><label class="field-label" for="msc-zone">Scope</label><input id="msc-zone" class="input" type="text" value="Installation Perimeter" /></div><div><label class="field-label" for="msc-cnt">Targets</label><input id="msc-cnt" class="input" type="number" value="1200" /></div></div></div><div class="modal-footer modal-footer-split"><button class="btn" type="button" onclick="closeModal('modal-scenario')">Cancel</button><button class="btn btn-primary" type="button" onclick="saveScenario()">Save</button></div></div></div>
-  <!-- QRC Add / Edit Modal (ARC-266) -->
+  <!-- Full QRC Pre-Configuration Builder Modal (ARC-278) -->
   <div id="modal-qrc-editor" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="qrc-modal-title">
     <div class="modal-dialog modal-lg">
       <div class="modal-header">
         <div>
           <h2 class="modal-title" id="qrc-modal-title" tabindex="-1">Add QRC</h2>
-          <div class="muted" id="qrc-modal-sub">AFMAN 10-207 QRC Series 100–700 checklist editor</div>
+          <div class="muted" id="qrc-modal-sub">Pre-configure targeting, channels, languages, pop-up, response options, and checklist steps</div>
         </div>
       </div>
-      <div class="modal-body">
+      <div class="modal-body stack-sm">
         <div class="grid-2">
           <div>
             <label class="field-label" for="mqrc-name">QRC Title / Name</label>
@@ -2859,13 +2972,89 @@
             <input id="mqrc-id" class="input" type="text" autocomplete="off" spellcheck="false" autocapitalize="off" autocorrect="off" placeholder="e.g., 400-02" oninput="clearQrcEditorError()" />
           </div>
           <div>
-            <label class="field-label" for="mqrc-ref">Reference</label>
-            <input id="mqrc-ref" class="input" type="text" autocomplete="off" spellcheck="false" autocapitalize="off" autocorrect="off" placeholder="e.g., AFMAN 10-207" />
+            <label class="field-label" for="mqrc-severity">Severity</label>
+            <select id="mqrc-severity" class="select">
+              <option value="Life Safety">Life Safety (P1)</option>
+              <option value="Urgent">Urgent (P2)</option>
+              <option value="Advisory">Advisory</option>
+              <option value="Routine">Routine</option>
+            </select>
           </div>
           <div>
             <label class="field-label" for="mqrc-scid">Linked Scenario</label>
             <select id="mqrc-scid" class="select"></select>
           </div>
+        </div>
+        <div class="grid-2">
+          <div>
+            <label class="field-label" for="mqrc-ref">Reference</label>
+            <input id="mqrc-ref" class="input" type="text" autocomplete="off" spellcheck="false" autocapitalize="off" autocorrect="off" placeholder="e.g., AFMAN 10-207" />
+          </div>
+          <div style="display:flex; align-items:flex-end; gap:14px; padding-bottom:6px; flex-wrap:wrap;">
+            <label style="display:inline-flex; align-items:center; gap:6px; font-size:12.5px; font-weight:600; cursor:pointer;">
+              <input type="checkbox" id="mqrc-pin-home" checked />
+              Pin to Command Home Quick-Launch
+            </label>
+            <label style="display:inline-flex; align-items:center; gap:6px; font-size:12.5px; font-weight:600; cursor:pointer;">
+              <input type="checkbox" id="mqrc-include-dependents" checked />
+              Include Dependents
+            </label>
+          </div>
+        </div>
+        <!-- Pre-populated Subject & Body -->
+        <div class="grid-2">
+          <div>
+            <label class="field-label" for="mqrc-subject">Pre-populated Alert Subject / Headline</label>
+            <input id="mqrc-subject" class="input" type="text" autocomplete="off" placeholder="Alert headline pre-filled on launch" />
+          </div>
+          <div>
+            <label class="field-label" for="mqrc-popup-sel">Auto-Matched Desktop Pop-Up</label>
+            <select id="mqrc-popup-sel" class="select"></select>
+          </div>
+        </div>
+        <div>
+          <label class="field-label" for="mqrc-body">Pre-populated Alert Message Body</label>
+          <textarea id="mqrc-body" class="textarea" rows="2" placeholder="For Sheppard AFB. Pre-populated alert message body..."></textarea>
+        </div>
+        <!-- Target Groups & Individuals -->
+        <div>
+          <span class="field-label">Saved Target Groups</span>
+          <div class="chip-row" id="mqrc-group-chips" role="group" aria-label="QRC target groups"></div>
+        </div>
+        <div>
+          <label class="field-label" for="mqrc-ind-search">Saved Individual Recipients <span id="mqrc-ind-count" class="muted" style="font-weight:500;">(0 selected)</span></label>
+          <div id="mqrc-ind-selected" class="chip-row" style="margin-bottom:4px;"></div>
+          <input id="mqrc-ind-search" class="input" type="search" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="Search directory personnel…" style="min-height:28px; padding:3px 8px;" oninput="renderQrcModalIndividuals()" />
+          <div id="mqrc-ind-list" class="ind-picker-list" role="listbox" aria-label="QRC directory personnel"></div>
+        </div>
+        <!-- Delivery Channels, Alert Languages, Target Devices -->
+        <div>
+          <span class="field-label">Saved Delivery Channels</span>
+          <div class="chip-row" id="mqrc-channel-chips" role="group" aria-label="QRC delivery channels"></div>
+        </div>
+        <div>
+          <span class="field-label">Saved Alert Languages (toggleable, never locked all-on)</span>
+          <div class="chip-row" id="mqrc-lang-chips" role="group" aria-label="QRC alert languages"></div>
+        </div>
+        <div class="grid-2">
+          <div>
+            <span class="field-label">Target Devices</span>
+            <div class="chip-row" id="mqrc-device-chips" role="group" aria-label="QRC target devices"></div>
+          </div>
+          <div style="display:flex; align-items:flex-end; padding-bottom:4px;">
+            <label style="display:inline-flex; align-items:center; gap:6px; font-size:12.5px; font-weight:600; cursor:pointer;">
+              <input type="checkbox" id="mqrc-sound-toggle" />
+              Play Alert Sound (&le;3s)
+            </label>
+          </div>
+        </div>
+        <!-- Up to 4 Response Options -->
+        <div>
+          <div class="row-between" style="margin-bottom:4px;">
+            <span class="field-label" style="margin:0;">Saved Response Options (1–4)</span>
+            <button id="btn-mqrc-add-resp" class="btn btn-sm" type="button" onclick="addQrcModalResponseOption()">+ Add Option</button>
+          </div>
+          <div id="mqrc-response-options" class="resp-options-editor"></div>
         </div>
         <div>
           <div class="row-between" style="margin-bottom:4px;">
@@ -3539,23 +3728,73 @@
 
   <div id="toast" class="toast hidden" role="status" aria-live="polite" aria-hidden="true">
     <span id="toast-msg" class="toast-msg"></span>
+    <button id="toast-action-btn" class="btn btn-sm toast-action-btn hidden" type="button"></button>
     <span id="toast-queue-cnt" class="toast-queue-cnt hidden"></span>
     <button id="toast-dismiss-btn" class="toast-dismiss-btn" type="button" aria-label="Dismiss notification" onclick="dismissCurrentToast()">&times;</button>
   </div>
 
-  <!-- Delete Local Desktop Pop-Up Confirmation Dialog (ARC-272) -->
+  <!-- Delete Pop-Up Confirmation Dialog -->
   <div id="modal-popup-delete" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="popup-del-title">
     <div class="modal-dialog modal-p1">
       <div class="modal-header">
-        <h2 class="modal-title" id="popup-del-title" tabindex="-1" style="color:var(--p1-ink);">Delete Local Pop-Up Template</h2>
+        <h2 class="modal-title" id="popup-del-title" tabindex="-1" style="color:var(--p1-ink);">Delete Pop-Up Template</h2>
       </div>
       <div class="modal-body">
         <p id="popup-del-msg" style="margin:0;"></p>
-        <div class="card-subtle" style="font-size:12px;">MAJCOM baselines are never affected. This removes only the selected local template.</div>
+        <div class="card-subtle" style="font-size:12px;">This removes only the selected desktop pop-up template.</div>
       </div>
       <div class="modal-footer modal-footer-split">
         <button id="btn-popup-del-cancel" class="btn btn-safety-cancel" type="button" onclick="closeModal('modal-popup-delete')">Cancel</button>
         <button id="btn-popup-del-confirm" class="btn btn-p1 btn-safety" type="button" onclick="window.DesktopPopups && window.DesktopPopups.confirmDeleteLocal()">Delete</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ARC-277 CH-14: Acknowledge CAP Warning / System Fault Confirmation Modal -->
+  <div id="modal-cap-ack" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="cap-ack-title">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <h2 class="modal-title" id="cap-ack-title" tabindex="-1">Acknowledge Issue</h2>
+      </div>
+      <div class="modal-body stack-sm">
+        <p id="cap-ack-msg" style="margin:0;">Acknowledge this CAP warning? It leaves Issues and stays in the Events Log.</p>
+        <div id="cap-ack-detail" class="card-subtle" style="font-size:12.5px;"></div>
+      </div>
+      <div class="modal-footer modal-footer-split">
+        <button id="btn-cap-ack-cancel" class="btn" type="button" onclick="closeModal('modal-cap-ack')">Cancel</button>
+        <button id="btn-cap-ack-confirm" class="btn btn-primary" type="button" onclick="confirmAcknowledgeIssue()">Acknowledge</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ARC-277 CH-49: Cancel / Delete Scheduled Alert Confirmation Modal -->
+  <div id="modal-sched-cancel" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="sched-cancel-title">
+    <div class="modal-dialog modal-p1">
+      <div class="modal-header">
+        <h2 class="modal-title" id="sched-cancel-title" tabindex="-1">Cancel scheduled alert?</h2>
+      </div>
+      <div class="modal-body stack-sm">
+        <p id="sched-cancel-summary" class="card-subtle" style="margin:0; font-size:12.5px;"></p>
+      </div>
+      <div class="modal-footer modal-footer-split">
+        <button id="btn-sched-keep" class="btn" type="button" onclick="closeModal('modal-sched-cancel')">Keep Scheduled</button>
+        <button id="btn-sched-cancel-confirm" class="btn btn-p1 btn-safety" type="button" onclick="confirmCancelScheduledAlert()">Cancel Scheduled Alert</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ARC-277 CH-49: Pause Recurring Schedule Confirmation Modal -->
+  <div id="modal-sched-pause" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="sched-pause-title">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <h2 class="modal-title" id="sched-pause-title" tabindex="-1">Pause Recurring Schedule</h2>
+      </div>
+      <div class="modal-body">
+        <p id="sched-pause-msg" style="margin:0;"></p>
+      </div>
+      <div class="modal-footer modal-footer-split">
+        <button id="btn-sched-pause-cancel" class="btn" type="button" onclick="closeModal('modal-sched-pause')">Cancel</button>
+        <button id="btn-sched-pause-confirm" class="btn btn-primary" type="button" onclick="confirmToggleRecurringPause()">Pause</button>
       </div>
     </div>
   </div>
@@ -3665,6 +3904,7 @@
   <script src="./alert-translations.js"></script>
   <script src="./app.js"></script>
   <script src="./window-popups.js"></script>
+  <script src="./arc277-bundle.js"></script>
   <script src="./storage-idb.js"></script>
   <script src="./roster-service.js"></script>
   <script src="./permissions.js"></script>

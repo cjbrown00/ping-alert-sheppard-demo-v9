@@ -957,7 +957,9 @@
       groups: typeof groups !== 'undefined' ? groups : [],
       shiftReviews: window.__arc275ShiftReviews || null,
       shiftRecords: window.__arc275ShiftRecords || null,
-      voiceLexicon: window.__arc275VoiceLexicon || null
+      voiceLexicon: window.__arc275VoiceLexicon || null,
+      qrcSeries: typeof QRC_SERIES !== 'undefined' ? QRC_SERIES : null,
+      templates: typeof templates !== 'undefined' ? templates : null
     };
   }
 
@@ -1065,6 +1067,14 @@
     if (parsed.shiftReviews) window.__arc275ShiftReviews = parsed.shiftReviews;
     if (parsed.shiftRecords) window.__arc275ShiftRecords = parsed.shiftRecords;
     if (parsed.voiceLexicon) window.__arc275VoiceLexicon = parsed.voiceLexicon;
+    if (Array.isArray(parsed.qrcSeries) && parsed.qrcSeries.length > 0 && typeof QRC_SERIES !== 'undefined') {
+      QRC_SERIES.splice(0, QRC_SERIES.length);
+      parsed.qrcSeries.forEach(function (q) { QRC_SERIES.push(q); });
+    }
+    if (Array.isArray(parsed.templates) && parsed.templates.length > 0 && typeof templates !== 'undefined') {
+      templates.splice(0, templates.length);
+      parsed.templates.forEach(function (t) { templates.push(t); });
+    }
     if (parsed.inspectedUserId && users.some(function (u) { return u.id === parsed.inspectedUserId; })) {
       permState.inspectedUserId = parsed.inspectedUserId;
     }
@@ -1325,17 +1335,17 @@
       }
     }
 
-    // DEF-002 (SM-23): Command Home scenario heading for UCC / IG
+    // CH-35: Collapse Command Home Tier 3 QRC section completely for UCC and IG/Auditor
+    var qrcTier = document.getElementById('home-tier-qrc');
+    if (qrcTier) {
+      var hideQrcTier = Boolean(evUser && (evUser.role === 'UCC / Commander' || evUser.role === 'IG / Auditor'));
+      qrcTier.classList.toggle('hidden', hideQrcTier);
+    }
     var scHeading = document.getElementById('home-scenarios-heading');
     var scSub = document.getElementById('home-scenarios-sub');
     if (scHeading && scSub) {
-      if (evUser && (evUser.role === 'UCC / Commander' || evUser.role === 'IG / Auditor')) {
-        scHeading.textContent = 'Emergency Scenarios (Reference)';
-        scSub.textContent = 'Launching base-wide alerts is limited to Command Post operators.';
-      } else {
-        scHeading.textContent = 'Quick-Launch Emergency Scenarios (AFMAN 10-207 Table 4.1)';
-        scSub.textContent = 'Use each scenario\'s Launch button to open its verification gate · Linked QRC opens on dispatch';
-      }
+      scHeading.textContent = 'Launch a QRC Alert';
+      scSub.textContent = 'Each QRC opens its Launch window with its saved targeting, channels and languages. You can edit before launch.';
     }
 
     // DEF-008 (SM-09 / SM-59): Physically remove #btn-add-qrc & #btn-new-scenario from DOM for non-SU/CP Chief
@@ -1376,10 +1386,21 @@
     var ovMismatchBtn = document.getElementById('btn-override-mismatches');
     if (ovMismatchBtn) ovMismatchBtn.classList.toggle('hidden', !canQrc);
 
-    // DEF-002 (SM-22): GIS Launch button hidden for roles without launch capability
-    var gisLaunchBtn = document.getElementById('gis-btn-launch-zone');
-    if (gisLaunchBtn) {
-      gisLaunchBtn.classList.toggle('hidden', !canLaunchBaseWide(evUser, caps));
+    // DEF-002 / PW-CG-33 (SM-22): Physically remove GIS Launch button from DOM when unauthorized
+    var gisLaunchSlot = document.getElementById('gis-launch-btn-slot');
+    if (gisLaunchSlot) {
+      if (canLaunchBaseWide(evUser, caps)) {
+        if (!document.getElementById('gis-btn-launch-zone')) {
+          gisLaunchSlot.innerHTML = '<button id="gis-btn-launch-zone" class="btn btn-p1 btn-safety gis-dock-launch" type="button" onclick="launchGisZone()">Launch Alert for Zone</button>';
+        }
+      } else {
+        gisLaunchSlot.innerHTML = '';
+      }
+    } else {
+      var gisLaunchBtn = document.getElementById('gis-btn-launch-zone');
+      if (gisLaunchBtn) {
+        gisLaunchBtn.classList.toggle('hidden', !canLaunchBaseWide(evUser, caps));
+      }
     }
 
     // FPCON header pill gating
@@ -1470,11 +1491,13 @@
     if (permState.shellDetached) return;
     renderPermissionsView();
     if (typeof window.renderHome === 'function') window.renderHome();
+    if (typeof window.renderScheduledAlertsPage === 'function') window.renderScheduledAlertsPage();
     if (typeof window.renderScenariosAndQrcs === 'function') window.renderScenariosAndQrcs();
     if (typeof window.renderUsers === 'function') window.renderUsers();
     if (typeof window.renderGroups === 'function') window.renderGroups();
     if (typeof window.renderAccountability === 'function') window.renderAccountability();
     if (typeof window.syncComposerRail === 'function') window.syncComposerRail();
+    if (window.DesktopPopups && typeof window.DesktopPopups.renderAll === 'function') window.DesktopPopups.renderAll();
     if (window.ShiftLogs && typeof window.ShiftLogs.renderShiftReviewPanel === 'function') window.ShiftLogs.renderShiftReviewPanel();
   }
 
@@ -2272,7 +2295,9 @@
     var caps = getCapabilities(evUser);
     var isUnitLeader = Boolean(evUser && evUser.role === 'UCC / Commander');
     var q = ((document.getElementById('grp-search') || {}).value || '').trim().toLowerCase();
+    var typeFilter = (typeof state !== 'undefined' && state && state.groupTypeFilter) ? state.groupTypeFilter : 'all';
     var visibleGroups = groups.filter(function (g) {
+      if (typeFilter !== 'all' && g.type !== typeFilter) return false;
       if (q && !(g.name + ' ' + g.source + ' ' + (g.unitOwner || 'WING') + ' ' + (g.memberOrgs || []).join(' ')).toLowerCase().includes(q)) return false;
       return true;
     });

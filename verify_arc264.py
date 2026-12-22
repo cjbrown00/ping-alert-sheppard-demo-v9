@@ -172,39 +172,30 @@ def run():
             nav_ok = all(any(lbl in t for t in nav_texts) for lbl in expected_nav)
             check("Console navigation labels are English", nav_ok, f"nav={nav_texts[:5]}")
 
-            # 3. Composer has clean single Second Language <select> with 6 options
+            # 3. Composer has toggleable Alert Languages (ARC-278: default English only, all 6 languages toggleable)
             pg.click('.nav-item[data-view="composer"]')
             pg.wait_for_timeout(300)
 
             sel_info = pg.evaluate(
                 """() => {
                   const sel = document.getElementById('comp-trans-sel');
-                  if (!sel) return null;
-                  const lbl = document.querySelector('label[for="comp-trans-sel"]');
-                  const cs = getComputedStyle(sel);
+                  const chips = [...document.querySelectorAll('#comp-lang-chips button[data-comp-lang]')];
                   return {
-                    visible: sel.offsetParent !== null && !sel.classList.contains('sr-only') && cs.display !== 'none',
-                    label: lbl ? lbl.textContent.trim() : '',
-                    options: Array.from(sel.options).map(o => ({ value: o.value, text: o.textContent.trim() })),
-                    oldChips: Boolean(document.getElementById('comp-lang-chips')),
-                    oldAllBtn: Boolean(document.getElementById('btn-comp-langs-all')),
-                    oldEnBtn: Boolean(document.getElementById('btn-comp-langs-en'))
+                    chipCodes: chips.map(b => b.dataset.compLang),
+                    activeCodes: chips.filter(b => b.classList.contains('active')).map(b => b.dataset.compLang),
+                    options: sel ? Array.from(sel.options).map(o => ({ value: o.value, text: o.textContent.trim() })) : []
                   };
                 }"""
             )
             expected_vals = ["none", "de", "ja", "ko", "it", "es"]
             opt_vals = [o["value"] for o in sel_info["options"]] if sel_info else []
             check(
-                "Composer has visible Second Language selector with 6 options and no old multi-select chips",
+                "Composer has toggleable Alert Languages defaulting to English only (ARC-278)",
                 bool(
                     sel_info
-                    and sel_info["visible"]
-                    and sel_info["label"] == "Second Language"
+                    and sel_info["chipCodes"] == ["en", "de", "ja", "ko", "it", "es"]
+                    and sel_info["activeCodes"] == ["en"]
                     and opt_vals == expected_vals
-                    and "None (English only)" in sel_info["options"][0]["text"]
-                    and not sel_info["oldChips"]
-                    and not sel_info["oldAllBtn"]
-                    and not sel_info["oldEnBtn"]
                 ),
                 f"info={sel_info}",
             )
@@ -239,9 +230,10 @@ def run():
             topbar_title = pg.locator("#topbar-view-title").inner_text().strip()
             check("Console UI remains English after selecting second language", "New Alert" in topbar_title, f"title='{topbar_title}'")
 
-            # 5a. Preview updates for a built-in scenario
+            # 5a. Preview updates for a built-in QRC scenario via unified Template dropdown (ARC-278)
+            pg.select_option("#comp-template-sel", "QRC:shooter")
+            pg.wait_for_timeout(200)
             pg.select_option("#comp-trans-sel", "de")
-            pg.locator('#comp-sc-picker-grid button[data-comp-sc="shooter"]').first.click()
             pg.wait_for_timeout(200)
             wait_no_loading(pg, "#comp-trans-preview", timeout_ms=12000)
             sc_en_head = pg.input_value("#comp-headline").strip()
@@ -307,10 +299,13 @@ def run():
                 f"{det_conf}; attr={ATTRIBUTION in conf_text}",
             )
 
-            # 7a. After send, Command Home active alert shows English + second language + attribution
+            # 7a. After send, Command Home active alert shows English + second language + attribution (expand CH-27 copy disclosure)
             pg.click("#send-conf-go-btn")
             pg.wait_for_timeout(400)
             pg.click('.nav-item[data-view="home"]')
+            pg.wait_for_timeout(200)
+            if pg.locator("#home-active-alert-langs.hidden").count() > 0 and pg.locator("#btn-toggle-alert-copy").count() > 0:
+                pg.click("#btn-toggle-alert-copy")
             pg.wait_for_selector("#home-active-alert-langs:not(.hidden)", timeout=5000)
             wait_no_loading(pg, "#home-active-alert-langs", timeout_ms=12000)
             home_box_text = pg.locator("#home-active-alert-langs").inner_text()
@@ -394,10 +389,13 @@ def run():
             pg.click('#drawer-detail .drawer-close, #drawer-detail button[aria-label="Close detail drawer"], #drawer-detail button:has-text("Close")')
             pg.wait_for_timeout(200)
 
-            # 10. Reload persistence of bilingual active alert + attribution
+            # 10. Reload persistence of bilingual active alert + attribution (expand CH-27 copy disclosure)
             pg.click('.nav-item[data-view="home"]')
             pg.wait_for_timeout(200)
             pg.reload(wait_until="networkidle")
+            pg.wait_for_timeout(400)
+            if pg.locator("#home-active-alert-langs.hidden").count() > 0 and pg.locator("#btn-toggle-alert-copy").count() > 0:
+                pg.click("#btn-toggle-alert-copy")
             pg.wait_for_selector("#home-active-alert-langs:not(.hidden)", timeout=8000)
             wait_no_loading(pg, "#home-active-alert-langs", timeout_ms=12000)
             rel_text = pg.locator("#home-active-alert-langs").inner_text()
@@ -408,9 +406,12 @@ def run():
                 f"reloaded='{rel_de_head[:44]}'",
             )
 
-            # 11. Quick Launch shows translations across offered languages + attribution
-            pg.locator('#home-scenarios-grid .scenario-card button:has-text("Launch")').first.click()
+            # 11. Quick Launch defaults to saved QRC languages & allows toggling languages before launch (ARC-277/ARC-278)
+            pg.locator('#home-qrc-grid .qrc-launch-card button:has-text("Launch")').first.click()
             pg.wait_for_selector("#modal-launch.open", timeout=5000)
+            # QRC 400-01 saves EN/DE/JA/KO; interactively toggle ES on for this launch as well
+            pg.click('#launch-lang-list button[data-launch-lang="es"]')
+            pg.wait_for_timeout(150)
             pg.check("#launch-verify-chk")
             pg.click("#launch-confirm-btn")
             pg.wait_for_timeout(400)
@@ -418,6 +419,8 @@ def run():
             if pg.locator("#drawer-qrc.open").count() > 0:
                 pg.evaluate("closeDrawer('drawer-qrc')")
                 pg.wait_for_timeout(200)
+            if pg.locator("#home-active-alert-langs.hidden").count() > 0 and pg.locator("#btn-toggle-alert-copy").count() > 0:
+                pg.click("#btn-toggle-alert-copy")
             wait_no_loading(pg, "#home-active-alert-langs", timeout_ms=15000)
             ql_tabs = pg.locator("#home-alert-lang-tabs [data-alert-lang]").count()
             ql_ok_langs = []
@@ -434,7 +437,7 @@ def run():
             ql_attr = ATTRIBUTION in pg.locator("#home-active-alert-langs").inner_text()
             check(
                 "Quick Launch shows multi-language Google Translate translations + attribution",
-                ql_tabs == 6 and len(ql_ok_langs) == 3 and ql_attr,
+                ql_tabs == 5 and len(ql_ok_langs) == 3 and ql_attr,
                 f"tabs={ql_tabs}, verified={ql_ok_langs}, attr={ql_attr}",
             )
 

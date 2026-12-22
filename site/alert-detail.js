@@ -192,16 +192,18 @@
     var curLang = (selectedLang && langs.includes(selectedLang)) ? selectedLang : (langs[0] || 'en');
     if (typeof state !== 'undefined') state._detailDrawerState = { type: 'alert', id: rec.id, lang: curLang };
 
-    if (langs.length === 2 && typeof window.ensureAlertTranslationsAsync === 'function') {
+    if (langs.length >= 2 && typeof window.ensureAlertTranslationsAsync === 'function') {
       window.ensureAlertTranslationsAsync(rec, langs);
     }
 
     var copyHtml = '';
-    if (langs.length === 2 && typeof window.renderAlertLangCardHtml === 'function' && typeof window.getAlertTranslationForLang === 'function') {
+    if (langs.length >= 2 && typeof window.renderAlertLangCardHtml === 'function' && typeof window.getAlertTranslationForLang === 'function') {
+      var attrTxt = (window.AlertTranslations && window.AlertTranslations.ATTRIBUTION_TEXT) || 'Translated via Google Translate';
       copyHtml = '<div id="detail-lang-panel" class="stack-sm" data-active-lang="' + esc(curLang) + '">' +
         langs.map(function (lc) {
           return window.renderAlertLangCardHtml(lc, window.getAlertTranslationForLang(rec, lc), 'data-detail-field');
         }).join('') +
+        '<div class="trans-attribution">' + esc(attrTxt) + '</div>' +
       '</div>';
     } else {
       var dutyTxt = rec.bodyDuty || rec.title || '';

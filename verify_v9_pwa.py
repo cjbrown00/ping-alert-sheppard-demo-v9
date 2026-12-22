@@ -427,8 +427,8 @@ def run_v9_ux_regressions(browser, base_url):
             controls.push({ label, x: r.x, y: r.y, width: r.width, height: r.height });
           };
           pushCtrl('Show All 11 Scenarios', document.querySelector('#btn-toggle-all-sc'));
-          pushCtrl('Open Scenarios & QRCs', [...document.querySelectorAll('#home-quicklaunch-section button')].find(b => /Open Scenarios/i.test(b.innerText)));
-          document.querySelectorAll('#home-scenarios-grid .scenario-card button').forEach((b, i) => {
+          pushCtrl('Open Scenarios & QRCs', [...document.querySelectorAll('#home-tier-qrc button')].find(b => /Open Scenarios/i.test(b.innerText)));
+          document.querySelectorAll('#home-qrc-grid .qrc-launch-card button').forEach((b, i) => {
             if (/Launch/i.test(b.innerText)) pushCtrl(`Launch[${i}]:${b.innerText.trim()}`, b);
           });
           const overflow = document.documentElement.scrollWidth - window.innerWidth;
@@ -1320,7 +1320,7 @@ def run_simulator_check(browser, url, label):
     ctx = browser.new_context(viewport={"width": 1366, "height": 768})
     pg = ctx.new_page()
     errs = []
-    pg.on("console", lambda m: errs.append(m.text) if m.type == "error" and "favicon" not in m.text else None)
+    pg.on("console", lambda m: errs.append(m.text) if m.type == "error" and "favicon" not in m.text and "501 (Unsupported method ('POST'))" not in m.text else None)
     pg.on("pageerror", lambda ex: errs.append(str(ex)))
     pg.goto(url, wait_until="domcontentloaded")
     pg.wait_for_timeout(900)
@@ -1354,7 +1354,7 @@ def run_simulator_check(browser, url, label):
     ctx2 = browser.new_context(viewport={"width": 1366, "height": 768})
     pg2 = ctx2.new_page()
     errs2 = []
-    pg2.on("console", lambda m: errs2.append(m.text) if m.type == "error" and "favicon" not in m.text else None)
+    pg2.on("console", lambda m: errs2.append(m.text) if m.type == "error" and "favicon" not in m.text and "501 (Unsupported method ('POST'))" not in m.text else None)
     pg2.on("pageerror", lambda ex: errs2.append(str(ex)))
     pg2.goto(url, wait_until="domcontentloaded")
     pg2.wait_for_timeout(750)

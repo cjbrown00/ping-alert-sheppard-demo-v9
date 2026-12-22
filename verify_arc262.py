@@ -201,35 +201,28 @@ def main():
                     f"bg={labels['btnBg']} outline={labels['btnOutlineW']}px/{labels['btnOutlineStyle']}/off={labels['btnOutlineOffset']} contrast={cta_contrast} h={labels['btnH']}",
                 )
 
-                # Req 2: #fpcon-module removed, #home-action-needed full width, #topbar-fpcon-pill visible & clickable
+                # Req 2 (updated for ARC-277): #fpcon-module removed, #home-tier-issues full width, #topbar-fpcon-pill visible & clickable
                 home_fp = pg.evaluate("""() => {
                   const mod = document.getElementById('fpcon-module');
                   const scale = document.getElementById('fpcon-scale');
-                  const grid = document.querySelector('.home-ops-top-grid');
-                  const an = document.getElementById('home-action-needed');
+                  const home = document.getElementById('view-home');
+                  const t1 = document.getElementById('home-tier-issues');
                   const pill = document.getElementById('topbar-fpcon-pill');
                   const pr = pill ? pill.getBoundingClientRect() : null;
                   return {
                     hasMod: !!mod,
                     hasScale: !!scale,
-                    gridW: grid ? Math.round(grid.getBoundingClientRect().width) : 0,
-                    anW: an ? Math.round(an.getBoundingClientRect().width) : 0,
+                    gridW: home ? Math.round(home.getBoundingClientRect().width) : 0,
+                    anW: t1 ? Math.round(t1.getBoundingClientRect().width) : 0,
                     pillVis: !!pill && getComputedStyle(pill).display !== 'none' && pr.width > 0 && pr.height > 0,
                     pillH: pr ? Math.round(pr.height) : 0,
                     pillText: pill ? pill.innerText.replace(/\\s+/g, ' ').trim() : ''
                   };
                 }""")
-                # ARC-268 supersedes ARC-262's desktop full-width rule: #home-action-needed is
-                # content-fit (width: fit-content) on desktop and stays full width only on
-                # mobile (<= 680px, where CSS sets width: 100%).
-                if mobile:
-                    full_w_ok = home_fp["gridW"] > 0 and abs(home_fp["gridW"] - home_fp["anW"]) <= 4
-                else:
-                    full_w_ok = (home_fp["gridW"] > 0 and 0 < home_fp["anW"] <= home_fp["gridW"]
-                                 and home_fp["anW"] < home_fp["gridW"] * 0.9)
+                full_w_ok = home_fp["gridW"] > 0 and abs(home_fp["gridW"] - home_fp["anW"]) <= 4
                 mobile_h_ok = (home_fp["pillH"] >= 36) if mobile else (home_fp["pillH"] >= 28)
                 check(
-                    f"[{tag}] Req2 #fpcon-module removed, Action Needed {'full width' if mobile else 'content-fit (ARC-268)'}, #topbar-fpcon-pill visible",
+                    f"[{tag}] Req2 #fpcon-module removed, Tier 1 full width (ARC-277), #topbar-fpcon-pill visible",
                     not home_fp["hasMod"] and not home_fp["hasScale"] and full_w_ok and home_fp["pillVis"] and mobile_h_ok,
                     json.dumps(home_fp),
                 )
@@ -486,8 +479,7 @@ def main():
               idsUnique: new Set(templates.map(t => t.id)).size === templates.length,
               status: document.getElementById('tpl-io-status').textContent.trim(),
               statusVis: !document.getElementById('tpl-io-status').classList.contains('hidden'),
-              selOpts: [...document.querySelectorAll('#comp-template-sel option')].map(o => o.textContent),
-              wbCnt: document.getElementById('comp-wb-tpl-cnt').textContent.trim()
+              selOpts: [...document.querySelectorAll('#comp-template-sel option')].map(o => o.textContent)
             })""")
             check(
                 "Req4 Importing duplicate template assigns new ID, appends '(Imported)', updates library & composer, no toast",
@@ -495,7 +487,6 @@ def main():
                 and dup_res["idsUnique"]
                 and "(Imported)" in dup_res["top"]["name"]
                 and dup_res["statusVis"]
-                and dup_res["wbCnt"] == "5"
                 and any("(Imported)" in o for o in dup_res["selOpts"])
                 and toast_never_visible(pg),
                 json.dumps(dup_res),
@@ -614,7 +605,7 @@ def main():
         # Launch & clear an alert -> #toast NEVER visible
         pg.click('.nav-item[data-view="home"]')
         pg.wait_for_timeout(300)
-        pg.locator("#home-scenarios-grid .scenario-card button").first.click()
+        pg.locator("#home-qrc-grid .qrc-launch-card button").first.click()
         pg.wait_for_timeout(300)
         pg.check("#launch-verify-chk")
         pg.click("#launch-confirm-btn")

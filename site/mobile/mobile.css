@@ -1203,3 +1203,16 @@ html, body {
   padding: 8px 10px;
   font-size: 13px;
 }
+
+/* V9-UX-05: keep Safe / Need Assistance fully above the fold and clear of the sticky bottom nav on narrow phones (<=375px, e.g. 360x740) across font stacks */
+@media (max-width: 375px) {
+  .mob-header { padding-top: 6px; padding-bottom: 6px; row-gap: 4px; }
+  .mob-main { padding-top: 8px; padding-bottom: 8px; }
+  .mob-stack { gap: 8px; }
+  .mob-role-card { padding-top: 6px; padding-bottom: 6px; gap: 4px; }
+  .mob-alert-banner { padding-top: 8px; padding-bottom: 8px; }
+  #mob-alert-title { font-size: 17px; }
+  .mob-alert-body { padding-top: 6px; padding-bottom: 6px; gap: 6px; }
+  .mob-guidance-box { padding-top: 6px; padding-bottom: 6px; }
+  .mob-ack-actions { gap: 14px; margin-top: 0; }
+}

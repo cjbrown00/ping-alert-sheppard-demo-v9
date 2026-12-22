@@ -14,7 +14,7 @@
 const VIEW_TITLES = {
   home: 'Command Home',
   profile: 'User Profile',
-  composer: 'New Alert · Scenarios & QRCs',
+  composer: 'New Alert',
   accountability: 'Personnel Accountability',
   events: 'Command Post Events Log',
   scenarios: 'Scenarios & QRCs',
@@ -23,6 +23,7 @@ const VIEW_TITLES = {
   templates: 'Templates',
   popups: 'Desktop Window Pop-Ups',
   history: 'Alert History',
+  scheduled: 'Scheduled Alerts',
   directory: 'Users & Groups',
   'admin-settings': 'Administration · Settings',
   'admin-licenses': 'Administration · Licenses',
@@ -145,17 +146,49 @@ const state = {
   timerHandle: null,
   modalScenario: null,
   launchOverride: false,
-  composerPriority: 'Urgent',
+  composerPriority: 'Routine Advisory',
   composerAccountability: false,
   composerOverride: false,
   composerTargets: 1084,
+  composerIncludeDependents: true,
   composerGroups: new Set(['North Gate', 'Wing Ops']),
   composerIndividuals: new Set(),
   composerIndPickerOpen: false,
   composerChannels: new Set(CHANNELS.map(c => c.name)),
+  composerDevices: new Set(['GFE Desktop', 'GFE Mobile (MDM)', 'BYOD Mobile', 'Digital Signage']),
   composerPopupId: '',
+  composerResponseOptions: ['Acknowledge'],
+  composerSoundEnabled: false,
+  composerSoundTone: 'soft-chime',
   composerLanguages: new Set(['en']),
   composerSecondLang: 'none',
+  popupResponses: [],
+  groupTypeFilter: 'all',
+  schedStatusFilter: 'all',
+  schedModeFilter: 'all',
+  schedHighlightId: null,
+  systemHealth: {
+    updatedAtMs: Date.now(),
+    items: {
+      sync: { status: 'Healthy', detail: 'Cloud + Local' },
+      endpoints: { status: 'Healthy', detail: '4,812 / 5,022' },
+      mobile: { status: 'Healthy', detail: '3,946 enrolled · 1,212 GFE · 2,734 BYOD' },
+      relays: { status: 'Healthy', detail: '12/12 · 18 ms' },
+      cap: { status: 'Healthy', detail: '4 Active' },
+      smsCredits: { status: 'Healthy', detail: '99,097' },
+      fpcon: { status: 'Healthy', detail: 'Bravo' }
+    },
+    channels: {
+      'Desktop Pop-Up': { status: 'Healthy', detail: '' },
+      'Mobile Push': { status: 'Healthy', detail: '' },
+      'SMS': { status: 'Healthy', detail: '' },
+      'Voice / Giant Voice': { status: 'Healthy', detail: '' },
+      'Email': { status: 'Healthy', detail: '' },
+      'Digital Signage': { status: 'Healthy', detail: '' },
+      'Web Relay': { status: 'Healthy', detail: '' }
+    }
+  },
+  acknowledgedIssues: [],
   activeAlertSelectedLang: {},
   _compPreviewTimer: null,
   _compPreviewSeq: 0,
@@ -238,14 +271,14 @@ let templates = [
 ];
 
 let scheduledAlerts = [
-  { id: 'SCH-1', title: 'Weekly EMNS Giant Voice & Signage Test', audience: 'All Installation Personnel (5,022)', when: '24 Dec 2026 · 1400Z', author: 'MSgt R. Alvarez', targets: 5022 },
-  { id: 'SCH-2', title: 'Wing Command Post Shift Sync', audience: 'Command Post & CAT (86)', when: '20 Dec 2026 · 1200Z', author: 'TSgt A. Morgan', targets: 86 }
+  { id: 'SCH-1', title: 'Weekly EMNS Giant Voice & Signage Test', audience: 'All Installation Personnel (5,022)', when: '24 Dec 2026 · 1400Z', nextRunIso: '2026-12-24T14:00:00Z', author: 'MSgt R. Alvarez', targets: 5022, channels: ['Giant / Small Voice', 'Digital Signage', 'Desktop Pop-Up'], status: 'Scheduled', unitOwner: 'WING' },
+  { id: 'SCH-2', title: '362 TRS Squadron Recall Check', audience: '362 TRS (450)', when: '23 Dec 2026 · 1600Z', nextRunIso: '2026-12-23T16:00:00Z', author: 'TSgt A. Morgan', targets: 450, mode: 'LIVE', channels: ['Desktop Pop-Up', 'Mobile Push', 'Two-Way SMS'], status: 'Scheduled', unitOwner: '362 TRS' }
 ];
 
 let recurringAlerts = [
-  { id: 'REC-1', name: 'Weekly EMNS Supervisory & Relay Test', cadence: 'Thursdays · 1400Z', nextRun: '24 Dec 2026', active: true },
-  { id: 'REC-2', name: 'Monthly Exercise Mode Accountability Drill', cadence: '1st Tuesday · 1500Z', nextRun: '05 Jan 2027', active: true },
-  { id: 'REC-3', name: 'Daily NWS CAP Feed Heartbeat', cadence: 'Daily · 1100Z', nextRun: '20 Dec 2026', active: true }
+  { id: 'REC-1', name: 'Weekly EMNS Supervisory & Relay Test', cadence: 'Thursdays · 1400Z', nextRun: '24 Dec 2026', nextRunIso: '2026-12-24T14:00:00Z', active: true, mode: 'LIVE', audience: 'All Installation Personnel (5,022)', channels: ['Giant / Small Voice', 'Digital Signage', 'Web Relay'], author: 'MSgt R. Alvarez', unitOwner: 'WING' },
+  { id: 'REC-2', name: 'Monthly Exercise Mode Accountability Drill', cadence: '1st Tuesday · 1500Z', nextRun: '05 Jan 2027', nextRunIso: '2027-01-05T15:00:00Z', active: true, mode: 'EXERCISE', audience: 'All Covered Personnel (5,022)', channels: ['Desktop Pop-Up', 'Mobile Push', 'External Email'], author: 'TSgt A. Morgan', unitOwner: 'WING' },
+  { id: 'REC-3', name: 'Daily NWS CAP Feed Heartbeat', cadence: 'Daily · 1100Z', nextRun: '23 Dec 2026', nextRunIso: '2026-12-23T11:00:00Z', active: true, mode: 'LIVE', audience: 'Command Post & Weather (48)', channels: ['Desktop Pop-Up', 'Web Relay'], author: 'System', unitOwner: 'WING' }
 ];
 
 let archivedAlerts = [
@@ -525,29 +558,51 @@ let toastTimer = null;
 let toastLastMsg = '';
 let toastLastAt = 0;
 
-function renderActiveToast() {
+function renderActiveToast(interactiveOpts) {
   const el = document.getElementById('toast');
-  if (el) {
-    el.classList.add('hidden');
-    el.setAttribute('aria-hidden', 'true');
-  }
+  const msgEl = document.getElementById('toast-msg');
+  const actBtn = document.getElementById('toast-action-btn');
   if (toastTimer) {
     clearTimeout(toastTimer);
     toastTimer = null;
   }
+  if (!el) return;
+  if (interactiveOpts && interactiveOpts.actionLabel) {
+    if (msgEl) msgEl.textContent = toastLastMsg;
+    if (actBtn) {
+      actBtn.textContent = interactiveOpts.actionLabel;
+      actBtn.classList.remove('hidden');
+      actBtn.onclick = () => {
+        if (typeof interactiveOpts.onAction === 'function') interactiveOpts.onAction();
+        dismissCurrentToast();
+      };
+    }
+    el.classList.remove('hidden');
+    el.classList.add('toast-interactive');
+    el.setAttribute('aria-hidden', 'false');
+    toastTimer = setTimeout(() => dismissCurrentToast(), interactiveOpts.durationMs || 8000);
+    return;
+  }
+  if (actBtn) {
+    actBtn.classList.add('hidden');
+    actBtn.onclick = null;
+  }
+  el.classList.remove('toast-interactive');
+  el.classList.add('hidden');
+  el.setAttribute('aria-hidden', 'true');
 }
 
 function dismissCurrentToast() {
   toastQueue.length = 0;
-  renderActiveToast();
+  renderActiveToast(null);
 }
 
-function showToast(msg) {
+function showToast(msg, opts) {
   const msgStr = String(msg || '');
   toastLastMsg = msgStr;
   toastLastAt = Date.now();
   try { window.__lastToastMsg = msgStr; } catch (e) { /* ignore */ }
-  renderActiveToast();
+  renderActiveToast(opts && opts.actionLabel ? opts : null);
 }
 
 /* Operational State Persistence (HFE-06) */
@@ -586,13 +641,20 @@ function saveOpsState() {
         priority: state.composerPriority,
         groups: Array.from(state.composerGroups),
         individuals: Array.from(state.composerIndividuals),
+        includeDependents: Boolean(state.composerIncludeDependents),
         channels: Array.from(state.composerChannels),
+        devices: Array.from(state.composerDevices || []),
         popupId: state.composerPopupId || '',
-        languages: getSelectedComposerLanguages(),
+        responseOptions: Array.isArray(state.composerResponseOptions) ? state.composerResponseOptions.slice(0, 4) : ['Acknowledge'],
+        soundEnabled: Boolean(state.composerSoundEnabled),
+        soundTone: state.composerSoundTone || 'soft-chime',
+        languages: Array.from(state.composerLanguages || ['en']),
         signageTtl: ttlEl ? ttlEl.value : '2 hours'
       },
       drafts,
       templates,
+      scheduledAlerts,
+      recurringAlerts,
       recentAlerts,
       activeAlerts: state.activeAlerts,
       liveEventsLog,
@@ -610,6 +672,19 @@ function saveOpsState() {
         ref: q.ref,
         rev: q.rev,
         scId: q.scId,
+        severity: q.severity || '',
+        pinHome: q.pinHome !== undefined ? Boolean(q.pinHome) : true,
+        subject: q.subject || '',
+        body: q.body || '',
+        groups: Array.isArray(q.groups) ? q.groups.slice() : null,
+        individuals: Array.isArray(q.individuals) ? q.individuals.slice() : [],
+        includeDependents: q.includeDependents !== undefined ? Boolean(q.includeDependents) : true,
+        channels: Array.isArray(q.channels) ? q.channels.slice() : null,
+        languages: Array.isArray(q.languages) ? q.languages.slice() : null,
+        devices: Array.isArray(q.devices) ? q.devices.slice() : null,
+        popupId: q.popupId || '',
+        responseOptions: Array.isArray(q.responseOptions) ? q.responseOptions.slice(0, 4) : null,
+        soundEnabled: Boolean(q.soundEnabled),
         reviewDue: q.reviewDue || '',
         notify: Array.isArray(q.notify) ? q.notify.slice() : [],
         steps: Array.isArray(q.steps) ? q.steps.slice() : []
@@ -662,6 +737,8 @@ function restoreOpsState() {
     if (typeof data.composerDirty === 'boolean') state.composerDirty = data.composerDirty;
     if (Array.isArray(data.drafts)) drafts = data.drafts;
     if (Array.isArray(data.templates) && data.templates.length > 0) templates = data.templates;
+    if (Array.isArray(data.scheduledAlerts)) scheduledAlerts = data.scheduledAlerts;
+    if (Array.isArray(data.recurringAlerts)) recurringAlerts = data.recurringAlerts;
     if (Array.isArray(data.recentAlerts)) recentAlerts = data.recentAlerts;
     if (Array.isArray(data.liveEventsLog)) liveEventsLog = data.liveEventsLog;
     if (Array.isArray(data.exerciseEventsLog)) exerciseEventsLog = data.exerciseEventsLog;
@@ -679,6 +756,19 @@ function restoreOpsState() {
         ref: String(q.ref || 'AFMAN 10-207'),
         rev: String(q.rev || 'Rev 2026'),
         scId: String(q.scId || 'closure'),
+        severity: q.severity || '',
+        pinHome: q.pinHome !== undefined ? Boolean(q.pinHome) : true,
+        subject: q.subject || '',
+        body: q.body || '',
+        groups: Array.isArray(q.groups) ? q.groups.slice() : null,
+        individuals: Array.isArray(q.individuals) ? q.individuals.slice() : [],
+        includeDependents: q.includeDependents !== undefined ? Boolean(q.includeDependents) : true,
+        channels: Array.isArray(q.channels) ? q.channels.slice() : null,
+        languages: Array.isArray(q.languages) ? q.languages.slice() : null,
+        devices: Array.isArray(q.devices) ? q.devices.slice() : null,
+        popupId: q.popupId || '',
+        responseOptions: Array.isArray(q.responseOptions) ? q.responseOptions.slice(0, 4) : null,
+        soundEnabled: Boolean(q.soundEnabled),
         reviewDue: String(q.reviewDue || ''),
         notify: Array.isArray(q.notify) ? q.notify.map(String) : [],
         steps: Array.isArray(q.steps) && q.steps.length ? q.steps.map(String) : ['Log action in Command Post Events Log (Mandatory).']
@@ -724,13 +814,18 @@ function restoreOpsState() {
       }
       if (Array.isArray(data.composer.groups) && data.composer.groups.length) state.composerGroups = new Set(data.composer.groups);
       if (Array.isArray(data.composer.individuals)) state.composerIndividuals = new Set(data.composer.individuals.filter(uid => users.some(u => u.id === uid)));
+      if (typeof data.composer.includeDependents === 'boolean') state.composerIncludeDependents = data.composer.includeDependents;
       if (Array.isArray(data.composer.channels)) state.composerChannels = new Set(data.composer.channels);
+      if (Array.isArray(data.composer.devices) && data.composer.devices.length) state.composerDevices = new Set(data.composer.devices);
       if (typeof data.composer.popupId === 'string') state.composerPopupId = data.composer.popupId;
+      if (Array.isArray(data.composer.responseOptions) && data.composer.responseOptions.length) state.composerResponseOptions = data.composer.responseOptions.slice(0, 4);
+      if (typeof data.composer.soundEnabled === 'boolean') state.composerSoundEnabled = data.composer.soundEnabled;
+      if (typeof data.composer.soundTone === 'string') state.composerSoundTone = data.composer.soundTone;
       if (Array.isArray(data.composer.languages) && data.composer.languages.length) {
         const parsedLangs = parseAlertLangCodes(data.composer.languages);
         const firstSec = parsedLangs.find(c => c !== 'en') || 'none';
         state.composerSecondLang = firstSec;
-        state.composerLanguages = firstSec === 'none' ? new Set(['en']) : new Set(['en', firstSec]);
+        state.composerLanguages = new Set(parsedLangs.length ? parsedLangs : ['en']);
       }
     }
     if (data.gis && typeof gis !== 'undefined') {
@@ -905,8 +1000,12 @@ function switchView(viewId) {
     }
   }
   if (viewId === 'gis') {
-    renderGisSvg();
-    syncGisBasemap(true);
+    if (typeof window.updateGisWorkspaceTopOffset === 'function') window.updateGisWorkspaceTopOffset();
+    if (typeof window.refreshGisViewport === 'function') window.refreshGisViewport('switch-view');
+    else { renderGisSvg(); syncGisBasemap(true); }
+  }
+  if (viewId === 'scheduled' && typeof window.renderScheduledAlertsPage === 'function') {
+    window.renderScheduledAlertsPage();
   }
   if (viewId === 'admin-settings') {
     renderGmapsKeyStatus();
@@ -1552,17 +1651,21 @@ function setDegradedMode(on, silentLog, silentToast) {
   }
   document.getElementById('sync-label').textContent = state.degradedMode ? 'Local Node · DDIL' : 'Cloud + Local Sync';
 
-  document.getElementById('ring-surv-arc').setAttribute('stroke', state.degradedMode ? '#D97706' : '#16A34A');
-  document.getElementById('ring-surv-pct').textContent = state.degradedMode ? 'DDIL' : '100%';
-  document.getElementById('kpi-surv-val').textContent = state.degradedMode ? 'Local Node (< 1s failover)' : 'Cloud + Local';
-  document.getElementById('kpi-surv-meta').textContent = state.degradedMode
+  const _el = id => document.getElementById(id);
+  if (_el('ring-surv-arc')) _el('ring-surv-arc').setAttribute('stroke', state.degradedMode ? '#D97706' : '#16A34A');
+  if (_el('ring-surv-pct')) _el('ring-surv-pct').textContent = state.degradedMode ? 'DDIL' : '100%';
+  if (_el('kpi-surv-val')) _el('kpi-surv-val').textContent = state.degradedMode ? 'Local Node (< 1s failover)' : 'Cloud + Local';
+  if (_el('kpi-surv-meta')) _el('kpi-surv-meta').textContent = state.degradedMode
     ? `WAN cut · ${ddilState.queued} queued`
     : `Synced ${zuluNow()} · Ready`;
-  document.getElementById('ring-chan-arc').setAttribute('stroke', state.degradedMode ? '#D97706' : '#16A34A');
-  document.getElementById('ring-chan-arc').setAttribute('stroke-dashoffset', state.degradedMode ? '51' : '0');
-  document.getElementById('ring-chan-pct').textContent = state.degradedMode ? '4/7' : '7/7';
-  document.getElementById('kpi-chan-val').textContent = state.degradedMode ? '4 LAN · 2 Queued' : 'All Operational';
-  document.getElementById('kpi-chan-meta').textContent = state.degradedMode ? 'Desktop, PA, Signage, VoIP active' : '12 Giant Voice · 46 signage';
+  if (_el('ring-chan-arc')) {
+    _el('ring-chan-arc').setAttribute('stroke', state.degradedMode ? '#D97706' : '#16A34A');
+    _el('ring-chan-arc').setAttribute('stroke-dashoffset', state.degradedMode ? '51' : '0');
+  }
+  if (_el('ring-chan-pct')) _el('ring-chan-pct').textContent = state.degradedMode ? '4/7' : '7/7';
+  if (_el('kpi-chan-val')) _el('kpi-chan-val').textContent = state.degradedMode ? '4 LAN · 2 Queued' : 'All Operational';
+  if (_el('kpi-chan-meta')) _el('kpi-chan-meta').textContent = state.degradedMode ? 'Desktop, PA, Signage, VoIP active' : '12 Giant Voice · 46 signage';
+  if (typeof window.renderHome === 'function') window.renderHome();
 
   /* HFE-13: Auto-switch GIS to Tactical Vector (Offline) on WAN Cut; offer return on restore */
   if (typeof gis !== 'undefined') {
@@ -3622,6 +3725,9 @@ function executeAllClear() {
   /* Route All Clear STRICTLY to the alert's own mode log (HFE-01) */
   const clearLogTitle = target.mode === 'EXERCISE' ? (target.cleanSubject || stripExerciseWrappers(target.title)) : target.title;
   appendEventsLog('All Clear', `Issued All Clear for ${clearLogTitle} (${target.id}). Digital signage reverted; Personnel Accountability remains active.`, target.mode);
+  if (window.DesktopPopups && typeof window.DesktopPopups.dismissOverlaysForAlert === 'function') {
+    window.DesktopPopups.dismissOverlaysForAlert(target.id);
+  }
   renderBanners();
   refreshAll();
   saveOpsState();
@@ -9423,7 +9529,7 @@ const BUYER_TOUR_STEPS = [
     title: 'Built for Command Post Stress, Not Corporate HR',
     desc: 'Ping Alert opens on the watch floor. Quick-Launch Emergency Scenarios follow AFMAN 10-207 Table 4.1, each with its linked QRC. Switch to Command Dark for dim Command Post lighting; every status keeps its text label, not just color.',
     view: 'home',
-    selector: '#home-quicklaunch-section'
+    selector: '#home-tier-qrc'
   },
   {
     title: 'FPCON at a Glance — One Click to Change or Alert',

@@ -120,12 +120,22 @@
     return hit !== null ? wrapExercise(hit, p) : null;
   }
 
+  let apiUnsupported = false;
+
   async function postApi(payload) {
+    if (apiUnsupported) throw new Error('api_unavailable');
+    if (typeof window !== 'undefined' && window.location && window.location.protocol === 'file:') {
+      apiUnsupported = true;
+      throw new Error('file_protocol');
+    }
     const resp = await fetch('/api/translate', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload)
     });
+    if (resp.status === 404 || resp.status === 405 || resp.status === 501) {
+      apiUnsupported = true;
+    }
     const data = await resp.json().catch(() => null);
     if (!resp.ok || !data || !data.ok) throw new Error((data && data.error) || `http_${resp.status}`);
     return data;

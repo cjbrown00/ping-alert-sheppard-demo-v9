@@ -71,47 +71,35 @@ def main():
             check("Global: #sidebar-lang-select absent", not has_lang_sel, f"count={pg.locator('#sidebar-lang-select').count()}")
 
             # ------------------------------------------------------------------
-            # 1. ARC-268: CAP Life Safety + Tightened Action Needed Banner
+            # 1. ARC-268 (updated for ARC-277 Fresh Command Home Tier 1):
+            #    Full-width #home-tier-issues with CAP cards, quiet hours note,
+            #    and NO LIFE SAFETY pill/tag on Command Home (Chris 4:25 PM override).
             # ------------------------------------------------------------------
             an_1366 = pg.evaluate("""() => {
-              const grid = document.querySelector('.home-ops-top-grid');
-              const an = document.getElementById('home-action-needed');
-              const capRow = document.querySelector('#home-action-list [data-action-id="cap"]');
+              const home = document.getElementById('view-home');
+              const t1 = document.getElementById('home-tier-issues');
+              const capCards = [...document.querySelectorAll('#home-tier-issues .issue-card[data-issue-kind="cap"]')];
+              const firstTxt = capCards[0] ? capCards[0].innerText.replace(/\\s+/g, ' ').trim() : '';
               return {
-                containerW: grid ? Math.round(grid.getBoundingClientRect().width) : 0,
-                cardW: an ? Math.round(an.getBoundingClientRect().width) : 0,
-                capHasLsBadge: !!(capRow && capRow.querySelector('[data-life-safety-badge]')),
-                capText: capRow ? capRow.innerText.replace(/\\s+/g, ' ').trim() : ''
+                containerW: home ? Math.round(home.getBoundingClientRect().width) : 0,
+                cardW: t1 ? Math.round(t1.getBoundingClientRect().width) : 0,
+                capCount: capCards.length,
+                hasNoLsTag: !capCards.some(c => c.querySelector('[data-life-safety-badge]') || /LIFE SAFETY/i.test(c.innerText)),
+                capText: firstTxt,
+                tabsRemoved: !document.getElementById('home-dash-tabs')
               };
             }""")
             check(
-                "ARC-268: Action Needed card width substantially less than container at 1366x768",
-                an_1366["containerW"] > 0 and an_1366["cardW"] < an_1366["containerW"] * 0.85,
+                "ARC-268/ARC-277: Command Home Tier 1 (#home-tier-issues) spans full width at 1366x768",
+                an_1366["containerW"] > 0 and abs(an_1366["cardW"] - an_1366["containerW"]) <= 4,
                 f"cardW={an_1366['cardW']}px containerW={an_1366['containerW']}px",
             )
             check(
-                "ARC-268: Action Needed CAP row shows LIFE SAFETY badge & quiet hours note",
-                an_1366["capHasLsBadge"] and "LIFE SAFETY" in an_1366["capText"] and "overrides quiet hours" in an_1366["capText"],
+                "ARC-268/ARC-277: Command Home CAP cards show quiet hours note with NO LIFE SAFETY tag and #home-dash-tabs removed",
+                an_1366["capCount"] >= 2 and an_1366["hasNoLsTag"] and "Overrides quiet hours" in an_1366["capText"] and an_1366["tabsRemoved"],
                 an_1366["capText"][:140],
             )
             pg.screenshot(path=os.path.join(OUT_DIR, "home-action-needed-1366.png"), full_page=False)
-
-            # Command Home CAP tab
-            pg.click('#home-dash-tabs [data-htab="cap"]')
-            pg.wait_for_timeout(250)
-            home_cap = pg.evaluate("""() => {
-              const rows = [...document.querySelectorAll('#home-dash-content tbody tr.cap-life-safety-row')];
-              return {
-                rowCount: rows.length,
-                badges: rows.filter(r => r.querySelector('[data-life-safety-badge] svg') && r.innerText.includes('LIFE SAFETY')).length,
-                notes: rows.filter(r => r.innerText.includes('overrides quiet hours')).length
-              };
-            }""")
-            check(
-                "ARC-268: Command Home CAP tab rows show LIFE SAFETY badge (icon+text) & note",
-                home_cap["rowCount"] >= 2 and home_cap["badges"] == home_cap["rowCount"] and home_cap["notes"] == home_cap["rowCount"],
-                json.dumps(home_cap),
-            )
 
             # Scenarios & QRCs -> Inbound CAP Feeds tab
             pg.click('.nav-item[data-view="scenarios"]')
@@ -484,51 +472,57 @@ def main():
             )
 
             # ------------------------------------------------------------------
-            # 4. ARC-272: Desktop Window Pop-Up Builder + Composer Attachment
+            # 4. ARC-272 (updated for ARC-279 & ARC-280):
+            #    Desktop Window Pop-Up Builder — all standard templates editable
+            #    (no MAJCOM Baseline lock) and zero auto-dismiss control.
             # ------------------------------------------------------------------
             pg.click('.nav-item[data-view="popups"]')
             pg.wait_for_timeout(300)
 
-            majcom_info = pg.evaluate("""() => {
+            std_info = pg.evaluate("""() => {
               const cards = [...document.querySelectorAll('#popup-majcom-grid .dpop-tpl-card')];
               return {
                 count: cards.length,
-                allBadged: cards.every(c => c.innerText.includes('MAJCOM Baseline')),
+                anyMajcomBadge: cards.some(c => /MAJCOM Baseline/i.test(c.innerText)),
+                allEditable: cards.every(c => !!c.querySelector('button[data-action="edit-std"]')),
                 titles: cards.map(c => c.querySelector('strong')?.textContent?.trim())
               };
             }""")
             check(
-                "ARC-272: Desktop Window Pop-Ups nav opens view with 6 MAJCOM Baselines badged",
-                majcom_info["count"] == 6 and majcom_info["allBadged"],
-                json.dumps(majcom_info),
+                "ARC-272/ARC-280: Desktop Window Pop-Ups nav opens view with 7 editable standard templates (no MAJCOM Baseline lock)",
+                std_info["count"] == 7 and not std_info["anyMajcomBadge"] and std_info["allEditable"],
+                json.dumps(std_info),
             )
 
-            # Clone MAJCOM Baseline to Local -> baseline unchanged, local copy created
+            # Duplicate standard pop-up to Local -> standard preserved, local copy created
             local_before = pg.evaluate("window.DesktopPopups.getLocalPopups().length")
-            pg.click('#popup-majcom-grid button[data-action="clone-majcom"][data-popup-id="MAJCOM-TORNADO"]')
+            pg.click('#popup-majcom-grid button[data-action="dup-std"][data-popup-id="MAJCOM-TORNADO"]')
             pg.wait_for_timeout(250)
-            clone_res = pg.evaluate("""() => ({
-              majcomCount: window.DesktopPopups.MAJCOM_BASELINES.length,
-              majcomTitle: window.DesktopPopups.MAJCOM_BASELINES[0].title,
-              localCount: window.DesktopPopups.getLocalPopups().length,
-              topLocalTitle: window.DesktopPopups.getLocalPopups()[0]?.title || ''
-            })""")
+            clone_res = pg.evaluate("""() => {
+              const stds = window.DesktopPopups.getStandardPopups();
+              return {
+                stdCount: stds.length,
+                stdTitle: stds[0]?.title || '',
+                localCount: window.DesktopPopups.getLocalPopups().length,
+                topLocalTitle: window.DesktopPopups.getLocalPopups()[0]?.title || ''
+              };
+            }""")
             check(
-                "ARC-272: Clone to Local creates editable copy while MAJCOM baseline stays unchanged",
-                clone_res["majcomCount"] == 6
-                and clone_res["majcomTitle"] == "Tornado Warning"
+                "ARC-272/ARC-280: Duplicate standard template creates editable local copy while standard template stays intact",
+                clone_res["stdCount"] == 7
+                and clone_res["stdTitle"] == "Tornado Warning"
                 and clone_res["localCount"] == local_before + 1
                 and "Tornado Warning" in clone_res["topLocalTitle"],
                 json.dumps(clone_res),
             )
 
-            # Create new Local Pop-Up + verify Live Preview updates on field & placement changes
+            # Create new Local Pop-Up + verify zero auto-dismiss control + Live Preview updates on field & placement changes
             pg.click("#btn-popup-new")
             pg.wait_for_timeout(200)
             pg.fill("#pop-title", "Flightline Lightning Stand-Down")
             pg.select_option("#pop-severity", "Life Safety")
             pg.wait_for_timeout(150)
-            ls_timer_disabled = pg.evaluate("document.getElementById('pop-auto-dismiss').disabled")
+            no_auto_dismiss = pg.evaluate("!document.getElementById('pop-auto-dismiss')")
             pg.fill("#pop-headline", "Lightning Alert — Clear Flightline")
             pg.fill("#pop-body", "For Sheppard AFB. Move indoors immediately due to lightning within five nautical miles.")
             pg.select_option("#pop-placement", "center-modal")
@@ -543,14 +537,14 @@ def main():
             pg.click("#btn-popup-save")
             pg.wait_for_timeout(250)
             check(
-                "ARC-272: Create Local Pop-Up, Life Safety disables auto-dismiss, Live Preview updates & reflects placement",
-                ls_timer_disabled
+                "ARC-272/ARC-279: Create Local Pop-Up, auto-dismiss control removed, Live Preview updates & reflects placement",
+                no_auto_dismiss
                 and "slot-center-modal" in prev_center["slotCls"]
                 and "Lightning Alert — Clear Flightline" in prev_center["previewText"]
-                and "LIFE SAFETY" in prev_center["previewText"]
+                and "life safety" in prev_center["previewText"].lower()
                 and "For Sheppard AFB." in prev_center["previewText"]
                 and "slot-full-screen" in prev_fs,
-                f"lsDisabled={ls_timer_disabled} centerCls={prev_center['slotCls']} fsCls={prev_fs}",
+                f"noAutoDismiss={no_auto_dismiss} centerCls={prev_center['slotCls']} fsCls={prev_fs}",
             )
             pg.screenshot(path=os.path.join(OUT_DIR, "desktop-popups-arc272.png"), full_page=False)
 
@@ -573,7 +567,10 @@ def main():
             pg.screenshot(path=os.path.join(OUT_DIR, "desktop-popups-onscreen-arc272.png"), full_page=False)
             pg.click('#desktop-popup-overlay-layer .pop-resp-btn')
             pg.wait_for_timeout(150)
-            ack_receipt_ok = pg.evaluate("document.getElementById('desktop-popup-overlay-layer').innerText.includes('Acknowledged')")
+            ack_receipt_ok = pg.evaluate("""() => {
+              const t = document.getElementById('desktop-popup-overlay-layer').innerText || '';
+              return t.includes('Acknowledged') || t.includes('\u2713');
+            }""")
             pg.click('#desktop-popup-overlay-layer button[aria-label="Close simulated preview"]')
             pg.wait_for_timeout(150)
             check("ARC-272: Test Pop-Up shows non-modal overlay on screen and records acknowledgment", onscreen_ok and ack_receipt_ok)
@@ -670,16 +667,16 @@ def main():
             # ------------------------------------------------------------------
             ctx1024, pg1024, errs1024 = new_page(browser, 1024, 768)
             an_1024 = pg1024.evaluate("""() => {
-              const grid = document.querySelector('.home-ops-top-grid');
-              const an = document.getElementById('home-action-needed');
+              const home = document.getElementById('view-home');
+              const t1 = document.getElementById('home-tier-issues');
               return {
-                containerW: grid ? Math.round(grid.getBoundingClientRect().width) : 0,
-                cardW: an ? Math.round(an.getBoundingClientRect().width) : 0
+                containerW: home ? Math.round(home.getBoundingClientRect().width) : 0,
+                cardW: t1 ? Math.round(t1.getBoundingClientRect().width) : 0
               };
             }""")
             check(
-                "ARC-268: Action Needed card width substantially less than container at 1024x768",
-                an_1024["containerW"] > 0 and an_1024["cardW"] < an_1024["containerW"] * 0.9,
+                "ARC-268/ARC-277: Command Home Tier 1 spans full width at 1024x768",
+                an_1024["containerW"] > 0 and abs(an_1024["cardW"] - an_1024["containerW"]) <= 4,
                 f"cardW={an_1024['cardW']}px containerW={an_1024['containerW']}px",
             )
             pg1024.screenshot(path=os.path.join(OUT_DIR, "home-action-needed-1024.png"), full_page=False)
@@ -697,11 +694,11 @@ def main():
 
             ctx390, pg390, errs390 = new_page(browser, 390, 844, mobile=True)
             an_390 = pg390.evaluate("""() => {
-              const an = document.getElementById('home-action-needed');
-              return { cardW: an ? Math.round(an.getBoundingClientRect().width) : 0, vw: window.innerWidth };
+              const t1 = document.getElementById('home-tier-issues');
+              return { cardW: t1 ? Math.round(t1.getBoundingClientRect().width) : 0, vw: window.innerWidth };
             }""")
             check(
-                "ARC-268: Action Needed card width <= viewport at 390x844",
+                "ARC-268/ARC-277: Command Home Tier 1 width <= viewport at 390x844",
                 0 < an_390["cardW"] <= an_390["vw"],
                 f"cardW={an_390['cardW']}px vw={an_390['vw']}px",
             )
