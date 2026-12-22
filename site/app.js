@@ -1,3 +1,10 @@
+/*
+ * Copyright (c) 2026 Christopher Brown. All rights reserved.
+ * Proprietary and confidential. Unauthorized copying, distribution,
+ * modification, or use of this file, via any medium, is strictly prohibited
+ * without the express prior written permission of Christopher Brown.
+ */
+
 /* ==========================================================================
    Ping Alert — Wing Command Post & Personnel Accountability Console
    AFMAN 10-207 (AFGM2026-01) · DAFI 36-3802 · DAFMAN 36-3805 · DoDI 6055.17

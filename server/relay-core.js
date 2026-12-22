@@ -1,3 +1,10 @@
+/*
+ * Copyright (c) 2026 Christopher Brown. All rights reserved.
+ * Proprietary and confidential. Unauthorized copying, distribution,
+ * modification, or use of this file, via any medium, is strictly prohibited
+ * without the express prior written permission of Christopher Brown.
+ */
+
 'use strict';
 
 const crypto = require('crypto');

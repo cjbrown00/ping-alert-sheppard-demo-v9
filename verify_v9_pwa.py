@@ -1,4 +1,9 @@
 #!/usr/bin/env python3
+# Copyright (c) 2026 Christopher Brown. All rights reserved.
+# Proprietary and confidential. Unauthorized copying, distribution,
+# modification, or use of this file, via any medium, is strictly prohibited
+# without the express prior written permission of Christopher Brown.
+
 """End-to-end verification suite for Ping Alert v9 Mobile App Registration & QR-Paired PWA.
 Usage:
   python3 verify_v9_pwa.py [--base http://127.0.0.1:PORT]

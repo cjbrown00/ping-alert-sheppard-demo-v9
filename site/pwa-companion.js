@@ -1,3 +1,10 @@
+/*
+ * Copyright (c) 2026 Christopher Brown. All rights reserved.
+ * Proprietary and confidential. Unauthorized copying, distribution,
+ * modification, or use of this file, via any medium, is strictly prohibited
+ * without the express prior written permission of Christopher Brown.
+ */
+
 /* ==========================================================================
    Ping Alert v9 — Desktop QR-Paired PWA Companion & Round-Trip Hooks
    Wraps triggerActiveAlert & executeAllClear without modifying app.js.

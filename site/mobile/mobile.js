@@ -1,3 +1,10 @@
+/*
+ * Copyright (c) 2026 Christopher Brown. All rights reserved.
+ * Proprietary and confidential. Unauthorized copying, distribution,
+ * modification, or use of this file, via any medium, is strictly prohibited
+ * without the express prior written permission of Christopher Brown.
+ */
+
 /* ==========================================================================
    Ping Alert — Mobile Recipient PWA Logic & Registration Onboarding
    Zero PII · Zero Login · Receive-Only · Relay SSE + Local Simulator Sync

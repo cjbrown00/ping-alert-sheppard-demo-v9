@@ -1,3 +1,10 @@
+/*
+ * Copyright (c) 2026 Christopher Brown. All rights reserved.
+ * Proprietary and confidential. Unauthorized copying, distribution,
+ * modification, or use of this file, via any medium, is strictly prohibited
+ * without the express prior written permission of Christopher Brown.
+ */
+
 /* Ping Alert Recipient PWA Service Worker */
 const CACHE_NAME = 'ping-alert-mobile-v9-3';
 const APP_SHELL = [
