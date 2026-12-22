@@ -305,9 +305,13 @@ def mode_switch(page, to_ex):
 
 
 def launch_browser(pw):
-    if os.path.isfile(CHROME_PATH):
-        return pw.chromium.launch(executable_path=CHROME_PATH)
-    return pw.chromium.launch()
+    for p in (CHROME_PATH, "/opt/google/chrome/chrome"):
+        if os.path.isfile(p):
+            return pw.chromium.launch(executable_path=p)
+    try:
+        return pw.chromium.launch(channel="chrome")
+    except Exception:
+        return pw.chromium.launch()
 
 
 def rect_intersect_area(a, b):

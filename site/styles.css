@@ -2229,23 +2229,12 @@ label:has(> input[type="radio"]):not(.gis-layer-row):not(.switch-row):not(.chk-t
 .sms-in { align-self: flex-start; background: #FFFFFF; border: 1px solid var(--border); }
 .sms-out { align-self: flex-end; background: var(--blue); color: #FFFFFF; }
 
-/* Toast Notification — Strictly below 56px Topbar + <=52px Banner Stack & below Modals (z=250 < 280/300) */
+/* Floating action toast permanently disabled per ARC-262 (inline feedback used instead) */
+#toast,
 .toast {
-  position: fixed;
-  top: 118px;
-  right: 20px;
-  z-index: 250;
-  background: var(--ink-1);
-  color: #FFFFFF;
-  padding: 8px 10px 8px 14px;
-  border-radius: 8px;
-  font-size: 12.5px;
-  font-weight: 600;
-  box-shadow: var(--shadow-float);
-  max-width: min(460px, calc(100vw - 40px));
-  display: flex;
-  align-items: center;
-  gap: 10px;
+  display: none !important;
+  visibility: hidden !important;
+  pointer-events: none !important;
 }
 .toast-msg {
   flex: 1;
@@ -3024,7 +3013,7 @@ label:has(> input[type="radio"]):not(.gis-layer-row):not(.switch-row):not(.chk-t
 .hm-red { background: #DC2626; }
 
 /* ==========================================================================
-   UPGRADE 5: Floating Non-Blocking 9-Step Guided Buyer Tour & First-Visit CTA
+   UPGRADE 5: Floating Non-Blocking 10-Step Guided Project Tour & First-Visit CTA
    ========================================================================== */
 .tour-header-cta {
   display: inline-flex;
@@ -3035,19 +3024,24 @@ label:has(> input[type="radio"]):not(.gis-layer-row):not(.switch-row):not(.chk-t
   height: 36px;
   min-height: 36px;
   padding: 0 12px;
+  margin: 0 3px;
   border-radius: 999px;
   font-size: 13px;
-  font-weight: 600;
+  font-weight: 700;
   line-height: 1;
-  background: #2563EB;
-  border: 1px solid #1D4ED8;
+  background: #0F766E;
+  border: 1.5px solid #115E59;
+  outline: 2px solid #0D9488;
+  outline-offset: 2px;
   color: #FFFFFF;
-  transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease, box-shadow 0.14s ease;
+  box-shadow: 0 2px 8px rgba(15, 118, 110, 0.28);
+  transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease, box-shadow 0.14s ease, outline-color 0.14s ease;
 }
 .tour-header-cta:hover:not(:disabled),
 .tour-header-cta:active:not(:disabled) {
-  background: #1D4ED8;
-  border-color: #1E40AF;
+  background: #115E59;
+  border-color: #134E4A;
+  outline-color: #0F766E;
   color: #FFFFFF;
 }
 .tour-header-cta svg {
@@ -3061,9 +3055,9 @@ label:has(> input[type="radio"]):not(.gis-layer-row):not(.switch-row):not(.chk-t
 }
 
 @keyframes tourCtaPulse {
-  0% { box-shadow: 0 0 0 0 rgba(37, 99, 235, 0.55); }
-  70% { box-shadow: 0 0 0 7px rgba(37, 99, 235, 0); }
-  100% { box-shadow: 0 0 0 0 rgba(37, 99, 235, 0); }
+  0% { box-shadow: 0 0 0 0 rgba(15, 118, 110, 0.55); }
+  70% { box-shadow: 0 0 0 7px rgba(15, 118, 110, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(15, 118, 110, 0); }
 }
 .tour-header-cta.tour-cta-pulse {
   animation: tourCtaPulse 0.6s ease-out 2;
@@ -3075,17 +3069,20 @@ label:has(> input[type="radio"]):not(.gis-layer-row):not(.switch-row):not(.chk-t
 }
 
 .tour-header-cta.tour-cta-quiet {
-  background: transparent;
-  border: 1px solid #93C5FD;
-  color: #1D4ED8;
+  background: #F0FDFA;
+  border: 1.5px solid #0F766E;
+  outline: 2px solid #14B8A6;
+  outline-offset: 1px;
+  color: #115E59;
   animation: none !important;
   box-shadow: none;
 }
 .tour-header-cta.tour-cta-quiet:hover:not(:disabled),
 .tour-header-cta.tour-cta-quiet:active:not(:disabled) {
-  background: #EFF6FF;
-  border-color: #2563EB;
-  color: #1D4ED8;
+  background: #CCFBF1;
+  border-color: #115E59;
+  outline-color: #0F766E;
+  color: #134E4A;
 }
 
 @media (max-width: 1180px) {
@@ -3620,26 +3617,33 @@ html[data-theme="dark"] .buyer-tour-card {
   border-color: #60A5FA;
 }
 html[data-theme="dark"] .tour-header-cta {
-  background: #1D4ED8;
-  border-color: #60A5FA;
+  background: #0F766E;
+  border: 1.5px solid #5EEAD4;
+  outline: 2px solid #2DD4BF;
+  outline-offset: 2px;
   color: #FFFFFF;
+  box-shadow: 0 2px 10px rgba(45, 212, 191, 0.25);
 }
 html[data-theme="dark"] .tour-header-cta:hover {
-  background: #2563EB;
-  border-color: #93C5FD;
+  background: #115E59;
+  border-color: #99F6E4;
+  outline-color: #5EEAD4;
   color: #FFFFFF;
 }
 html[data-theme="dark"] .tour-header-cta.tour-cta-quiet {
-  background: transparent;
-  border-color: #3B82F6;
-  color: #93C5FD;
+  background: #042F2E;
+  border: 1.5px solid #2DD4BF;
+  outline: 2px solid #5EEAD4;
+  outline-offset: 1px;
+  color: #CCFBF1;
   animation: none !important;
   box-shadow: none;
 }
 html[data-theme="dark"] .tour-header-cta.tour-cta-quiet:hover {
-  background: rgba(37, 99, 235, 0.16);
-  border-color: #60A5FA;
-  color: #DBEAFE;
+  background: #134E4A;
+  border-color: #5EEAD4;
+  outline-color: #99F6E4;
+  color: #FFFFFF;
 }
 html[data-theme="dark"] .tour-welcome-strip {
   background: #132548;
@@ -3833,13 +3837,13 @@ html[data-theme="dark"] [tabindex]:focus-visible {
   text-overflow: ellipsis;
 }
 
-/* Topbar compact FPCON indicator (hides before crowding 1024px or single-row header) */
+/* Topbar clickable FPCON indicator — always visible across desktop and mobile */
 .topbar-fpcon-pill {
   appearance: none;
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  min-height: 28px;
+  min-height: 30px;
   padding: 2px 10px;
   border-radius: 999px;
   border: 1.5px solid var(--border-strong);
@@ -3849,15 +3853,25 @@ html[data-theme="dark"] [tabindex]:focus-visible {
   cursor: pointer;
   white-space: nowrap;
   flex-shrink: 0;
-  transition: transform 0.1s ease, filter 0.12s ease;
+  transition: transform 0.1s ease, filter 0.12s ease, box-shadow 0.12s ease;
 }
 .topbar-fpcon-pill:hover {
-  filter: brightness(0.96);
+  filter: brightness(0.95);
 }
 .topbar-fpcon-lbl {
-  font-weight: 600;
-  opacity: 0.9;
+  font-weight: 700;
+  opacity: 0.92;
 }
+.topbar-fpcon-pill.fpcon-mode-exercise {
+  border-style: dashed;
+  border-width: 2px;
+  box-shadow: 0 0 0 2px rgba(124, 58, 237, 0.45);
+}
+html[data-theme="dark"] .topbar-fpcon-pill.fpcon-mode-exercise {
+  box-shadow: 0 0 0 2px rgba(196, 181, 253, 0.55);
+}
+.topbar-fpcon-pill .fpcon-lbl-short { display: none; }
+.topbar-fpcon-pill .fpcon-lbl-full { display: inline; }
 @media (max-width: 1700px) {
   .topbar-title-group .topbar-crumb { display: none; }
 }
@@ -3871,35 +3885,60 @@ html[data-theme="dark"] [tabindex]:focus-visible {
   .topbar-title-group .topbar-title { font-size: 16px; }
   .topbar-fpcon-pill { padding: 2px 9px; }
 }
-@media (max-width: 1419px) {
-  .topbar-fpcon-pill { display: none; }
-}
 @media (max-width: 1366px) {
-  header.topbar { padding: 0 14px; gap: 8px; }
-  .topbar-title-group .topbar-title { font-size: 16.5px; }
-}
-@media (max-width: 1180px) {
   header.topbar { padding: 0 12px; gap: 8px; }
   .topbar-title-group .topbar-title { font-size: 16px; }
+  .topbar-fpcon-pill .fpcon-lbl-full { display: none; }
+  .topbar-fpcon-pill .fpcon-lbl-short { display: inline; }
+}
+@media (max-width: 1180px) {
+  header.topbar { padding: 0 10px; gap: 6px; }
+  .topbar .topbar-left { gap: 6px; }
+  .topbar-title-group .topbar-title { font-size: 15.5px; }
+  .topbar-fpcon-pill { padding: 2px 8px; font-size: 12px; }
 }
 @media (max-width: 860px) {
   .topbar-title-group .topbar-title { font-size: 15px; }
 }
+@media (max-width: 720px) {
+  .topbar-fpcon-pill {
+    min-height: 36px;
+    padding: 4px 10px;
+    font-size: 12px;
+  }
+}
 
-/* Fixes 2 & 3: Top Operational Priority Row (FPCON Module + Action Needed Panel) */
+/* Top Operational Priority Row: Full-Width Action Needed Panel */
 .home-ops-top-grid {
   display: grid;
-  grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr);
   gap: 12px;
   align-items: stretch;
 }
-@media (max-width: 1020px) {
-  .home-ops-top-grid {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
 body.pwa-sim-open .home-ops-top-grid {
   grid-template-columns: minmax(0, 1fr);
+}
+
+/* Template Import/Export Inline Status Banner */
+.tpl-io-status {
+  margin: 0 0 10px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  font-size: 12.5px;
+  font-weight: 600;
+  border: 1px solid var(--blue-border);
+  background: var(--blue-bg);
+  color: var(--blue-ink);
+}
+.tpl-io-status.is-success {
+  border-color: var(--p3-border);
+  background: var(--p3-bg);
+  color: var(--p3-ink);
+}
+.tpl-io-status.is-error {
+  border-color: var(--p1-border);
+  background: var(--p1-bg);
+  color: var(--p1-ink);
 }
 
 /* Fix 2: Elevated FPCON Module */

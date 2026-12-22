@@ -170,6 +170,12 @@ const state = {
     setBy: 'Col R. Hayes (82 TRW/CC)',
     reason: 'Baseline AETC installation security posture'
   },
+  exerciseFpcon: {
+    level: 'BRAVO',
+    since: '16 Dec 1515Z',
+    setBy: 'TSgt A. Morgan (Exercise Control)',
+    reason: 'Baseline exercise security posture'
+  },
   exerciseKind: 'daily',
   exerciseName: '',
   composerWbTab: 'scenarios',
@@ -479,7 +485,7 @@ function appendEventsLog(cat, text, forceMode) {
   return entry;
 }
 
-/* Queued, Dismissible Toast Notification (HFE-10) */
+/* Floating Action Toast Disabled (ARC-262) — safe no-op for display, records last message for debugging */
 const toastQueue = [];
 let toastTimer = null;
 let toastLastMsg = '';
@@ -487,79 +493,27 @@ let toastLastAt = 0;
 
 function renderActiveToast() {
   const el = document.getElementById('toast');
-  const msgEl = document.getElementById('toast-msg');
-  const cntEl = document.getElementById('toast-queue-cnt');
-  if (!el || !msgEl) return;
-  if (toastQueue.length === 0) {
+  if (el) {
     el.classList.add('hidden');
+    el.setAttribute('aria-hidden', 'true');
+  }
+  if (toastTimer) {
     clearTimeout(toastTimer);
     toastTimer = null;
-    return;
   }
-  msgEl.textContent = toastQueue[0];
-  if (cntEl) {
-    const extra = toastQueue.length - 1;
-    cntEl.textContent = extra > 0 ? `+${extra} queued` : '';
-    cntEl.classList.toggle('hidden', extra <= 0);
-  }
-  el.classList.remove('hidden');
-  clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => {
-    toastQueue.shift();
-    renderActiveToast();
-  }, 3200);
 }
 
 function dismissCurrentToast() {
-  clearTimeout(toastTimer);
-  toastTimer = null;
-  if (toastQueue.length > 0) toastQueue.shift();
+  toastQueue.length = 0;
   renderActiveToast();
 }
 
 function showToast(msg) {
-  const now = Date.now();
-  if (msg === toastLastMsg && now - toastLastAt < 350) return;
-  toastLastMsg = msg;
-  toastLastAt = now;
   const msgStr = String(msg || '');
-  if (/^Loaded (?:template|scenario|CAP draft)/i.test(msgStr)) {
-    // Replace any stale composer-load toast immediately so the active source toast matches current state (P1-01)
-    toastQueue.length = 0;
-    toastQueue.push(msg);
-    renderActiveToast();
-    return;
-  }
-  if (/^FPCON updated:/i.test(msgStr)) {
-    // Coalesce rapid FPCON toasts so visible/queued toast always reflects the current FPCON without "+N queued" lag (N4)
-    const showingFpcon = toastQueue.length > 0 && /^FPCON updated:/i.test(String(toastQueue[0] || ''));
-    for (let i = toastQueue.length - 1; i >= 0; i--) {
-      if (/^FPCON updated:/i.test(String(toastQueue[i] || ''))) toastQueue.splice(i, 1);
-    }
-    if (showingFpcon || toastQueue.length === 0) {
-      toastQueue.unshift(msg);
-      renderActiveToast();
-    } else {
-      toastQueue.push(msg);
-      const cntEl = document.getElementById('toast-queue-cnt');
-      if (cntEl) {
-        const extra = toastQueue.length - 1;
-        cntEl.textContent = extra > 0 ? `+${extra} queued` : '';
-        cntEl.classList.toggle('hidden', extra <= 0);
-      }
-    }
-    return;
-  }
-  if (toastQueue.length >= 6) toastQueue.shift();
-  toastQueue.push(msg);
-  if (toastQueue.length === 1) renderActiveToast();
-  else {
-    const cntEl = document.getElementById('toast-queue-cnt');
-    if (cntEl) {
-      cntEl.textContent = `+${toastQueue.length - 1} queued`;
-      cntEl.classList.remove('hidden');
-    }
-  }
+  toastLastMsg = msgStr;
+  toastLastAt = Date.now();
+  try { window.__lastToastMsg = msgStr; } catch (e) { /* ignore */ }
+  renderActiveToast();
 }
 
 /* Operational State Persistence (HFE-06) */
@@ -601,6 +555,7 @@ function saveOpsState() {
         signageTtl: ttlEl ? ttlEl.value : '2 hours'
       },
       drafts,
+      templates,
       recentAlerts,
       activeAlerts: state.activeAlerts,
       liveEventsLog,
@@ -611,6 +566,7 @@ function saveOpsState() {
       assistQueueExercise,
       qrcDoneSteps: state.qrcDoneSteps,
       fpcon: state.fpcon,
+      exerciseFpcon: state.exerciseFpcon,
       exerciseKind: state.exerciseKind,
       exerciseName: state.exerciseName,
       gis: typeof gis !== 'undefined' ? {
@@ -654,6 +610,7 @@ function restoreOpsState() {
     if (typeof data.hasOperationalChanges === 'boolean') state.hasOperationalChanges = data.hasOperationalChanges;
     if (typeof data.composerDirty === 'boolean') state.composerDirty = data.composerDirty;
     if (Array.isArray(data.drafts)) drafts = data.drafts;
+    if (Array.isArray(data.templates) && data.templates.length > 0) templates = data.templates;
     if (Array.isArray(data.recentAlerts)) recentAlerts = data.recentAlerts;
     if (Array.isArray(data.liveEventsLog)) liveEventsLog = data.liveEventsLog;
     if (Array.isArray(data.exerciseEventsLog)) exerciseEventsLog = data.exerciseEventsLog;
@@ -664,6 +621,9 @@ function restoreOpsState() {
     if (data.qrcDoneSteps && typeof data.qrcDoneSteps === 'object') state.qrcDoneSteps = data.qrcDoneSteps;
     if (data.fpcon && typeof data.fpcon === 'object' && FPCON_LEVELS[data.fpcon.level]) {
       state.fpcon = { ...state.fpcon, ...data.fpcon };
+    }
+    if (data.exerciseFpcon && typeof data.exerciseFpcon === 'object' && FPCON_LEVELS[data.exerciseFpcon.level]) {
+      state.exerciseFpcon = { ...state.exerciseFpcon, ...data.exerciseFpcon };
     }
     if (data.exerciseKind === 'named' || data.exerciseKind === 'daily') state.exerciseKind = data.exerciseKind;
     if (typeof data.exerciseName === 'string') state.exerciseName = data.exerciseName;
@@ -1380,8 +1340,18 @@ const SCENARIO_COMPOSER_PRESETS = {
   }
 };
 
+function getActiveFpcon() {
+  const src = state.exerciseMode ? state.exerciseFpcon : state.fpcon;
+  if (src && FPCON_LEVELS[src.level]) return src;
+  return state.exerciseMode
+    ? { level: 'BRAVO', since: '16 Dec 1515Z', setBy: 'TSgt A. Morgan (Exercise Control)', reason: 'Baseline exercise security posture' }
+    : { level: 'BRAVO', since: '15 Dec 1130Z', setBy: 'Col R. Hayes (82 TRW/CC)', reason: 'Baseline AETC installation security posture' };
+}
+
 function renderFpconModule() {
-  const cur = (state.fpcon && FPCON_LEVELS[state.fpcon.level]) ? state.fpcon.level : 'BRAVO';
+  const isEx = !!state.exerciseMode;
+  const activeFp = getActiveFpcon();
+  const cur = activeFp.level;
   const meta = FPCON_LEVELS[cur];
   const allCls = FPCON_ORDER.map(l => FPCON_LEVELS[l].cls);
 
@@ -1395,9 +1365,9 @@ function renderFpconModule() {
   const descEl = document.getElementById('fpcon-level-desc');
   if (descEl) descEl.textContent = meta.desc;
   const metaEl = document.getElementById('fpcon-meta');
-  if (metaEl) metaEl.textContent = `Effective: ${state.fpcon.since} · Directed by: ${state.fpcon.setBy}`;
+  if (metaEl) metaEl.textContent = `Effective: ${activeFp.since} · Directed by: ${activeFp.setBy}`;
   const reasonEl = document.getElementById('fpcon-reason-line');
-  if (reasonEl) reasonEl.textContent = `Reason: ${state.fpcon.reason}`;
+  if (reasonEl) reasonEl.textContent = `Reason: ${activeFp.reason}`;
 
   document.querySelectorAll('#fpcon-scale .fpcon-step').forEach(btn => {
     const active = btn.dataset.fpconStep === cur;
@@ -1406,22 +1376,61 @@ function renderFpconModule() {
     else btn.removeAttribute('aria-current');
   });
 
+  const stripLbl = document.getElementById('home-fpcon-label');
+  if (stripLbl) stripLbl.textContent = isEx ? 'Exercise FPCON:' : 'FPCON:';
   const stripVal = document.getElementById('home-fpcon-val');
   if (stripVal) stripVal.textContent = meta.title;
 
   const tbPill = document.getElementById('topbar-fpcon-pill');
+  const tbLbl = document.getElementById('topbar-fpcon-lbl');
   const tbVal = document.getElementById('topbar-fpcon-val');
   if (tbPill) {
     allCls.forEach(c => tbPill.classList.remove(c));
     tbPill.classList.add(meta.cls);
-    tbPill.setAttribute('aria-label', `Current FPCON ${meta.title}. Click to change.`);
+    tbPill.classList.toggle('fpcon-mode-exercise', isEx);
+    tbPill.setAttribute(
+      'aria-label',
+      isEx
+        ? `Current Exercise FPCON ${meta.title}. Click to change Exercise FPCON or send FPCON alert.`
+        : `Current FPCON ${meta.title}. Click to change FPCON or send FPCON alert.`
+    );
+    tbPill.setAttribute(
+      'title',
+      isEx
+        ? 'Exercise Force Protection Condition — Click to change Exercise FPCON or send FPCON alert'
+        : 'Force Protection Condition — Click to change FPCON or send FPCON alert'
+    );
+  }
+  if (tbLbl) {
+    tbLbl.innerHTML = isEx
+      ? '<span class="fpcon-lbl-full">EXERCISE </span><span class="fpcon-lbl-short">EX </span>FPCON'
+      : 'FPCON';
   }
   if (tbVal) tbVal.textContent = cur;
 }
 
 function openFpconModal(preselectLevel) {
-  const cur = (state.fpcon && FPCON_LEVELS[state.fpcon.level]) ? state.fpcon.level : 'BRAVO';
+  const isEx = !!state.exerciseMode;
+  const activeFp = getActiveFpcon();
+  const cur = activeFp.level;
   const curMeta = FPCON_LEVELS[cur];
+
+  const dlg = document.getElementById('fpcon-modal-dialog');
+  if (dlg) dlg.className = isEx ? 'modal-dialog modal-ex' : 'modal-dialog';
+
+  const titleEl = document.getElementById('fpcon-modal-title');
+  if (titleEl) titleEl.textContent = isEx ? 'Change Exercise FPCON' : 'Change Force Protection Condition (FPCON)';
+
+  const subEl = document.getElementById('fpcon-modal-sub');
+  if (subEl) {
+    subEl.textContent = isEx
+      ? 'Updates Exercise FPCON only (Live Ops FPCON unchanged) and writes to the EXERCISE Events Log'
+      : 'Updates Live Ops FPCON header indicator and writes a Live Operations Events Log entry';
+  }
+
+  const modeBadge = document.getElementById('fpcon-modal-mode-badge');
+  if (modeBadge) modeBadge.classList.toggle('hidden', !isEx);
+
   const curPill = document.getElementById('fpcon-modal-current');
   if (curPill) {
     curPill.textContent = cur;
@@ -1430,18 +1439,35 @@ function openFpconModal(preselectLevel) {
   const sel = document.getElementById('fpcon-new-level');
   if (sel) sel.value = (preselectLevel && FPCON_LEVELS[preselectLevel]) ? preselectLevel : cur;
   const dir = document.getElementById('fpcon-directed-by');
-  if (dir) dir.value = (state.fpcon && state.fpcon.setBy) || 'Col R. Hayes (82 TRW/CC)';
+  if (dir) dir.value = activeFp.setBy || (isEx ? 'TSgt A. Morgan (Exercise Control)' : 'Col R. Hayes (82 TRW/CC)');
   const rsn = document.getElementById('fpcon-change-reason');
   if (rsn) rsn.value = '';
   const chk = document.getElementById('fpcon-launch-after-chk');
   if (chk) chk.checked = false;
   const err = document.getElementById('fpcon-change-error');
   if (err) { err.textContent = ''; err.classList.add('hidden'); }
+
+  const sendBtn = document.getElementById('btn-fpcon-modal-send-alert');
+  if (sendBtn) {
+    sendBtn.textContent = isEx ? 'Send Exercise FPCON Alert' : 'Send FPCON Alert';
+  }
+  const confirmBtn = document.getElementById('btn-confirm-fpcon');
+  if (confirmBtn) {
+    confirmBtn.textContent = isEx ? 'Confirm Exercise FPCON Change' : 'Confirm FPCON Change';
+    confirmBtn.className = isEx ? 'btn btn-ex' : 'btn btn-primary';
+  }
   openModal('modal-fpcon');
 }
 
+function sendFpconAlertFromModal() {
+  closeModal('modal-fpcon');
+  openLaunchModal('fpcon');
+}
+
 function confirmFpconChange() {
-  const prevLevel = (state.fpcon && state.fpcon.level) || 'BRAVO';
+  const isEx = !!state.exerciseMode;
+  const activeFp = getActiveFpcon();
+  const prevLevel = activeFp.level;
   const nextLevel = ((document.getElementById('fpcon-new-level') || {}).value || '').toUpperCase();
   const directedBy = ((document.getElementById('fpcon-directed-by') || {}).value || '').trim() || getRole().name;
   const reason = ((document.getElementById('fpcon-change-reason') || {}).value || '').trim();
@@ -1453,7 +1479,12 @@ function confirmFpconChange() {
     return;
   }
   if (nextLevel === prevLevel) {
-    if (err) { err.textContent = `FPCON is already set to ${prevLevel}. Choose a different level to log a change.`; err.classList.remove('hidden'); }
+    if (err) {
+      err.textContent = isEx
+        ? `Exercise FPCON is already set to ${prevLevel}. Choose a different level to log a change.`
+        : `FPCON is already set to ${prevLevel}. Choose a different level to log a change.`;
+      err.classList.remove('hidden');
+    }
     return;
   }
   if (!reason) {
@@ -1466,18 +1497,26 @@ function confirmFpconChange() {
   const z = todayZuluInfo();
   const dayParts = z.day.replace(' (ZULU)', '').split(' ');
   const shortDate = `${dayParts[0]} ${dayParts[1].charAt(0) + dayParts[1].slice(1).toLowerCase()} ${z.time}`;
-  state.fpcon = {
+  const updatedFp = {
     level: nextLevel,
     since: shortDate,
     setBy: directedBy,
     reason
   };
+  if (isEx) {
+    state.exerciseFpcon = updatedFp;
+    appendEventsLog('FPCON', `FPCON (Exercise) changed from ${prevLevel} to ${nextLevel} — Directed by: ${directedBy} — Reason: ${reason}`, 'EXERCISE');
+  } else {
+    state.fpcon = updatedFp;
+    appendEventsLog('FPCON', `FPCON changed from ${prevLevel} to ${nextLevel} — Directed by: ${directedBy} — Reason: ${reason}`, 'LIVE');
+  }
   renderFpconModule();
-  appendEventsLog('FPCON', `FPCON changed from ${prevLevel} to ${nextLevel} — Directed by: ${directedBy} — Reason: ${reason}`);
   state.hasOperationalChanges = true;
   saveOpsState();
   closeModal('modal-fpcon');
-  showToast(`FPCON updated: ${prevLevel} → ${nextLevel} (logged to Events Log)`);
+  showToast(isEx
+    ? `Exercise FPCON updated: ${prevLevel} → ${nextLevel} (logged to Exercise Events Log)`
+    : `FPCON updated: ${prevLevel} → ${nextLevel} (logged to Events Log)`);
   if (launchAfter) openLaunchModal('fpcon');
 }
 
@@ -1861,7 +1900,7 @@ function renderComposerTemplatesStrip() {
         <div class="comp-tpl-snippet">${escapeHtml(t.duty.slice(0, 96))}…</div>
         <div class="row-between">
           <span class="muted">${escapeHtml(t.langs)} · ${escapeHtml(t.author)}</span>
-          <button class="btn btn-primary btn-sm" type="button" onclick="loadTemplateIntoComposer('${t.id}')">Use</button>
+          <button class="btn btn-primary btn-sm" type="button" data-tpl-id="${escapeHtml(t.id)}" onclick="loadTemplateIntoComposer(this.dataset.tplId)">Use</button>
         </div>
       </div>
     `;
@@ -1875,8 +1914,8 @@ const LOG_TEMPLATES = [
     label: 'FPCON Change',
     category: 'FPCON',
     fields: [
-      { name: 'fromLevel', label: 'From Level', type: 'select', required: true, options: ['NORMAL', 'ALPHA', 'BRAVO', 'CHARLIE', 'DELTA'], defaultFn: () => state.fpcon.level },
-      { name: 'toLevel', label: 'To Level', type: 'select', required: true, options: ['NORMAL', 'ALPHA', 'BRAVO', 'CHARLIE', 'DELTA'], defaultFn: () => (state.fpcon.level === 'BRAVO' ? 'CHARLIE' : 'BRAVO') },
+      { name: 'fromLevel', label: 'From Level', type: 'select', required: true, options: ['NORMAL', 'ALPHA', 'BRAVO', 'CHARLIE', 'DELTA'], defaultFn: () => getActiveFpcon().level },
+      { name: 'toLevel', label: 'To Level', type: 'select', required: true, options: ['NORMAL', 'ALPHA', 'BRAVO', 'CHARLIE', 'DELTA'], defaultFn: () => (getActiveFpcon().level === 'BRAVO' ? 'CHARLIE' : 'BRAVO') },
       { name: 'directedBy', label: 'Directed By', type: 'text', required: true, placeholder: 'e.g., Col R. Hayes (82 TRW/CC)', defaultFn: () => 'Col R. Hayes (82 TRW/CC)' },
       { name: 'effectiveZulu', label: 'Effective Zulu Time', type: 'text', required: true, placeholder: 'e.g., 1930Z', defaultFn: () => zuluNow() },
       { name: 'reason', label: 'Reason / Directive', type: 'text', required: true, placeholder: 'e.g., AETC threat advisory update' }
@@ -2459,8 +2498,13 @@ function openLaunchModal(scId, customSc) {
     : 'Dispatches immediately upon verification and logs to Events Log';
   document.getElementById('launch-pill').textContent = state.exerciseMode ? 'EXERCISE' : sc.priority;
   document.getElementById('launch-pill').className = state.exerciseMode ? 'pill pill-ex' : (sc.priority === 'P1' ? 'pill pill-p1-solid' : 'pill pill-p2');
-  document.getElementById('launch-sc-name').textContent = formatExerciseSubject(sc.name);
-  document.getElementById('launch-sc-zone').textContent = `${sc.scope}${sc.qrcId ? ' · Linked QRC ' + sc.qrcId : ''}`;
+  const fpconPrefix = sc.id === 'fpcon'
+    ? `${state.exerciseMode ? 'Exercise FPCON' : 'Live FPCON'}: ${getActiveFpcon().level} · `
+    : '';
+  document.getElementById('launch-sc-name').textContent = formatExerciseSubject(
+    sc.id === 'fpcon' ? `${sc.name} (${getActiveFpcon().level})` : sc.name
+  );
+  document.getElementById('launch-sc-zone').textContent = `${fpconPrefix}${sc.scope}${sc.qrcId ? ' · Linked QRC ' + sc.qrcId : ''}`;
 
   /* Concurrent incident warning (HFE-05) */
   const concWarn = document.getElementById('launch-concurrent-warn');
@@ -2714,7 +2758,7 @@ function executeAllClear() {
    ========================================================================== */
 function populateComposerTemplates() {
   const sel = document.getElementById('comp-template-sel');
-  if (sel) sel.innerHTML = '<option value="">Load from template…</option>' + templates.map(t => `<option value="${t.id}">${t.name}</option>`).join('');
+  if (sel) sel.innerHTML = '<option value="">Load from template…</option>' + templates.map(t => `<option value="${escapeHtml(t.id)}">${escapeHtml(t.name)}</option>`).join('');
 }
 
 function loadTemplateIntoComposer(id, opts) {
@@ -3584,22 +3628,249 @@ function deleteDraft(id) {
   openDestructive('draft-del', id, `Delete Draft: ${d.title}`);
 }
 
+function setTemplateIoStatus(msg, variant) {
+  const el = document.getElementById('tpl-io-status');
+  if (!el) return;
+  if (!msg) {
+    el.textContent = '';
+    el.classList.add('hidden');
+    el.classList.remove('is-success', 'is-error');
+    el.setAttribute('role', 'status');
+    return;
+  }
+  el.textContent = msg;
+  el.classList.remove('hidden', 'is-success', 'is-error');
+  if (variant === 'error') {
+    el.classList.add('is-error');
+    el.setAttribute('role', 'alert');
+  } else {
+    el.setAttribute('role', 'status');
+    if (variant === 'success') el.classList.add('is-success');
+  }
+}
+
+function toSafeTemplateFilename(name) {
+  const cleaned = String(name || 'template')
+    .replace(/[^a-zA-Z0-9_-]+/g, '_')
+    .replace(/^_+|_+$/g, '')
+    .slice(0, 60);
+  return cleaned || 'Template';
+}
+
+function buildTemplateExportPayload(list) {
+  return {
+    format: 'ping-alert-template',
+    version: 1,
+    exportedAt: new Date().toISOString(),
+    templates: list.map(t => ({
+      id: String(t.id || ''),
+      name: String(t.name || ''),
+      priority: String(t.priority || 'Advisory'),
+      langs: String(t.langs || 'EN'),
+      author: String(t.author || getRole().name),
+      duty: String(t.duty || ''),
+      personal: String(t.personal || t.duty || '')
+    }))
+  };
+}
+
+function exportTemplate(id) {
+  const t = templates.find(x => x.id === id);
+  if (!t) {
+    setTemplateIoStatus('Could not export: template not found.', 'error');
+    return;
+  }
+  const payload = buildTemplateExportPayload([t]);
+  const filename = `PingAlert_Template_${toSafeTemplateFilename(t.name)}.json`;
+  downloadFile(filename, JSON.stringify(payload, null, 2), 'application/json');
+  setTemplateIoStatus(`Exported template "${t.name}" to ${filename}.`, 'success');
+}
+
+function exportAllTemplates() {
+  const payload = buildTemplateExportPayload(templates);
+  const filename = 'PingAlert_Templates_All.json';
+  downloadFile(filename, JSON.stringify(payload, null, 2), 'application/json');
+  setTemplateIoStatus(`Exported all ${templates.length} templates to ${filename}.`, 'success');
+}
+
+function triggerTemplateImport() {
+  const inp = document.getElementById('tpl-import-file');
+  if (!inp) return;
+  inp.value = '';
+  inp.click();
+}
+
+function handleTemplateImportFile(ev) {
+  const input = ev && ev.target;
+  const file = input && input.files && input.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    importTemplatesFromJsonText(String(reader.result || ''), file.name);
+    if (input) input.value = '';
+  };
+  reader.onerror = () => {
+    setTemplateIoStatus(`Import failed: could not read file "${file.name}".`, 'error');
+    if (input) input.value = '';
+  };
+  reader.readAsText(file);
+}
+
+function importTemplatesFromJsonText(jsonText, filename) {
+  let parsed;
+  try {
+    parsed = JSON.parse(String(jsonText || ''));
+  } catch (e) {
+    setTemplateIoStatus(`Import failed: "${filename || 'file'}" is not valid JSON.`, 'error');
+    return { ok: false, imported: [] };
+  }
+
+  let rawList = null;
+  if (Array.isArray(parsed)) {
+    rawList = parsed;
+  } else if (parsed && typeof parsed === 'object') {
+    if (Array.isArray(parsed.templates)) {
+      rawList = parsed.templates;
+    } else if (typeof parsed.name === 'string' || typeof parsed.duty === 'string' || typeof parsed.message === 'string') {
+      rawList = [parsed];
+    }
+  }
+
+  if (!Array.isArray(rawList) || rawList.length === 0) {
+    setTemplateIoStatus('Import failed: JSON file does not contain any valid templates.', 'error');
+    return { ok: false, imported: [] };
+  }
+
+  const validPriorities = new Set(['Life Safety', 'Urgent', 'Advisory', 'Routine']);
+  const normalized = [];
+  for (let i = 0; i < rawList.length; i++) {
+    const item = rawList[i];
+    if (!item || typeof item !== 'object' || Array.isArray(item)) {
+      setTemplateIoStatus(`Import failed: template #${i + 1} is not a valid template object.`, 'error');
+      return { ok: false, imported: [] };
+    }
+    const name = typeof item.name === 'string' ? item.name.trim() : '';
+    const dutyRaw = typeof item.duty === 'string' ? item.duty : (typeof item.message === 'string' ? item.message : '');
+    const duty = dutyRaw.trim();
+    if (!name || !duty) {
+      setTemplateIoStatus(`Import failed: template #${i + 1} is missing a required name or message.`, 'error');
+      return { ok: false, imported: [] };
+    }
+    const prioRaw = typeof item.priority === 'string' ? item.priority.trim() : 'Advisory';
+    const priority = validPriorities.has(prioRaw) ? prioRaw : 'Advisory';
+    const langs = (typeof item.langs === 'string' && item.langs.trim()) ? item.langs.trim() : 'EN';
+    const author = (typeof item.author === 'string' && item.author.trim()) ? item.author.trim() : 'Imported';
+    const personal = (typeof item.personal === 'string' && item.personal.trim()) ? item.personal.trim() : duty;
+    const rawOrigId = (typeof item.id === 'string' && item.id.trim()) ? item.id.trim() : '';
+    const origId = rawOrigId.replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 64);
+    normalized.push({ origId, name, priority, langs, author, duty, personal });
+  }
+
+  const existingIds = new Set(templates.map(t => String(t.id)));
+  const existingNames = new Set(templates.map(t => String(t.name).trim().toLowerCase()));
+  const stamp = Date.now();
+  const added = [];
+
+  normalized.forEach((item, idx) => {
+    let id = item.origId;
+    if (!id || existingIds.has(id)) {
+      let n = idx + 1;
+      do {
+        id = `TPL-IMP-${stamp}-${n}`;
+        n += 1;
+      } while (existingIds.has(id));
+    }
+    existingIds.add(id);
+
+    let finalName = item.name;
+    if (existingNames.has(finalName.toLowerCase())) {
+      let suffix = ' (Imported)';
+      let candidate = finalName + suffix;
+      let n = 2;
+      while (existingNames.has(candidate.toLowerCase())) {
+        candidate = `${finalName} (Imported ${n})`;
+        n += 1;
+      }
+      finalName = candidate;
+    }
+    existingNames.add(finalName.toLowerCase());
+
+    added.push({
+      id,
+      name: finalName,
+      priority: item.priority,
+      langs: item.langs,
+      author: item.author,
+      duty: item.duty,
+      personal: item.personal
+    });
+  });
+
+  for (let i = added.length - 1; i >= 0; i--) {
+    templates.unshift(added[i]);
+  }
+  state.hasOperationalChanges = true;
+  renderTemplates();
+  saveOpsState();
+  const summary = added.length === 1
+    ? `Imported template "${added[0].name}" into Alert Templates library.`
+    : `Imported ${added.length} templates into Alert Templates library.`;
+  setTemplateIoStatus(summary, 'success');
+  return { ok: true, imported: added };
+}
+
 function renderTemplates() {
   populateComposerTemplates();
   renderComposerTemplatesStrip();
   const q = ((document.getElementById('tpl-search') || {}).value || '').toLowerCase();
   const rows = templates.filter(t => !q || `${t.name} ${t.priority}`.toLowerCase().includes(q));
-  document.getElementById('templates-tbody').innerHTML = rows.map(t => `
-    <tr><td><strong>${t.name}</strong><div class="muted">${t.duty.slice(0, 74)}…</div></td><td><span class="pill ${t.priority === 'Life Safety' ? 'pill-p1' : (t.priority === 'Urgent' ? 'pill-p2' : 'pill-blue')}">${t.priority}</span></td><td class="muted">${t.langs}</td><td class="muted">${t.author}</td>
-    <td><button class="btn btn-primary btn-sm" type="button" onclick="useTemplateFromView('${t.id}');">Use Template</button></td></tr>
-  `).join('');
+  document.getElementById('templates-tbody').innerHTML = rows.map(t => {
+    const safeId = escapeHtml(t.id);
+    const safeName = escapeHtml(t.name);
+    const safeDuty = escapeHtml(String(t.duty || '').slice(0, 74));
+    const safePrio = escapeHtml(t.priority);
+    const safeLangs = escapeHtml(t.langs);
+    const safeAuthor = escapeHtml(t.author);
+    const pillCls = t.priority === 'Life Safety' ? 'pill-p1' : (t.priority === 'Urgent' ? 'pill-p2' : 'pill-blue');
+    return `
+      <tr>
+        <td><strong>${safeName}</strong><div class="muted">${safeDuty}…</div></td>
+        <td><span class="pill ${pillCls}">${safePrio}</span></td>
+        <td class="muted">${safeLangs}</td>
+        <td class="muted">${safeAuthor}</td>
+        <td>
+          <div class="row-gap">
+            <button class="btn btn-primary btn-sm" type="button" data-tpl-id="${safeId}" onclick="useTemplateFromView(this.dataset.tplId)">Use Template</button>
+            <button class="btn btn-sm" type="button" data-tpl-id="${safeId}" onclick="exportTemplate(this.dataset.tplId)">Export</button>
+          </div>
+        </td>
+      </tr>
+    `;
+  }).join('');
 }
-function openTemplateEditor() { openModal('modal-template'); }
+function openTemplateEditor() {
+  const err = document.getElementById('mtpl-error');
+  if (err) { err.textContent = ''; err.classList.add('hidden'); }
+  openModal('modal-template');
+}
 function saveTemplate() {
   const name = document.getElementById('mtpl-name').value.trim(), duty = document.getElementById('mtpl-duty').value.trim();
-  if (!name || !duty) { showToast('Enter template name and message'); return; }
+  const err = document.getElementById('mtpl-error');
+  if (!name || !duty) {
+    if (err) { err.textContent = 'Enter both a template name and a long message before saving.'; err.classList.remove('hidden'); }
+    showToast('Enter template name and message');
+    return;
+  }
   templates.unshift({ id: 'TPL-' + Date.now(), name, priority: document.getElementById('mtpl-prio').value, langs: 'EN', author: getRole().name, duty, personal: document.getElementById('mtpl-pers').value.trim() || duty });
-  closeModal('modal-template'); renderTemplates(); showToast(`Saved template "${name}"`);
+  document.getElementById('mtpl-name').value = '';
+  document.getElementById('mtpl-duty').value = '';
+  document.getElementById('mtpl-pers').value = '';
+  state.hasOperationalChanges = true;
+  closeModal('modal-template');
+  renderTemplates();
+  saveOpsState();
+  setTemplateIoStatus(`Saved template "${name}".`, 'success');
+  showToast(`Saved template "${name}"`);
 }
 function openScenarioEditor() { openModal('modal-scenario'); }
 function saveScenario() {
@@ -6591,8 +6862,14 @@ const BUYER_TOUR_STEPS = [
     selector: '#home-quicklaunch-section'
   },
   {
+    title: 'FPCON at a Glance — One Click to Change or Alert',
+    desc: 'Click the FPCON pill in the header at any time to open the FPCON screen. From there you can change the Live Ops FPCON — or the separate Exercise FPCON while in Exercise mode — or send an FPCON alert in one click.',
+    view: 'home',
+    selector: '#topbar-fpcon-pill'
+  },
+  {
     title: 'Live and Exercise Never Mix',
-    desc: 'Every scenario Launch opens a verification gate before anything is sent. Emergency Override starts OFF and needs a second confirmation. Exercise traffic carries purple EXERCISE markings and is logged only to the Exercise Events Log. Try the Exercise Incident Demo to watch a full cascade without touching live records.',
+    desc: 'Every scenario Launch opens a verification gate before anything is sent. Emergency Override starts OFF and needs a second confirmation. Exercise traffic carries purple EXERCISE markings, keeps its own Exercise FPCON, and is logged only to the Exercise Events Log. Try the Exercise Incident Demo to watch a full cascade without touching live records.',
     view: 'home',
     selector: '#btn-mode-ex'
   },
@@ -6613,14 +6890,14 @@ const BUYER_TOUR_STEPS = [
   },
   {
     title: 'One Ping Alert App for Airmen, Civilians, and Families',
-    desc: 'Scan the QR code with your phone, or enter the 6-character code. Base Personnel enroll through simulated CAC / DoD SSO; Family Members use a sponsor invite code. Critical Alerts opt-in is shown, and no personal information is collected. No phone handy? Click Open Phone Simulator for a live test.',
+    desc: 'Scan the QR code with your phone, or enter the 6-character code. Alert recipients have a Profile page to update their personal and contact information, plus a Personal Accountability page listing them and their dependents where they can update their status and location in either the mobile app or on the desktop. Base Personnel enroll via simulated CAC / DoD SSO; Family Members use a sponsor invite code with zero PII collected. No phone handy? Click Open Phone Simulator.',
     view: 'profile',
     selector: '#pwa-reg-step-pair',
     preferSide: 'left'
   },
   {
     title: 'Know Who Is Safe, and Who Needs Help',
-    desc: 'Recipients answer Acknowledge – Safe or Need Assistance from large touch targets with double-tap protection. Answers roll up by unit and COR, and Needs Assistance routes to unit CSS/COR. Phones that join late sync to the active alert. Alert origination stays in the separate Ping Alert Command app, shown here as a read-only preview.',
+    desc: 'During an emergency, alert recipients use their Personal Accountability page — in either the mobile app or on the desktop — to update status and location for themselves and their dependents, or answer Acknowledge – Safe / Need Assistance from large touch targets. Answers roll up by unit and COR, and Needs Assistance routes to unit CSS/COR. Alert origination stays in the separate Ping Alert Command app, shown as a read-only preview.',
     view: 'accountability',
     selector: '#view-accountability .card'
   },
@@ -6836,7 +7113,7 @@ function syncBuyerTourAlertState() {
   const pill = document.getElementById('buyer-tour-paused-pill');
   const pillLbl = document.getElementById('tour-paused-label');
   if (shouldPause && tourState.active) {
-    if (pillLbl) pillLbl.textContent = alertActive ? 'Tour paused — alert active' : 'Tour paused — dialog open';
+    if (pillLbl) pillLbl.textContent = alertActive ? 'Project Tour paused — alert active' : 'Project Tour paused — dialog open';
     if (!tourState.pausedByAlert) {
       tourState.pausedByAlert = true;
       clearTourRepositionTimers();
@@ -7120,7 +7397,7 @@ function startBuyerTour() {
     if (card) card.classList.add('hidden');
     if (pill) pill.classList.remove('hidden');
     syncBuyerTourAlertState();
-    showToast(isConsoleAlertActive() ? 'Buyer Tour paused while an alert is active' : 'Buyer Tour paused while a dialog is open');
+    showToast(isConsoleAlertActive() ? 'Project Tour paused while an alert is active' : 'Project Tour paused while a dialog is open');
     return;
   }
 

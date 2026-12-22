@@ -121,6 +121,25 @@
     renderQR();
   }
 
+  function setInlineStatus(msg, variant) {
+    var el = getEl('pwa-inline-status');
+    if (el) {
+      if (!msg) {
+        el.textContent = '';
+        el.classList.add('hidden');
+        el.classList.remove('is-error', 'is-success');
+      } else {
+        el.textContent = msg;
+        el.classList.remove('hidden', 'is-error', 'is-success');
+        if (variant === 'error') el.classList.add('is-error');
+        else if (variant === 'success') el.classList.add('is-success');
+      }
+    }
+    if (msg && typeof window.showToast === 'function') {
+      window.showToast(msg);
+    }
+  }
+
   function getEl(id) {
     return document.getElementById(id);
   }
@@ -253,10 +272,8 @@
     // Determine authoritative alert mode (Exercise vs Live separation)
     var cachedMeta = ack.alertId ? companion.alertMetaById.get(ack.alertId) : null;
     if (cachedMeta && cachedMeta.isTest) {
-      if (typeof window.showToast === 'function') {
-        var testStatusTxt = status === 'assist' ? 'Need Assistance' : 'Acknowledged – Safe';
-        window.showToast('Test Push response received (' + roleLabel(role) + '): ' + testStatusTxt);
-      }
+      var testStatusTxt = status === 'assist' ? 'Need Assistance' : 'Acknowledged – Safe';
+      setInlineStatus('Test Push response received (' + roleLabel(role) + '): ' + testStatusTxt, 'success');
       return;
     }
     var mode = 'LIVE';
@@ -494,8 +511,8 @@
 
     var finishRegen = function () {
       return createNewSession(hadRelay, { isRegenerate: true }).then(function () {
-        if (typeof window.showToast === 'function' && companion.code) {
-          window.showToast('Session regenerated: ' + companion.code);
+        if (companion.code) {
+          setInlineStatus('Session regenerated: ' + companion.code, 'success');
         }
       });
     };
@@ -744,9 +761,7 @@
   function sendTestPush() {
     ensureSessionReady().then(function () {
       if (companion.devices.size === 0) {
-        if (typeof window.showToast === 'function') {
-          window.showToast('No paired devices yet — scan the QR code on a phone or open the Phone Simulator first.');
-        }
+        setInlineStatus('No paired devices yet — scan the QR code on a phone or open the Phone Simulator first.', 'error');
         return;
       }
 
@@ -769,10 +784,8 @@
       companion.alertMetaById.set(testId, { mode: 'EXERCISE', title: testTitle, isTest: true });
       dispatchToCompanions(testPayload);
 
-      if (typeof window.showToast === 'function') {
-        var count = companion.devices.size;
-        window.showToast('Sent TEST push notification to ' + count + ' paired device' + (count === 1 ? '' : 's') + '.');
-      }
+      var count = companion.devices.size;
+      setInlineStatus('Sent TEST push notification to ' + count + ' paired device' + (count === 1 ? '' : 's') + '.', 'success');
     });
   }
 
@@ -837,17 +850,30 @@
     }
   }
 
+  var copyBtnResetTimer = null;
+  function flashCopyButtonLabel() {
+    var copyBtn = getEl('pwa-btn-copy-link');
+    if (!copyBtn) return;
+    copyBtn.textContent = 'Copied!';
+    if (copyBtnResetTimer) clearTimeout(copyBtnResetTimer);
+    copyBtnResetTimer = setTimeout(function () {
+      copyBtn.textContent = 'Copy Link';
+      copyBtnResetTimer = null;
+    }, 1800);
+  }
+
   function copyPairLink() {
     if (!companion.code) return;
     var url = getPairUrl(companion.code);
     if (navigator.clipboard && navigator.clipboard.writeText) {
       navigator.clipboard.writeText(url).then(function () {
-        if (typeof window.showToast === 'function') window.showToast('Copied pairing link for session ' + companion.code);
+        flashCopyButtonLabel();
+        setInlineStatus('Copied pairing link for session ' + companion.code, 'success');
       }).catch(function () {
-        if (typeof window.showToast === 'function') window.showToast('Pairing URL: ' + url);
+        setInlineStatus('Pairing URL: ' + url);
       });
-    } else if (typeof window.showToast === 'function') {
-      window.showToast('Pairing URL: ' + url);
+    } else {
+      setInlineStatus('Pairing URL: ' + url);
     }
   }
 

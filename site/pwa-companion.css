@@ -696,6 +696,27 @@ body.theme-dark .pwa-token-chip {
   color: var(--p2-ink);
 }
 
+.pwa-inline-status {
+  font-size: 12.5px;
+  font-weight: 600;
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: var(--blue-bg);
+  border: 1px solid var(--blue-border);
+  color: var(--blue-ink);
+  word-break: break-word;
+}
+.pwa-inline-status.is-success {
+  background: var(--p3-bg);
+  border-color: var(--p3-border);
+  color: var(--p3-ink);
+}
+.pwa-inline-status.is-error {
+  background: var(--p1-bg);
+  border-color: var(--p1-border);
+  color: var(--p1-ink);
+}
+
 /* Step 4: Critical Alerts Preview List */
 .pwa-alerts-preview-list {
   display: flex;

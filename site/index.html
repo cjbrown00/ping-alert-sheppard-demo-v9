@@ -173,8 +173,8 @@
             <h1 class="topbar-title" id="topbar-view-title">Command Home</h1>
             <span class="topbar-crumb">Sheppard AFB · 82 TRW Command Post</span>
           </div>
-          <button id="topbar-fpcon-pill" class="topbar-fpcon-pill fpcon-bravo" type="button" onclick="openFpconModal()" title="Force Protection Condition — Click to change FPCON" aria-label="Current FPCON Bravo. Click to change.">
-            <span class="topbar-fpcon-lbl">FPCON</span>
+          <button id="topbar-fpcon-pill" class="topbar-fpcon-pill fpcon-bravo" type="button" onclick="openFpconModal()" title="Force Protection Condition — Click to change FPCON or send FPCON alert" aria-label="Current FPCON Bravo. Click to change FPCON or send FPCON alert.">
+            <span id="topbar-fpcon-lbl" class="topbar-fpcon-lbl">FPCON</span>
             <strong id="topbar-fpcon-val">BRAVO</strong>
           </button>
         </div>
@@ -192,9 +192,9 @@
 
           <span class="clock-readout" id="topbar-clock" aria-label="Current local and Zulu time"><span class="clock-local">--:--:-- L / </span><span class="clock-zulu">----Z</span></span>
 
-          <button id="btn-header-buyer-tour" class="btn btn-sm tour-header-cta" type="button" onclick="startBuyerTour()" aria-label="Take the Buyer Tour" title="Take the 2-minute Buyer Tour">
+          <button id="btn-header-buyer-tour" class="btn btn-sm tour-header-cta" type="button" onclick="startBuyerTour()" aria-label="Take the Project Tour" title="Take the 2-minute Project Tour">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polygon points="10 8 16 12 10 16 10 8" fill="currentColor" stroke="none"/></svg>
-            <span class="tour-cta-label">Take the Buyer Tour</span>
+            <span class="tour-cta-label">Project Tour</span>
             <span class="tour-cta-short" aria-hidden="true">Tour</span>
           </button>
 
@@ -293,17 +293,17 @@
 
         <!-- 1. COMMAND HOME -->
         <section id="view-home" class="view-panel active" aria-label="Command Home">
-          <!-- First-visit non-overlay in-flow Buyer Tour strip (Command Home only · P2-01) -->
+          <!-- First-visit non-overlay in-flow Project Tour strip (Command Home only · P2-01) -->
           <div id="buyer-tour-welcome" class="tour-welcome-strip hidden" role="dialog" aria-modal="false" aria-labelledby="tour-welcome-heading">
             <div class="tour-welcome-copy">
               <svg class="tour-welcome-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/></svg>
               <span id="tour-welcome-heading" class="tour-welcome-text">
-                <strong>New to Ping Alert? Take the 2-minute Buyer Tour</strong>
+                <strong>New to Ping Alert? Take the 2-minute Project Tour</strong>
                 <span class="tour-welcome-sub"> — Command Post alerting, the Ping Alert mobile app, and the AFMAN 10-207 events log.</span>
               </span>
             </div>
             <div class="tour-welcome-actions">
-              <button id="btn-tour-welcome-start" class="btn btn-primary btn-sm" type="button" onclick="startBuyerTourFromWelcome()">Start Buyer Tour</button>
+              <button id="btn-tour-welcome-start" class="btn btn-primary btn-sm" type="button" onclick="startBuyerTourFromWelcome()">Start Project Tour</button>
               <button id="btn-tour-welcome-explore" class="tour-welcome-secondary" type="button" onclick="dismissBuyerTourWelcome()">Explore on my own</button>
               <button id="btn-tour-welcome-close" class="tour-welcome-close" type="button" aria-label="Dismiss" onclick="dismissBuyerTourWelcome()">&times;</button>
             </div>
@@ -319,35 +319,8 @@
             <span class="muted" id="home-state-right">Last closed: PA-SPS-2026-1219-042</span>
           </div>
 
-          <!-- Top Operational Priority Row: Elevated FPCON Module + Above-the-Fold Action Needed Panel -->
+          <!-- Top Operational Priority Row: Full-Width Above-the-Fold Action Needed Panel (FPCON accessible via header pill) -->
           <div class="home-ops-top-grid">
-            <div id="fpcon-module" class="card fpcon-module fpcon-bravo" role="region" aria-label="Force Protection Condition">
-              <div class="fpcon-head">
-                <div class="fpcon-title-wrap">
-                  <div class="fpcon-eyebrow">Force Protection Condition (FPCON)</div>
-                  <div class="fpcon-level-row">
-                    <strong id="fpcon-current-level" class="fpcon-level-value">BRAVO</strong>
-                    <span id="fpcon-level-desc" class="fpcon-level-desc">Increased &amp; predictable threat</span>
-                  </div>
-                </div>
-                <div class="fpcon-actions">
-                  <button id="btn-change-fpcon" class="btn btn-sm" type="button" onclick="openFpconModal()">Change FPCON</button>
-                  <button id="btn-send-fpcon-alert" class="btn btn-primary btn-sm" type="button" onclick="openLaunchModal('fpcon')">Send FPCON Alert</button>
-                </div>
-              </div>
-              <div id="fpcon-scale" class="fpcon-scale" role="group" aria-label="FPCON levels">
-                <button class="fpcon-step fpcon-step-normal" type="button" data-fpcon-step="NORMAL" onclick="openFpconModal('NORMAL')">NORMAL</button>
-                <button class="fpcon-step fpcon-step-alpha" type="button" data-fpcon-step="ALPHA" onclick="openFpconModal('ALPHA')">ALPHA</button>
-                <button class="fpcon-step fpcon-step-bravo active" type="button" data-fpcon-step="BRAVO" aria-current="step" onclick="openFpconModal('BRAVO')">BRAVO</button>
-                <button class="fpcon-step fpcon-step-charlie" type="button" data-fpcon-step="CHARLIE" onclick="openFpconModal('CHARLIE')">CHARLIE</button>
-                <button class="fpcon-step fpcon-step-delta" type="button" data-fpcon-step="DELTA" onclick="openFpconModal('DELTA')">DELTA</button>
-              </div>
-              <div class="fpcon-meta-row">
-                <span id="fpcon-meta" class="fpcon-meta">Effective: 15 Dec 1130Z · Directed by: Col R. Hayes (82 TRW/CC)</span>
-                <span id="fpcon-reason-line" class="fpcon-reason">Reason: Baseline AETC installation security posture</span>
-              </div>
-            </div>
-
             <div id="home-action-needed" class="card action-needed-card" role="region" aria-label="Action Needed">
               <div class="action-needed-head">
                 <div>
@@ -432,7 +405,7 @@
               <span><span class="muted">SMS Credits:</span> <strong>99,097</strong></span>
               <span><span class="muted">Web Relays:</span> <strong>12/12</strong></span>
               <span><span class="muted">CAP Feeds:</span> <strong>4 Active</strong></span>
-              <span><span class="muted">FPCON:</span> <strong id="home-fpcon-val">Bravo</strong></span>
+              <span><span id="home-fpcon-label" class="muted">FPCON:</span> <strong id="home-fpcon-val">Bravo</strong></span>
               <span><span class="muted">Weekly EMNS Test:</span> <strong style="color:var(--p3-ink);">Passed · 17 Dec 1400Z</strong></span>
             </div>
             <button id="btn-weekly-test" class="btn btn-sm" type="button" onclick="logWeeklyEmnsTest()">Log Weekly Test</button>
@@ -1364,12 +1337,16 @@
         <section id="view-templates" class="view-panel" aria-label="Templates">
           <div class="card">
             <div class="section-head">
-              <div><h2 class="section-title">Alert Templates</h2><div class="section-sub">AFMAN 10-207 pre-formatted templates with "For Sheppard AFB." preface and protective actions</div></div>
+              <div><h2 class="section-title">Alert Templates</h2><div class="section-sub">AFMAN 10-207 pre-formatted templates with "For Sheppard AFB." preface and protective actions · Share JSON templates across Command Posts</div></div>
               <div class="row-gap">
                 <input id="tpl-search" class="input" type="search" aria-label="Search alert templates" placeholder="Search templates..." style="width:200px; min-height:30px; padding:4px 9px;" oninput="renderTemplates()" />
+                <input id="tpl-import-file" type="file" accept=".json,application/json" class="hidden" aria-label="Import template JSON file" onchange="handleTemplateImportFile(event)" />
+                <button id="btn-import-template" class="btn btn-sm" type="button" onclick="triggerTemplateImport()">Import Template</button>
+                <button id="btn-export-templates-all" class="btn btn-sm" type="button" onclick="exportAllTemplates()">Export All Templates</button>
                 <button class="btn btn-primary btn-sm" type="button" onclick="openTemplateEditor()">+ New Template</button>
               </div>
             </div>
+            <div id="tpl-io-status" class="tpl-io-status hidden" role="status" aria-live="polite"></div>
             <div class="table-wrap"><table class="data-table"><thead><tr><th>Template Name</th><th>Priority</th><th>Languages</th><th>Author</th><th>Actions</th></tr></thead><tbody id="templates-tbody"></tbody></table></div>
           </div>
         </section>
@@ -1961,6 +1938,8 @@
                       <button id="pwa-btn-test-push" class="btn btn-sm" type="button" title="Send a labelled TEST push notification to paired devices">Send Test Push</button>
                     </div>
 
+                    <div id="pwa-inline-status" class="pwa-inline-status hidden" role="status" aria-live="polite"></div>
+
                     <div class="pwa-phone-steps-grid" aria-label="Phone pairing instructions">
                       <div class="pwa-phone-steps-card">
                         <strong>iPhone (iOS)</strong>
@@ -2348,7 +2327,7 @@
   </div>
 
   <div id="modal-save-geo" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="save-geo-title"><div class="modal-dialog"><div class="modal-header"><h2 class="modal-title" id="save-geo-title" tabindex="-1">Save Geofence</h2></div><div class="modal-body"><div><label class="field-label" for="sgeo-name">Name</label><input id="sgeo-name" class="input" type="text" /></div><div><label class="field-label" for="sgeo-prio">Priority</label><select id="sgeo-prio" class="select"><option value="P1">P1 Critical</option><option value="P2">P2 Warning</option><option value="Operational">Operational</option></select></div></div><div class="modal-footer modal-footer-split"><button class="btn" type="button" onclick="closeModal('modal-save-geo')">Cancel</button><button class="btn btn-primary" type="button" onclick="confirmSaveGeofence()">Save</button></div></div></div>
-  <div id="modal-template" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="tpl-modal-title"><div class="modal-dialog"><div class="modal-header"><h2 class="modal-title" id="tpl-modal-title" tabindex="-1">New Template</h2></div><div class="modal-body"><div class="grid-2"><div><label class="field-label" for="mtpl-name">Name</label><input id="mtpl-name" class="input" type="text" spellcheck="false" autocapitalize="off" autocorrect="off" /></div><div><label class="field-label" for="mtpl-prio">Priority</label><select id="mtpl-prio" class="select"><option value="Life Safety">Life Safety</option><option value="Urgent" selected>Urgent</option><option value="Advisory">Advisory</option><option value="Routine">Routine</option></select></div></div><div><label class="field-label" for="mtpl-duty">Long Message</label><textarea id="mtpl-duty" class="textarea" rows="2" spellcheck="false" autocapitalize="off" autocorrect="off"></textarea></div><div><label class="field-label" for="mtpl-pers">Condensed SMS</label><textarea id="mtpl-pers" class="textarea" rows="2" spellcheck="false" autocapitalize="off" autocorrect="off"></textarea></div></div><div class="modal-footer modal-footer-split"><button class="btn" type="button" onclick="closeModal('modal-template')">Cancel</button><button class="btn btn-primary" type="button" onclick="saveTemplate()">Save</button></div></div></div>
+  <div id="modal-template" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="tpl-modal-title"><div class="modal-dialog"><div class="modal-header"><h2 class="modal-title" id="tpl-modal-title" tabindex="-1">New Template</h2></div><div class="modal-body"><div class="grid-2"><div><label class="field-label" for="mtpl-name">Name</label><input id="mtpl-name" class="input" type="text" spellcheck="false" autocapitalize="off" autocorrect="off" oninput="document.getElementById('mtpl-error').classList.add('hidden')" /></div><div><label class="field-label" for="mtpl-prio">Priority</label><select id="mtpl-prio" class="select"><option value="Life Safety">Life Safety</option><option value="Urgent" selected>Urgent</option><option value="Advisory">Advisory</option><option value="Routine">Routine</option></select></div></div><div><label class="field-label" for="mtpl-duty">Long Message</label><textarea id="mtpl-duty" class="textarea" rows="2" spellcheck="false" autocapitalize="off" autocorrect="off" oninput="document.getElementById('mtpl-error').classList.add('hidden')"></textarea></div><div><label class="field-label" for="mtpl-pers">Condensed SMS</label><textarea id="mtpl-pers" class="textarea" rows="2" spellcheck="false" autocapitalize="off" autocorrect="off"></textarea></div><div id="mtpl-error" class="gis-inline-error hidden" role="alert" aria-live="polite"></div></div><div class="modal-footer modal-footer-split"><button class="btn" type="button" onclick="closeModal('modal-template')">Cancel</button><button class="btn btn-primary" type="button" onclick="saveTemplate()">Save</button></div></div></div>
   <div id="modal-scenario" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="sc-modal-title"><div class="modal-dialog"><div class="modal-header"><h2 class="modal-title" id="sc-modal-title" tabindex="-1">New Scenario</h2></div><div class="modal-body"><div class="grid-2"><div><label class="field-label" for="msc-name">Name</label><input id="msc-name" class="input" type="text" /></div><div><label class="field-label" for="msc-prio">Priority</label><select id="msc-prio" class="select"><option value="P1">P1 Critical</option><option value="P2" selected>P2 Warning</option></select></div></div><div class="grid-2"><div><label class="field-label" for="msc-zone">Scope</label><input id="msc-zone" class="input" type="text" value="Installation Perimeter" /></div><div><label class="field-label" for="msc-cnt">Targets</label><input id="msc-cnt" class="input" type="number" value="1200" /></div></div></div><div class="modal-footer modal-footer-split"><button class="btn" type="button" onclick="closeModal('modal-scenario')">Cancel</button><button class="btn btn-primary" type="button" onclick="saveScenario()">Save</button></div></div></div>
   <div id="modal-user" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="usr-modal-title"><div class="modal-dialog"><div class="modal-header"><h2 class="modal-title" id="usr-modal-title" tabindex="-1">Add Recipient</h2></div><div class="modal-body"><div class="grid-2"><div><label class="field-label" for="musr-name">Rank &amp; Name</label><input id="musr-name" class="input" type="text" /></div><div><label class="field-label" for="musr-unit">Unit</label><select id="musr-unit" class="select"><option>82nd Civil Engineer Sq</option><option>82nd Training Group</option><option>82nd Logistics Readiness Sq</option><option>80th Flying Training Wing (Tenant)</option></select></div></div><div class="grid-2"><div><label class="field-label" for="musr-dev">Device Policy</label><select id="musr-dev" class="select"><option value="GFE">GFE (CAC/PKI)</option><option value="BYOD">BYOD Receive-Only</option></select></div><div><label class="field-label" for="musr-loc">Location Mode</label><select id="musr-loc" class="select"><option>Location Off</option><option>Always-On Low-Battery</option><option>On-Alert-Response Only</option></select></div></div></div><div class="modal-footer modal-footer-split"><button class="btn" type="button" onclick="closeModal('modal-user')">Cancel</button><button class="btn btn-primary" type="button" onclick="saveUser()">Add</button></div></div></div>
   <div id="modal-group" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="grp-modal-title"><div class="modal-dialog"><div class="modal-header"><h2 class="modal-title" id="grp-modal-title" tabindex="-1">New Group</h2></div><div class="modal-body"><div class="grid-2"><div><label class="field-label" for="mgrp-name">Group Name</label><input id="mgrp-name" class="input" type="text" /></div><div><label class="field-label" for="mgrp-type">Type</label><select id="mgrp-type" class="select"><option value="Assigned">Assigned</option><option value="Opt-In">Opt-In</option></select></div></div></div><div class="modal-footer modal-footer-split"><button class="btn" type="button" onclick="closeModal('modal-group')">Cancel</button><button class="btn btn-primary" type="button" onclick="saveGroup()">Create</button></div></div></div>
@@ -2462,15 +2441,18 @@
     </div>
   </div>
 
-  <!-- Change FPCON Modal (DoD Force Protection Condition) -->
+  <!-- Change FPCON Modal (DoD Force Protection Condition — Live Ops & Exercise Independent) -->
   <div id="modal-fpcon" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="fpcon-modal-title" onclick="if(event.target===this) closeModal('modal-fpcon')">
-    <div class="modal-dialog">
+    <div id="fpcon-modal-dialog" class="modal-dialog">
       <div class="modal-header">
         <div>
           <h2 class="modal-title" id="fpcon-modal-title" tabindex="-1">Change Force Protection Condition (FPCON)</h2>
-          <div class="muted">Updates Command Home, header indicator, and writes an Events Log entry</div>
+          <div id="fpcon-modal-sub" class="muted">Updates header indicator and writes a Live Operations Events Log entry</div>
         </div>
-        <span class="pill fpcon-pill-bravo" id="fpcon-modal-current">BRAVO</span>
+        <div class="row-gap">
+          <span id="fpcon-modal-mode-badge" class="pill pill-ex hidden">EXERCISE FPCON</span>
+          <span class="pill fpcon-pill-bravo" id="fpcon-modal-current">BRAVO</span>
+        </div>
       </div>
       <div class="modal-body">
         <div>
@@ -2499,7 +2481,10 @@
       </div>
       <div class="modal-footer modal-footer-split">
         <button class="btn" type="button" onclick="closeModal('modal-fpcon')">Cancel</button>
-        <button id="btn-confirm-fpcon" class="btn btn-primary" type="button" onclick="confirmFpconChange()">Confirm FPCON Change</button>
+        <div class="row-gap">
+          <button id="btn-fpcon-modal-send-alert" class="btn" type="button" onclick="sendFpconAlertFromModal()">Send FPCON Alert</button>
+          <button id="btn-confirm-fpcon" class="btn btn-primary" type="button" onclick="confirmFpconChange()">Confirm FPCON Change</button>
+        </div>
       </div>
     </div>
   </div>
@@ -2700,11 +2685,11 @@
     </div>
   </div>
 
-  <!-- 9-Step Guided Buyer Tour Floating Card -->
-  <div id="buyer-tour-card" class="buyer-tour-card hidden" role="dialog" aria-label="Buyer Tour" aria-modal="false">
+  <!-- 10-Step Guided Project Tour Floating Card -->
+  <div id="buyer-tour-card" class="buyer-tour-card hidden" role="dialog" aria-label="Project Tour" aria-modal="false">
     <div class="tour-header">
-      <span class="pill pill-blue" id="tour-step-badge">Step 1 of 9</span>
-      <button id="btn-tour-exit" class="btn btn-sm" type="button" onclick="exitBuyerTour()" aria-label="Exit Buyer Tour">Exit</button>
+      <span class="pill pill-blue" id="tour-step-badge">Step 1 of 10</span>
+      <button id="btn-tour-exit" class="btn btn-sm" type="button" onclick="exitBuyerTour()" aria-label="Exit Project Tour">Exit</button>
     </div>
     <div class="tour-body">
       <h3 class="tour-title" id="tour-step-title">Built for Command Post Stress, Not Corporate HR</h3>
@@ -2719,8 +2704,8 @@
   <!-- Collapsed tour status pill while an alert/cascade is active -->
   <div id="buyer-tour-paused-pill" class="tour-paused-pill hidden" role="status" aria-live="polite">
     <span class="tour-paused-dot" aria-hidden="true"></span>
-    <span id="tour-paused-label">Tour paused — alert active</span>
-    <button type="button" class="tour-paused-exit" aria-label="Exit paused Buyer Tour" onclick="exitBuyerTour()">&times;</button>
+    <span id="tour-paused-label">Project Tour paused — alert active</span>
+    <button type="button" class="tour-paused-exit" aria-label="Exit paused Project Tour" onclick="exitBuyerTour()">&times;</button>
   </div>
 
   <!-- Ping Alert v9: Regenerate Session Confirmation Dialog -->
@@ -2754,7 +2739,7 @@
     </div>
   </aside>
 
-  <div id="toast" class="toast hidden" role="status" aria-live="polite">
+  <div id="toast" class="toast hidden" role="status" aria-live="polite" aria-hidden="true">
     <span id="toast-msg" class="toast-msg"></span>
     <span id="toast-queue-cnt" class="toast-queue-cnt hidden"></span>
     <button id="toast-dismiss-btn" class="toast-dismiss-btn" type="button" aria-label="Dismiss notification" onclick="dismissCurrentToast()">&times;</button>
