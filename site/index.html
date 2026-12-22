@@ -13,6 +13,7 @@
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%232563EB'/%3E%3Cg fill='none' stroke='%23FFFFFF' stroke-width='2.4' stroke-linecap='round'%3E%3Ccircle cx='16' cy='16' r='2.5' fill='%23FFFFFF' stroke='none'/%3E%3Cpath d='M20.8 11.2a6.8 6.8 0 0 1 0 9.6M11.2 20.8a6.8 6.8 0 0 1 0-9.6M24.2 7.8a11.6 11.6 0 0 1 0 16.4M7.8 24.2a11.6 11.6 0 0 1 0-16.4'/%3E%3C/g%3E%3C/svg%3E" />
   <link rel="stylesheet" href="./styles.css" />
   <link rel="stylesheet" href="./pwa-companion.css" />
+  <link rel="stylesheet" href="./batch-b.css" />
 </head>
 <body>
   <a href="#main-stage" class="skip-link">Skip to main content</a>
@@ -142,7 +143,7 @@
           <span class="op-avatar" id="sb-avatar">AM</span>
           <span class="op-meta">
             <span class="op-name" id="sb-op-name" style="display:block;">TSgt A. Morgan</span>
-            <span class="op-role" id="sb-op-role" style="display:block;">Controller · Shift B</span>
+            <span class="op-role" id="sb-op-role" style="display:block;">Emergency Actions Controller · CAC</span>
           </span>
           <span class="op-profile-affordance" aria-hidden="true">
             <span class="op-profile-hint">Profile</span>
@@ -175,6 +176,7 @@
             <span id="topbar-fpcon-lbl" class="topbar-fpcon-lbl">FPCON</span>
             <strong id="topbar-fpcon-val">BRAVO</strong>
           </button>
+          <span id="topbar-scope-slot"></span>
         </div>
 
         <div class="topbar-right">
@@ -202,6 +204,11 @@
 
       <!-- Global Contextual Banners (Persistent Mode Strip + Compact Unified Status Bar <= 52px) -->
       <div id="banner-stack" class="banner-stack">
+        <div id="banner-perm-inspect" class="perm-inspect-banner hidden" role="status" aria-live="polite">
+          <span id="perm-inspect-banner-text">Viewing permissions as: TSgt A. Morgan · Emergency Actions Controller</span>
+          <button class="btn btn-sm" type="button" onclick="window.BatchBPermissions && window.BatchBPermissions.resetInspection()">Return to TSgt A. Morgan (EAC)</button>
+        </div>
+        <div id="banner-recipient-denied" class="ops-banner banner-degraded hidden" role="alert"></div>
         <div id="banner-live-strip" class="mode-strip mode-strip-live" role="status">
           <span class="mode-strip-tag">LIVE OPS</span>
           <span>Real-world Sheppard AFB (82 TRW) alerting enabled · All 7 channels armed</span>
@@ -407,9 +414,12 @@
               <span><span class="muted">Web Relays:</span> <strong>12/12</strong></span>
               <span><span class="muted">CAP Feeds:</span> <strong>4 Active</strong></span>
               <span><span id="home-fpcon-label" class="muted">FPCON:</span> <strong id="home-fpcon-val">Bravo</strong></span>
-              <span><span class="muted">Weekly EMNS Test:</span> <strong style="color:var(--p3-ink);">Passed · 17 Dec 1400Z</strong></span>
+              <span><span class="muted">Weekly EMNS Test:</span> <strong id="weekly-test-badge" style="color:var(--p3-ink);">Passed · 18 Dec 2026 1400Z</strong></span>
             </div>
-            <button id="btn-weekly-test" class="btn btn-sm" type="button" onclick="logWeeklyEmnsTest()">Log Weekly Test</button>
+            <div class="row-gap">
+              <button id="btn-home-print-shift-log" class="btn btn-sm" type="button" onclick="window.ShiftLogs && window.ShiftLogs.openPrintShiftLogModal()">Print Zulu Shift Log</button>
+              <button id="btn-weekly-test" class="btn btn-sm" type="button" onclick="logWeeklyEmnsTest()">Log Weekly Test</button>
+            </div>
           </div>
 
           <!-- Incident Notification Timeliness & 100% Accountability Progress (After-Action when idle) -->
@@ -567,6 +577,18 @@
                 </div>
 
                 <div id="comp-source-indicator" class="comp-source-indicator" role="status" aria-live="polite"></div>
+                <div id="comp-perm-status-banner" class="hidden" role="status" aria-live="polite"></div>
+
+                <div class="comp-effective-bar">
+                  <span id="comp-effective-dt-readout"><strong>Effective Date/Time (Sheppard Local):</strong> <span id="comp-effective-local">--</span></span>
+                  <div class="row-gap">
+                    <label class="field-label" for="comp-response-mode" style="margin:0;">Response Requested:</label>
+                    <select id="comp-response-mode" class="select" style="width:auto; min-height:28px; padding:3px 8px; font-size:12px;" onchange="setComposerAccountability(this.value === 'accountability')">
+                      <option value="ack" selected>Acknowledge only</option>
+                      <option value="accountability">Personnel Accountability (Safe / Need Assistance)</option>
+                    </select>
+                  </div>
+                </div>
 
                 <div class="grid-2">
                   <div>
@@ -701,14 +723,17 @@
 
                 <div class="grid-2">
                   <div>
-                    <label class="field-label" for="comp-sched-mode">Dispatch Timing</label>
+                    <div class="row-between" style="margin-bottom:4px;">
+                      <label class="field-label" for="comp-sched-mode" style="margin:0;">Dispatch Timing (Effective Date &amp; Time)</label>
+                      <span id="comp-sched-tz-label" class="muted" style="font-size:11.5px;">Sheppard AFB Local (CST)</span>
+                    </div>
                     <div class="row-gap">
                       <select id="comp-sched-mode" class="select" style="flex:1;" onchange="toggleScheduleInput()">
                         <option value="now">Send Immediately</option>
                         <option value="later">Schedule Date &amp; Time</option>
                         <option value="recurring">Recurring Schedule</option>
                       </select>
-                      <input id="comp-sched-dt" class="input hidden" type="datetime-local" value="2026-12-20T08:00" aria-label="Scheduled dispatch date and time" style="flex:1;" />
+                      <input id="comp-sched-dt" class="input hidden" type="datetime-local" value="2026-12-22T14:00" aria-label="Scheduled dispatch date and time (Sheppard local)" style="flex:1;" />
                     </div>
                   </div>
                   <div>
@@ -786,6 +811,7 @@
           <div class="row-between">
             <div>
               <h2 class="section-title" style="font-size:15px;" id="acc-event-title">Last Incident (After-Action) — Active Shooter / Lockdown — Personnel Accountability</h2>
+              <span id="acc-scope-slot"></span>
               <div class="section-sub" id="acc-event-sub">No active alert · Last event elapsed: 07:14 · GAOI: Sheppard AFB + 50-Mile Radius · 48-Hour Duty-Status Reporting Window: 47h 24m remaining</div>
             </div>
             <div class="row-gap acc-action-bar">
@@ -958,9 +984,11 @@
                 <div class="section-sub">Controllers on duty: <strong id="log-controllers">TSgt A. Morgan, SSgt K. Brooks</strong> · Open QRCs: <strong id="log-open-qrcs">2</strong> · Reviewed by: <strong id="log-reviewed-by">Pending Shift Review</strong></div>
               </div>
               <div class="row-gap">
+                <span id="events-print-reason" class="perm-reason-label hidden"></span>
+                <button id="btn-print-shift-log" class="btn btn-primary btn-sm" type="button" onclick="window.ShiftLogs && window.ShiftLogs.openPrintShiftLogModal()">Print / Export Zulu Shift Log</button>
                 <button class="btn btn-sm" type="button" onclick="recordShiftChangeover()">Shift Changeover</button>
                 <button class="btn btn-sm" type="button" onclick="signOffEventsLog()">Sign "Reviewed By"</button>
-                <button class="btn btn-primary btn-sm" type="button" onclick="exportEventsLogCsv()">Export Log CSV</button>
+                <button class="btn btn-sm" type="button" onclick="exportEventsLogCsv()">Export Log CSV</button>
               </div>
             </div>
 
@@ -1592,10 +1620,12 @@
         <section id="view-directory" class="view-panel" aria-label="Users and Groups">
           <div class="card">
             <div class="section-head">
-              <div><h2 class="section-title">Users, Units &amp; Endpoints</h2><div class="section-sub" id="dir-sync-sub">AD / Entra ID delta sync healthy (1915Z · 5,022 records · 0 duplicates)</div></div>
+              <div>
+                <div class="row-gap"><h2 class="section-title">Users, Units &amp; Endpoints</h2><span id="dir-scope-slot"></span></div>
+                <div class="section-sub" id="dir-sync-sub">Active Directory · OK &amp; DEERS / MilPDS · OK</div>
+              </div>
               <div class="row-gap">
-                <button class="btn btn-sm" type="button" onclick="runDeltaSync()">Run Sync</button>
-                <button class="btn btn-primary btn-sm" type="button" onclick="openAddUserModal()">+ New User</button>
+                <button id="btn-dir-run-sync" class="btn btn-primary btn-sm" type="button" onclick="runDeltaSync()">Sync Authoritative Sources</button>
               </div>
             </div>
             <div class="tab-strip" id="dir-tabs">
@@ -1607,12 +1637,12 @@
             <div id="dir-pane-users" class="tab-pane active">
               <div class="row-between" style="margin-bottom:12px;">
                 <div class="row-gap">
-                  <input id="dir-search" class="input" type="search" aria-label="Search directory users by name, unit, or COR" placeholder="Search name, unit, COR..." style="width:210px; min-height:30px; padding:4px 9px;" oninput="renderUsers()" />
-                  <select id="dir-dev-filter" class="select" aria-label="Filter users by device policy" style="width:155px; min-height:30px; padding:4px 8px;" onchange="renderUsers()"><option value="all">All Devices</option><option value="GFE">GFE (CAC/PKI)</option><option value="BYOD">BYOD Receive-Only</option></select>
+                  <input id="dir-search" class="input" type="search" aria-label="Search directory users by name, unit, or COR" placeholder="Search name, unit, duty location..." style="width:220px; min-height:30px; padding:4px 9px;" oninput="renderUsers()" />
+                  <select id="dir-dev-filter" class="select" aria-label="Filter users by device ownership" style="width:170px; min-height:30px; padding:4px 8px;" onchange="renderUsers()"><option value="all">All Devices</option><option value="GFE">GFE · MDM Verified</option><option value="BYOD">BYOD</option></select>
                 </div>
-                <span class="muted" id="dir-count-txt">8 sample records</span>
+                <span class="muted" id="dir-count-txt">12 authoritative records</span>
               </div>
-              <div class="table-wrap"><table class="data-table"><thead><tr><th>Name / Endpoint</th><th>Unit</th><th>Device Policy</th><th>Location Mode</th><th>Routing Note</th><th></th></tr></thead><tbody id="dir-users-tbody"></tbody></table></div>
+              <div class="table-wrap"><table class="data-table"><thead><tr><th>Name / Source</th><th>Unit / Duty Location</th><th>Device Ownership</th><th>Location Tracking</th><th>Contact</th><th></th></tr></thead><tbody id="dir-users-tbody"></tbody></table></div>
             </div>
             <div id="dir-pane-groups" class="tab-pane">
               <div class="row-between" style="margin-bottom:12px;">
@@ -1751,66 +1781,137 @@
           </div>
         </section>
 
-        <!-- ADMIN 3: PERMISSIONS -->
+        <!-- ADMIN 3: PERMISSIONS (CAC-BOUND 7-ROLE RBAC · ARC-267) -->
         <section id="view-admin-permissions" class="view-panel" aria-label="Administration Permissions">
           <div class="card stack">
-            <!-- Terminate Active Sessions -->
-            <div class="card-subtle row-between">
+            <div class="row-between">
               <div>
-                <strong style="font-size:13px;">Terminate Active Sessions</strong>
-                <div class="muted">Immediately revoke active web or API sessions by User ID or across all accounts</div>
+                <h2 class="section-title">CAC-Bound Permissions &amp; Access Governance</h2>
+                <div class="section-sub">Operators receive CAC-assigned roles from Super Users · Offboarding is automatic via Active Directory / DEERS offboarding plus self-service BYOD Switch Base / Unlink This Device on mobile.</div>
+              </div>
+              <span id="perm-su-count-badge" class="perm-su-badge">Super Users: 2</span>
+            </div>
+
+            <!-- Demo Inspection Control (Strictly inside Permissions, NOT on Profile) -->
+            <div id="perm-demo-inspect-panel" class="perm-demo-panel" role="region" aria-label="Demo inspect permissions as CAC identity">
+              <div>
+                <strong style="font-size:13px;">Demo: inspect permissions as CAC identity</strong>
+                <div class="muted" style="font-size:12px;">Evaluates Permissions, Directory, Accountability, Composer, and Shift Logs as the selected CAC identity without changing the signed-in operator profile.</div>
               </div>
               <div class="row-gap">
-                <input id="term-userid-inp" class="input" type="text" aria-label="User ID to terminate session" placeholder="User ID (e.g., amorgan)" style="width:210px; min-height:30px; padding:4px 8px;" />
-                <button class="btn btn-sm" type="button" onclick="terminateUserSession()">Terminate User</button>
-                <button class="btn btn-p1-soft btn-sm" type="button" onclick="openDestructive('term-all', 'all', 'All Active User Sessions')">Terminate All Users</button>
+                <label class="field-label" for="perm-inspect-select" style="margin:0;">View Permissions As:</label>
+                <select id="perm-inspect-select" class="select" style="width:300px; max-width:100%; min-height:32px; padding:4px 8px;" onchange="window.BatchBPermissions && window.BatchBPermissions.setInspectedIdentity(this.value)"></select>
               </div>
             </div>
 
-            <div class="muted" style="font-size:12px;">Permissions views: Users, Roles, Audit, Log in Audit, and Monitoring Alert Recipients</div>
+            <div id="perm-readonly-guard" class="perm-denied-banner hidden" role="status"></div>
+
             <div class="tab-strip" id="perm-tabs">
-              <button class="tab-btn active" type="button" data-ptab="users" onclick="setPermTab('users')">Users</button>
-              <button class="tab-btn" type="button" data-ptab="roles" onclick="setPermTab('roles')">Roles</button>
+              <button class="tab-btn active" type="button" data-ptab="users" onclick="setPermTab('users')">Operators &amp; Users</button>
+              <button class="tab-btn" type="button" data-ptab="roles" onclick="setPermTab('roles')">7-Role Matrix</button>
               <button class="tab-btn" type="button" data-ptab="audit" onclick="setPermTab('audit')">Audit</button>
               <button class="tab-btn" type="button" data-ptab="login" onclick="setPermTab('login')">Log in Audit</button>
               <button class="tab-btn" type="button" data-ptab="monitoring" onclick="setPermTab('monitoring')">Monitoring</button>
             </div>
 
-            <div id="perm-pane-users" class="tab-pane active stack-sm">
+            <div id="perm-pane-users" class="tab-pane active stack">
               <div class="row-gap">
-                <select id="perm-dir-flt" class="select" aria-label="Filter permissions users by directory" style="width:155px; min-height:30px; padding:4px 8px;" onchange="renderPermissions()"><option value="all">All Directories</option><option value="AD">AD / Entra</option><option value="Local">Local</option></select>
-                <select id="perm-on-flt" class="select" aria-label="Filter permissions users by online status" style="width:155px; min-height:30px; padding:4px 8px;" onchange="renderPermissions()"><option value="all">Online / Offline</option><option value="Online">Desktop Online</option><option value="Offline">Offline</option></select>
-                <select id="perm-role-flt" class="select" aria-label="Filter permissions users by role" style="width:165px; min-height:30px; padding:4px 8px;" onchange="renderPermissions()"><option value="all">All Roles</option><option value="Global Moderator">Global Moderator</option><option value="Group Moderator">Group Moderator</option><option value="Normal">Normal</option></select>
-                <input id="perm-usr-search" class="input" type="search" aria-label="Search permissions users" placeholder="Search users..." style="width:190px; min-height:30px; padding:4px 8px;" oninput="renderPermissions()" />
+                <select id="perm-dir-flt" class="select" aria-label="Filter permissions users by authoritative source" style="width:165px; min-height:30px; padding:4px 8px;" onchange="renderPermissions()">
+                  <option value="all">All Sources</option>
+                  <option value="Active Directory">Active Directory</option>
+                  <option value="DEERS / MilPDS">DEERS / MilPDS</option>
+                </select>
+                <select id="perm-on-flt" class="select" aria-label="Filter permissions users by status" style="width:145px; min-height:30px; padding:4px 8px;" onchange="renderPermissions()">
+                  <option value="all">All Status</option>
+                  <option value="Online">Online</option>
+                  <option value="Offline">Offline</option>
+                  <option value="Terminated">Terminated</option>
+                </select>
+                <select id="perm-role-flt" class="select" aria-label="Filter permissions users by 7-role model" style="width:205px; min-height:30px; padding:4px 8px;" onchange="renderPermissions()">
+                  <option value="all">All 7 Roles</option>
+                  <option value="Super User">Super User</option>
+                  <option value="Command Post Chief">Command Post Chief</option>
+                  <option value="Emergency Actions Controller">Emergency Actions Controller</option>
+                  <option value="UCC / Commander">UCC / Commander</option>
+                  <option value="EOC / CAT">EOC / CAT</option>
+                  <option value="IG / Auditor">IG / Auditor</option>
+                  <option value="User (Recipient)">User (Recipient)</option>
+                </select>
+                <input id="perm-usr-search" class="input" type="search" aria-label="Search permissions users" placeholder="Search operators or users..." style="width:200px; min-height:30px; padding:4px 8px;" oninput="renderPermissions()" />
               </div>
-              <div class="table-wrap"><table class="data-table"><thead><tr><th>User</th><th>Directory</th><th>Desktop</th><th>Role</th><th>Action</th></tr></thead><tbody id="perm-users-tbody"></tbody></table></div>
+
+              <!-- Visually Distinct Section 1: Console Operators -->
+              <div id="perm-operators-section" class="perm-section-card is-operators-section">
+                <div class="row-between">
+                  <div>
+                    <strong style="font-size:14px;">Operators (Console Access)</strong>
+                    <div class="muted" style="font-size:12px;">CAC-authenticated installation operators · Click Edit to manage roles, grants, or individual access termination</div>
+                  </div>
+                  <span id="perm-operators-count" class="pill pill-blue">0 operators</span>
+                </div>
+                <div class="table-wrap"><table class="data-table"><thead><tr><th>Operator</th><th>Source</th><th>Status</th><th>Assigned Role &amp; Grants</th><th>Action</th></tr></thead><tbody id="perm-operators-tbody"></tbody></table></div>
+              </div>
+
+              <!-- Visually Distinct Section 2: Users (Recipients) -->
+              <div id="perm-recipients-section" class="perm-section-card is-users-section">
+                <div class="row-between">
+                  <div>
+                    <strong style="font-size:14px;">Users (Recipients)</strong>
+                    <div class="muted" style="font-size:12px;">Alert recipients (Active Directory &amp; DEERS / MilPDS) · No console access unless promoted to an Operator role</div>
+                  </div>
+                  <span id="perm-recipients-count" class="pill">0 users (recipients)</span>
+                </div>
+                <div class="table-wrap"><table class="data-table"><thead><tr><th>User (Recipient)</th><th>Source</th><th>Status</th><th>Role</th><th>Action</th></tr></thead><tbody id="perm-recipients-tbody"></tbody></table></div>
+              </div>
             </div>
 
             <div id="perm-pane-roles" class="tab-pane stack-sm">
               <div class="row-between">
-                <span class="muted">Configure Feature Permissions and Inherited Permissions per role</span>
-                <div class="row-gap">
-                  <button class="btn btn-sm" type="button" onclick="showToast('Restored default role permissions')">Restore</button>
-                  <button class="btn btn-primary btn-sm" type="button" onclick="showToast('Saved role permission matrix')">Save</button>
-                </div>
+                <span class="muted">7-Role CAC Capability Matrix (AFMAN 10-207 · Fail-Closed Enforcement)</span>
+                <span class="pill pill-blue">7 Operational Roles</span>
               </div>
-              <div class="table-wrap"><table class="data-table"><thead><tr><th>Role</th><th>Feature Permission</th><th>Inherited Permission</th></tr></thead><tbody>
-                <tr><td><strong>Global Moderator</strong></td><td><label><input type="checkbox" checked /> Originate All Alerts, Manage Scenarios &amp; QRCs, Export AFPAAS</label></td><td><label><input type="checkbox" checked /> Inherits Group Moderator + Normal</label></td></tr>
-                <tr><td><strong>Group Moderator</strong></td><td><label><input type="checkbox" checked /> Unit Accountability COR Drill-Down, CSS/COR Follow-Up, Drafts</label></td><td><label><input type="checkbox" checked /> Inherits Normal</label></td></tr>
-                <tr><td><strong>Normal</strong></td><td><label><input type="checkbox" checked /> Receive Multi-Modal Alerts, Submit Two-Way Check-In</label></td><td><label><input type="checkbox" disabled /> Base Level</label></td></tr>
-              </tbody></table></div>
+              <div class="table-wrap">
+                <table class="data-table perm-role-matrix-table">
+                  <thead>
+                    <tr>
+                      <th>Capability</th>
+                      <th>Super User</th>
+                      <th>Command Post Chief</th>
+                      <th>Emergency Actions Controller</th>
+                      <th>UCC / Commander</th>
+                      <th>EOC / CAT</th>
+                      <th>IG / Auditor</th>
+                      <th>User (Recipient)</th>
+                    </tr>
+                  </thead>
+                  <tbody id="perm-roles-matrix-tbody"></tbody>
+                </table>
+              </div>
             </div>
 
             <div id="perm-pane-audit" class="tab-pane stack-sm">
-              <div class="row-gap"><span class="muted">Date Range:</span><input type="date" aria-label="Audit start date" class="input" value="2026-12-12" style="width:145px; min-height:30px; padding:4px 8px;" /><span>to</span><input type="date" aria-label="Audit end date" class="input" value="2026-12-19" style="width:145px; min-height:30px; padding:4px 8px;" /></div>
-              <div class="table-wrap"><table class="data-table"><thead><tr><th>Timestamp (UTC)</th><th>Operator</th><th>Event</th><th>Details</th></tr></thead><tbody id="perm-audit-tbody"></tbody></table></div>
+              <div class="row-between">
+                <div class="row-gap">
+                  <label class="muted" for="perm-audit-flt">Filter:</label>
+                  <select id="perm-audit-flt" class="select" style="width:190px; min-height:30px; padding:4px 8px;" onchange="renderPermissions()">
+                    <option value="all">All Audit Events</option>
+                    <option value="Super User">Super User Promotions</option>
+                    <option value="Permission">Permission Grants / Changes</option>
+                    <option value="Terminated">Access Terminations</option>
+                    <option value="GFE">GFE Tracking Overrides</option>
+                    <option value="Denied">Denied Access Attempts</option>
+                  </select>
+                </div>
+                <button id="btn-export-audit-csv" class="btn btn-sm" type="button" onclick="window.BatchBPermissions && window.BatchBPermissions.exportAuditCsv()">Export Audit CSV</button>
+              </div>
+              <div class="table-wrap"><table class="data-table"><thead><tr><th>Timestamp (Zulu)</th><th>Operator (CAC)</th><th>Event</th><th>Details</th></tr></thead><tbody id="perm-audit-tbody"></tbody></table></div>
             </div>
 
             <div id="perm-pane-login" class="tab-pane">
-              <div class="table-wrap"><table class="data-table"><thead><tr><th>Operation</th><th>Username</th><th>User-Agent</th><th>IP Address</th><th>Timestamp</th></tr></thead><tbody>
-                <tr><td><span class="pill pill-p3">CAC Sign-In</span></td><td><strong>amorgan@sheppard.af.mil</strong></td><td class="muted">Edge 131 · Windows 11 GFE</td><td><code>10.42.18.14</code></td><td>19 Dec 13:55Z</td></tr>
-                <tr><td><span class="pill pill-p3">CAC Sign-In</span></td><td><strong>ralvarez@sheppard.af.mil</strong></td><td class="muted">Edge 131 · Windows 11 GFE</td><td><code>10.42.18.22</code></td><td>19 Dec 12:10Z</td></tr>
-                <tr><td><span class="pill pill-p2">Timeout Reauth</span></td><td><strong>kbrooks@sheppard.af.mil</strong></td><td class="muted">Edge 131 · Windows 11 GFE</td><td><code>10.42.18.19</code></td><td>19 Dec 11:42Z</td></tr>
+              <div class="table-wrap"><table class="data-table"><thead><tr><th>Operation</th><th>Username</th><th>User-Agent</th><th>IP Address</th><th>Timestamp (Zulu)</th></tr></thead><tbody>
+                <tr><td><span class="pill pill-p3">CAC Sign-In</span></td><td><strong>amorgan@sheppard.af.mil</strong></td><td class="muted">Edge 131 · Windows 11 GFE</td><td><code>10.42.18.14</code></td><td>19 Dec 2026 1355Z</td></tr>
+                <tr><td><span class="pill pill-p3">CAC Sign-In</span></td><td><strong>ralvarez@sheppard.af.mil</strong></td><td class="muted">Edge 131 · Windows 11 GFE</td><td><code>10.42.18.22</code></td><td>19 Dec 2026 1210Z</td></tr>
+                <tr><td><span class="pill pill-p2">Timeout Reauth</span></td><td><strong>kbrooks@sheppard.af.mil</strong></td><td class="muted">Edge 131 · Windows 11 GFE</td><td><code>10.42.18.19</code></td><td>19 Dec 2026 1142Z</td></tr>
               </tbody></table></div>
             </div>
 
@@ -2056,30 +2157,60 @@
         <!-- USER PROFILE & MOBILE COMPANION REGISTRATION -->
         <section id="view-profile" class="view-panel" aria-label="User Profile">
           <div class="profile-page-grid">
-            <!-- Operator Profile Card -->
+            <!-- Operator Profile Card (CAC-Bound Read-Only Identity + Editable Contact/Home Address) -->
             <div id="profile-operator-card" class="card stack profile-operator-card">
               <div class="profile-op-header">
                 <span class="profile-avatar-lg" id="profile-avatar" aria-hidden="true">AM</span>
                 <div class="profile-op-identity">
                   <h2 class="section-title" id="profile-op-name">TSgt A. Morgan</h2>
-                  <div class="profile-op-role" id="profile-op-role">Command Post Controller · Shift B</div>
-                  <div class="muted" id="profile-op-unit">82nd Training Wing Command Post · Shift B</div>
+                  <div class="profile-op-role" id="profile-op-role">Emergency Actions Controller</div>
+                  <div class="muted" id="profile-op-unit">Sheppard AFB · Bldg 420, 82 TRW Command Post</div>
                 </div>
               </div>
 
-              <div>
-                <label class="field-label" for="role-select">Active Operator Role</label>
-                <select id="role-select" class="select" onchange="requestOperatorRoleSwitch(this.value)">
-                  <option value="controller" selected>TSgt A. Morgan · Controller / Shift B</option>
-                  <option value="authority">Col R. Hayes · Alerting Authority</option>
-                  <option value="sysadmin">MSgt R. Alvarez · System Admin</option>
-                </select>
+              <div class="card-subtle stack-sm">
+                <div id="profile-cac-identity-line" class="cac-verified-line">TSgt A. Morgan · Emergency Actions Controller · <span class="cac-badge-pill">CAC verified</span></div>
+                <div class="cac-readonly-note">Role assigned by Super User · Cannot be changed here</div>
+              </div>
+
+              <div class="card-subtle stack-sm">
+                <strong style="font-size:13px;">Authoritative Personnel Record</strong>
+                <div>
+                  <label class="field-label" for="prof-full-name">Full Name</label>
+                  <input id="prof-full-name" class="input readonly-field" type="text" readonly value="Alex Morgan" />
+                  <span class="source-caption">Synced from Active Directory</span>
+                </div>
+                <div>
+                  <label class="field-label" for="prof-duty-loc">Duty Location</label>
+                  <input id="prof-duty-loc" class="input readonly-field" type="text" readonly value="Sheppard AFB · Bldg 420, 82 TRW Command Post" />
+                  <span class="source-caption">Synced from Active Directory</span>
+                </div>
+              </div>
+
+              <div class="card-subtle stack-sm">
+                <strong style="font-size:13px;">Contact &amp; Off-Base Home Address (Editable)</strong>
+                <div class="profile-contact-grid">
+                  <div><label class="field-label" for="prof-mobile-phone">Mobile Phone</label><input id="prof-mobile-phone" class="input" type="tel" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" value="(940) 555-0142" /></div>
+                  <div><label class="field-label" for="prof-email">Email</label><input id="prof-email" class="input" type="email" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" value="alex.morgan@us.af.mil" /></div>
+                </div>
+                <div>
+                  <label class="field-label" for="prof-home-street">Home Address — Street</label>
+                  <input id="prof-home-street" class="input" type="text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" value="412 Falcon Crest Dr" />
+                </div>
+                <div class="grid-3">
+                  <div><label class="field-label" for="prof-home-city">City</label><input id="prof-home-city" class="input" type="text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" value="Wichita Falls" /></div>
+                  <div><label class="field-label" for="prof-home-state">State</label><input id="prof-home-state" class="input" type="text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" maxlength="2" value="TX" /></div>
+                  <div><label class="field-label" for="prof-home-zip">ZIP</label><input id="prof-home-zip" class="input" type="text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" maxlength="10" value="76311" /></div>
+                </div>
+                <div class="row-between">
+                  <span id="prof-contact-status" class="muted hidden" style="font-size:12px; color:var(--p3-ink);" role="status"></span>
+                  <button id="btn-prof-save-contact" class="btn btn-primary btn-sm" type="button" onclick="window.BatchBPermissions && window.BatchBPermissions.saveProfileContactInfo()">Save Contact Info</button>
+                </div>
               </div>
 
               <div class="card-subtle stack-sm">
                 <div class="profile-detail-row"><span class="muted">Installation</span><strong>Sheppard AFB, TX — 82nd Training Wing</strong></div>
-                <div class="profile-detail-row"><span class="muted">Identity</span><strong>CAC / PKI Verified</strong></div>
-                <div class="profile-detail-row"><span class="muted">Devices</span><strong>GFE Workstation + GFE Mobile</strong></div>
+                <div class="profile-detail-row"><span class="muted">Devices</span><strong><span class="device-badge-gfe">GFE · MDM Verified</span></strong></div>
               </div>
 
               <div class="card-subtle stack-sm">
@@ -2174,6 +2305,17 @@
                       </div>
                     </div>
                   </section>
+
+                  <div class="pwa-mdm-bar" role="group" aria-label="Simulate MDM device enrollment">
+                    <div>
+                      <strong>Simulate device enrollment (MDM):</strong>
+                      <span id="pwa-mdm-status-badge" class="device-badge-byod" style="margin-left:6px;">BYOD</span>
+                    </div>
+                    <div class="seg-group">
+                      <button id="pwa-mdm-byod" class="seg-btn active" type="button" aria-pressed="true">BYOD</button>
+                      <button id="pwa-mdm-gfe" class="seg-btn" type="button" aria-pressed="false">GFE (MDM managed)</button>
+                    </div>
+                  </div>
 
                   <!-- Step 2: Enrollment Role Selection (Zero PII) -->
                   <section id="pwa-reg-step-role" class="pwa-reg-step" aria-labelledby="pwa-step2-heading">
@@ -2800,28 +2942,239 @@
     </div>
   </div>
 
-  <!-- Role Elevation Authentication Modal (HFE-14) -->
-  <div id="modal-role-auth" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="role-auth-title">
+  <!-- Batch B Modals: Permissions Edit, SU Promotion, Individual Terminate, GFE Override, Group Members, Shift Log Print, Alert Closeout -->
+  <div id="modal-perm-edit" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="perm-edit-title">
     <div class="modal-dialog">
       <div class="modal-header">
-        <h2 class="modal-title" id="role-auth-title" tabindex="-1">Authenticate Role Elevation</h2>
-        <span class="pill pill-p2">Authority Check</span>
+        <div>
+          <h2 class="modal-title" id="perm-edit-title" tabindex="-1">Edit Permissions</h2>
+          <div class="muted" id="perm-edit-sub"></div>
+        </div>
       </div>
       <div class="modal-body">
-        <p style="margin:0;">Switching to <strong id="role-auth-target-name">Col R. Hayes · Alerting Authority</strong> grants Wing-level alerting authority and requires CAC PIN verification.</p>
-        <div class="card-subtle" style="font-size:12.5px;"><strong>Demo Authentication Hint:</strong> Enter demo PIN <code>8282</code> to verify authority elevation.</div>
         <div>
-          <label class="field-label" for="role-auth-pin">CAC / Authority PIN</label>
-          <input id="role-auth-pin" class="input" type="password" inputmode="numeric" autocomplete="off" placeholder="Enter 4-digit PIN (demo: 8282)" oninput="document.getElementById('role-auth-err').classList.add('hidden')" />
+          <label class="field-label" for="perm-edit-role">Assigned CAC Role (7-Role Model)</label>
+          <select id="perm-edit-role" class="select" onchange="window.BatchBPermissions && window.BatchBPermissions.onPermEditRoleChange()"></select>
         </div>
-        <div id="role-auth-err" class="comp-send-hint is-error hidden" role="alert">Invalid PIN. Enter demo PIN 8282 to confirm role elevation.</div>
+        <div id="perm-edit-lockout-msg" class="perm-denied-banner hidden" role="status"></div>
+
+        <div id="perm-edit-eoc-wrap" class="card-subtle hidden">
+          <label style="display:flex; align-items:center; justify-content:space-between; gap:8px; cursor:pointer; font-size:13px; font-weight:600;">
+            <span>Allow sending alerts (EOC / CAT Command Post grant)</span>
+            <input type="checkbox" id="perm-edit-eoc-send" />
+          </label>
+          <div class="muted" style="font-size:11.5px; margin-top:4px;">When unchecked, EOC / CAT operates in draft-only mode and submits drafts to Command Post.</div>
+        </div>
+
+        <div id="perm-edit-viewall-wrap" class="card-subtle hidden">
+          <label style="display:flex; align-items:center; justify-content:space-between; gap:8px; cursor:pointer; font-size:13px; font-weight:600;">
+            <span>View all units (CAT / EOC Base-Wide View grant)</span>
+            <input type="checkbox" id="perm-edit-view-all" />
+          </label>
+          <div class="muted" style="font-size:11.5px; margin-top:4px;">Grants base-wide visibility only across Accountability and Directory; does not grant base-wide Live send.</div>
+        </div>
+
+        <div class="card-subtle stack-sm" style="border-color:var(--p1-border); background:var(--p1-bg);">
+          <strong style="font-size:13px; color:var(--p1-ink);">Individual Access Termination</strong>
+          <div id="perm-edit-term-reason" class="muted" style="font-size:12px;">Immediately ends only this user's active sessions. Other operators remain signed in.</div>
+          <div>
+            <button id="btn-open-term-user" class="btn btn-p1-soft btn-sm" type="button" onclick="window.BatchBPermissions && window.BatchBPermissions.openTerminateUserModal()">Terminate user's access</button>
+          </div>
+        </div>
       </div>
       <div class="modal-footer modal-footer-split">
-        <button class="btn" type="button" onclick="cancelRoleAuth()">Cancel</button>
-        <button id="btn-confirm-role-auth" class="btn btn-primary" type="button" onclick="confirmRoleAuth()">Verify &amp; Switch Role</button>
+        <button class="btn" type="button" onclick="closeModal('modal-perm-edit')">Cancel</button>
+        <button id="btn-perm-edit-save" class="btn btn-primary" type="button" onclick="window.BatchBPermissions && window.BatchBPermissions.savePermEditModal()">Save Permissions</button>
       </div>
     </div>
   </div>
+
+  <div id="modal-su-promote" class="modal-backdrop layer-2" role="dialog" aria-modal="true" aria-labelledby="su-promote-title">
+    <div class="modal-dialog modal-p1">
+      <div class="modal-header">
+        <h2 class="modal-title" id="su-promote-title" tabindex="-1">Confirm Super User Promotion</h2>
+        <span class="pill pill-p2">Audited</span>
+      </div>
+      <div class="modal-body">
+        <p style="margin:0;">Promote <strong id="su-promote-target-name"></strong> (currently <span id="su-promote-old-role"></span>) to <strong>Super User</strong>?</p>
+        <div class="card-subtle" style="font-size:12.5px;"><strong>Super Users can grant all permissions.</strong> This promotion will be logged with your CAC identity and Zulu timestamp.</div>
+      </div>
+      <div class="modal-footer modal-footer-destructive">
+        <button id="btn-su-promote-cancel" class="btn" type="button" onclick="closeModal('modal-su-promote')">Cancel</button>
+        <button id="btn-su-promote-confirm" class="btn btn-primary" type="button" onclick="window.BatchBPermissions && window.BatchBPermissions.confirmSuPromotion()">Confirm Promotion</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="modal-terminate-user" class="modal-backdrop layer-2" role="dialog" aria-modal="true" aria-labelledby="term-user-modal-title">
+    <div class="modal-dialog modal-p1">
+      <div class="modal-header">
+        <h2 class="modal-title" id="term-user-modal-title" tabindex="-1" style="color:var(--p1-ink);">Terminate access?</h2>
+        <span class="pill pill-p1-solid">Single User Only</span>
+      </div>
+      <div class="modal-body">
+        <p style="margin:0;"><strong>Ends this user's active sessions now. Other operators stay signed in.</strong></p>
+        <div>
+          <label class="field-label" for="term-user-reason-input">Reason for Termination (Required)</label>
+          <input id="term-user-reason-input" class="input" type="text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="e.g., PCS departure / role reassignment" oninput="document.getElementById('term-user-err').classList.add('hidden')" />
+        </div>
+        <div id="term-user-err" class="gis-inline-error hidden" role="alert"></div>
+      </div>
+      <div class="modal-footer modal-footer-destructive">
+        <button id="btn-term-user-cancel" class="btn btn-safety-cancel" type="button" onclick="closeModal('modal-terminate-user')">Cancel</button>
+        <button id="btn-term-user-confirm" class="btn btn-p1 btn-safety" type="button" onclick="window.BatchBPermissions && window.BatchBPermissions.confirmTerminateUserAccess()">Terminate user's access</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="modal-gfe-override" class="modal-backdrop layer-2" role="dialog" aria-modal="true" aria-labelledby="gfe-ov-title">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <h2 class="modal-title" id="gfe-ov-title" tabindex="-1">Disable GFE Location Tracking</h2>
+        <span class="device-badge-gfe">GFE · MDM Verified</span>
+      </div>
+      <div class="modal-body">
+        <div class="card-subtle" style="font-size:12.5px;"><strong>Target User &amp; Device:</strong> <span id="gfe-ov-target"></span></div>
+        <div>
+          <label class="field-label" for="gfe-ov-reason">Operational Justification (Required)</label>
+          <input id="gfe-ov-reason" class="input" type="text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="e.g., Approved SCIF / OPSEC facility exception" oninput="document.getElementById('gfe-ov-err').classList.add('hidden')" />
+        </div>
+        <div id="gfe-ov-err" class="gis-inline-error hidden" role="alert"></div>
+      </div>
+      <div class="modal-footer modal-footer-destructive">
+        <button class="btn" type="button" onclick="closeModal('modal-gfe-override')">Cancel</button>
+        <button id="btn-gfe-ov-confirm" class="btn btn-p2" type="button" onclick="window.BatchBPermissions && window.BatchBPermissions.confirmGfeOverride()">Confirm Disable Tracking</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="modal-group-members" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="grp-mem-title">
+    <div class="modal-dialog modal-lg">
+      <div class="modal-header">
+        <div>
+          <h2 class="modal-title" id="grp-mem-title" tabindex="-1">Manage Group Members</h2>
+          <div class="muted" id="grp-mem-summary"></div>
+        </div>
+        <button class="btn btn-sm" type="button" onclick="closeModal('modal-group-members')">Close</button>
+      </div>
+      <div class="modal-body">
+        <div class="grp-members-grid">
+          <div class="stack-sm">
+            <strong style="font-size:13px;">Individual People</strong>
+            <div class="muted" style="font-size:11.5px;">Current Individual Members</div>
+            <div id="grp-mem-current-people" class="grp-member-list"></div>
+            <label class="field-label" for="grp-mem-person-search" style="margin-top:6px;">Add Individual from Directory</label>
+            <input id="grp-mem-person-search" class="input" type="search" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="Search directory people..." oninput="window.BatchBPermissions && window.BatchBPermissions.renderGroupMembersModalBody()" />
+            <div id="grp-mem-add-people" class="grp-member-list"></div>
+          </div>
+          <div class="stack-sm">
+            <strong style="font-size:13px;">Organizations / Units</strong>
+            <div class="muted" style="font-size:11.5px;">Current Organizations / Units</div>
+            <div id="grp-mem-current-orgs" class="grp-member-list"></div>
+            <div class="field-label" style="margin-top:6px;">Add Organization / Unit</div>
+            <div id="grp-mem-add-orgs" class="grp-member-list"></div>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-primary" type="button" onclick="closeModal('modal-group-members')">Done</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="modal-print-shift-log" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="print-shift-title">
+    <div class="modal-dialog modal-lg">
+      <div class="modal-header">
+        <div>
+          <h2 class="modal-title" id="print-shift-title" tabindex="-1">Print / Export Zulu Shift Log</h2>
+          <div class="muted">AF Form 4377 chronological Zulu printout · Live printouts exclude Exercise entries</div>
+        </div>
+        <button class="btn btn-sm" type="button" onclick="closeModal('modal-print-shift-log')">Close</button>
+      </div>
+      <div class="modal-body">
+        <div class="grid-2">
+          <div>
+            <label class="field-label" for="print-shift-mode">Log Window Mode</label>
+            <select id="print-shift-mode" class="select" onchange="window.ShiftLogs && window.ShiftLogs.onPrintModeChange()">
+              <option value="current" selected>Current Shift</option>
+              <option value="previous">Previous Shift</option>
+              <option value="custom">Custom Date/Time Range (Zulu)</option>
+              <option value="exercise">Entire Exercise</option>
+            </select>
+          </div>
+          <div id="print-prev-shift-row" class="hidden">
+            <label class="field-label" for="print-prev-shift-sel">Select Earlier Shift</label>
+            <select id="print-prev-shift-sel" class="select" onchange="window.ShiftLogs && window.ShiftLogs.renderShiftLogPrintPreview()"></select>
+          </div>
+          <div id="print-exercise-row" class="hidden">
+            <label class="field-label" for="print-exercise-sel">Select Named Exercise</label>
+            <select id="print-exercise-sel" class="select" onchange="window.ShiftLogs && window.ShiftLogs.renderShiftLogPrintPreview()"></select>
+          </div>
+        </div>
+
+        <div id="print-custom-range-row" class="card-subtle hidden">
+          <div class="grid-2">
+            <div>
+              <label class="field-label" for="print-custom-start-date">Start Date (Zulu)</label>
+              <div class="row-gap">
+                <input id="print-custom-start-date" class="input" type="date" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" onchange="window.ShiftLogs && window.ShiftLogs.renderShiftLogPrintPreview()" />
+                <input id="print-custom-start-time" class="input" type="text" maxlength="4" value="0001" placeholder="HHMM" aria-label="Start time Zulu (HHMM)" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" style="width:92px;" oninput="window.ShiftLogs && window.ShiftLogs.renderShiftLogPrintPreview()" />
+              </div>
+            </div>
+            <div>
+              <label class="field-label" for="print-custom-end-date">End Date (Zulu)</label>
+              <div class="row-gap">
+                <input id="print-custom-end-date" class="input" type="date" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" onchange="window.ShiftLogs && window.ShiftLogs.renderShiftLogPrintPreview()" />
+                <input id="print-custom-end-time" class="input" type="text" maxlength="4" value="2359" placeholder="HHMM" aria-label="End time Zulu (HHMM)" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" style="width:92px;" oninput="window.ShiftLogs && window.ShiftLogs.renderShiftLogPrintPreview()" />
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="stack-sm">
+          <span class="field-label" style="margin:0;">Print Preview (AF Form 4377 — Zulu)</span>
+          <div id="shift-print-preview" class="shift-print-preview-wrap"></div>
+        </div>
+      </div>
+      <div class="modal-footer modal-footer-split">
+        <button class="btn" type="button" onclick="closeModal('modal-print-shift-log')">Cancel</button>
+        <button id="btn-exec-print-shift" class="btn btn-primary" type="button" onclick="window.ShiftLogs && window.ShiftLogs.executePrintShiftLog()">Print Zulu Shift Log</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="modal-alert-closeout" class="modal-backdrop layer-2" role="dialog" aria-modal="true" aria-labelledby="closeout-modal-title">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <h2 class="modal-title" id="closeout-modal-title" tabindex="-1">Close Out Alert</h2>
+        <span class="pill pill-p2">Logged in Zulu</span>
+      </div>
+      <div class="modal-body">
+        <div class="card-subtle" style="font-size:12.5px;"><strong>Alert:</strong> <span id="closeout-alert-name"></span></div>
+        <div>
+          <label class="field-label" for="closeout-reason-sel">Closure Reason</label>
+          <select id="closeout-reason-sel" class="select">
+            <option value="Incident Resolved / All Clear">Incident Resolved / All Clear</option>
+            <option value="Accountability Complete">Accountability Complete</option>
+            <option value="False Alarm / Cancelled">False Alarm / Cancelled</option>
+            <option value="Superseded by New Alert">Superseded by New Alert</option>
+            <option value="Exercise Concluded">Exercise Concluded</option>
+          </select>
+        </div>
+        <div>
+          <label class="field-label" for="closeout-note-inp">Optional Closure Note</label>
+          <textarea id="closeout-note-inp" class="textarea" rows="2" autocomplete="off" spellcheck="false" placeholder="Optional supervisor or after-action note..."></textarea>
+        </div>
+      </div>
+      <div class="modal-footer modal-footer-split">
+        <button class="btn" type="button" onclick="closeModal('modal-alert-closeout')">Cancel</button>
+        <button id="btn-confirm-closeout" class="btn btn-primary" type="button" onclick="window.AlertDetail && window.AlertDetail.confirmAlertCloseout()">Confirm Close Out</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Dedicated Printable Container for @media print -->
+  <div id="shift-log-print-sheet" aria-hidden="true"></div>
 
   <!-- UPGRADE 1: 4-Panel Multi-Channel Live Recipient Preview Modal -->
   <div id="recipient-preview-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="recipient-preview-title" onclick="if(event.target===this) closeRecipientPreview()">
@@ -3085,6 +3438,9 @@
   <script src="./alert-translations.js"></script>
   <script src="./app.js"></script>
   <script src="./window-popups.js"></script>
+  <script src="./permissions.js"></script>
+  <script src="./shift-logs.js"></script>
+  <script src="./alert-detail.js"></script>
   <script src="./qrcode.js"></script>
   <script src="./pwa-companion.js"></script>
   <script src="./telemetry.js"></script>

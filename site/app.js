@@ -35,9 +35,7 @@ const VIEW_TITLES = {
 };
 
 const ROLES = {
-  controller: { key: 'controller', name: 'TSgt A. Morgan', avatar: 'AM', shortRole: 'Controller · Shift B', title: 'Command Post Controller' },
-  authority: { key: 'authority', name: 'Col R. Hayes', avatar: 'RH', shortRole: 'Alerting Authority', title: 'Wing Command Authority' },
-  sysadmin: { key: 'sysadmin', name: 'MSgt R. Alvarez', avatar: 'RA', shortRole: 'System Admin', title: 'Enterprise System Admin' }
+  controller: { key: 'controller', name: 'TSgt A. Morgan', avatar: 'AM', shortRole: 'Emergency Actions Controller', title: 'Emergency Actions Controller' }
 };
 
 /* AFMAN 10-207 Table 4.1 Complete Notification Scenarios (Initial 6: 4 P1 + 2 P2) */
@@ -148,6 +146,7 @@ const state = {
   modalScenario: null,
   launchOverride: false,
   composerPriority: 'Urgent',
+  composerAccountability: false,
   composerOverride: false,
   composerTargets: 1084,
   composerGroups: new Set(['North Gate', 'Wing Ops']),
@@ -319,13 +318,12 @@ let exerciseEventsLog = [
 ];
 
 let users = [
-  { id: 'u1', name: 'TSgt A. Morgan', dir: 'AD', online: 'Online', role: 'Global Moderator', unit: '82nd Training Wing Command Post', device: 'GFE', deviceLabel: 'GFE (CAC/PKI)', loc: 'Always-On Low-Battery', note: 'Shift B Command Post Controller' },
-  { id: 'u2', name: 'MSgt R. Alvarez', dir: 'AD', online: 'Online', role: 'Global Moderator', unit: '82nd Civil Engineer Sq', device: 'GFE', deviceLabel: 'GFE (CAC/PKI)', loc: 'On-Device Geofence', note: 'Unit COR & System Admin' },
-  { id: 'u3', name: 'SSgt Jones', dir: 'AD', online: 'Online', role: 'Normal', unit: '82nd Civil Engineer Sq', device: 'GFE', deviceLabel: 'GFE + Personal', loc: 'On-Alert-Response', note: 'TDY follow-me active' },
-  { id: 'u4', name: 'TSgt Rivera', dir: 'AD', online: 'Offline', role: 'Group Moderator', unit: '82nd Logistics Readiness Sq', device: 'GFE', deviceLabel: 'GFE (CAC/PKI)', loc: 'Always-On Low-Battery', note: 'Remote tour · Independent Family Companion' },
-  { id: 'u5', name: 'ATC Console WS-ATC-04', dir: 'Local', online: 'Online', role: 'Normal', unit: '82nd Training Group', device: 'GFE', deviceLabel: 'GFE Workstation', loc: 'Fixed Console', note: 'Mission-critical non-blocking + room strobe' },
-  { id: 'u6', name: 'SrA J. Carter', dir: 'AD', online: 'Offline', role: 'Normal', unit: '82nd Civil Engineer Sq', device: 'BYOD', deviceLabel: 'BYOD Receive-Only', loc: 'Location Off', note: 'EDIPI-keyed · Work-center geofence fallback' },
-  { id: 'u7', name: 'Maj L. Patel', dir: 'AD', online: 'Online', role: 'Group Moderator', unit: '80th Flying Training Wing (Tenant)', device: 'GFE', deviceLabel: 'GFE Mobile', loc: 'Always-On Low-Battery', note: 'Tenant GSU Commanding Officer Representative (COR)' }
+  { id: 'u1', name: 'TSgt A. Morgan', dir: 'AD', online: 'Online', role: 'Emergency Actions Controller', unit: '82nd Training Wing Command Post', device: 'GFE', deviceLabel: 'GFE · MDM Verified', loc: 'On · Policy locked on device', note: 'Shift B Emergency Actions Controller' },
+  { id: 'u2', name: 'MSgt R. Alvarez', dir: 'AD', online: 'Online', role: 'Super User', unit: '82nd Training Wing Command Post', device: 'GFE', deviceLabel: 'GFE · MDM Verified', loc: 'On · Policy locked on device', note: 'Command Post Chief · Initial Super User' },
+  { id: 'u3', name: 'SSgt Jones', dir: 'AD', online: 'Online', role: 'User (Recipient)', unit: '82nd Civil Engineer Sq', device: 'GFE', deviceLabel: 'GFE · MDM Verified', loc: 'On · Policy locked on device', note: 'TDY follow-me active' },
+  { id: 'u4', name: 'TSgt Rivera', dir: 'AD', online: 'Offline', role: 'User (Recipient)', unit: '362 TRS', device: 'GFE', deviceLabel: 'GFE · MDM Verified', loc: 'On · Policy locked on device', note: 'DEERS family linked' },
+  { id: 'u6', name: 'SrA J. Carter', dir: 'AD', online: 'Offline', role: 'User (Recipient)', unit: '362 TRS', device: 'BYOD', deviceLabel: 'BYOD', loc: 'User-controlled on mobile', note: 'Mids Shift · Personal BYOD' },
+  { id: 'u7', name: 'Maj L. Patel', dir: 'AD', online: 'Online', role: 'UCC / Commander', unit: '80th Flying Training Wing (Tenant)', device: 'GFE', deviceLabel: 'GFE · MDM Verified', loc: 'On · Policy locked on device', note: 'Tenant GSU Squadron Commander / COR' }
 ];
 
 let groups = [
@@ -387,22 +385,35 @@ function formatElapsed(sec) {
 }
 
 function updateLiveClock() {
+  if (window.ShiftLogs && typeof window.ShiftLogs.updateClockWithCentralZone === 'function') {
+    window.ShiftLogs.updateClockWithCentralZone();
+    return;
+  }
   const clk = document.getElementById('topbar-clock');
   if (!clk) return;
   const d = new Date();
-  const lh = String(d.getHours()).padStart(2, '0');
-  const lm = String(d.getMinutes()).padStart(2, '0');
-  const ls = String(d.getSeconds()).padStart(2, '0');
   const zh = String(d.getUTCHours()).padStart(2, '0');
   const zm = String(d.getUTCMinutes()).padStart(2, '0');
-  const zs = String(d.getUTCSeconds()).padStart(2, '0');
+  let localTxt = `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')} CST`;
+  try {
+    const parts = new Intl.DateTimeFormat('en-US', {
+      timeZone: 'America/Chicago',
+      hour: '2-digit',
+      minute: '2-digit',
+      hour12: false,
+      timeZoneName: 'short'
+    }).formatToParts(d);
+    const get = t => (parts.find(p => p.type === t) || {}).value || '';
+    const hh = get('hour') === '24' ? '00' : get('hour');
+    localTxt = `${hh}:${get('minute')} ${get('timeZoneName') || 'CST'}`;
+  } catch (_) {}
   const locEl = clk.querySelector('.clock-local');
   const zEl = clk.querySelector('.clock-zulu');
   if (locEl && zEl) {
-    locEl.textContent = `${lh}:${lm}:${ls} L / `;
-    zEl.textContent = `${zh}${zm}:${zs}Z`;
+    locEl.textContent = `${localTxt} / `;
+    zEl.textContent = `${zh}${zm}Z`;
   } else {
-    clk.textContent = `${lh}:${lm}:${ls} L / ${zh}${zm}:${zs}Z`;
+    clk.textContent = `${localTxt} / ${zh}${zm}Z`;
   }
 }
 
@@ -886,8 +897,9 @@ function switchView(viewId) {
   window.scrollTo({ top: 0, behavior: 'instant' });
   if (typeof syncBuyerTourAlertState === 'function') syncBuyerTourAlertState();
   if (viewId === 'profile') {
-    const sel = document.getElementById('role-select');
-    if (sel) sel.value = state.role;
+    if (window.BatchBPermissions && typeof window.BatchBPermissions.renderProfileIdentityAndContact === 'function') {
+      window.BatchBPermissions.renderProfileIdentityAndContact();
+    }
     if (typeof window.ensureCompanionSessionReady === 'function') {
       window.ensureCompanionSessionReady();
     }
@@ -901,59 +913,24 @@ function switchView(viewId) {
   }
 }
 
-function requestOperatorRoleSwitch(key) {
-  if (key === state.role) return;
-  if (key === 'authority') {
-    state.pendingRoleSwitch = key;
-    document.getElementById('role-auth-target-name').textContent = `${ROLES.authority.name} · ${ROLES.authority.shortRole}`;
-    document.getElementById('role-auth-pin').value = '';
-    document.getElementById('role-auth-err').classList.add('hidden');
-    openModal('modal-role-auth');
-    return;
-  }
-  setOperatorRole(key);
-}
-
-function cancelRoleAuth() {
-  state.pendingRoleSwitch = null;
-  const sel = document.getElementById('role-select');
-  if (sel) sel.value = state.role;
-  closeModal('modal-role-auth');
-}
-
-function confirmRoleAuth() {
-  const pin = ((document.getElementById('role-auth-pin') || {}).value || '').trim();
-  if (pin !== '8282') {
-    document.getElementById('role-auth-err').classList.remove('hidden');
-    document.getElementById('role-auth-pin').focus();
-    return;
-  }
-  const target = state.pendingRoleSwitch || 'authority';
-  state.pendingRoleSwitch = null;
-  closeModal('modal-role-auth');
-  setOperatorRole(target);
-  appendEventsLog('Role Elevation', `Authenticated switch to ${getRole().name} (${getRole().shortRole}) via CAC PIN.`);
-}
-
 function setOperatorRole(key, silent) {
-  state.role = ROLES[key] ? key : 'controller';
+  state.role = 'controller';
   const r = getRole();
-  document.getElementById('sb-avatar').textContent = r.avatar;
-  document.getElementById('sb-op-name').textContent = r.name;
-  document.getElementById('sb-op-role').textContent = r.shortRole;
+  const sbAv = document.getElementById('sb-avatar');
+  if (sbAv) sbAv.textContent = r.avatar;
+  const sbName = document.getElementById('sb-op-name');
+  if (sbName) sbName.textContent = r.name;
+  const sbRole = document.getElementById('sb-op-role');
+  if (sbRole) sbRole.textContent = r.shortRole + ' · CAC';
   const profAv = document.getElementById('profile-avatar');
   if (profAv) profAv.textContent = r.avatar;
   const profName = document.getElementById('profile-op-name');
   if (profName) profName.textContent = r.name;
   const profRole = document.getElementById('profile-op-role');
   if (profRole) profRole.textContent = r.title;
-  document.getElementById('ov-op-id').textContent = `${r.name} · ${r.title}`;
-  const sel = document.getElementById('role-select');
-  if (sel) sel.value = state.role;
-  if (!silent) {
-    showToast(`Switched active role to ${r.name} (${r.shortRole})`);
-    scheduleSaveOpsState();
-  }
+  const ovOp = document.getElementById('ov-op-id');
+  if (ovOp) ovOp.textContent = `${r.name} · ${r.title}`;
+  if (!silent) scheduleSaveOpsState();
 }
 
 function requestModeSwitch(on) {
@@ -3441,6 +3418,7 @@ function executeScenarioLaunch() {
     bodyPersonal: exWrap(rawPers),
     languages: getScenarioLanguages(sc),
     targets,
+    accountability: sc.id === 'afpaas' || sc.id === 'shooter' || sc.id === 'disaster' || sc.id === 'recall',
     category: mode === 'EXERCISE' ? 'Exercise' : (sc.isCapLifeSafety ? 'Life Safety' : sc.priority),
     mode,
     channels: activeChs,
@@ -3498,6 +3476,7 @@ function triggerActiveAlert(info) {
     exerciseKind: mode === 'EXERCISE' ? state.exerciseKind : null,
     exerciseName: isNamedEx ? String(state.exerciseName).trim() : '',
     targets: info.targets,
+    accountability: Boolean(info.accountability),
     individuals: Array.isArray(info.individuals) ? info.individuals.slice() : [],
     desktopPopup: info.desktopPopup || null,
     category: info.category || (mode === 'EXERCISE' ? 'Exercise' : 'P1'),
@@ -3678,8 +3657,15 @@ function useTemplateFromView(id) {
   loadTemplateIntoComposer(id);
 }
 
+function setComposerAccountability(on) {
+  state.composerAccountability = Boolean(on);
+  const sel = document.getElementById('comp-response-mode');
+  if (sel) sel.value = state.composerAccountability ? 'accountability' : 'ack';
+}
+
 function loadAfpaasBroadcast() {
   loadTemplateIntoComposer('TPL-3', { toastText: 'Loaded verbatim AFPAAS Long (Email/Desktop/App) + Condensed (SMS) messages' });
+  setComposerAccountability(true);
 }
 
 function loadCapDraft(capId) {
@@ -4371,6 +4357,7 @@ function confirmComposerSend() {
     languages: selLangs,
     translations,
     targets: net,
+    accountability: Boolean(state.composerAccountability),
     individuals: selIndRecords,
     desktopPopup: attachedPopup ? { id: attachedPopup.id, title: attachedPopup.title, severity: attachedPopup.severity, placement: attachedPopup.placement } : null,
     category: state.exerciseMode ? 'Exercise' : state.composerPriority,
@@ -5669,12 +5656,6 @@ function setPermTab(tab) {
   document.querySelectorAll('#perm-tabs .tab-btn').forEach(b => b.classList.toggle('active', b.dataset.ptab === tab));
   document.querySelectorAll('#view-admin-permissions .tab-pane').forEach(p => p.classList.toggle('active', p.id === 'perm-pane-' + tab));
 }
-function terminateUserSession() {
-  const uid = document.getElementById('term-userid-inp').value.trim();
-  if (!uid) { showToast('Enter a User ID to terminate'); return; }
-  appendEventsLog('Session Revoked', `Terminated active session for User ID "${uid}".`);
-  showToast(`Terminated active sessions for "${uid}"`);
-}
 function renderDualPicker(containerId, incArr, excArr, kind) {
   const el = document.getElementById(containerId);
   if (!el) return;
@@ -5697,11 +5678,25 @@ function movePickerItem(kind, dir, name) {
   renderPermissions(); renderConfirmations();
 }
 function renderPermissions() {
-  const d = document.getElementById('perm-dir-flt').value, on = document.getElementById('perm-on-flt').value, r = document.getElementById('perm-role-flt').value;
-  const q = ((document.getElementById('perm-usr-search') || {}).value || '').toLowerCase();
-  const rows = users.filter(u => (d === 'all' || u.dir === d) && (on === 'all' || u.online === on) && (r === 'all' || u.role === r) && (!q || u.name.toLowerCase().includes(q)));
-  document.getElementById('perm-users-tbody').innerHTML = rows.map(u => `<tr><td><strong>${u.name}</strong></td><td>${u.dir}</td><td><span class="pill ${u.online === 'Online' ? 'pill-p3' : ''}">${u.online}</span></td><td>${u.role}</td><td><button class="btn btn-sm" type="button" onclick="openUserDrawer('${u.id}')">Edit</button></td></tr>`).join('');
-  document.getElementById('perm-audit-tbody').innerHTML = liveEventsLog.slice(0, 8).map(e => `<tr><td><code>${e.time}</code></td><td>${e.op}</td><td><span class="pill">${e.cat}</span></td><td class="muted">${e.text}</td></tr>`).join('');
+  if (window.BatchBPermissions && typeof window.BatchBPermissions.renderPermissionsView === 'function') {
+    window.BatchBPermissions.renderPermissionsView();
+    renderDualPicker('perm-mon-picker', state.permMonIncluded, state.permMonExcluded, 'perm');
+    return;
+  }
+  const dirEl = document.getElementById('perm-dir-flt');
+  const onEl = document.getElementById('perm-on-flt');
+  const rEl = document.getElementById('perm-role-flt');
+  const tb = document.getElementById('perm-users-tbody');
+  if (dirEl && onEl && rEl && tb) {
+    const d = dirEl.value, on = onEl.value, r = rEl.value;
+    const q = ((document.getElementById('perm-usr-search') || {}).value || '').toLowerCase();
+    const rows = users.filter(u => (d === 'all' || u.dir === d) && (on === 'all' || u.online === on) && (r === 'all' || u.role === r) && (!q || u.name.toLowerCase().includes(q)));
+    tb.innerHTML = rows.map(u => `<tr><td><strong>${u.name}</strong></td><td>${u.dir}</td><td><span class="pill ${u.online === 'Online' ? 'pill-p3' : ''}">${u.online}</span></td><td>${u.role}</td><td><button class="btn btn-sm" type="button" onclick="openUserDrawer('${u.id}')">Edit</button></td></tr>`).join('');
+  }
+  const audTb = document.getElementById('perm-audit-tbody');
+  if (audTb) {
+    audTb.innerHTML = liveEventsLog.slice(0, 8).map(e => `<tr><td><code>${e.time}</code></td><td>${e.op}</td><td><span class="pill">${e.cat}</span></td><td class="muted">${e.text}</td></tr>`).join('');
+  }
   renderDualPicker('perm-mon-picker', state.permMonIncluded, state.permMonExcluded, 'perm');
 }
 
@@ -5753,8 +5748,6 @@ function renderConfirmations() { renderDualPicker('conf-recip-picker', state.con
 
 /* Drawers & Destructive Modal */
 function openAccountDrawer() {
-  const sel = document.getElementById('role-select');
-  if (sel) sel.value = state.role;
   switchView('profile');
 }
 function openPreviewDrawer() {
@@ -5882,7 +5875,6 @@ function executeDestructive() {
   if (p.kind === 'user-del') users = users.filter(u => u.id !== p.id);
   if (p.kind === 'draft-del') { drafts = drafts.filter(d => d.id !== p.id); renderDrafts(); saveOpsState(); }
   if (p.kind === 'geo-del') { gis.saved = gis.saved.filter(g => g.id !== p.id); renderSavedGeofences(); saveOpsState(); }
-  if (p.kind === 'term-all') appendEventsLog('Security', 'Terminated all active user sessions across installation.');
   closeModal('modal-destructive'); renderUsers(); renderPermissions(); showToast(`Completed: ${p.name}`);
 }
 
@@ -9506,8 +9498,7 @@ document.addEventListener('DOMContentLoaded', () => {
       const openModals = Array.from(document.querySelectorAll('.modal-backdrop.open'));
       if (openModals.length > 0) {
         const topId = openModals[openModals.length - 1].id;
-        if (topId === 'modal-role-auth') cancelRoleAuth();
-        else if (topId === 'modal-draft-overwrite') resolveDraftOverwrite(false);
+        if (topId === 'modal-draft-overwrite') resolveDraftOverwrite(false);
         else closeModal(topId);
         return;
       }
@@ -9609,7 +9600,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   /* Live 1-second Local + Zulu clock (HFE-07) */
   updateLiveClock();
-  setInterval(updateLiveClock, 1000);
+  setInterval(() => window.updateLiveClock(), 1000);
   const survMeta = document.getElementById('kpi-surv-meta');
   if (survMeta) survMeta.textContent = `Synced ${zuluNow()} · Ready`;
   const dirSub = document.getElementById('dir-sync-sub');

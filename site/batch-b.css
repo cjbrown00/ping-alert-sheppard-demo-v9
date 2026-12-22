@@ -1,0 +1,541 @@
+/*
+ * Copyright (c) 2026 Christopher Brown. All rights reserved.
+ * Proprietary and confidential. Unauthorized copying, distribution,
+ * modification, or use of this file, via any medium, is strictly prohibited
+ * without the express prior written permission of Christopher Brown.
+ */
+
+/* ==========================================================================
+   Ping Alert Sheppard AFB Demo v9 — Batch B Styles
+   ARC-267 (CAC RBAC, GFE/BYOD, User/Group Editing, Authoritative Sync)
+   ARC-269 (Printable Zulu Shift Logs, Local vs Zulu Standard, Weekly Test)
+   ARC-271 (Rich Alert Detail Drawer, Manual Closeout)
+   ========================================================================== */
+
+/* CAC Identity & Scope Pills */
+.cac-verified-line {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink-1);
+}
+
+.cac-readonly-note {
+  font-size: 12px;
+  color: var(--ink-3);
+  margin-top: 2px;
+}
+
+.cac-badge-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 9px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 700;
+  background: var(--p3-bg);
+  color: var(--p3-ink);
+  border: 1px solid var(--p3-border);
+  white-space: nowrap;
+}
+
+.scope-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 700;
+  background: var(--teal-bg);
+  color: var(--teal-ink);
+  border: 1px solid var(--teal-border);
+  white-space: nowrap;
+}
+
+.scope-pill.is-basewide {
+  background: var(--blue-bg);
+  color: var(--blue-ink);
+  border-color: var(--blue-border);
+}
+
+/* Demo "View Permissions As" Inspection Banner & Panel */
+.perm-inspect-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 7px 16px;
+  background: #FFFBEB;
+  border-bottom: 1px solid #FDE68A;
+  color: #92400E;
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+html[data-theme="dark"] .perm-inspect-banner {
+  background: #422006;
+  border-bottom-color: #92400E;
+  color: #FEF3C7;
+}
+
+.perm-demo-panel {
+  border: 1px dashed var(--blue-border);
+  background: var(--blue-bg);
+  border-radius: var(--radius);
+  padding: 12px 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+html[data-theme="dark"] .perm-demo-panel {
+  background: rgba(37, 99, 235, 0.14);
+  border-color: rgba(96, 165, 250, 0.45);
+}
+
+/* Permissions Operators vs Users Separation */
+.perm-section-card {
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg-surface);
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.perm-section-card.is-users-section {
+  border-left: 4px solid var(--teal);
+  background: var(--bg-subtle);
+}
+
+.perm-section-card.is-operators-section {
+  border-left: 4px solid var(--blue);
+}
+
+.perm-su-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+  background: var(--blue-bg);
+  color: var(--blue-ink);
+  border: 1px solid var(--blue-border);
+}
+
+/* GFE / BYOD Device Badges */
+.device-badge-gfe {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 700;
+  background: var(--blue-bg);
+  color: var(--blue-ink);
+  border: 1px solid var(--blue-border);
+  white-space: nowrap;
+}
+
+.device-badge-byod {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 700;
+  background: var(--bg-hover);
+  color: var(--ink-2);
+  border: 1px solid var(--border-strong);
+  white-space: nowrap;
+}
+
+.gfe-lock-note {
+  font-size: 12px;
+  color: var(--blue-ink);
+  font-weight: 600;
+}
+
+.gfe-disabled-note {
+  font-size: 12px;
+  color: var(--p2-ink);
+  font-weight: 700;
+}
+
+/* Authoritative Sourcing Captions & Sync Health Strip */
+.auth-sync-strip {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 4px;
+}
+
+.auth-sync-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 600;
+  background: var(--p3-bg);
+  color: var(--p3-ink);
+  border: 1px solid var(--p3-border);
+}
+
+.source-caption {
+  display: block;
+  font-size: 11.5px;
+  color: var(--ink-3);
+  margin-top: 3px;
+}
+
+.readonly-field {
+  background: var(--bg-subtle) !important;
+  color: var(--ink-2) !important;
+  cursor: not-allowed;
+  border-style: dashed !important;
+}
+
+/* Fail-Closed Reason Banner / Label */
+.perm-denied-banner {
+  padding: 9px 12px;
+  border-radius: var(--radius-sm);
+  background: var(--p2-bg);
+  border: 1px solid var(--p2-border);
+  color: var(--p2-ink);
+  font-size: 12.5px;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.perm-grant-banner {
+  padding: 8px 12px;
+  border-radius: var(--radius-sm);
+  background: var(--p3-bg);
+  border: 1px solid var(--p3-border);
+  color: var(--p3-ink);
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.perm-reason-label {
+  font-size: 11.5px;
+  color: var(--ink-3);
+  font-weight: 500;
+}
+
+/* Destructive spacing guardrail (CF-03 / CF-66: >= 16px separation) */
+.modal-footer-destructive {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+}
+
+/* Group Manage Members Modal */
+.grp-members-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+@media (max-width: 780px) {
+  .grp-members-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.grp-member-list {
+  max-height: 185px;
+  overflow-y: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  background: var(--bg-subtle);
+}
+
+.grp-member-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 5px 8px;
+  border-radius: 6px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+  font-size: 12.5px;
+}
+
+/* Rich Alert Detail Drawer (ARC-271) */
+.ad-breakdown-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 6px;
+}
+
+@media (max-width: 600px) {
+  .ad-breakdown-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.ad-stat-card {
+  background: var(--bg-subtle);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 8px 6px;
+  text-align: center;
+}
+
+.ad-stat-val {
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--ink-1);
+  line-height: 1.2;
+}
+
+.ad-stat-lbl {
+  font-size: 11px;
+  color: var(--ink-3);
+  margin-top: 2px;
+}
+
+.ad-closure-item {
+  padding: 8px 10px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--bg-subtle);
+  font-size: 12.5px;
+}
+
+/* Composer Effective Local / Zulu Time & Response Requested */
+.comp-effective-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 8px 12px;
+  border-radius: var(--radius-sm);
+  background: var(--bg-subtle);
+  border: 1px solid var(--border);
+  font-size: 12.5px;
+}
+
+/* Printable Zulu Shift Log Preview & @media print (ARC-269) */
+.shift-print-preview-wrap {
+  max-height: 360px;
+  overflow-y: auto;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: #FFFFFF;
+  color: #0F172A;
+  padding: 16px;
+}
+
+.shift-print-doc {
+  color: #0F172A;
+  background: #FFFFFF;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  font-size: 12.5px;
+  line-height: 1.45;
+}
+
+.shift-print-exercise-stamp {
+  text-align: center;
+  font-size: 14px;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  padding: 6px 12px;
+  border: 2px solid #5B21B6;
+  background: #F5F3FF;
+  color: #5B21B6;
+  margin: 0 0 12px 0;
+  text-transform: uppercase;
+}
+
+.shift-print-exercise-stamp.is-bottom {
+  margin: 12px 0 0 0;
+}
+
+.shift-print-header {
+  border-bottom: 2px solid #0F172A;
+  padding-bottom: 10px;
+  margin-bottom: 12px;
+}
+
+.shift-print-title {
+  margin: 0 0 4px 0;
+  font-size: 16px;
+  font-weight: 800;
+  color: #0F172A;
+}
+
+.shift-print-meta-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px 16px;
+  font-size: 12px;
+  margin-top: 6px;
+}
+
+.shift-print-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+}
+
+.shift-print-table th,
+.shift-print-table td {
+  border: 1px solid #CBD5E1;
+  padding: 6px 8px;
+  text-align: left;
+  vertical-align: top;
+  color: #0F172A;
+}
+
+.shift-print-table th {
+  background: #F1F5F9;
+  font-weight: 700;
+}
+
+.shift-print-signoff {
+  margin-top: 14px;
+  padding-top: 10px;
+  border-top: 1px solid #94A3B8;
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  font-size: 12px;
+}
+
+/* Hidden on screen, sole visible element on print */
+#shift-log-print-sheet {
+  display: none;
+}
+
+@media print {
+  @page {
+    margin: 0.5in;
+  }
+
+  body > *:not(#shift-log-print-sheet) {
+    display: none !important;
+  }
+
+  #shift-log-print-sheet {
+    display: block !important;
+    position: static !important;
+    width: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    background: #FFFFFF !important;
+    color: #0F172A !important;
+  }
+
+  .app-layout,
+  .sidebar,
+  .topbar,
+  .banner-stack,
+  .modal-backdrop,
+  .drawer-backdrop,
+  .qrc-dock-drawer,
+  .pwa-sim-dock,
+  .buyer-tour-card,
+  .dpop-overlay-layer,
+  .quiet-footer {
+    display: none !important;
+  }
+
+  .shift-print-table tr {
+    page-break-inside: avoid;
+  }
+}
+
+/* Console Registration Drawer MDM Enrollment Selector */
+.pwa-mdm-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: var(--bg-subtle);
+  border: 1px solid var(--border);
+  margin-top: 10px;
+  font-size: 12.5px;
+}
+
+/* Profile contact form grid */
+.profile-contact-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+@media (max-width: 640px) {
+  .profile-contact-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* User drawer edit tabs / cards */
+.user-fn-section {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 12px;
+  background: var(--bg-surface);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.user-fn-section h3 {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--ink-1);
+}
+
+.perm-role-matrix-table td,
+.perm-role-matrix-table th {
+  font-size: 12px;
+  padding: 6px 8px;
+}
+
+/* Keep Sheppard Central local zone (CST/CDT) visible on desktop console >= 1200px */
+@media (min-width: 1200px) {
+  .clock-readout .clock-local {
+    display: inline !important;
+  }
+}
+
+#topbar-scope-slot:empty,
+#acc-scope-slot:empty,
+#dir-scope-slot:empty {
+  display: none;
+}

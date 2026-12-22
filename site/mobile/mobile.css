@@ -805,3 +805,155 @@ html, body {
     font-size: 16px;
   }
 }
+
+/* Batch B: GFE/BYOD Badges, MDM Selector, Location Switch & Response Mode Pill */
+.mob-header {
+  flex-wrap: wrap;
+  row-gap: 8px;
+}
+
+.mob-brand {
+  min-width: 180px;
+}
+
+.mob-header-actions {
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+.mob-own-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 8px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.mob-own-gfe {
+  background: #1E3A8A;
+  color: #DBEAFE;
+  border: 1px solid #60A5FA;
+}
+
+.mob-own-byod {
+  background: #1E293B;
+  color: #E2E8F0;
+  border: 1px solid #64748B;
+}
+
+.mob-mdm-setup-box {
+  background: #0B1120;
+  border: 1px solid #334155;
+  border-radius: 10px;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.mob-mdm-setup-head,
+.mob-settings-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.mob-mdm-note {
+  margin: 0;
+  font-size: 12.5px;
+  color: var(--m-muted);
+  line-height: 1.38;
+}
+
+.mob-managed-note {
+  display: block;
+  font-size: 12px;
+  font-weight: 700;
+  color: #93C5FD;
+  margin-top: 2px;
+}
+
+.mob-settings-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.mob-track-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  background: #0B1120;
+  border: 1px solid #334155;
+  border-radius: 10px;
+  padding: 10px 12px;
+}
+
+.mob-track-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.mob-switch-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+.mob-switch-wrap input {
+  width: 48px;
+  height: 28px;
+  accent-color: #2563EB;
+  cursor: pointer;
+}
+
+.mob-switch-wrap input:disabled {
+  cursor: not-allowed;
+  opacity: 0.7;
+}
+
+.mob-self-service-box {
+  border-top: 1px solid #334155;
+  padding-top: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.mob-self-service-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.mob-alert-title-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.mob-resp-pill {
+  font-size: 11.5px;
+  font-weight: 700;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: #1E293B;
+  color: #E2E8F0;
+  border: 1px solid #64748B;
+  white-space: nowrap;
+}
+
+.mob-resp-pill.is-acct {
+  background: #14532D;
+  color: #DCFCE7;
+  border-color: #22C55E;
+}

@@ -52,6 +52,7 @@
   }
 
   function statusLabel(device) {
+    if (device.status === 'acknowledged') return 'Acknowledged';
     if (device.status === 'safe') return 'Acknowledged – Safe';
     if (device.status === 'assist') return 'Need Assistance';
     if (device.status === 'delivered') return 'Alert Delivered';
@@ -59,7 +60,7 @@
   }
 
   function statusClass(device) {
-    if (device.status === 'safe') return 'is-safe';
+    if (device.status === 'acknowledged' || device.status === 'safe') return 'is-safe';
     if (device.status === 'assist') return 'is-assist';
     if (device.status === 'delivered') return 'is-delivered';
     return 'is-connected';
@@ -68,7 +69,10 @@
   function getPairUrl(code) {
     var base = IS_FILE ? 'https://ping-alert.local/mobile/?pair=' + code : window.location.origin + '/mobile/?pair=' + code;
     if (companion.suggestedRole === 'family') {
-      return base + '&role=family';
+      base += '&role=family';
+    }
+    if (companion.mdmEnrollment === 'GFE') {
+      base += '&mdm=gfe';
     }
     return base;
   }
@@ -84,6 +88,7 @@
     bc: null,
     simOpen: false,
     suggestedRole: 'base',
+    mdmEnrollment: 'BYOD',
     devices: new Map(),
     deviceSeq: 0,
     alertMetaById: new Map(),
@@ -101,6 +106,28 @@
       if (rec) list.push(rec);
     });
     return list;
+  }
+
+  function setMdmEnrollment(mode) {
+    companion.mdmEnrollment = mode === 'GFE' ? 'GFE' : 'BYOD';
+    var isGfe = companion.mdmEnrollment === 'GFE';
+    var byodBtn = getEl('pwa-mdm-byod');
+    var gfeBtn = getEl('pwa-mdm-gfe');
+    var badge = getEl('pwa-mdm-status-badge');
+    if (byodBtn) {
+      byodBtn.classList.toggle('active', !isGfe);
+      byodBtn.setAttribute('aria-pressed', String(!isGfe));
+    }
+    if (gfeBtn) {
+      gfeBtn.classList.toggle('active', isGfe);
+      gfeBtn.setAttribute('aria-pressed', String(isGfe));
+    }
+    if (badge) {
+      badge.textContent = isGfe ? 'GFE · MDM Verified' : 'BYOD';
+      badge.className = isGfe ? 'device-badge-gfe' : 'device-badge-byod';
+    }
+    renderQR();
+    if (companion.simOpen) reloadSimulatorFrame();
   }
 
   function setSuggestedRole(role) {
@@ -191,8 +218,8 @@
     var safe = 0;
     var assist = 0;
     devices.forEach(function (d) {
-      if (d.status === 'delivered' || d.status === 'safe' || d.status === 'assist') delivered += 1;
-      if (d.status === 'safe') safe += 1;
+      if (d.status === 'delivered' || d.status === 'safe' || d.status === 'assist' || d.status === 'acknowledged') delivered += 1;
+      if (d.status === 'safe' || d.status === 'acknowledged') safe += 1;
       if (d.status === 'assist') assist += 1;
     });
 
@@ -210,9 +237,13 @@
     listEl.innerHTML = devices.map(function (d) {
       var lbl = d.label || 'Phone';
       var rLbl = roleLabel(d.role);
-      var sub = rLbl + (d.connected === false ? ' · Offline' : '');
+      var isGfe = d.deviceOwnership === 'GFE';
+      var ownBadge = isGfe
+        ? '<span class="device-badge-gfe" style="margin-left:6px;">GFE · MDM Verified</span>'
+        : '<span class="device-badge-byod" style="margin-left:6px;">BYOD</span>';
+      var sub = rLbl + (isGfe ? ' · Tracking policy locked' : ' · User-controlled tracking') + (d.connected === false ? ' · Offline' : '');
       return '<div class="pwa-device-row" data-device-id="' + escapeHtml(d.deviceId) + '">' +
-        '<div><div class="pwa-device-name">' + escapeHtml(lbl) + '</div>' +
+        '<div><div class="pwa-device-name">' + escapeHtml(lbl) + ownBadge + '</div>' +
         '<div class="pwa-device-sub">' + escapeHtml(sub) + '</div></div>' +
         '<span class="pwa-status-tag ' + statusClass(d) + '">' + escapeHtml(statusLabel(d)) + '</span>' +
         '</div>';
@@ -227,6 +258,7 @@
         deviceId: d.deviceId,
         label: d.label || ('Phone #' + (companion.devices.size + 1)),
         role: d.role === 'family' ? 'family' : 'base',
+        deviceOwnership: d.deviceOwnership === 'GFE' ? 'GFE' : 'BYOD',
         connected: d.connected !== false,
         status: d.status || 'connected',
         lastAck: d.lastAck || null
@@ -235,10 +267,11 @@
     renderDevices();
   }
 
-  function ensureLocalDevice(deviceId, role, preferredLabel) {
+  function ensureLocalDevice(deviceId, role, preferredLabel, deviceOwnership) {
     var existing = companion.devices.get(deviceId);
     if (existing) {
       existing.role = role === 'family' ? 'family' : 'base';
+      if (deviceOwnership) existing.deviceOwnership = deviceOwnership === 'GFE' ? 'GFE' : 'BYOD';
       existing.connected = true;
       if (preferredLabel) existing.label = preferredLabel;
       return existing;
@@ -248,6 +281,7 @@
       deviceId: deviceId,
       label: preferredLabel || (deviceId === 'sim-phone' ? 'Phone Simulator' : 'Phone #' + companion.deviceSeq),
       role: role === 'family' ? 'family' : 'base',
+      deviceOwnership: deviceOwnership === 'GFE' ? 'GFE' : (companion.mdmEnrollment === 'GFE' ? 'GFE' : 'BYOD'),
       connected: true,
       status: 'connected',
       lastAck: null
@@ -263,8 +297,8 @@
     companion.seenAcks.add(dedupeKey);
 
     var role = ack.role === 'family' ? 'family' : 'base';
-    var status = ack.status === 'assist' ? 'assist' : 'safe';
-    var dev = ensureLocalDevice(ack.deviceId, role, ack.label);
+    var status = ack.status === 'assist' ? 'assist' : (ack.status === 'acknowledged' ? 'acknowledged' : 'safe');
+    var dev = ensureLocalDevice(ack.deviceId, role, ack.label, ack.deviceOwnership);
     dev.status = status;
     dev.lastAck = { status: status, alertId: ack.alertId, mode: ack.mode, at: ack.at };
     renderDevices();
@@ -272,7 +306,7 @@
     // Determine authoritative alert mode (Exercise vs Live separation)
     var cachedMeta = ack.alertId ? companion.alertMetaById.get(ack.alertId) : null;
     if (cachedMeta && cachedMeta.isTest) {
-      var testStatusTxt = status === 'assist' ? 'Need Assistance' : 'Acknowledged – Safe';
+      var testStatusTxt = status === 'assist' ? 'Need Assistance' : (status === 'acknowledged' ? 'Acknowledged' : 'Acknowledged – Safe');
       setInlineStatus('Test Push response received (' + roleLabel(role) + '): ' + testStatusTxt, 'success');
       return;
     }
@@ -282,7 +316,7 @@
 
     var alertTitle = (cachedMeta && cachedMeta.title) || ack.title || 'Alert';
     var cleanTitle = stripExerciseMarkers(alertTitle) || 'Alert';
-    var statusText = status === 'assist' ? 'reported Need Assistance' : 'acknowledged – Safe';
+    var statusText = status === 'assist' ? 'reported Need Assistance' : (status === 'acknowledged' ? 'acknowledged receipt' : 'acknowledged – Safe');
     var rText = roleLabel(role);
     var baseText = 'Mobile evaluator (' + rText + ') ' + statusText + ' for ' + cleanTitle + ' (' + (ack.alertId || 'N/A') + ').';
     // app.js appendEventsLog wraps Exercise entries unless text already starts with "EXERCISE —"
@@ -313,7 +347,7 @@
   function handleLocalChannelMessage(msg) {
     if (!msg || typeof msg !== 'object') return;
     if (msg.type === 'device_join') {
-      var dev = ensureLocalDevice(msg.deviceId || 'local-phone', msg.role, msg.label);
+      var dev = ensureLocalDevice(msg.deviceId || 'local-phone', msg.role, msg.label, msg.deviceOwnership);
       var activeList = getTrackedActiveAlerts();
       if (activeList.length > 0) {
         if (dev.status === 'connected') dev.status = 'delivered';
@@ -658,7 +692,8 @@
             instructions: details.instructions,
             familyText: details.familyText,
             zone: details.zone,
-            gateStatus: details.gateStatus
+            gateStatus: details.gateStatus,
+            accountability: Boolean(activeRec.accountability || (info && info.accountability))
           };
 
           // Always track active alert per mode so late-joining phones/simulators receive it
@@ -755,7 +790,8 @@
     if (!iframe || !companion.code) return;
     iframe.src = './mobile/index.html?sim=1' + (extraParams || '') +
       '&pair=' + encodeURIComponent(companion.code) +
-      '&role=' + encodeURIComponent(companion.suggestedRole);
+      '&role=' + encodeURIComponent(companion.suggestedRole) +
+      (companion.mdmEnrollment === 'GFE' ? '&mdm=gfe' : '&mdm=byod');
   }
 
   function sendTestPush() {
@@ -893,12 +929,16 @@
     var simClose = getEl('pwa-sim-close');
     var simDrawer = getEl('pwa-sim-drawer');
     var simReplay = getEl('pwa-sim-replay');
+    var mdmByod = getEl('pwa-mdm-byod');
+    var mdmGfe = getEl('pwa-mdm-gfe');
 
     if (doneBtn) doneBtn.addEventListener('click', closeCompanionDrawer);
     if (tabRec) tabRec.addEventListener('click', function () { switchTab('recipient'); });
     if (tabCmd) tabCmd.addEventListener('click', function () { switchTab('command'); });
     if (roleBaseBtn) roleBaseBtn.addEventListener('click', function () { setSuggestedRole('base'); });
     if (roleFamBtn) roleFamBtn.addEventListener('click', function () { setSuggestedRole('family'); });
+    if (mdmByod) mdmByod.addEventListener('click', function () { setMdmEnrollment('BYOD'); });
+    if (mdmGfe) mdmGfe.addEventListener('click', function () { setMdmEnrollment('GFE'); });
 
     // ARIA radiogroup arrow-key navigation with roving tabindex
     function handleDesktopRoleKeydown(ev) {

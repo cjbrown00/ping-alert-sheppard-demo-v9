@@ -18,6 +18,68 @@
   var IS_SIM = PARAMS.get('sim') === '1';
   var FORCE_ONBOARD = PARAMS.get('onboard') === '1';
   var PARAM_ROLE = String(PARAMS.get('role') || '').toLowerCase() === 'family' ? 'family' : 'base';
+  var PARAM_MDM = String(PARAMS.get('mdm') || '').toLowerCase();
+  var PARAM_ACCOUNTABILITY = PARAMS.get('accountability');
+  var DEMO_ALERT = PARAMS.get('demo_alert') === '1';
+  var GFE_STORAGE_KEY = 'pingalert_gfe_overrides_v9';
+  var BYOD_LOC_KEY = 'ping_alert_mob_byod_loc';
+  var MDM_OWNERSHIP_KEY = 'ping_alert_mob_ownership';
+
+  function detectInitialOwnership() {
+    if (window.__PING_ALERT_MDM__ && window.__PING_ALERT_MDM__.managed === true) return 'GFE';
+    if (PARAM_MDM === 'gfe') return 'GFE';
+    if (PARAM_MDM === 'byod') return 'BYOD';
+    try {
+      var saved = window.localStorage.getItem(MDM_OWNERSHIP_KEY);
+      if (saved === 'GFE' || saved === 'BYOD') return saved;
+    } catch (_) {}
+    return 'BYOD';
+  }
+
+  function loadInitialByodTracking() {
+    try {
+      return window.localStorage.getItem(BYOD_LOC_KEY) === '1';
+    } catch (_) {
+      return false;
+    }
+  }
+
+  function readCommandPostGfeOverride() {
+    try {
+      var raw = window.localStorage.getItem(GFE_STORAGE_KEY);
+      if (!raw) return null;
+      var parsed = JSON.parse(raw);
+      return (parsed && parsed.activeOverride && parsed.activeOverride.disabledByCp) ? parsed.activeOverride : null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  function localTimeLabel(iso) {
+    var d = iso ? new Date(iso) : new Date();
+    if (Number.isNaN(d.getTime())) d = new Date();
+    try {
+      var parts = new Intl.DateTimeFormat('en-US', {
+        timeZone: 'America/Chicago',
+        day: '2-digit',
+        month: 'short',
+        year: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit',
+        hour12: false,
+        timeZoneName: 'short'
+      }).formatToParts(d);
+      var get = function (t) {
+        var f = parts.find(function (p) { return p.type === t; });
+        return f ? f.value : '';
+      };
+      var hh = get('hour');
+      if (hh === '24') hh = '00';
+      return get('day') + ' ' + get('month') + ' ' + get('year') + ' ' + hh + ':' + get('minute') + ' ' + get('timeZoneName');
+    } catch (_) {
+      return zuluStamp(iso);
+    }
+  }
 
   function stripExerciseMarkers(raw) {
     var s = String(raw || '').trim();
@@ -86,6 +148,9 @@
   var state = {
     code: '',
     role: PARAM_ROLE,
+    deviceOwnership: detectInitialOwnership(),
+    byodTrackingOn: loadInitialByodTracking(),
+    gfeCpOverride: readCommandPostGfeOverride(),
     deviceId: getDeviceId(),
     relayAvailable: false,
     pushEnabled: false,
@@ -107,6 +172,21 @@
   };
 
   var el = {
+    ownershipBadge: document.getElementById('mob-ownership-badge'),
+    setupOwnBadge: document.getElementById('mob-setup-own-badge'),
+    setupMdmNote: document.getElementById('mob-setup-mdm-note'),
+    mdmBtnByod: document.getElementById('mob-mdm-btn-byod'),
+    mdmBtnGfe: document.getElementById('mob-mdm-btn-gfe'),
+    settingsOwnBadge: document.getElementById('mob-settings-own-badge'),
+    connMdmByod: document.getElementById('mob-conn-mdm-byod'),
+    connMdmGfe: document.getElementById('mob-conn-mdm-gfe'),
+    locToggle: document.getElementById('mob-loc-toggle'),
+    locStateText: document.getElementById('mob-loc-state-text'),
+    locManagedNote: document.getElementById('mob-loc-managed-note'),
+    btnSwitchBase: document.getElementById('mob-btn-switch-base'),
+    btnUnlinkDevice: document.getElementById('mob-btn-unlink-device'),
+    selfServiceStatus: document.getElementById('mob-self-service-status'),
+    alertRespBadge: document.getElementById('mob-alert-resp-badge'),
     connBadge: document.getElementById('mob-conn-badge'),
     leaveBtn: document.getElementById('mob-leave-btn'),
     pairView: document.getElementById('mob-pair-view'),
@@ -198,6 +278,7 @@
 
   function vibrateAlert() {
     try {
+      if (navigator.userActivation && !navigator.userActivation.hasBeenActive) return;
       if (navigator.vibrate) navigator.vibrate([200, 100, 200]);
     } catch (_) { /* vibrate optional */ }
   }
@@ -248,6 +329,79 @@
     el.onboardBtnContinue.textContent = offer ? 'Skip for now — Continue' : 'Continue to Ping Alert';
   }
 
+  function renderDevicePolicyUI() {
+    var isGfe = state.deviceOwnership === 'GFE';
+    var badgeText = isGfe ? 'GFE · MDM Verified' : 'BYOD';
+    var badgeCls = 'mob-own-badge ' + (isGfe ? 'mob-own-gfe' : 'mob-own-byod');
+
+    [el.ownershipBadge, el.setupOwnBadge, el.settingsOwnBadge].forEach(function (b) {
+      if (!b) return;
+      b.textContent = badgeText;
+      b.className = badgeCls;
+    });
+
+    [el.mdmBtnByod, el.connMdmByod].forEach(function (b) {
+      if (!b) return;
+      b.classList.toggle('active', !isGfe);
+      b.setAttribute('aria-pressed', String(!isGfe));
+    });
+    [el.mdmBtnGfe, el.connMdmGfe].forEach(function (b) {
+      if (!b) return;
+      b.classList.toggle('active', isGfe);
+      b.setAttribute('aria-pressed', String(isGfe));
+    });
+
+    if (el.setupMdmNote) {
+      el.setupMdmNote.textContent = isGfe
+        ? 'MDM Managed App Configuration detected (GFE · MDM Verified). Location tracking is ON and policy locked on device.'
+        : 'BYOD detected (no MDM managed-app-config). Location tracking is user-controlled.';
+    }
+
+    var ov = state.gfeCpOverride;
+    if (el.locToggle) {
+      if (isGfe) {
+        el.locToggle.disabled = true;
+        el.locToggle.checked = !(ov && ov.disabledByCp);
+      } else {
+        el.locToggle.disabled = false;
+        el.locToggle.checked = Boolean(state.byodTrackingOn);
+      }
+    }
+
+    if (el.locStateText) {
+      if (isGfe) {
+        if (ov && ov.disabledByCp) {
+          el.locStateText.textContent = 'Disabled by Command Post · ' + (ov.disabledAt || zuluStamp());
+        } else {
+          el.locStateText.textContent = 'On · Policy locked on device';
+        }
+      } else {
+        el.locStateText.textContent = state.byodTrackingOn
+          ? 'On · User-controlled on BYOD device'
+          : 'Off · User-controlled on BYOD device';
+      }
+    }
+
+    if (el.locManagedNote) {
+      el.locManagedNote.classList.toggle('hidden', !isGfe);
+      el.locManagedNote.textContent = 'Managed by Command Post';
+    }
+  }
+
+  function setDeviceOwnership(mode) {
+    state.deviceOwnership = mode === 'GFE' ? 'GFE' : 'BYOD';
+    try { window.localStorage.setItem(MDM_OWNERSHIP_KEY, state.deviceOwnership); } catch (_) {}
+    state.gfeCpOverride = readCommandPostGfeOverride();
+    renderDevicePolicyUI();
+    if (state.code) sendRoleJoin();
+  }
+
+  function isCurrentAlertAccountability() {
+    if (PARAM_ACCOUNTABILITY === '1') return true;
+    if (PARAM_ACCOUNTABILITY === '0') return false;
+    return Boolean(state.activeAlert && state.activeAlert.accountability);
+  }
+
   function renderRoleUI() {
     var isBase = state.role === 'base';
     el.roleBase.classList.toggle('active', isBase);
@@ -267,7 +421,17 @@
     el.idleRole.textContent = isBase ? 'Base Personnel' : 'Family Member';
     el.bodyBase.classList.toggle('hidden', !isBase);
     el.bodyFamily.classList.toggle('hidden', isBase);
-    el.btnAssist.classList.toggle('hidden', !isBase);
+
+    // ARC-271 3b: Acknowledge-only UNLESS the alert includes Personnel Accountability
+    var acct = isCurrentAlertAccountability();
+    el.btnAssist.classList.toggle('hidden', !acct);
+    if (!state.sentAckStatus) {
+      el.btnSafe.textContent = acct ? 'Safe' : 'Acknowledge';
+    }
+    if (el.alertRespBadge) {
+      el.alertRespBadge.textContent = acct ? 'Personnel Accountability' : 'Acknowledge Only';
+      el.alertRespBadge.className = 'mob-resp-pill' + (acct ? ' is-acct' : '');
+    }
   }
 
   function syncInstallBannerVisibility() {
@@ -336,11 +500,12 @@
   }
 
   function resetAckButtons() {
+    var acct = isCurrentAlertAccountability();
     state.ackLockUntil = 0;
     state.sentAckStatus = '';
     el.btnSafe.disabled = false;
     el.btnAssist.disabled = false;
-    el.btnSafe.textContent = 'Acknowledge – Safe';
+    el.btnSafe.textContent = acct ? 'Safe' : 'Acknowledge';
     el.btnAssist.textContent = 'Need Assistance';
     el.btnSafe.classList.remove('is-confirmed');
     el.btnAssist.classList.remove('is-confirmed');
@@ -369,12 +534,16 @@
     var displayTitle = formatAlertTitle(payload.title || 'Sheppard AFB Alert', isEx);
 
     state.activeAlertPayload = Object.assign({}, payload, { msgId: msgId });
+    var acctFlag = PARAM_ACCOUNTABILITY === '1'
+      ? true
+      : (PARAM_ACCOUNTABILITY === '0' ? false : Boolean(payload.accountability));
     state.activeAlert = {
       id: payload.id || 'UNKNOWN',
       title: displayTitle,
       mode: isEx ? 'EXERCISE' : 'LIVE',
       priority: payload.priority || (isEx ? 'Exercise' : 'P1'),
-      sentAt: payload.sentAt || new Date().toISOString()
+      sentAt: payload.sentAt || new Date().toISOString(),
+      accountability: acctFlag
     };
 
     el.idleCard.classList.add('hidden');
@@ -387,7 +556,7 @@
     el.alertBanner.className = 'mob-banner ' + (isEx ? 'mob-banner-exercise' : 'mob-banner-live');
     el.alertTitle.textContent = displayTitle;
     el.alertMeta.textContent = (isEx ? 'EXERCISE' : 'LIVE OPS') + ' · ID ' + state.activeAlert.id +
-      ' · ' + zuluStamp(state.activeAlert.sentAt);
+      ' · ' + localTimeLabel(state.activeAlert.sentAt) + ' (' + zuluStamp(state.activeAlert.sentAt) + ')';
 
     el.baseZone.textContent = payload.zone || 'Sheppard AFB — Affected Sector';
     el.baseInstructions.textContent = payload.instructions ||
@@ -531,6 +700,7 @@
       deviceId: state.deviceId,
       label: IS_SIM ? 'Phone Simulator' : undefined,
       role: state.role,
+      deviceOwnership: state.deviceOwnership,
       connected: true,
       at: new Date().toISOString()
     };
@@ -540,7 +710,7 @@
       fetch('/api/pair/' + encodeURIComponent(state.code) + '/join', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ deviceId: state.deviceId, role: state.role })
+        body: JSON.stringify({ deviceId: state.deviceId, role: state.role, deviceOwnership: state.deviceOwnership })
       }).catch(function () {});
     }
   }
@@ -714,7 +884,7 @@
       fetch('/api/pair/' + encodeURIComponent(code) + '/join', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ deviceId: state.deviceId, role: state.role })
+        body: JSON.stringify({ deviceId: state.deviceId, role: state.role, deviceOwnership: state.deviceOwnership })
       })
         .then(function (res) {
           if (res.status === 404) {
@@ -793,6 +963,7 @@
       deviceId: state.deviceId,
       label: IS_SIM ? 'Phone Simulator' : undefined,
       role: state.role,
+      deviceOwnership: state.deviceOwnership,
       status: status,
       alertId: state.activeAlert.id,
       mode: state.activeAlert.mode,
@@ -810,13 +981,18 @@
       }).catch(function () {});
     }
 
-    var label = status === 'assist' ? 'Need Assistance' : 'Acknowledged – Safe';
-    el.ackStatus.textContent = '✓ ' + label + ' sent at ' + zuluStamp(nowIso);
+    var label = status === 'assist' ? 'Need Assistance' : (status === 'acknowledged' ? 'Acknowledged' : 'Safe');
+    el.ackStatus.textContent = '✓ ' + label + ' sent · ' + localTimeLabel(nowIso) + ' (' + zuluStamp(nowIso) + ')';
     el.ackStatus.className = 'mob-ack-status' + (status === 'assist' ? ' is-assist' : '');
     el.ackStatus.classList.remove('hidden');
 
-    if (status === 'safe') {
-      el.btnSafe.textContent = '✓ Acknowledged – Safe';
+    if (status === 'acknowledged') {
+      el.btnSafe.textContent = '✓ Acknowledged';
+      el.btnSafe.classList.add('is-confirmed');
+      el.btnSafe.setAttribute('aria-pressed', 'true');
+      el.btnSafe.disabled = true;
+    } else if (status === 'safe') {
+      el.btnSafe.textContent = '✓ Reported Safe';
       el.btnSafe.classList.add('is-confirmed');
       el.btnSafe.setAttribute('aria-pressed', 'true');
       el.btnSafe.disabled = true;
@@ -830,7 +1006,7 @@
       el.btnAssist.setAttribute('aria-pressed', 'true');
       el.btnAssist.disabled = true;
       el.btnSafe.classList.remove('is-confirmed');
-      el.btnSafe.textContent = 'Acknowledge – Safe';
+      el.btnSafe.textContent = 'Safe';
       el.btnSafe.setAttribute('aria-pressed', 'false');
       el.btnSafe.disabled = false;
     }
@@ -965,12 +1141,53 @@
   });
 
   el.btnSafe.addEventListener('click', function () {
-    sendAck('safe');
+    sendAck(isCurrentAlertAccountability() ? 'safe' : 'acknowledged');
   });
 
   el.btnAssist.addEventListener('click', function () {
     sendAck('assist');
   });
+
+  [el.mdmBtnByod, el.connMdmByod].forEach(function (b) {
+    if (b) b.addEventListener('click', function () { setDeviceOwnership('BYOD'); });
+  });
+  [el.mdmBtnGfe, el.connMdmGfe].forEach(function (b) {
+    if (b) b.addEventListener('click', function () { setDeviceOwnership('GFE'); });
+  });
+
+  if (el.locToggle) {
+    el.locToggle.addEventListener('change', function () {
+      if (state.deviceOwnership === 'GFE') {
+        renderDevicePolicyUI();
+        return;
+      }
+      state.byodTrackingOn = Boolean(el.locToggle.checked);
+      try { window.localStorage.setItem(BYOD_LOC_KEY, state.byodTrackingOn ? '1' : '0'); } catch (_) {}
+      renderDevicePolicyUI();
+    });
+  }
+
+  if (el.btnSwitchBase) {
+    el.btnSwitchBase.addEventListener('click', function () {
+      if (el.selfServiceStatus) {
+        el.selfServiceStatus.textContent = 'Switch Base requested — ready to pair with gaining installation code (zero Command Post outprocessing required).';
+        el.selfServiceStatus.classList.remove('hidden');
+      }
+    });
+  }
+
+  if (el.btnUnlinkDevice) {
+    el.btnUnlinkDevice.addEventListener('click', function () {
+      if (state.deviceOwnership === 'GFE') {
+        if (el.selfServiceStatus) {
+          el.selfServiceStatus.textContent = 'GFE devices offboard automatically via Active Directory / DEERS upon PCS or separation.';
+          el.selfServiceStatus.classList.remove('hidden');
+        }
+        return;
+      }
+      leaveSession(false);
+    });
+  }
 
   el.btnStandby.addEventListener('click', function () {
     renderIdleState();
@@ -1002,14 +1219,33 @@
 
   window.addEventListener('message', function (ev) {
     var data = ev.data;
-    if (!data || !data.__pingAlertPair) return;
+    if (!data) return;
+    if (data.__pingAlertGfePolicy && data.data) {
+      state.gfeCpOverride = (data.data.activeOverride && data.data.activeOverride.disabledByCp) ? data.data.activeOverride : null;
+      renderDevicePolicyUI();
+      return;
+    }
+    if (!data.__pingAlertPair) return;
     if (data.code && state.code && normalizeCode(data.code) !== state.code) return;
     handleIncomingMessage(data.payload);
   });
 
+  if (typeof BroadcastChannel !== 'undefined') {
+    try {
+      var gfeBc = new BroadcastChannel('ping-alert-gfe-policy');
+      gfeBc.onmessage = function (ev) {
+        if (ev.data && ev.data.type === 'gfe_policy_update' && ev.data.data) {
+          state.gfeCpOverride = (ev.data.data.activeOverride && ev.data.data.activeOverride.disabledByCp) ? ev.data.data.activeOverride : null;
+          renderDevicePolicyUI();
+        }
+      };
+    } catch (_) {}
+  }
+
   // Boot
   registerServiceWorker();
   renderRoleUI();
+  renderDevicePolicyUI();
   var initialCode = normalizeCode(PARAMS.get('pair'));
   if (initialCode) {
     el.codeInput.value = initialCode;
@@ -1018,5 +1254,33 @@
     } else {
       showPairError('Pairing link code is invalid. Enter a valid 6-character code.');
     }
+  } else if (DEMO_ALERT) {
+    // Direct demo alert view for evaluator verification of Acknowledge-only vs Accountability modes
+    state.code = 'DEMO82';
+    state.onboardingDone = true;
+    showView('connected');
+    setBadge('Demo Preview', 'mob-status-local');
+    renderIdleState();
+    var isAcctDemo = PARAM_ACCOUNTABILITY === '1';
+    renderAlert({
+      type: 'alert',
+      msgId: 'demo-alert-' + (isAcctDemo ? 'acct' : 'std'),
+      id: isAcctDemo ? 'PA-SPS-2026-1222-ACCT' : 'PA-SPS-2026-1222-STD',
+      title: isAcctDemo
+        ? 'For Sheppard AFB. Wing Personnel Accountability (AFPAAS) Check-In'
+        : 'For Sheppard AFB. North Gate Closure — Security Operations',
+      mode: 'LIVE',
+      priority: isAcctDemo ? 'Life Safety' : 'Urgent',
+      sentAt: new Date().toISOString(),
+      zone: isAcctDemo ? 'Sheppard AFB — All Covered Personnel & Families' : 'North Gate & Wing Ops',
+      instructions: isAcctDemo
+        ? 'For Sheppard AFB. Report your safety status now using Safe or Need Assistance below.'
+        : 'For Sheppard AFB. North Gate is closed until further notice. Reroute to West Gate or East Gate.',
+      familyText: isAcctDemo
+        ? 'For Sheppard AFB. Please confirm your household safety status below.'
+        : 'For Sheppard AFB. North Gate is temporarily closed. Use West or East Gate.',
+      gateStatus: 'Use West Gate or East Gate until All Clear.',
+      accountability: isAcctDemo
+    });
   }
 })();

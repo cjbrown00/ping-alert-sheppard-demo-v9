@@ -42,6 +42,10 @@ function sanitizeRole(raw) {
   return String(raw || '').toLowerCase() === 'family' ? 'family' : 'base';
 }
 
+function sanitizeOwnership(raw) {
+  return String(raw || '').toUpperCase() === 'GFE' ? 'GFE' : 'BYOD';
+}
+
 function createRateLimiter(options) {
   const opts = options || {};
   const windowMs = Number.isFinite(opts.windowMs) && opts.windowMs > 0 ? opts.windowMs : 60000;
@@ -124,6 +128,8 @@ function createRelayStore(options) {
       deviceId: d.deviceId,
       label: d.label,
       role: d.role,
+      deviceOwnership: d.deviceOwnership || 'BYOD',
+      trackingLocked: Boolean(d.deviceOwnership === 'GFE'),
       connected: d.connected,
       status: d.status,
       lastAck: d.lastAck ? { ...d.lastAck } : null,
@@ -133,10 +139,12 @@ function createRelayStore(options) {
     let delivered = 0;
     let safe = 0;
     let assist = 0;
+    let acknowledged = 0;
     for (const d of devices) {
-      if (d.status === 'delivered' || d.status === 'safe' || d.status === 'assist') delivered += 1;
+      if (d.status === 'delivered' || d.status === 'safe' || d.status === 'assist' || d.status === 'acknowledged') delivered += 1;
       if (d.status === 'safe') safe += 1;
       if (d.status === 'assist') assist += 1;
+      if (d.status === 'acknowledged') acknowledged += 1;
     }
     return {
       code: room.code,
@@ -151,7 +159,8 @@ function createRelayStore(options) {
         paired: devices.length,
         delivered,
         safe,
-        assist
+        assist,
+        acknowledged
       }
     };
   }
@@ -191,11 +200,13 @@ function createRelayStore(options) {
     const input = info || {};
     const deviceId = sanitizeDeviceId(input.deviceId);
     const role = sanitizeRole(input.role);
+    const deviceOwnership = input.deviceOwnership !== undefined ? sanitizeOwnership(input.deviceOwnership) : null;
     const now = nowFn();
     const hasActiveAlert = room.activeOrder.some(m => Boolean(room.activeAlertsByMode[m]));
     let device = room.devices.get(deviceId);
     if (device) {
       device.role = role;
+      if (deviceOwnership) device.deviceOwnership = deviceOwnership;
       device.connected = true;
       if (device.status === 'connected' && hasActiveAlert) {
         device.status = 'delivered';
@@ -212,6 +223,7 @@ function createRelayStore(options) {
       deviceId,
       label: `Phone #${room.deviceSeq}`,
       role,
+      deviceOwnership: deviceOwnership || 'BYOD',
       connected: true,
       status: hasActiveAlert ? 'delivered' : 'connected',
       lastAck: null,
@@ -252,7 +264,8 @@ function createRelayStore(options) {
       instructions: String(src.instructions || '').slice(0, 1200),
       familyText: String(src.familyText || '').slice(0, 800),
       zone: String(src.zone || '').slice(0, 240),
-      gateStatus: String(src.gateStatus || '').slice(0, 240)
+      gateStatus: String(src.gateStatus || '').slice(0, 240),
+      accountability: Boolean(src.accountability)
     };
     if (type === 'alert') {
       room.activeAlertsByMode[mode] = payload;
@@ -303,7 +316,7 @@ function createRelayStore(options) {
     if (!room) return { ok: false, status: 404, error: 'room_not_found' };
     const src = rawAck || {};
     const status = String(src.status || '').toLowerCase();
-    if (status !== 'safe' && status !== 'assist') {
+    if (status !== 'safe' && status !== 'assist' && status !== 'acknowledged') {
       return { ok: false, status: 400, error: 'invalid_ack_status' };
     }
     const deviceId = sanitizeDeviceId(src.deviceId);

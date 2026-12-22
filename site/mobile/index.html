@@ -38,6 +38,7 @@
         </div>
       </div>
       <div class="mob-header-actions">
+        <span id="mob-ownership-badge" class="mob-own-badge mob-own-byod">BYOD</span>
         <span id="mob-conn-badge" class="mob-status-badge mob-status-idle">Not Paired</span>
         <button id="mob-leave-btn" class="mob-btn-ghost hidden" type="button" aria-label="Leave registration session">Leave</button>
       </div>
@@ -55,6 +56,17 @@
         <form id="mob-pair-form" class="mob-form" novalidate>
           <label for="mob-code-input" class="mob-label">6-Character Registration Code</label>
           <input id="mob-code-input" class="mob-code-input" type="text" maxlength="6" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false" placeholder="e.g. A7K9P2" inputmode="text" />
+          <div class="mob-mdm-setup-box" role="group" aria-label="Simulate device enrollment">
+            <div class="mob-mdm-setup-head">
+              <span class="mob-label">Simulate device enrollment</span>
+              <span id="mob-setup-own-badge" class="mob-own-badge mob-own-byod">BYOD</span>
+            </div>
+            <div class="mob-role-toggle">
+              <button id="mob-mdm-btn-byod" class="mob-role-btn active" type="button" aria-pressed="true">BYOD</button>
+              <button id="mob-mdm-btn-gfe" class="mob-role-btn" type="button" aria-pressed="false">GFE (MDM managed)</button>
+            </div>
+            <p id="mob-setup-mdm-note" class="mob-mdm-note">BYOD detected (no MDM managed-app-config). Location tracking is user-controlled.</p>
+          </div>
           <div id="mob-pair-err" class="mob-error hidden" role="alert"></div>
           <button id="mob-pair-btn" class="mob-btn mob-btn-primary" type="submit">Continue</button>
         </form>
@@ -161,8 +173,11 @@
         <article id="mob-alert-card" class="mob-alert-card hidden" role="alert" aria-live="assertive">
           <div id="mob-alert-banner" class="mob-banner mob-banner-live">EMERGENCY ALERT</div>
           <div class="mob-alert-body">
-            <h2 id="mob-alert-title" class="mob-alert-title">Alert Headline</h2>
-            <p id="mob-alert-meta" class="mob-alert-meta">ID -- · --Z</p>
+            <div class="mob-alert-title-row">
+              <h2 id="mob-alert-title" class="mob-alert-title">Alert Headline</h2>
+              <span id="mob-alert-resp-badge" class="mob-resp-pill">Acknowledge Only</span>
+            </div>
+            <p id="mob-alert-meta" class="mob-alert-meta">ID -- · -- CST (--Z)</p>
 
             <!-- Base Personnel view -->
             <div id="mob-body-base" class="mob-guidance-box">
@@ -181,12 +196,47 @@
             </div>
 
             <div class="mob-ack-actions">
-              <button id="mob-btn-safe" class="mob-btn mob-btn-safe" type="button">Acknowledge – Safe</button>
-              <button id="mob-btn-assist" class="mob-btn mob-btn-assist" type="button">Need Assistance</button>
+              <button id="mob-btn-safe" class="mob-btn mob-btn-safe" type="button">Acknowledge</button>
+              <button id="mob-btn-assist" class="mob-btn mob-btn-assist hidden" type="button">Need Assistance</button>
             </div>
             <div id="mob-ack-status" class="mob-ack-status hidden" role="status" aria-live="polite"></div>
           </div>
         </article>
+
+        <!-- Device Ownership, Location Tracking & Self-Service Offboarding Settings (ARC-267 / ARC-271) -->
+        <section id="mob-device-settings-card" class="mob-card mob-settings-card" aria-label="Device ownership and location tracking settings">
+          <div class="mob-settings-head">
+            <span class="mob-label">Device &amp; Location Policy</span>
+            <span id="mob-settings-own-badge" class="mob-own-badge mob-own-byod">BYOD</span>
+          </div>
+
+          <div class="mob-role-toggle" role="group" aria-label="Simulate MDM device enrollment">
+            <button id="mob-conn-mdm-byod" class="mob-role-btn active" type="button" aria-pressed="true">BYOD</button>
+            <button id="mob-conn-mdm-gfe" class="mob-role-btn" type="button" aria-pressed="false">GFE (MDM managed)</button>
+          </div>
+
+          <div class="mob-track-row">
+            <div class="mob-track-copy">
+              <strong>Location Tracking</strong>
+              <span id="mob-loc-state-text" class="mob-mdm-note">Off · User-controlled on BYOD device</span>
+              <span id="mob-loc-managed-note" class="mob-managed-note hidden">Managed by Command Post</span>
+            </div>
+            <label class="mob-switch-wrap" for="mob-loc-toggle">
+              <input id="mob-loc-toggle" type="checkbox" aria-label="Location Tracking" />
+              <span class="mob-switch-slider" aria-hidden="true"></span>
+            </label>
+          </div>
+
+          <div id="mob-self-service-box" class="mob-self-service-box">
+            <span class="mob-label">Self-Service Offboarding (Zero CP Outprocessing)</span>
+            <p class="mob-mdm-note">Active Duty / AD &amp; DEERS transfers offboard automatically. BYOD users may switch base or unlink anytime:</p>
+            <div class="mob-self-service-actions">
+              <button id="mob-btn-switch-base" class="mob-btn mob-btn-secondary" type="button">Switch Base</button>
+              <button id="mob-btn-unlink-device" class="mob-btn mob-btn-ghost" type="button">Unlink This Device</button>
+            </div>
+            <div id="mob-self-service-status" class="mob-mdm-note hidden" role="status" aria-live="polite"></div>
+          </div>
+        </section>
 
         <!-- All Clear stand-down card -->
         <article id="mob-allclear-card" class="mob-allclear-card hidden" role="status" aria-live="polite">
