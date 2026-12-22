@@ -267,23 +267,35 @@ function readRawBody(req, maxBytes) {
   });
 }
 
-function fetchIpLookup(ip, activeRequests) {
+function httpGetJson(url, activeRequests, redirectsLeft) {
   return new Promise(resolve => {
-    const url = `https://ipwho.is/${encodeURIComponent(ip)}`;
     let done = false;
     const finish = result => {
       if (done) return;
       done = true;
       resolve(result);
     };
-
     let req;
     try {
-      req = https.get(url, {
+      const lib = url.startsWith('http://') ? require('http') : https;
+      req = lib.get(url, {
         timeout: LOOKUP_TIMEOUT_MS,
         headers: { 'User-Agent': 'PingAlert-Analytics/1.0', Accept: 'application/json' }
       }, res => {
-        if (res.statusCode !== 200) {
+        const status = res.statusCode || 0;
+        if (status >= 300 && status < 400 && res.headers.location && redirectsLeft > 0) {
+          res.resume();
+          let next;
+          try {
+            next = new URL(res.headers.location, url).toString();
+          } catch (_) {
+            finish(null);
+            return;
+          }
+          httpGetJson(next, activeRequests, redirectsLeft - 1).then(finish);
+          return;
+        }
+        if (status !== 200) {
           res.resume();
           finish(null);
           return;
@@ -301,27 +313,7 @@ function fetchIpLookup(ip, activeRequests) {
         });
         res.on('end', () => {
           try {
-            const parsed = JSON.parse(Buffer.concat(chunks).toString('utf8'));
-            if (!parsed || parsed.success !== true) {
-              finish(null);
-              return;
-            }
-            const conn = (parsed.connection && typeof parsed.connection === 'object') ? parsed.connection : {};
-            const rawAsn = conn.asn != null && conn.asn !== '' ? String(conn.asn).trim() : '';
-            const asn = rawAsn ? (/^AS/i.test(rawAsn) ? rawAsn.toUpperCase() : `AS${rawAsn}`) : '';
-            const org = stripControl(conn.org || conn.isp || '', 160) || 'Unknown';
-            const isp = stripControl(conn.isp || '', 160);
-            finish({
-              ip,
-              org,
-              asn,
-              isp,
-              country: stripControl(parsed.country || '', 80),
-              region: stripControl(parsed.region || '', 80),
-              city: stripControl(parsed.city || '', 80),
-              source: 'ipwho.is',
-              ts: new Date().toISOString()
-            });
+            finish(JSON.parse(Buffer.concat(chunks).toString('utf8')));
           } catch (_) {
             finish(null);
           }
@@ -341,6 +333,76 @@ function fetchIpLookup(ip, activeRequests) {
     });
     req.on('error', () => finish(null));
   });
+}
+
+function normalizeAsn(raw) {
+  const m = String(raw == null ? '' : raw).match(/AS\s*(\d+)/i) || String(raw == null ? '' : raw).match(/^\s*(\d+)\s*$/);
+  return m ? `AS${m[1]}` : '';
+}
+
+function lookupEntry(ip, source, fields) {
+  return {
+    ip,
+    org: stripControl(fields.org || fields.isp || '', 160) || 'Unknown',
+    asn: normalizeAsn(fields.asn),
+    isp: stripControl(fields.isp || '', 160),
+    country: stripControl(fields.country || '', 80),
+    region: stripControl(fields.region || '', 80),
+    city: stripControl(fields.city || '', 80),
+    source,
+    ts: new Date().toISOString()
+  };
+}
+
+// Ordered free, keyless providers. Each IP is resolved by the first provider that answers.
+const LOOKUP_PROVIDERS = [
+  {
+    name: 'ipwho.is',
+    url: ip => `https://ipwho.is/${encodeURIComponent(ip)}`,
+    parse: (ip, d) => {
+      if (!d || d.success !== true) return null;
+      const conn = (d.connection && typeof d.connection === 'object') ? d.connection : {};
+      return lookupEntry(ip, 'ipwho.is', {
+        org: conn.org || conn.isp, asn: conn.asn, isp: conn.isp,
+        country: d.country, region: d.region, city: d.city
+      });
+    }
+  },
+  {
+    name: 'geojs.io',
+    url: ip => `https://get.geojs.io/v1/ip/geo/${encodeURIComponent(ip)}.json`,
+    parse: (ip, d) => {
+      if (!d || typeof d !== 'object' || !(d.organization_name || d.organization || d.country)) return null;
+      return lookupEntry(ip, 'geojs.io', {
+        org: d.organization_name || d.organization, asn: d.asn || d.organization, isp: d.organization_name,
+        country: d.country, region: d.region, city: d.city
+      });
+    }
+  },
+  {
+    name: 'ip-api.com',
+    url: ip => `http://ip-api.com/json/${encodeURIComponent(ip)}?fields=status,country,regionName,city,isp,org,as,query`,
+    parse: (ip, d) => {
+      if (!d || d.status !== 'success') return null;
+      return lookupEntry(ip, 'ip-api.com', {
+        org: d.org || d.isp, asn: d.as, isp: d.isp,
+        country: d.country, region: d.regionName, city: d.city
+      });
+    }
+  }
+];
+
+async function fetchIpLookup(ip, activeRequests) {
+  for (const provider of LOOKUP_PROVIDERS) {
+    try {
+      const data = await httpGetJson(provider.url(ip), activeRequests, 2);
+      const entry = data ? provider.parse(ip, data) : null;
+      if (entry) return entry;
+    } catch (_) {
+      // try next provider
+    }
+  }
+  return null;
 }
 
 function createAnalytics(options) {
