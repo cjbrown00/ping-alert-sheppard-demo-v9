@@ -135,7 +135,6 @@
         </button>
         <div class="sidebar-utility-row">
           <button id="btn-theme-toggle" class="sidebar-util-btn" type="button" aria-pressed="false" aria-label="Toggle Dark Mode" title="Toggle Dark Mode" onclick="toggleThemeMode()"><svg class="util-btn-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg><span class="util-btn-label">Dark Mode</span></button>
-          <button id="btn-buyer-tour" class="sidebar-util-btn sidebar-tour-btn" type="button" aria-label="Start Buyer Tour" title="Start Buyer Tour" onclick="startBuyerTour()"><svg class="util-btn-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/></svg><span class="util-btn-label">Buyer Tour</span></button>
         </div>
         <div class="sidebar-foot-controls">
           <select id="sidebar-lang-select" class="sidebar-lang" aria-label="Console language" onchange="setConsoleLanguage(this.value)">
@@ -186,6 +185,7 @@
           <button id="btn-header-buyer-tour" class="btn btn-sm tour-header-cta" type="button" onclick="startBuyerTour()" aria-label="Take the Buyer Tour" title="Take the 2-minute Buyer Tour">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polygon points="10 8 16 12 10 16 10 8" fill="currentColor" stroke="none"/></svg>
             <span class="tour-cta-label">Take the Buyer Tour</span>
+            <span class="tour-cta-short" aria-hidden="true">Tour</span>
           </button>
 
           <button id="btn-test-phone" class="btn btn-sm pwa-header-btn" type="button" aria-haspopup="dialog" aria-controls="pwa-companion-drawer" title="Open Ping Alert Mobile App Registration and device pairing">
@@ -251,17 +251,30 @@
         </div>
 
         <div id="banner-active-alert" class="ops-banner banner-active alert-mode-live hidden" role="alert">
-          <div class="ops-banner-left" id="active-alert-primary-left">
-            <span class="banner-mode-chip" id="active-alert-mode-label">LIVE</span>
-            <strong id="active-alert-title" class="banner-alert-title">Active Shooter / Lockdown — Building 420 Area</strong>
-            <span id="active-alert-meta" class="banner-alert-meta">ID PA-SPS-2026-1219-042 · Elapsed <strong id="active-alert-timer">00:00</strong> · 2,480 recipients</span>
-            <span id="active-alert-ov" class="banner-ov-tag hidden">Emergency Override ON</span>
-            <span id="active-alert-ctx-chips" class="row-gap" style="gap:6px;"></span>
+          <div class="ops-banner-left banner-alert-left" id="active-alert-primary-left">
+            <div class="banner-alert-primary-row">
+              <span class="banner-mode-chip" id="active-alert-mode-label">LIVE</span>
+              <strong id="active-alert-title" class="banner-alert-title">Active Shooter / Lockdown — Building 420 Area</strong>
+              <span id="active-alert-ov" class="banner-ov-tag hidden">Emergency Override ON</span>
+            </div>
+            <div class="banner-alert-sub-row">
+              <span id="active-alert-meta" class="banner-alert-meta">ID PA-SPS-2026-1219-042 · Elapsed <strong id="active-alert-timer">00:00</strong> · 2,480 recipients</span>
+              <span id="active-alert-ctx-chips" class="row-gap" style="gap:6px;"></span>
+            </div>
           </div>
           <div class="row-gap banner-actions-right">
-            <button id="btn-banner-details" class="btn btn-ghost-white btn-sm hidden" type="button" aria-expanded="false" onclick="toggleBannerDetails()">Details</button>
-            <button class="btn btn-ghost-white btn-sm" type="button" onclick="switchView('accountability')">Personnel Accountability</button>
-            <button id="banner-all-clear-btn" class="btn btn-ghost-white btn-safety-banner" type="button" onclick="openCancelModal()">Issue All Clear</button>
+            <button id="btn-banner-details" class="btn btn-ghost-white btn-sm hidden" type="button" aria-expanded="false" aria-label="Show alert status details" title="Show alert status details" onclick="toggleBannerDetails()">
+              <span class="banner-btn-icon" aria-hidden="true"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg></span>
+              <span class="banner-btn-label">Details</span>
+            </button>
+            <button class="btn btn-ghost-white btn-sm" type="button" aria-label="Open Personnel Accountability" title="Open Personnel Accountability" onclick="switchView('accountability')">
+              <span class="banner-btn-icon" aria-hidden="true"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg></span>
+              <span class="banner-btn-label">Personnel Accountability</span>
+            </button>
+            <button id="banner-all-clear-btn" class="btn btn-ghost-white btn-safety-banner" type="button" aria-label="Issue All Clear" title="Issue All Clear" onclick="openCancelModal()">
+              <span class="banner-btn-icon" aria-hidden="true"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span>
+              <span class="banner-btn-label">Issue All Clear</span>
+            </button>
           </div>
         </div>
 
@@ -275,6 +288,22 @@
 
         <!-- 1. COMMAND HOME -->
         <section id="view-home" class="view-panel active" aria-label="Command Home">
+          <!-- First-visit non-overlay in-flow Buyer Tour strip (Command Home only · P2-01) -->
+          <div id="buyer-tour-welcome" class="tour-welcome-strip hidden" role="dialog" aria-modal="false" aria-labelledby="tour-welcome-heading">
+            <div class="tour-welcome-copy">
+              <svg class="tour-welcome-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/></svg>
+              <span id="tour-welcome-heading" class="tour-welcome-text">
+                <strong>New to Ping Alert? Take the 2-minute Buyer Tour</strong>
+                <span class="tour-welcome-sub"> — Command Post alerting, the Ping Alert mobile app, and the AFMAN 10-207 events log.</span>
+              </span>
+            </div>
+            <div class="tour-welcome-actions">
+              <button id="btn-tour-welcome-start" class="btn btn-primary btn-sm" type="button" onclick="startBuyerTourFromWelcome()">Start Buyer Tour</button>
+              <button id="btn-tour-welcome-explore" class="tour-welcome-secondary" type="button" onclick="dismissBuyerTourWelcome()">Explore on my own</button>
+              <button id="btn-tour-welcome-close" class="tour-welcome-close" type="button" aria-label="Dismiss" onclick="dismissBuyerTourWelcome()">&times;</button>
+            </div>
+          </div>
+
           <!-- Single Authoritative Incident-State Header (HFE-08) -->
           <div id="home-incident-state" class="incident-state-bar state-standby" role="status" aria-live="polite">
             <div class="row-gap">
@@ -557,6 +586,8 @@
                     <button class="btn btn-sm" type="button" onclick="switchView('gis')">Target on Map</button>
                   </div>
                 </div>
+
+                <div id="comp-source-indicator" class="comp-source-indicator" role="status" aria-live="polite"></div>
 
                 <div class="grid-2">
                   <div>
@@ -962,7 +993,7 @@
               <div>
                 <label class="field-label" for="manual-log-input">New Chronological Zulu Event Entry (press Enter to log)</label>
                 <div class="row-gap">
-                  <input id="manual-log-input" class="input" type="text" placeholder="Enter chronological Zulu event note (e.g., Notified Wing/CC, opened QRC 100-01)..." style="flex:1;" />
+                  <input id="manual-log-input" class="input" type="text" spellcheck="false" autocorrect="off" autocapitalize="off" placeholder="Enter chronological Zulu event note (e.g., Notified Wing/CC, opened QRC 100-01)..." style="flex:1;" />
                   <button id="btn-add-zulu-entry" class="btn btn-primary btn-sm" type="button" onclick="addManualEventEntry()">+ Add Zulu Entry</button>
                 </div>
               </div>
@@ -1929,6 +1960,7 @@
             <strong id="send-conf-headline" style="font-size:14.5px;">North Gate Closure</strong>
             <strong id="send-conf-targets" style="font-size:16px;">1,084 recipients</strong>
           </div>
+          <div id="send-conf-source" class="send-conf-source"></div>
           <div class="muted" id="send-conf-zone" style="margin-top:3px;">North Gate + Wing Ops</div>
         </div>
         <div>
@@ -1946,6 +1978,26 @@
       <div class="modal-footer modal-footer-split">
         <button class="btn btn-safety-cancel" type="button" onclick="closeModal('modal-send-confirm')">Cancel</button>
         <button id="send-conf-go-btn" class="btn btn-primary btn-safety" type="button" onclick="confirmComposerSend()">Confirm &amp; Send</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Dirty Composer Draft Overwrite Confirmation Modal (P2-04) -->
+  <div id="modal-draft-overwrite" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="draft-overwrite-title" onclick="if(event.target===this) resolveDraftOverwrite(false)">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <h2 class="modal-title" id="draft-overwrite-title" tabindex="-1">Replace Unsaved Draft?</h2>
+        <span class="pill pill-p2">Unsaved Changes</span>
+      </div>
+      <div class="modal-body">
+        <p id="draft-overwrite-desc" style="margin:0;"></p>
+        <div class="card-subtle" style="font-size:12.5px;">
+          <strong>Current subject:</strong> <span id="draft-overwrite-current"></span>
+        </div>
+      </div>
+      <div class="modal-footer modal-footer-split">
+        <button id="btn-draft-keep" class="btn" type="button" onclick="resolveDraftOverwrite(false)">Keep my draft</button>
+        <button id="btn-draft-replace" class="btn btn-primary" type="button" onclick="resolveDraftOverwrite(true)">Replace</button>
       </div>
     </div>
   </div>
@@ -2422,20 +2474,6 @@
     </div>
   </div>
 
-  <!-- First-visit non-blocking Buyer Tour welcome popover (anchored under #btn-header-buyer-tour) -->
-  <div id="buyer-tour-welcome" class="tour-welcome-popover hidden" role="dialog" aria-modal="false" aria-labelledby="tour-welcome-heading">
-    <div class="tour-welcome-arrow" aria-hidden="true"></div>
-    <div class="tour-welcome-head">
-      <h3 id="tour-welcome-heading" class="tour-welcome-title">New to Ping Alert? Take the 2-minute Buyer Tour.</h3>
-      <button id="btn-tour-welcome-close" class="tour-welcome-close" type="button" aria-label="Dismiss" onclick="dismissBuyerTourWelcome()">&times;</button>
-    </div>
-    <p class="tour-welcome-body">See Command Post alerting, the Ping Alert mobile app, and the AFMAN 10-207 events log.</p>
-    <div class="tour-welcome-actions">
-      <button id="btn-tour-welcome-start" class="btn btn-primary btn-sm" type="button" onclick="startBuyerTourFromWelcome()">Start 2-Minute Buyer Tour</button>
-      <button id="btn-tour-welcome-explore" class="tour-welcome-secondary" type="button" onclick="dismissBuyerTourWelcome()">Explore on my own</button>
-    </div>
-  </div>
-
   <!-- 9-Step Guided Buyer Tour Floating Card -->
   <div id="buyer-tour-card" class="buyer-tour-card hidden" role="dialog" aria-label="Buyer Tour" aria-modal="false">
     <div class="tour-header">
@@ -2455,7 +2493,7 @@
   <!-- Collapsed tour status pill while an alert/cascade is active -->
   <div id="buyer-tour-paused-pill" class="tour-paused-pill hidden" role="status" aria-live="polite">
     <span class="tour-paused-dot" aria-hidden="true"></span>
-    <span>Tour paused — alert active</span>
+    <span id="tour-paused-label">Tour paused — alert active</span>
     <button type="button" class="tour-paused-exit" aria-label="Exit paused Buyer Tour" onclick="exitBuyerTour()">&times;</button>
   </div>
 

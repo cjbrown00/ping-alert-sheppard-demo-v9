@@ -166,6 +166,8 @@ const state = {
   exerciseName: '',
   composerWbTab: 'scenarios',
   composerSelectedScenarioId: null,
+  composerSource: null,
+  pendingDraftOverwrite: null,
   activeLogTemplateId: null,
   competencies: ['Wing Command Post', 'EMNS Controller', 'AFPAAS Coordinator', 'NC3 / QRC Qualified'],
   permMonIncluded: ['TSgt A. Morgan', 'MSgt R. Alvarez', 'Col R. Hayes'],
@@ -388,12 +390,38 @@ function escapeHtml(str) {
     .replace(/'/g, '&#39;');
 }
 
+function getCleanExerciseName() {
+  if (state.exerciseKind !== 'named') return '';
+  return String(state.exerciseName || '').trim().replace(/^EXERCISE\s+/i, '').trim().toUpperCase();
+}
+
 function getExercisePrefix() {
-  if (state.exerciseKind === 'named' && String(state.exerciseName || '').trim()) {
-    const clean = String(state.exerciseName).trim().toUpperCase();
-    return clean.startsWith('EXERCISE') ? clean : `EXERCISE ${clean}`;
+  const cleanName = getCleanExerciseName();
+  return cleanName ? `EXERCISE ${cleanName}` : 'EXERCISE';
+}
+
+function stripExerciseWrappers(str) {
+  let s = String(str || '').trim();
+  s = s.replace(/^(?:EXERCISE(?:\s+[^—·]+)?\s*(?:—|·)\s*)+/i, '');
+  s = s.replace(/^(?:EXERCISE\s*:\s*)+/i, '');
+  s = s.replace(/(?:\s*(?:—|·)\s*EXERCISE)+$/i, '');
+  s = s.replace(/\s*\(EXERCISE\)\s*$/i, '');
+  return s.trim();
+}
+
+function buildBannerAlertTitle(rec) {
+  if (!rec) return '';
+  if (rec.mode === 'EXERCISE') {
+    const rawBase = rec.cleanSubject || stripExerciseWrappers(rec.title).replace(/^For Sheppard AFB\.\s*/i, '').trim();
+    const rawName = String(rec.exerciseName || '').trim().replace(/^EXERCISE\s+/i, '').trim().toUpperCase();
+    if (rawName) {
+      const escName = rawName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      const dedupBase = rawBase.replace(new RegExp(`^(?:${escName}\\s*(?:—|·|-)\\s*)+`, 'i'), '').trim();
+      return dedupBase ? `${rawName} · ${dedupBase}` : rawName;
+    }
+    return rawBase || stripExerciseWrappers(rec.title);
   }
-  return 'EXERCISE';
+  return rec.title;
 }
 
 function appendEventsLog(cat, text, forceMode) {
@@ -406,18 +434,17 @@ function appendEventsLog(cat, text, forceMode) {
   const z = todayZuluInfo();
   const targetArr = isEx ? exerciseEventsLog : liveEventsLog;
   const nextNum = targetArr.reduce((m, e) => Math.max(m, e.num || 0), 0) + 1;
-  const isNamedEx = isEx && state.exerciseKind === 'named' && String(state.exerciseName || '').trim().length > 0;
+  const cleanName = isEx ? getCleanExerciseName() : '';
+  const isNamedEx = isEx && cleanName.length > 0;
   let cleanText = text;
   if (isEx) {
+    let inner = stripExerciseWrappers(text);
     if (isNamedEx) {
-      const exPrefix = getExercisePrefix();
-      const inner = String(text || '')
-        .replace(/^(?:EXERCISE(?:\s+[^—]+)?\s*—\s*)+/i, '')
-        .replace(/(?:\s*—\s*EXERCISE)+$/i, '')
-        .trim();
-      cleanText = `${exPrefix} — ${inner} — EXERCISE`;
-    } else if (!/^EXERCISE\s*—/.test(text)) {
-      cleanText = `EXERCISE — ${text} — EXERCISE`;
+      const escName = cleanName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      inner = inner.replace(new RegExp(`^(?:${escName}\\s*(?:—|·|-)\\s*)+`, 'i'), '').trim();
+      cleanText = `EXERCISE ${cleanName} — ${inner}`;
+    } else {
+      cleanText = `EXERCISE — ${inner}`;
     }
   }
   const entry = {
@@ -487,6 +514,13 @@ function showToast(msg) {
   if (msg === toastLastMsg && now - toastLastAt < 350) return;
   toastLastMsg = msg;
   toastLastAt = now;
+  if (/^Loaded (?:template|scenario|CAP draft)/i.test(String(msg || ''))) {
+    // Replace any stale composer-load toast immediately so the active source toast matches current state (P1-01)
+    toastQueue.length = 0;
+    toastQueue.push(msg);
+    renderActiveToast();
+    return;
+  }
   if (toastQueue.length >= 6) toastQueue.shift();
   toastQueue.push(msg);
   if (toastQueue.length === 1) renderActiveToast();
@@ -694,6 +728,7 @@ function openModal(id) {
   }
   const dialog = el.querySelector('.modal-dialog') || el;
   const titleEl = dialog.querySelector('.modal-title');
+  if (typeof syncBuyerTourAlertState === 'function') syncBuyerTourAlertState();
   if (titleEl) {
     titleEl.setAttribute('tabindex', '-1');
     titleEl.focus();
@@ -720,6 +755,7 @@ function closeModal(id) {
       rec.prevFocus.focus();
     }
   }
+  if (typeof syncBuyerTourAlertState === 'function') syncBuyerTourAlertState();
 }
 
 function openDrawer(id) {
@@ -780,6 +816,12 @@ function switchView(viewId) {
   document.getElementById('topbar-view-title').textContent = VIEW_TITLES[viewId] || 'Command Home';
   toggleMobileSidebar(false);
   window.scrollTo({ top: 0, behavior: 'instant' });
+  if (viewId !== 'home') {
+    const welcomeStrip = document.getElementById('buyer-tour-welcome');
+    if (welcomeStrip) welcomeStrip.classList.add('hidden');
+  } else if (typeof showBuyerTourWelcome === 'function' && !hasSeenBuyerTour() && !tourState.welcomeSuppressed && !tourState.active && !isConsoleAlertActive() && !state.exerciseMode) {
+    showBuyerTourWelcome();
+  }
   if (viewId === 'gis') {
     renderGisSvg();
     syncGisBasemap(true);
@@ -901,8 +943,17 @@ function setExerciseMode(on, silent) {
     gisLaunchBtn.className = state.exerciseMode ? 'btn btn-ex btn-safety' : 'btn btn-p1 btn-safety';
   }
 
-  if (state.exerciseMode) setEventsLogTab('exercise');
-  else setEventsLogTab('live');
+  if (state.exerciseMode) {
+    setEventsLogTab('exercise');
+    const welcomeStrip = document.getElementById('buyer-tour-welcome');
+    if (welcomeStrip) welcomeStrip.classList.add('hidden');
+    if (typeof tourState !== 'undefined' && tourState.welcomeTimer) {
+      clearTimeout(tourState.welcomeTimer);
+      tourState.welcomeTimer = null;
+    }
+  } else {
+    setEventsLogTab('live');
+  }
 
   renderExerciseIdentityUi();
   renderBanners();
@@ -948,7 +999,7 @@ function renderBanners() {
     const modeLbl = document.getElementById('active-alert-mode-label');
     if (modeLbl) modeLbl.textContent = primary.mode === 'EXERCISE' ? 'EXERCISE' : 'LIVE';
     const titleEl = document.getElementById('active-alert-title');
-    if (titleEl) titleEl.textContent = primary.title;
+    if (titleEl) titleEl.textContent = buildBannerAlertTitle(primary);
     const metaEl = document.getElementById('active-alert-meta');
     if (metaEl) metaEl.innerHTML = `ID ${primary.id} · Elapsed <strong id="active-alert-timer">${formatElapsed(primary.elapsedSec)}</strong> · ${primary.targets.toLocaleString()} recipients`;
     const ovEl = document.getElementById('active-alert-ov');
@@ -959,7 +1010,9 @@ function renderBanners() {
     /* Compact merged context chips (keeps topbar + banners <= 108px <= 130px!) */
     const chips = [];
     if (state.exerciseMode) {
-      chips.push(`<span class="banner-ctx-chip banner-ctx-ex">EXERCISE MODE</span>`);
+      if (primary.mode !== 'EXERCISE') {
+        chips.push(`<span class="banner-ctx-chip banner-ctx-ex">EXERCISE MODE</span>`);
+      }
       chips.push(`<button class="btn btn-ex btn-sm" style="min-height:28px; padding:2px 8px;" type="button" onclick="requestModeSwitch(false)">Exit Exercise</button>`);
     }
     if (state.degradedMode) {
@@ -972,8 +1025,14 @@ function renderBanners() {
     const needsDetails = state.exerciseMode || state.degradedMode || state.activeAlerts.length > 1;
     if (detailsBtn) {
       detailsBtn.classList.toggle('hidden', !needsDetails);
-      detailsBtn.setAttribute('aria-expanded', String(state.bannerDetailsOpen && needsDetails));
-      detailsBtn.textContent = (state.bannerDetailsOpen && needsDetails) ? 'Hide Details' : `Details (${state.activeAlerts.length + (state.exerciseMode ? 1 : 0) + (state.degradedMode ? 1 : 0)})`;
+      const isExpanded = state.bannerDetailsOpen && needsDetails;
+      detailsBtn.setAttribute('aria-expanded', String(isExpanded));
+      const detLblTxt = isExpanded ? 'Hide Details' : `Details (${state.activeAlerts.length + (state.exerciseMode ? 1 : 0) + (state.degradedMode ? 1 : 0)})`;
+      const detLblEl = detailsBtn.querySelector('.banner-btn-label');
+      if (detLblEl) detLblEl.textContent = detLblTxt;
+      else detailsBtn.textContent = detLblTxt;
+      detailsBtn.setAttribute('title', detLblTxt);
+      detailsBtn.setAttribute('aria-label', detLblTxt);
     }
     if (drawer) {
       if (needsDetails && state.bannerDetailsOpen) {
@@ -983,7 +1042,7 @@ function renderBanners() {
           rows.push(`<div class="expanded-alert-row ${mCls}">
             <div class="row-gap">
               <span class="banner-mode-chip">${a.mode}</span>
-              <strong>${a.title}</strong>
+              <strong>${escapeHtml(buildBannerAlertTitle(a))}</strong>
               <span>ID ${a.id} · Elapsed <strong data-alert-timer="${a.id}">${formatElapsed(a.elapsedSec)}</strong> · ${a.targets.toLocaleString()} recipients</span>
             </div>
             <button class="btn btn-ghost-white btn-safety-banner" type="button" onclick="openCancelModal('${a.id}')">Issue All Clear</button>
@@ -1080,12 +1139,12 @@ function renderIncidentStateHeader() {
     const isEx = primary.mode === 'EXERCISE';
     bar.className = `incident-state-bar ${isEx ? 'state-active-ex' : 'state-active-live'}`;
     if (dot) dot.className = isEx ? 'status-dot ex' : 'status-dot p1';
-    if (head) head.textContent = `ACTIVE ${isEx ? 'EXERCISE' : 'P1'}: ${primary.title} (${primary.id})`;
+    if (head) head.textContent = `ACTIVE ${isEx ? 'EXERCISE' : 'P1'}: ${buildBannerAlertTitle(primary)} (${primary.id})`;
     if (det) det.innerHTML = `Elapsed <strong id="home-state-timer">${formatElapsed(primary.elapsedSec)}</strong> · ${primary.targets.toLocaleString()} recipients${state.activeAlerts.length > 1 ? ` · +${state.activeAlerts.length - 1} concurrent` : ''}`;
     if (right) right.textContent = isEx ? 'Isolated Exercise Broadcast' : 'Live Command Post Incident';
     if (tTitle) tTitle.textContent = 'Active Incident Notification Timeliness & Accountability Progress';
     if (tSub && !liveDemo.running) {
-      tSub.textContent = `${primary.title} (${primary.id}) · Elapsed ${formatElapsed(primary.elapsedSec)} · Target milestones per DoDI 6055.17 / AFMAN 10-207`;
+      tSub.textContent = `${buildBannerAlertTitle(primary)} (${primary.id}) · Elapsed ${formatElapsed(primary.elapsedSec)} · Target milestones per DoDI 6055.17 / AFMAN 10-207`;
     }
   }
 }
@@ -1175,8 +1234,14 @@ function getChannelState(ch) {
    ========================================================================== */
 function formatExerciseSubject(title) {
   if (!state.exerciseMode) return title;
-  const exPrefix = getExercisePrefix();
-  return `${exPrefix} — ${title} — EXERCISE`;
+  const cleanName = getCleanExerciseName();
+  let base = stripExerciseWrappers(title).replace(/^For Sheppard AFB\.\s*/i, '').trim() || stripExerciseWrappers(title);
+  if (cleanName) {
+    const escName = cleanName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    base = base.replace(new RegExp(`^(?:${escName}\\s*(?:—|·|-)\\s*)+`, 'i'), '').trim();
+    return base ? `EXERCISE ${cleanName} · ${base}` : `EXERCISE ${cleanName}`;
+  }
+  return `EXERCISE — ${base}`;
 }
 
 /* ==========================================================================
@@ -1540,10 +1605,100 @@ function renderComposerScenarioPicker() {
   }).join('');
 }
 
+function hasDirtyComposerDraft() {
+  if (!state.composerDirty) return false;
+  const h = ((document.getElementById('comp-headline') || {}).value || '').trim();
+  const d = ((document.getElementById('comp-msg-duty') || {}).value || '').trim();
+  const p = ((document.getElementById('comp-msg-personal') || {}).value || '').trim();
+  return Boolean(h || d || p);
+}
+
+function confirmComposerOverwrite(targetName, onReplace, onCancel) {
+  if (!hasDirtyComposerDraft()) {
+    onReplace();
+    return;
+  }
+  state.pendingDraftOverwrite = { onReplace, onCancel };
+  const desc = document.getElementById('draft-overwrite-desc');
+  const cur = document.getElementById('draft-overwrite-current');
+  const headEl = document.getElementById('comp-headline');
+  if (desc) desc.textContent = `Replace your unsaved message with ${targetName}?`;
+  if (cur) cur.textContent = (headEl && headEl.value.trim()) ? headEl.value.trim() : '(Untitled draft)';
+  openModal('modal-draft-overwrite');
+}
+
+function resolveDraftOverwrite(replace) {
+  const pending = state.pendingDraftOverwrite;
+  state.pendingDraftOverwrite = null;
+  closeModal('modal-draft-overwrite');
+  if (!pending) return;
+  if (replace) {
+    if (typeof pending.onReplace === 'function') pending.onReplace();
+  } else {
+    if (typeof pending.onCancel === 'function') pending.onCancel();
+  }
+}
+
+function getComposerSourceLabel() {
+  const src = state.composerSource;
+  if (src && src.type === 'scenario') {
+    return `Scenario "${src.name}" · QRC ${src.qrcId}`;
+  }
+  if (src && src.type === 'template') {
+    return `Template "${src.name}"`;
+  }
+  if (src && src.type === 'cap') {
+    return `CAP Feed "${src.name}"`;
+  }
+  if (src && src.type === 'draft') {
+    return `Draft "${src.name}"`;
+  }
+  if (src && src.type === 'gis') {
+    return `GIS Zone "${src.name}"`;
+  }
+  if (state.composerSelectedScenarioId) {
+    const sc = SCENARIOS.find(s => s.id === state.composerSelectedScenarioId);
+    if (sc) return `Scenario "${sc.name}" · QRC ${sc.qrcId}`;
+  }
+  return 'Custom message (no scenario or template loaded)';
+}
+
+function renderComposerSourceIndicator() {
+  const el = document.getElementById('comp-source-indicator');
+  if (!el) return;
+  const src = state.composerSource;
+  const lbl = getComposerSourceLabel();
+  if (src && src.type === 'scenario') {
+    el.className = 'comp-source-indicator is-scenario';
+    el.innerHTML = `<span class="pill pill-blue">Scenario</span><span>Source: ${escapeHtml(lbl)}</span>`;
+  } else if (src && src.type === 'template') {
+    el.className = 'comp-source-indicator is-template';
+    el.innerHTML = `<span class="pill">Template</span><span>Source: ${escapeHtml(lbl)}</span>`;
+  } else if (src && (src.type === 'cap' || src.type === 'draft' || src.type === 'gis')) {
+    el.className = 'comp-source-indicator is-template';
+    el.innerHTML = `<span class="pill">${escapeHtml(src.type.toUpperCase())}</span><span>Source: ${escapeHtml(lbl)}</span>`;
+  } else {
+    el.className = 'comp-source-indicator is-custom';
+    el.innerHTML = `<span class="pill">Manual</span><span>Source: ${escapeHtml(lbl)}</span>`;
+  }
+}
+
+function syncTemplateSelectValue() {
+  const sel = document.getElementById('comp-template-sel');
+  if (!sel) return;
+  sel.value = (state.composerSource && state.composerSource.type === 'template' && state.composerSource.id) ? state.composerSource.id : '';
+}
+
 function selectComposerScenario(scId) {
   const sc = SCENARIOS.find(s => s.id === scId);
   if (!sc) return;
+  confirmComposerOverwrite(sc.name, () => applyComposerScenario(sc));
+}
+
+function applyComposerScenario(sc) {
   state.composerSelectedScenarioId = sc.id;
+  state.composerSource = { type: 'scenario', id: sc.id, name: sc.name, qrcId: sc.qrcId };
+  state.composerDirty = false;
   const preset = SCENARIO_COMPOSER_PRESETS[sc.id];
 
   const headEl = document.getElementById('comp-headline');
@@ -1576,18 +1731,24 @@ function selectComposerScenario(scId) {
   const chk = document.getElementById('comp-verify-chk');
   if (chk) chk.checked = false;
 
+  syncTemplateSelectValue();
   renderComposerGroups();
   updateComposerChecks();
   syncComposerRail();
   renderComposerScenarioPicker();
   renderComposerInlineQrc();
+  renderComposerSourceIndicator();
   showToast(`Loaded scenario "${sc.name}" + linked QRC ${sc.qrcId}`);
 }
 
 function clearComposerScenarioSelection() {
   state.composerSelectedScenarioId = null;
+  if (state.composerSource && state.composerSource.type === 'scenario') {
+    state.composerSource = null;
+  }
   renderComposerScenarioPicker();
   renderComposerInlineQrc();
+  renderComposerSourceIndicator();
 }
 
 function renderComposerInlineQrc() {
@@ -1595,8 +1756,13 @@ function renderComposerInlineQrc() {
   if (!box) return;
   const sc = SCENARIOS.find(s => s.id === state.composerSelectedScenarioId);
   if (!sc) {
-    box.classList.add('hidden');
-    box.innerHTML = '';
+    if (state.composerSource && state.composerSource.type === 'template') {
+      box.classList.remove('hidden');
+      box.innerHTML = `<div class="comp-source-notice"><span>No scenario loaded — template <strong>${escapeHtml(state.composerSource.name)}</strong> is the message source.</span></div>`;
+    } else {
+      box.classList.add('hidden');
+      box.innerHTML = '';
+    }
     return;
   }
   const qrc = QRC_SERIES.find(q => q.qrcId === sc.qrcId)
@@ -1725,8 +1891,10 @@ const LOG_TEMPLATES = [
       { name: 'startZulu', label: 'STARTEX (Zulu)', type: 'text', required: true, defaultFn: () => zuluNow() }
     ],
     format: v => {
-      const label = v.exerciseKind === 'Named Exercise' && v.exerciseName ? v.exerciseName : 'Daily Exercise';
-      return `Exercise Start (STARTEX ${v.startZulu}) — ${label} — Scenario: ${v.scenario} — Lead Controller: ${v.controller}.`;
+      if (v.exerciseKind === 'Named Exercise' && v.exerciseName) {
+        return `STARTEX ${v.startZulu} — Scenario: ${v.scenario} — Lead Controller: ${v.controller}.`;
+      }
+      return `STARTEX ${v.startZulu} (Daily) — Scenario: ${v.scenario} — Lead Controller: ${v.controller}.`;
     }
   },
   {
@@ -1740,8 +1908,10 @@ const LOG_TEMPLATES = [
       { name: 'outcome', label: 'Summary / Outcome', type: 'text', required: true, placeholder: 'e.g., 97.4% exercise accountability achieved' }
     ],
     format: v => {
-      const label = v.exerciseKind === 'Named Exercise' && v.exerciseName ? v.exerciseName : 'Daily Exercise';
-      return `Exercise End (ENDEX ${v.endZulu}) — ${label} — Summary: ${v.outcome}.`;
+      if (v.exerciseKind === 'Named Exercise' && v.exerciseName) {
+        return `ENDEX ${v.endZulu} — Summary: ${v.outcome}.`;
+      }
+      return `ENDEX ${v.endZulu} (Daily) — Summary: ${v.outcome}.`;
     }
   },
   {
@@ -1825,7 +1995,7 @@ function selectLogTemplate(id) {
 
   if (titleEl) titleEl.textContent = `Template: ${tpl.label}`;
   if (targetPill) {
-    const isEx = state.eventsLogTab === 'exercise';
+    const isEx = state.eventsLogTab === 'exercise' || tpl.id === 'ex_start' || tpl.id === 'ex_end';
     targetPill.textContent = isEx ? `Posting to ${getExercisePrefix()} Log` : 'Posting to Live Operations Log';
     targetPill.className = isEx ? (state.exerciseKind === 'named' && state.exerciseName ? 'pill pill-ex-named' : 'pill pill-ex') : 'pill pill-blue';
   }
@@ -1844,7 +2014,7 @@ function selectLogTemplate(id) {
     }
     return `<div>
       <label class="field-label" for="${fid}">${escapeHtml(f.label)}${reqMark}</label>
-      <input id="${fid}" name="${f.name}" class="input" type="text" data-tpl-field="${f.name}" value="${escapeHtml(val)}" placeholder="${escapeHtml(f.placeholder || '')}" />
+      <input id="${fid}" name="${f.name}" class="input" type="text" spellcheck="false" autocorrect="off" autocapitalize="off" data-tpl-field="${f.name}" value="${escapeHtml(val)}" placeholder="${escapeHtml(f.placeholder || '')}" />
     </div>`;
   }).join('');
 
@@ -1904,7 +2074,7 @@ function submitLogTemplateForm() {
   if (errEl) { errEl.textContent = ''; errEl.classList.add('hidden'); }
 
   let targetEx = state.eventsLogTab === 'exercise';
-  if (tpl.id === 'ex_start') {
+  if (tpl.id === 'ex_start' || tpl.id === 'ex_end') {
     targetEx = true;
     if (vals.exerciseKind === 'Named Exercise') {
       state.exerciseKind = 'named';
@@ -1919,6 +2089,9 @@ function submitLogTemplateForm() {
   const composed = tpl.format(vals);
   appendEventsLog(tpl.category, composed, targetEx);
   clearLogTemplateForm();
+  if (targetEx && state.eventsLogTab !== 'exercise') {
+    setEventsLogTab('exercise');
+  }
   showToast(`Logged "${tpl.label}" entry to ${targetEx ? 'EXERCISE' : 'Live'} Events Log`);
 }
 
@@ -1955,7 +2128,7 @@ function renderExerciseIdentityUi() {
   const compNote = document.getElementById('comp-ex-format-note');
   if (compNote) {
     const pfx = getExercisePrefix();
-    compNote.innerHTML = `<strong>Exercise Formatting Active (${escapeHtml(isNamed && state.exerciseName ? state.exerciseName : 'Daily Exercise')}):</strong> Outbound message will be wrapped as <code>${escapeHtml(pfx)} — For Sheppard AFB. ... — EXERCISE</code>.`;
+    compNote.innerHTML = `<strong>Exercise Formatting Active (${escapeHtml(isNamed && state.exerciseName ? state.exerciseName : 'Daily Exercise')}):</strong> Outbound message will be wrapped as <code>${escapeHtml(pfx)} — For Sheppard AFB. ...</code>.`;
   }
 
   const evBar = document.getElementById('events-ex-identity-bar');
@@ -1971,7 +2144,7 @@ function renderExerciseIdentityUi() {
         <div class="row-gap">
           <strong>Active Exercise Identity:</strong>
           ${badgeHtml}
-          <span>${hasName ? `New exercise entries include <code>${escapeHtml(getExercisePrefix())} — … — EXERCISE</code>` : 'Routine daily exercise entries tagged DAILY EXERCISE'}</span>
+          <span>${hasName ? `New exercise entries prefixed with <code>${escapeHtml(getExercisePrefix())} — …</code>` : 'Routine daily exercise entries tagged DAILY EXERCISE'}</span>
         </div>
         <div class="row-gap">
           <button class="btn btn-sm" type="button" onclick="setExerciseKind('daily')">Daily Exercise</button>
@@ -2011,7 +2184,7 @@ function applyNamedExercise() {
   state.exerciseKind = 'named';
   state.exerciseName = name;
   renderExerciseIdentityUi();
-  appendEventsLog('EXERCISE', `Exercise Start — Named exercise "${name}" activated (Physical PA & Public SMS blocked).`, true);
+  appendEventsLog('EXERCISE', 'STARTEX — Named drill activated (Physical PA & Public SMS blocked).', true);
   saveOpsState();
   showToast(`Named exercise active: ${name} (Exercise Start logged)`);
 }
@@ -2028,7 +2201,7 @@ function renderScenarioCard(sc) {
           <div class="sc-title">${state.exerciseMode ? 'EXERCISE — ' : ''}${sc.name}</div>
           <span class="pill ${pillCls}">${pillLbl}</span>
         </div>
-        <div class="sc-scope">${sc.scope} · QRC ${sc.qrcId}</div>
+        <div class="sc-scope"><span>${sc.scope}</span><span class="sc-qrc-chip">QRC ${sc.qrcId}</span></div>
       </div>
       <div class="sc-bottom">
         <span class="sc-count">${sc.targets.toLocaleString()} personnel</span>
@@ -2380,9 +2553,14 @@ function startAlertTimerLoop() {
 
 function triggerActiveAlert(info) {
   const mode = info.mode || (state.exerciseMode ? 'EXERCISE' : 'LIVE');
+  const cleanSubject = stripExerciseWrappers(info.title || '').replace(/^For Sheppard AFB\.\s*/i, '').trim();
+  const isNamedEx = mode === 'EXERCISE' && state.exerciseKind === 'named' && String(state.exerciseName || '').trim().length > 0;
   const rec = {
     id: info.id || generateAlertId(),
     title: info.title,
+    cleanSubject,
+    exerciseKind: mode === 'EXERCISE' ? state.exerciseKind : null,
+    exerciseName: isNamedEx ? String(state.exerciseName).trim() : '',
     targets: info.targets,
     category: info.category || (mode === 'EXERCISE' ? 'Exercise' : 'P1'),
     mode,
@@ -2405,7 +2583,8 @@ function triggerActiveAlert(info) {
     pillCls: rec.mode === 'EXERCISE' ? 'pill-ex' : 'pill-p1-solid'
   });
 
-  appendEventsLog('Notification', `Dispatched "${rec.title}" (${rec.id}) to ${rec.targets.toLocaleString()} recipients.`, rec.mode);
+  const logTitle = rec.mode === 'EXERCISE' ? (rec.cleanSubject || stripExerciseWrappers(rec.title)) : rec.title;
+  appendEventsLog('Notification', `Dispatched "${logTitle}" (${rec.id}) to ${rec.targets.toLocaleString()} recipients.`, rec.mode);
   renderBanners();
   refreshAll();
   saveOpsState();
@@ -2479,7 +2658,8 @@ function executeAllClear() {
   }
 
   /* Route All Clear STRICTLY to the alert's own mode log (HFE-01) */
-  appendEventsLog('All Clear', `Issued All Clear for ${target.title} (${target.id}). Digital signage reverted; Personnel Accountability remains active.`, target.mode);
+  const clearLogTitle = target.mode === 'EXERCISE' ? (target.cleanSubject || stripExerciseWrappers(target.title)) : target.title;
+  appendEventsLog('All Clear', `Issued All Clear for ${clearLogTitle} (${target.id}). Digital signage reverted; Personnel Accountability remains active.`, target.mode);
   renderBanners();
   refreshAll();
   saveOpsState();
@@ -2494,33 +2674,76 @@ function populateComposerTemplates() {
   if (sel) sel.innerHTML = '<option value="">Load from template…</option>' + templates.map(t => `<option value="${t.id}">${t.name}</option>`).join('');
 }
 
-function loadTemplateIntoComposer(id) {
+function loadTemplateIntoComposer(id, opts) {
   const t = templates.find(x => x.id === id);
   if (!t) return;
+  confirmComposerOverwrite(
+    t.name,
+    () => applyComposerTemplate(t, opts),
+    () => syncTemplateSelectValue()
+  );
+}
+
+function applyComposerTemplate(t, opts) {
+  const hadScenario = Boolean(state.composerSelectedScenarioId);
+  state.composerSelectedScenarioId = null;
+  state.composerSource = { type: 'template', id: t.id, name: t.name };
+  state.composerDirty = false;
   document.getElementById('comp-headline').value = t.name;
   document.getElementById('comp-msg-duty').value = t.duty;
   document.getElementById('comp-msg-personal').value = t.personal;
   state.composerPriority = t.priority;
   document.querySelectorAll('#comp-prio-group .seg-btn').forEach(b => b.classList.toggle('active', b.dataset.prio === t.priority));
+  if (Array.isArray(t.groups) && t.groups.length) {
+    state.composerGroups = new Set(t.groups);
+    let duty = 0, byod = 0, fam = 0;
+    GROUP_TARGETS.forEach(g => {
+      if (state.composerGroups.has(g.name)) { duty += g.duty; byod += g.byod; fam += g.fam; }
+    });
+    state.composerTargets = duty + byod + fam;
+    const rDuty = document.getElementById('rail-duty'); if (rDuty) rDuty.textContent = duty.toLocaleString();
+    const rByod = document.getElementById('rail-byod'); if (rByod) rByod.textContent = byod.toLocaleString();
+    const rFam = document.getElementById('rail-fam'); if (rFam) rFam.textContent = fam.toLocaleString();
+    const rZone = document.getElementById('rail-zone'); if (rZone) rZone.textContent = Array.from(state.composerGroups).join(' + ');
+    renderComposerGroups();
+  }
   document.getElementById('comp-verify-chk').checked = false;
-  updateComposerChecks(); syncComposerRail();
-  showToast(`Loaded template: ${t.name}`);
+  syncTemplateSelectValue();
+  updateComposerChecks();
+  syncComposerRail();
+  renderComposerScenarioPicker();
+  renderComposerInlineQrc();
+  renderComposerSourceIndicator();
+  const baseMsg = (opts && opts.toastText) ? opts.toastText : `Loaded template: ${t.name}`;
+  showToast(hadScenario ? `${baseMsg} (scenario cleared)` : baseMsg);
+}
+
+function useTemplateFromView(id) {
+  switchView('composer');
+  loadTemplateIntoComposer(id);
 }
 
 function loadAfpaasBroadcast() {
-  loadTemplateIntoComposer('TPL-3');
-  showToast('Loaded verbatim AFPAAS Long (Email/Desktop/App) + Condensed (SMS) messages');
+  loadTemplateIntoComposer('TPL-3', { toastText: 'Loaded verbatim AFPAAS Long (Email/Desktop/App) + Condensed (SMS) messages' });
 }
 
 function loadCapDraft(capId) {
   const c = capQueue.find(x => x.id === capId);
   if (!c) return;
+  state.composerSelectedScenarioId = null;
+  state.composerSource = { type: 'cap', id: c.id, name: c.title };
+  state.composerDirty = false;
   document.getElementById('comp-headline').value = c.title;
   document.getElementById('comp-msg-duty').value = c.duty;
   document.getElementById('comp-msg-personal').value = c.personal;
   state.composerTargets = c.targets;
   document.getElementById('comp-verify-chk').checked = false;
-  updateComposerChecks(); syncComposerRail();
+  syncTemplateSelectValue();
+  updateComposerChecks();
+  syncComposerRail();
+  renderComposerScenarioPicker();
+  renderComposerInlineQrc();
+  renderComposerSourceIndicator();
   switchView('composer');
   showToast(`Loaded CAP draft: ${c.title}`);
 }
@@ -2750,9 +2973,11 @@ function submitComposer() {
 
   document.getElementById('send-conf-headline').textContent = title;
   document.getElementById('send-conf-targets').textContent = `${net.toLocaleString()} recipients`;
+  const srcLineEl = document.getElementById('send-conf-source');
+  if (srcLineEl) srcLineEl.textContent = `Source: ${getComposerSourceLabel()}`;
   document.getElementById('send-conf-zone').textContent = `${document.getElementById('rail-zone').textContent} · Signage auto-revert: ${document.getElementById('comp-signage-ttl').value}`;
   document.getElementById('send-conf-channels').innerHTML = activeChs.map(c => `<span class="summary-chip">${c}</span>`).join('');
-  document.getElementById('send-conf-msg').textContent = state.exerciseMode ? `EXERCISE — ${dutyMsg} — EXERCISE` : dutyMsg;
+  document.getElementById('send-conf-msg').textContent = state.exerciseMode ? `${getExercisePrefix()} — ${dutyMsg}` : dutyMsg;
   document.getElementById('send-conf-ov-note').classList.toggle('hidden', !state.composerOverride);
 
   const goBtn = document.getElementById('send-conf-go-btn');
@@ -3295,11 +3520,20 @@ function renderDrafts() {
 }
 function resumeDraft(id) {
   const d = drafts.find(x => x.id === id); if (!d) return;
+  state.composerSelectedScenarioId = null;
+  state.composerSource = { type: 'draft', id: d.id, name: d.title };
+  state.composerDirty = false;
   document.getElementById('comp-headline').value = d.title;
   document.getElementById('comp-msg-duty').value = d.duty;
   document.getElementById('comp-msg-personal').value = d.personal;
   state.composerTargets = d.targets;
-  updateComposerChecks(); syncComposerRail(); switchView('composer');
+  syncTemplateSelectValue();
+  updateComposerChecks();
+  syncComposerRail();
+  renderComposerScenarioPicker();
+  renderComposerInlineQrc();
+  renderComposerSourceIndicator();
+  switchView('composer');
 }
 function deleteDraft(id) {
   const d = drafts.find(x => x.id === id);
@@ -3314,7 +3548,7 @@ function renderTemplates() {
   const rows = templates.filter(t => !q || `${t.name} ${t.priority}`.toLowerCase().includes(q));
   document.getElementById('templates-tbody').innerHTML = rows.map(t => `
     <tr><td><strong>${t.name}</strong><div class="muted">${t.duty.slice(0, 74)}…</div></td><td><span class="pill ${t.priority === 'Life Safety' ? 'pill-p1' : (t.priority === 'Urgent' ? 'pill-p2' : 'pill-blue')}">${t.priority}</span></td><td class="muted">${t.langs}</td><td class="muted">${t.author}</td>
-    <td><button class="btn btn-primary btn-sm" type="button" onclick="loadTemplateIntoComposer('${t.id}'); switchView('composer');">Use Template</button></td></tr>
+    <td><button class="btn btn-primary btn-sm" type="button" onclick="useTemplateFromView('${t.id}');">Use Template</button></td></tr>
   `).join('');
 }
 function openTemplateEditor() { openModal('modal-template'); }
@@ -5404,7 +5638,7 @@ function confirmSaveGeofence() {
   renderSavedGeofences();
   showToast(`Saved geofence "${name}"`);
 }
-function transferZoneToComposer() { if (gis.last.total === 0) return; state.composerTargets = gis.last.total; document.getElementById('rail-duty').textContent = gis.last.duty.toLocaleString(); document.getElementById('rail-byod').textContent = (gis.last.byod + gis.last.tdy).toLocaleString(); document.getElementById('rail-fam').textContent = gis.last.fam.toLocaleString(); document.getElementById('rail-zone').textContent = gis.zoneName; document.getElementById('rail-hw').textContent = `${gis.last.gv.length} GV · ${gis.last.sigCount} Signage`; document.getElementById('comp-headline').value = `${gis.zoneName} — Command Post Alert`; document.getElementById('comp-verify-chk').checked = false; updateComposerChecks(); syncComposerRail(); switchView('composer'); showToast(`Loaded "${gis.zoneName}" (${gis.last.total.toLocaleString()} targets)`); }
+function transferZoneToComposer() { if (gis.last.total === 0) return; state.composerSelectedScenarioId = null; state.composerSource = { type: 'gis', name: gis.zoneName }; state.composerDirty = false; state.composerTargets = gis.last.total; document.getElementById('rail-duty').textContent = gis.last.duty.toLocaleString(); document.getElementById('rail-byod').textContent = (gis.last.byod + gis.last.tdy).toLocaleString(); document.getElementById('rail-fam').textContent = gis.last.fam.toLocaleString(); document.getElementById('rail-zone').textContent = gis.zoneName; document.getElementById('rail-hw').textContent = `${gis.last.gv.length} GV · ${gis.last.sigCount} Signage`; document.getElementById('comp-headline').value = `${gis.zoneName} — Command Post Alert`; document.getElementById('comp-verify-chk').checked = false; syncTemplateSelectValue(); updateComposerChecks(); syncComposerRail(); renderComposerScenarioPicker(); renderComposerInlineQrc(); renderComposerSourceIndicator(); switchView('composer'); showToast(`Loaded "${gis.zoneName}" (${gis.last.total.toLocaleString()} targets)`); }
 function launchGisZone() { if (gis.last.total === 0) return; openLaunchModal(null, { id: 'gis', name: gis.zoneName, priority: gis.zonePrio === 'P2' ? 'P2' : 'P1', scope: gis.zoneDesc, targets: gis.last.total, has100Mi: false, channels: CHANNELS.map(c => c.name) }); }
 
 function initGisEvents() {
@@ -6311,7 +6545,7 @@ const BUYER_TOUR_STEPS = [
   },
   {
     title: 'Live and Exercise Never Mix',
-    desc: 'Every scenario Launch opens a verification gate before anything is sent. Emergency Override starts OFF and needs a second confirmation. Exercise traffic carries amber EXERCISE markings and is logged only to the Exercise Events Log. Try the Exercise Incident Demo to watch a full cascade without touching live records.',
+    desc: 'Every scenario Launch opens a verification gate before anything is sent. Emergency Override starts OFF and needs a second confirmation. Exercise traffic carries purple EXERCISE markings and is logged only to the Exercise Events Log. Try the Exercise Incident Demo to watch a full cascade without touching live records.',
     view: 'home',
     selector: '#btn-mode-ex'
   },
@@ -6475,58 +6709,39 @@ function stopTourCtaPulse() {
   if (cta) cta.classList.remove('tour-cta-pulse');
 }
 
+function isBlockingModalOpen() {
+  if (document.querySelector('.modal-backdrop.open')) return true;
+  const dialogs = document.querySelectorAll('[role="dialog"][aria-modal="true"], [role="alertdialog"][aria-modal="true"]');
+  for (let i = 0; i < dialogs.length; i++) {
+    const el = dialogs[i];
+    if (el.id === 'buyer-tour-card' || el.id === 'buyer-tour-welcome') continue;
+    if (tourState.openedDrawerId && (el.id === tourState.openedDrawerId || el.closest(`#${tourState.openedDrawerId}`))) continue;
+    if (isElementVisiblyShown(el)) return true;
+  }
+  return false;
+}
+
 function positionBuyerTourWelcome() {
-  const pop = document.getElementById('buyer-tour-welcome');
-  const cta = document.getElementById('btn-header-buyer-tour');
-  if (!pop || pop.classList.contains('hidden') || !isElementVisiblyShown(cta)) return;
-
-  const vw = window.innerWidth;
-  const vh = window.innerHeight;
-  const margin = 8;
-  const btnRect = cta.getBoundingClientRect();
-  const popRect = pop.getBoundingClientRect();
-  const popW = popRect.width || Math.min(344, vw - margin * 2);
-  const popH = popRect.height || 150;
-
-  let minTop = btnRect.bottom + 8;
-  const liveStrip = document.getElementById('banner-live-strip');
-  if (isElementVisiblyShown(liveStrip)) {
-    minTop = Math.max(minTop, liveStrip.getBoundingClientRect().bottom + 8);
-  }
-  const exBanner = document.getElementById('banner-exercise');
-  if (isElementVisiblyShown(exBanner)) {
-    minTop = Math.max(minTop, exBanner.getBoundingClientRect().bottom + 8);
-  }
-
-  let top = Math.min(minTop, vh - popH - margin);
-  if (top < margin) top = margin;
-
-  const btnCenterX = btnRect.left + btnRect.width / 2;
-  let left = btnCenterX - popW / 2;
-  left = Math.max(margin, Math.min(left, vw - popW - margin));
-
-  const arrowLeft = Math.max(18, Math.min(popW - 18, btnCenterX - left));
-  pop.style.top = `${Math.round(top)}px`;
-  pop.style.left = `${Math.round(left)}px`;
-  pop.style.setProperty('--arrow-left', `${Math.round(arrowLeft)}px`);
+  // P2-01: Welcome strip sits in normal document flow on Command Home — no floating positioning needed.
 }
 
 function showBuyerTourWelcome() {
   tourState.welcomeTimer = null;
+  if (state.view !== 'home' || state.exerciseMode) return;
   if (hasSeenBuyerTour() || tourState.welcomeSuppressed || tourState.active || isConsoleAlertActive()) return;
-  if (document.querySelector('.modal-backdrop.open') || document.querySelector('.drawer-backdrop.open')) return;
-  const cta = document.getElementById('btn-header-buyer-tour');
+  if (isBlockingModalOpen() || document.querySelector('.drawer-backdrop.open')) return;
   const pop = document.getElementById('buyer-tour-welcome');
-  if (!pop || !isElementVisiblyShown(cta)) return;
+  if (!pop) return;
 
   pop.classList.remove('hidden');
-  positionBuyerTourWelcome();
-  requestAnimationFrame(positionBuyerTourWelcome);
 
-  cta.classList.remove('tour-cta-pulse');
-  void cta.offsetWidth;
-  cta.classList.add('tour-cta-pulse');
-  cta.addEventListener('animationend', () => cta.classList.remove('tour-cta-pulse'), { once: true });
+  const cta = document.getElementById('btn-header-buyer-tour');
+  if (cta && isElementVisiblyShown(cta)) {
+    cta.classList.remove('tour-cta-pulse');
+    void cta.offsetWidth;
+    cta.classList.add('tour-cta-pulse');
+    cta.addEventListener('animationend', () => cta.classList.remove('tour-cta-pulse'), { once: true });
+  }
 }
 
 function dismissBuyerTourWelcome(markSeen = true) {
@@ -6547,36 +6762,44 @@ function startBuyerTourFromWelcome() {
 }
 
 function syncBuyerTourAlertState() {
-  const active = isConsoleAlertActive();
+  const alertActive = isConsoleAlertActive();
+  const modalOpen = isBlockingModalOpen();
+  const shouldPause = alertActive || modalOpen;
   const cta = document.getElementById('btn-header-buyer-tour');
   if (cta) {
-    cta.classList.toggle('tour-cta-quiet', active);
-    if (active) cta.classList.remove('tour-cta-pulse');
+    cta.classList.toggle('tour-cta-quiet', alertActive);
+    if (alertActive) cta.classList.remove('tour-cta-pulse');
   }
 
-  if (active) {
+  const pop = document.getElementById('buyer-tour-welcome');
+  if (alertActive) {
     if (tourState.welcomeTimer) {
       clearTimeout(tourState.welcomeTimer);
       tourState.welcomeTimer = null;
     }
-    const pop = document.getElementById('buyer-tour-welcome');
     if (pop && !pop.classList.contains('hidden')) pop.classList.add('hidden');
     tourState.welcomeSuppressed = true;
+  } else if (modalOpen || state.view !== 'home' || state.exerciseMode) {
+    if (pop && !pop.classList.contains('hidden')) pop.classList.add('hidden');
   }
 
   const card = document.getElementById('buyer-tour-card');
   const pill = document.getElementById('buyer-tour-paused-pill');
-  if (active && tourState.active && !tourState.pausedByAlert) {
-    tourState.pausedByAlert = true;
-    clearTourRepositionTimers();
-    clearTourHighlight();
-    if (tourState.openedDrawerId) {
-      tourState.reopenDrawerOnResume = tourState.openedDrawerId;
-      closeTourStepDrawer();
+  const pillLbl = document.getElementById('tour-paused-label');
+  if (shouldPause && tourState.active) {
+    if (pillLbl) pillLbl.textContent = alertActive ? 'Tour paused — alert active' : 'Tour paused — dialog open';
+    if (!tourState.pausedByAlert) {
+      tourState.pausedByAlert = true;
+      clearTourRepositionTimers();
+      clearTourHighlight();
+      if (alertActive && tourState.openedDrawerId) {
+        tourState.reopenDrawerOnResume = tourState.openedDrawerId;
+        closeTourStepDrawer();
+      }
+      if (card) card.classList.add('hidden');
+      if (pill) pill.classList.remove('hidden');
     }
-    if (card) card.classList.add('hidden');
-    if (pill) pill.classList.remove('hidden');
-  } else if (!active && tourState.active && tourState.pausedByAlert) {
+  } else if (!shouldPause && tourState.active && tourState.pausedByAlert) {
     tourState.pausedByAlert = false;
     tourState.reopenDrawerOnResume = null;
     if (pill) pill.classList.add('hidden');
@@ -6839,12 +7062,12 @@ function startBuyerTour() {
 
   const card = document.getElementById('buyer-tour-card');
   const pill = document.getElementById('buyer-tour-paused-pill');
-  if (isConsoleAlertActive()) {
+  if (isConsoleAlertActive() || isBlockingModalOpen()) {
     tourState.pausedByAlert = true;
     if (card) card.classList.add('hidden');
     if (pill) pill.classList.remove('hidden');
     syncBuyerTourAlertState();
-    showToast('Buyer Tour paused while an alert is active');
+    showToast(isConsoleAlertActive() ? 'Buyer Tour paused while an alert is active' : 'Buyer Tour paused while a dialog is open');
     return;
   }
 
@@ -6887,11 +7110,8 @@ function exitBuyerTour() {
   if (pill) pill.classList.add('hidden');
 
   const headerCta = document.getElementById('btn-header-buyer-tour');
-  const sidebarCta = document.getElementById('btn-buyer-tour');
   if (headerCta && headerCta.offsetParent !== null) {
     headerCta.focus();
-  } else if (sidebarCta && sidebarCta.offsetParent !== null) {
-    sidebarCta.focus();
   } else if (tourState.prevFocus && typeof tourState.prevFocus.focus === 'function' && document.body.contains(tourState.prevFocus)) {
     tourState.prevFocus.focus();
   }
@@ -6908,6 +7128,9 @@ function initBuyerTourSystem() {
       const el = document.getElementById(id);
       if (el) tourState.observer.observe(el, { attributes: true, attributeFilter: ['class'] });
     });
+    document.querySelectorAll('.modal-backdrop').forEach(el => {
+      tourState.observer.observe(el, { attributes: true, attributeFilter: ['class'] });
+    });
   }
 
   tourState.alertInterval = setInterval(syncBuyerTourAlertState, 500);
@@ -6916,7 +7139,7 @@ function initBuyerTourSystem() {
   window.addEventListener('scrollend', scheduleTourReposition, { passive: true });
 
   syncBuyerTourAlertState();
-  if (!hasSeenBuyerTour() && !isConsoleAlertActive()) {
+  if (!hasSeenBuyerTour() && !isConsoleAlertActive() && !state.exerciseMode) {
     tourState.welcomeTimer = setTimeout(showBuyerTourWelcome, 800);
   }
 }
@@ -6941,6 +7164,7 @@ function refreshAll() {
   renderComposerGroups();
   renderComposerScenarioPicker();
   renderComposerInlineQrc();
+  renderComposerSourceIndicator();
   renderComposerTemplatesStrip();
   renderLogTemplatePicker();
   renderFpconModule();
@@ -7008,6 +7232,7 @@ document.addEventListener('DOMContentLoaded', () => {
       if (openModals.length > 0) {
         const topId = openModals[openModals.length - 1].id;
         if (topId === 'modal-role-auth') cancelRoleAuth();
+        else if (topId === 'modal-draft-overwrite') resolveDraftOverwrite(false);
         else closeModal(topId);
         return;
       }

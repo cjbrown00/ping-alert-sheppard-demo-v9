@@ -701,11 +701,85 @@ body.mode-exercise .topbar {
   text-overflow: ellipsis;
   min-width: 0;
 }
+/* Active alert banner layout — never clip named-exercise titles (P2-02) */
+.banner-alert-left {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  flex: 1 1 auto;
+  min-width: 40%;
+  overflow: visible;
+}
+.banner-alert-primary-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 1 1 40%;
+  min-width: 0;
+  flex-wrap: wrap;
+}
+.banner-alert-sub-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-size: 12px;
+  opacity: 0.96;
+}
+.banner-btn-icon {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
 .banner-alert-title {
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  max-width: 340px;
+  flex: 1 1 auto;
+  min-width: 40%;
+  max-width: none;
+  white-space: normal;
+  overflow: visible;
+  text-overflow: clip;
+  line-height: 1.25;
+}
+#banner-active-alert.ops-banner.banner-active {
+  max-height: none;
+  min-height: 46px;
+  padding: 6px 16px;
+  overflow: visible;
+  align-items: center;
+}
+@media (max-width: 1200px) {
+  .banner-alert-left {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 3px;
+  }
+  .banner-alert-primary-row {
+    width: 100%;
+  }
+}
+@media (min-width: 721px) {
+  body.pwa-sim-open #banner-active-alert.ops-banner {
+    padding: 6px 12px;
+    gap: 8px;
+    max-height: none;
+    overflow: visible;
+  }
+  body.pwa-sim-open #banner-active-alert .banner-alert-sub-row {
+    display: none;
+  }
+  body.pwa-sim-open #banner-active-alert .banner-btn-label {
+    display: none;
+  }
+  body.pwa-sim-open #banner-active-alert .banner-btn-icon {
+    display: inline-flex;
+  }
+  body.pwa-sim-open #banner-active-alert .banner-actions-right .btn {
+    min-width: 36px;
+    min-height: 34px;
+    padding: 4px 8px;
+  }
 }
 .banner-alert-meta {
   white-space: nowrap;
@@ -2339,7 +2413,6 @@ label:has(> input[type="radio"]):not(.gis-layer-row):not(.switch-row):not(.chk-t
   #view-accountability .data-table td { padding: 7px 6px; white-space: normal; word-break: break-word; }
   #view-accountability .data-table th { font-size: 12px; }
   #view-accountability .acc-allclear-sep { margin-left: 24px; }
-  .banner-alert-title { max-width: 190px; }
   .banner-detail-copy { display: none; }
 }
 
@@ -2363,7 +2436,7 @@ label:has(> input[type="radio"]):not(.gis-layer-row):not(.switch-row):not(.chk-t
    ========================================================================== */
 .sidebar-utility-row {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: 1fr;
   gap: 6px;
 }
 .sidebar-util-btn {
@@ -2891,16 +2964,8 @@ label:has(> input[type="radio"]):not(.gis-layer-row):not(.switch-row):not(.chk-t
 .tour-cta-label {
   display: inline;
 }
-
-.sidebar-tour-btn {
-  border-color: #2563EB;
-  background: rgba(37, 99, 235, 0.22);
-  color: #EFF6FF;
-}
-.sidebar-tour-btn:hover {
-  background: rgba(37, 99, 235, 0.36);
-  border-color: #60A5FA;
-  color: #FFFFFF;
+.tour-cta-short {
+  display: none;
 }
 
 @keyframes tourCtaPulse {
@@ -2947,56 +3012,85 @@ label:has(> input[type="radio"]):not(.gis-layer-row):not(.switch-row):not(.chk-t
   }
 }
 @media (max-width: 720px) {
-  .tour-header-cta {
+  header.topbar {
+    height: auto;
+    min-height: var(--topbar-h);
+    flex-wrap: wrap;
+    padding: 6px 10px;
+    gap: 6px;
+  }
+  header.topbar .topbar-left {
+    flex: 1 1 auto;
+    min-width: 0;
+    gap: 6px;
+  }
+  header.topbar .topbar-right {
+    flex: 1 1 100%;
+    flex-wrap: wrap;
+    justify-content: flex-start;
+    gap: 5px;
+  }
+  header.topbar .clock-readout {
     display: none;
+  }
+  .tour-header-cta {
+    display: inline-flex;
+    height: 32px;
+    min-height: 32px;
+    padding: 0 9px;
+    font-size: 12px;
+    gap: 4px;
+  }
+  .tour-header-cta .tour-cta-label { display: none; }
+  .tour-header-cta .tour-cta-short { display: inline; }
+  header.topbar .pwa-header-btn {
+    padding: 4px 8px;
+    font-size: 12px;
   }
 }
 
-/* First-visit non-blocking welcome popover */
-.tour-welcome-popover {
-  position: fixed;
-  z-index: 260;
-  width: 344px;
-  max-width: calc(100vw - 16px);
-  background: var(--bg-surface);
-  color: var(--ink-1);
-  border: 1.5px solid var(--blue);
-  border-radius: 12px;
-  box-shadow: 0 14px 36px rgba(15, 23, 42, 0.22);
-  padding: 14px 16px;
-}
-.tour-welcome-arrow {
-  position: absolute;
-  top: -6px;
-  left: var(--arrow-left, 50%);
-  width: 10px;
-  height: 10px;
-  margin-left: -5px;
-  background: var(--bg-surface);
-  border-top: 1.5px solid var(--blue);
-  border-left: 1.5px solid var(--blue);
-  transform: rotate(45deg);
-}
-.tour-welcome-head {
+/* First-visit non-overlay in-flow Buyer Tour strip (Command Home only · P2-01) */
+.tour-welcome-strip {
+  position: static;
+  width: 100%;
+  min-height: 40px;
+  padding: 5px 12px;
+  border-radius: 8px;
+  background: #EFF6FF;
+  border: 1.5px solid #2563EB;
+  color: #1E3A8A;
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   justify-content: space-between;
-  gap: 8px;
-  margin-bottom: 6px;
+  gap: 10px;
+  flex-wrap: nowrap;
 }
-.tour-welcome-title {
-  margin: 0;
-  font-size: 14px;
-  font-weight: 700;
-  line-height: 1.35;
-  color: var(--ink-1);
+.tour-welcome-copy {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  flex: 1 1 auto;
+  font-size: 12.5px;
+  line-height: 1.3;
+}
+.tour-welcome-icon {
+  flex-shrink: 0;
+  color: #2563EB;
+}
+.tour-welcome-text {
+  min-width: 0;
+  color: #1E3A8A;
+}
+.tour-welcome-sub {
+  color: #1E40AF;
 }
 .tour-welcome-close {
   appearance: none;
   background: transparent;
   border: 1px solid transparent;
   border-radius: 6px;
-  color: var(--ink-2);
+  color: #1E40AF;
   width: 28px;
   height: 28px;
   min-width: 28px;
@@ -3009,38 +3103,54 @@ label:has(> input[type="radio"]):not(.gis-layer-row):not(.switch-row):not(.chk-t
   flex-shrink: 0;
 }
 .tour-welcome-close:hover {
-  background: var(--bg-hover);
-  color: var(--ink-1);
-}
-.tour-welcome-body {
-  margin: 0 0 12px;
-  font-size: 12.5px;
-  line-height: 1.45;
-  color: var(--ink-2);
+  background: rgba(37, 99, 235, 0.12);
+  color: #1E3A8A;
 }
 .tour-welcome-actions {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  flex-wrap: wrap;
+  gap: 6px;
+  flex-shrink: 0;
+  flex-wrap: nowrap;
+}
+#btn-tour-welcome-start {
+  min-height: 30px;
+  padding: 3px 10px;
+  font-size: 12px;
+  white-space: nowrap;
 }
 .tour-welcome-secondary {
   appearance: none;
   background: transparent;
   border: none;
-  padding: 6px 8px;
-  min-height: 32px;
+  padding: 3px 8px;
+  min-height: 30px;
   border-radius: 6px;
   font-family: inherit;
-  font-size: 12.5px;
+  font-size: 12px;
   font-weight: 600;
-  color: var(--ink-2);
+  color: #1E40AF;
   cursor: pointer;
+  white-space: nowrap;
 }
 .tour-welcome-secondary:hover {
-  background: var(--bg-hover);
-  color: var(--ink-1);
+  background: rgba(37, 99, 235, 0.12);
+  color: #1E3A8A;
+}
+@media (max-width: 1260px) {
+  .tour-welcome-sub {
+    display: none;
+  }
+}
+@media (max-width: 760px) {
+  .tour-welcome-strip {
+    flex-wrap: wrap;
+    gap: 6px;
+    padding: 8px 10px;
+  }
+  .tour-welcome-actions {
+    flex-wrap: wrap;
+  }
 }
 
 /* Tour card & sizing variants */
@@ -3416,13 +3526,26 @@ html[data-theme="dark"] .tour-header-cta.tour-cta-quiet:hover {
   border-color: #60A5FA;
   color: #DBEAFE;
 }
-html[data-theme="dark"] .tour-welcome-popover {
-  border-color: #60A5FA;
-  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.55);
+html[data-theme="dark"] .tour-welcome-strip {
+  background: #132548;
+  border-color: #3B82F6;
+  color: #DBEAFE;
 }
-html[data-theme="dark"] .tour-welcome-arrow {
-  border-top-color: #60A5FA;
-  border-left-color: #60A5FA;
+html[data-theme="dark"] .tour-welcome-icon {
+  color: #60A5FA;
+}
+html[data-theme="dark"] .tour-welcome-text {
+  color: #DBEAFE;
+}
+html[data-theme="dark"] .tour-welcome-sub,
+html[data-theme="dark"] .tour-welcome-secondary,
+html[data-theme="dark"] .tour-welcome-close {
+  color: #BFDBFE;
+}
+html[data-theme="dark"] .tour-welcome-secondary:hover,
+html[data-theme="dark"] .tour-welcome-close:hover {
+  background: rgba(96, 165, 250, 0.16);
+  color: #FFFFFF;
 }
 html[data-theme="dark"] .tour-paused-pill {
   border-color: #60A5FA;
@@ -3459,16 +3582,16 @@ html[data-theme="dark"] [tabindex]:focus-visible {
 
 /* Tighten Command Home vertical rhythm so FPCON, Action Needed & tiles sit above fold */
 .main-stage {
-  padding: 18px 24px 24px;
+  padding: 12px 24px 20px;
 }
 #view-home {
-  gap: 12px;
+  gap: 10px;
 }
 #home-incident-state {
-  padding: 8px 14px;
+  padding: 6px 14px;
 }
 #home-quicklaunch-section .section-head {
-  margin-bottom: 8px;
+  margin-bottom: 6px;
 }
 
 /* Fix 1: Compact alert tiles on Command Home (4 cols >= 1280px, 3 cols at ~1024px)
@@ -3500,11 +3623,28 @@ html[data-theme="dark"] [tabindex]:focus-visible {
 }
 .home-scenarios-compact .sc-scope {
   font-size: 12px;
-  line-height: 1.25;
-  margin-top: 2px;
+  line-height: 1.3;
+  margin-top: 3px;
+  white-space: normal;
+  overflow: visible;
+  text-overflow: clip;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 3px 6px;
+}
+.sc-qrc-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: var(--bg-subtle);
+  border: 1px solid var(--border);
+  color: var(--ink-2);
+  font-size: 12px;
+  font-weight: 700;
   white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  line-height: 1.2;
 }
 .home-scenarios-compact .sc-bottom {
   padding-top: 6px;
@@ -3521,8 +3661,8 @@ html[data-theme="dark"] [tabindex]:focus-visible {
 }
 .home-scenarios-compact .scenario-card .btn,
 .home-scenarios-compact .scenario-card .btn-safety {
-  min-height: 32px;
-  padding: 4px 10px;
+  min-height: 36px;
+  padding: 6px 12px;
   font-size: 12px;
   line-height: 1.2;
 }
@@ -3649,11 +3789,11 @@ body.pwa-sim-open .home-ops-top-grid {
 
 /* Fix 2: Elevated FPCON Module */
 .fpcon-module {
-  padding: 12px 14px;
+  padding: 10px 14px;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  gap: 10px;
+  gap: 8px;
   border-left: 6px solid #CA8A04;
 }
 .fpcon-head {
@@ -3709,8 +3849,8 @@ body.pwa-sim-open .home-ops-top-grid {
 }
 .fpcon-step {
   appearance: none;
-  min-height: 28px;
-  padding: 3px 4px;
+  min-height: 36px;
+  padding: 6px 4px;
   border-radius: 6px;
   border: 1px solid var(--border);
   background: var(--bg-surface);
@@ -3730,7 +3870,7 @@ body.pwa-sim-open .home-ops-top-grid {
 }
 .fpcon-step.active.fpcon-step-normal { background: #15803D; border-color: #166534; color: #FFFFFF; }
 .fpcon-step.active.fpcon-step-alpha  { background: #1D4ED8; border-color: #1E40AF; color: #FFFFFF; }
-.fpcon-step.active.fpcon-step-bravo  { background: #CA8A04; border-color: #A16207; color: #FFFFFF; }
+.fpcon-step.active.fpcon-step-bravo  { background: #F59E0B; border-color: #B45309; color: #422006; }
 .fpcon-step.active.fpcon-step-charlie{ background: #C2410C; border-color: #9A3412; color: #FFFFFF; }
 .fpcon-step.active.fpcon-step-delta  { background: #B91C1C; border-color: #991B1B; color: #FFFFFF; }
 
@@ -3771,7 +3911,7 @@ body.pwa-sim-open .home-ops-top-grid {
   color: #713F12;
 }
 .fpcon-module.fpcon-bravo .fpcon-level-value { color: #854D0E; }
-.fpcon-pill-bravo { background: #A16207; color: #FFFFFF; }
+.fpcon-pill-bravo { background: #F59E0B; color: #422006; }
 
 .fpcon-module.fpcon-charlie, .topbar-fpcon-pill.fpcon-charlie {
   border-color: #EA580C;
@@ -3830,10 +3970,10 @@ html[data-theme="dark"] .fpcon-step.active.fpcon-step-bravo {
 
 /* Fix 3: Action Needed Panel (Above the Fold) */
 .action-needed-card {
-  padding: 10px 12px;
+  padding: 9px 12px;
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 5px;
 }
 .action-needed-head {
   display: flex;
@@ -3852,7 +3992,7 @@ html[data-theme="dark"] .fpcon-step.active.fpcon-step-bravo {
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  padding: 4px 8px;
+  padding: 3px 8px;
   border-radius: 6px;
   border: 1px solid var(--border);
   background: var(--bg-subtle);
@@ -3877,8 +4017,8 @@ html[data-theme="dark"] .fpcon-step.active.fpcon-step-bravo {
   .action-needed-row { flex-wrap: wrap; }
 }
 .action-needed-row .btn-sm {
-  min-height: 28px;
-  padding: 2px 9px;
+  min-height: 36px;
+  padding: 4px 11px;
   font-size: 12px;
   flex-shrink: 0;
 }
@@ -4158,4 +4298,49 @@ html[data-theme="dark"] .log-tpl-chip.active {
   background: #2563EB;
   border-color: #60A5FA;
   color: #FFFFFF;
+}
+
+/* P1-01: Single Loaded Source Indicator (Composer + Confirm Dispatch Dialog) */
+.comp-source-indicator {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding: 6px 10px;
+  border-radius: 6px;
+  border: 1px solid var(--blue-border);
+  background: var(--blue-bg);
+  color: var(--blue-ink);
+  font-size: 12px;
+  font-weight: 600;
+}
+.comp-source-indicator.is-scenario {
+  border-color: var(--blue-border);
+  background: var(--blue-bg);
+  color: var(--blue-ink);
+}
+.comp-source-indicator.is-template {
+  border-color: var(--border-strong);
+  background: var(--bg-subtle);
+  color: var(--ink-1);
+}
+.comp-source-indicator.is-custom {
+  border-color: var(--border);
+  background: var(--bg-subtle);
+  color: var(--ink-2);
+}
+.comp-source-notice {
+  font-size: 12.5px;
+  color: var(--ink-2);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.send-conf-source {
+  margin-top: 4px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--blue-ink);
 }
