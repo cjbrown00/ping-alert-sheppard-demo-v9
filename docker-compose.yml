@@ -19,4 +19,11 @@ services:
       VAPID_PUBLIC_KEY: "${VAPID_PUBLIC_KEY:-}"
       VAPID_PRIVATE_KEY: "${VAPID_PRIVATE_KEY:-}"
       VAPID_SUBJECT: "${VAPID_SUBJECT:-mailto:evaluator@pingalert.local}"
+      ANALYTICS_DATA_DIR: "${ANALYTICS_DATA_DIR:-/data/analytics}"
+      ANALYTICS_ADMIN_TOKEN: "${ANALYTICS_ADMIN_TOKEN:-}"
+    volumes:
+      - analytics-data:/data
     restart: unless-stopped
+
+volumes:
+  analytics-data:

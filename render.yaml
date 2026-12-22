@@ -20,3 +20,7 @@ services:
         value: "10"
       - key: NODE_ENV
         value: production
+      - key: ANALYTICS_DATA_DIR
+        value: /data/analytics
+      - key: ANALYTICS_ADMIN_TOKEN
+        sync: false

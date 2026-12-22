@@ -8,9 +8,14 @@ RUN npm install --omit=dev --no-audit --no-fund || true
 COPY server ./server
 COPY site ./site
 
+RUN mkdir -p /data/analytics && chown -R node:node /data
+
 ENV NODE_ENV=production \
     HOST=0.0.0.0 \
     PORT=8080
+ENV ANALYTICS_DATA_DIR=/data/analytics
+
+VOLUME ["/data"]
 
 EXPOSE 8080
 

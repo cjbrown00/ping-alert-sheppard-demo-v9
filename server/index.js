@@ -19,6 +19,7 @@ const {
   createRateLimiter,
   createRelayStore
 } = require('./relay-core');
+const { createAnalytics } = require('./analytics');
 
 const MAX_BODY_BYTES = 64 * 1024;
 const HEARTBEAT_MS = 20000;
@@ -162,6 +163,12 @@ function createRelayServer(options) {
   const createLimiter = createRateLimiter({ windowMs, maxRequests: maxCreate });
   const writeLimiter = createRateLimiter({ windowMs, maxRequests: maxWrite });
   const push = loadWebPush(env);
+  const analytics = createAnalytics({
+    env,
+    dataDir: opts.analyticsDataDir,
+    lookupDisabled: opts.analyticsLookupDisabled,
+    lookupFn: opts.analyticsLookupFn
+  });
 
   // Map<code, Set<{ res, role, deviceId }>>
   const sseClients = new Map();
@@ -325,6 +332,10 @@ function createRelayServer(options) {
       return;
     }
 
+    if (req.method === 'GET' && ext === '.html') {
+      analytics.recordVisit(req, pathname);
+    }
+
     const stream = fs.createReadStream(filePath);
     stream.on('error', () => {
       if (!res.headersSent) {
@@ -345,6 +356,12 @@ function createRelayServer(options) {
       const body = { ok: true, pushEnabled: push.enabled };
       if (push.enabled && push.publicKey) body.vapidPublicKey = push.publicKey;
       sendJson(res, 200, body);
+      return;
+    }
+
+    // POST / OPTIONS /api/telemetry/event
+    if (pathname === '/api/telemetry/event') {
+      await analytics.handleTelemetryRequest(req, res, { setCommonHeaders, sendJson });
       return;
     }
 
@@ -541,6 +558,13 @@ function createRelayServer(options) {
       return;
     }
 
+    if (urlObj.pathname === '/_admin' || urlObj.pathname.startsWith('/_admin/')) {
+      analytics.handleAdminRequest(req, res, urlObj, { setCommonHeaders, sendJson }).catch(() => {
+        if (!res.headersSent) sendJson(res, 404, { error: 'not_found' });
+      });
+      return;
+    }
+
     if (urlObj.pathname.startsWith('/api/')) {
       handleApi(req, res, urlObj).catch(() => {
         if (!res.headersSent) sendJson(res, 500, { error: 'internal_error' });
@@ -564,6 +588,7 @@ function createRelayServer(options) {
     }
     createLimiter.sweep();
     writeLimiter.sweep();
+    analytics.sweep();
   }, sweepIntervalMs);
   if (typeof sweepTimer.unref === 'function') sweepTimer.unref();
 
@@ -588,12 +613,13 @@ function createRelayServer(options) {
   server.on('close', () => {
     clearInterval(sweepTimer);
     clearInterval(heartbeatTimer);
+    analytics.close();
     for (const code of Array.from(sseClients.keys())) {
       closeRoomStreams(code);
     }
   });
 
-  return { server, store, pushEnabled: push.enabled };
+  return { server, store, pushEnabled: push.enabled, analytics };
 }
 
 if (require.main === module) {

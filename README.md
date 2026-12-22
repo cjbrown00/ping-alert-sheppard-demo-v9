@@ -58,6 +58,9 @@ python3 verify_v9_pwa.py
 | `VAPID_PUBLIC_KEY` | *(unset)* | Optional Web Push VAPID public key |
 | `VAPID_PRIVATE_KEY` | *(unset)* | Optional Web Push VAPID private key |
 | `VAPID_SUBJECT` | `mailto:evaluator@pingalert.local` | Optional Web Push contact URI |
+| `ANALYTICS_DATA_DIR` | `./data/analytics` | Local directory for append-only NDJSON analytics files (`/data/analytics` in Docker) |
+| `ANALYTICS_ADMIN_TOKEN` | *(unset)* | Secret token enabling `/_admin/analytics`; when unset, all `/_admin/*` routes return `404` |
+| `ANALYTICS_LOOKUP_DISABLED` | *(unset)* | Set to `1` to skip external IP/ASN lookups |
 
 ---
 
@@ -122,6 +125,16 @@ If `site/` is hosted on a plain static server (or opened via `file://`) with no 
 - Opening **Mobile App Registration** detects the absence of the `X-Ping-Alert-Relay` header without generating failed API 404 console errors.
 - It automatically displays **Local simulator only** and supports the **Open Phone Simulator** docked phone frame synchronized via `BroadcastChannel` (same origin) and `postMessage` (`file://` and iframe).
 - Full alert → receive → acknowledge → Command Post Event Log separation continues to work locally.
+
+---
+
+## Analytics (admin)
+
+The relay includes built-in, zero-dependency visitor IP/ASN tracking and lightweight feature-usage telemetry stored purely as local append-only NDJSON files (`visits.ndjson`, `lookups.ndjson`, `telemetry.ndjson`) under `ANALYTICS_DATA_DIR` (defaults to `./data/analytics` locally or `/data/analytics` in Docker). If the data directory is read-only or unavailable at runtime, the server logs a single warning and continues cleanly in memory.
+
+- **Enable the private dashboard:** Set `ANALYTICS_ADMIN_TOKEN` in your environment (never commit a token value). When `ANALYTICS_ADMIN_TOKEN` is unset or empty, every `/_admin/*` route returns `404`.
+- **Access:** Open `/_admin/analytics?token=<your-token>` (which sets an `HttpOnly; SameSite=Strict` signed session cookie and redirects to `/_admin/analytics`), or authenticate API calls with `Authorization: Bearer <token>` or `X-Admin-Token: <token>`.
+- **Export / Import & Portability:** Because storage is plain local files with no database or host lock-in, you can back up or migrate data between any host (Docker, Render, VM, or local machine) using the dashboard's **Export JSON**, **Export Visitors CSV**, **Export Events CSV**, and **Import JSON** (merge/dedupe) controls — or by copying the `ANALYTICS_DATA_DIR` folder directly.
 
 ---
 

@@ -8,3 +8,4 @@ verify-shots/
 verify-v9-results.json
 .env
 .env.*
+data/
