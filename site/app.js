@@ -88,11 +88,11 @@ const GROUP_TARGETS = [
 ];
 
 const TRANSLATIONS = {
-  de: '[Deutsch] Für Sheppard AFB. Nordtor bis auf Weiteres geschlossen. Nutzen Sie Westtor oder Osttor.',
-  ja: '[日本語] Sheppard AFB 向け: 北ゲートは追って通知があるまで閉鎖されます。西または東ゲートをご利用ください。',
-  ko: '[한국어] Sheppard AFB 공지: 북문은 추후 공지 시까지 폐쇄됩니다. 서문 또는 동문을 이용해 주십시오.',
-  it: '[Italiano] Per Sheppard AFB. Ingresso Nord chiuso fino a nuovo avviso. Utilizzare Ingresso Ovest o Est.',
-  es: '[Español] Para Sheppard AFB. Puerta Norte cerrada hasta nuevo aviso. Utilice Puerta Oeste o Este.'
+  de: 'Für Sheppard AFB. Das Nordtor ist aufgrund von Sicherheitsmaßnahmen am Perimeter bis auf Weiteres geschlossen. Leiten Sie alle einfahrenden Fahrzeuge sofort zum Westtor oder Osttor um und folgen Sie den Anweisungen des Torpersonals.',
+  ja: 'Sheppard AFB向け：外周保安作戦のため、北ゲートは追って通知があるまで閉鎖されます。すべての進入車両は直ちに西ゲートまたは東ゲートへ迂回し、ゲート担当員の指示に従ってください。',
+  ko: 'Sheppard AFB 공지: 외곽 보안 작전으로 인해 북문은 추후 공지 시까지 폐쇄됩니다. 모든 진입 차량은 즉시 서문 또는 동문으로 우회하고 출입문 근무자의 지시에 따르십시오.',
+  it: 'Per Sheppard AFB. L’Ingresso Nord è chiuso fino a nuovo avviso a causa di operazioni perimetrali. Deviare immediatamente tutti i veicoli in ingresso verso l’Ingresso Ovest o l’Ingresso Est e seguire le istruzioni del personale ai varchi.',
+  es: 'Para Sheppard AFB. La Puerta Norte está cerrada hasta nuevo aviso debido a operaciones perimetrales. Desvíe de inmediato todos los vehículos entrantes hacia la Puerta Oeste o la Puerta Este y siga las instrucciones del personal de acceso.'
 };
 
 const SETTINGS_SWITCHES = [
@@ -147,6 +147,17 @@ const state = {
   composerTargets: 1084,
   composerGroups: new Set(['North Gate', 'Wing Ops']),
   composerChannels: new Set(CHANNELS.map(c => c.name)),
+  composerLanguages: new Set(['en']),
+  composerSecondLang: 'none',
+  activeAlertSelectedLang: {},
+  _compPreviewTimer: null,
+  _compPreviewSeq: 0,
+  _compPreviewBundle: null,
+  _sendConfSeq: 0,
+  _pendingSendBundle: null,
+  _detailDrawerState: null,
+  _rpLangSeq: 0,
+  templateModalLangs: new Set(['en']),
   composerDirty: false,
   hasOperationalChanges: false,
   pendingModeSwitch: null,
@@ -552,6 +563,7 @@ function saveOpsState() {
         priority: state.composerPriority,
         groups: Array.from(state.composerGroups),
         channels: Array.from(state.composerChannels),
+        languages: getSelectedComposerLanguages(),
         signageTtl: ttlEl ? ttlEl.value : '2 hours'
       },
       drafts,
@@ -634,7 +646,13 @@ function restoreOpsState() {
         elapsedSec: a.startedAt ? Math.max(0, Math.floor((nowMs - a.startedAt) / 1000)) : (a.elapsedSec || 0)
       }));
       state.activeAlert = state.activeAlerts[0] || null;
-      if (state.activeAlerts.length > 0) startAlertTimerLoop();
+      if (state.activeAlerts.length > 0) {
+        startAlertTimerLoop();
+        state.activeAlerts.forEach(a => {
+          const al = getAlertLanguages(a);
+          if (al.length === 2) ensureAlertTranslationsAsync(a, al);
+        });
+      }
     }
     if (data.composer) {
       const headEl = document.getElementById('comp-headline');
@@ -651,6 +669,12 @@ function restoreOpsState() {
       }
       if (Array.isArray(data.composer.groups) && data.composer.groups.length) state.composerGroups = new Set(data.composer.groups);
       if (Array.isArray(data.composer.channels)) state.composerChannels = new Set(data.composer.channels);
+      if (Array.isArray(data.composer.languages) && data.composer.languages.length) {
+        const parsedLangs = parseAlertLangCodes(data.composer.languages);
+        const firstSec = parsedLangs.find(c => c !== 'en') || 'none';
+        state.composerSecondLang = firstSec;
+        state.composerLanguages = firstSec === 'none' ? new Set(['en']) : new Set(['en', firstSec]);
+      }
     }
     if (data.gis && typeof gis !== 'undefined') {
       if (data.gis.layers) Object.assign(gis.layers, data.gis.layers);
@@ -886,8 +910,6 @@ function setOperatorRole(key, silent) {
   }
 }
 
-function setConsoleLanguage(lang) { showToast(`Console language set to ${lang}`); }
-
 function requestModeSwitch(on) {
   if (on === state.exerciseMode) return;
   const activeCnt = Array.isArray(state.activeAlerts) ? state.activeAlerts.length : (state.activeAlert ? 1 : 0);
@@ -1022,8 +1044,12 @@ function renderBanners() {
     if (state.activeAlerts.length > 1) {
       chips.push(`<span class="banner-ctx-chip banner-ctx-count">+${state.activeAlerts.length - 1} Active</span>`);
     }
+    const primaryLangs = getAlertLanguages(primary);
+    if (primaryLangs.length > 1) {
+      chips.push(`<span class="banner-ctx-chip banner-ctx-langs">${primaryLangs.length} Languages</span>`);
+    }
     if (ctxChips) ctxChips.innerHTML = chips.join('');
-    const needsDetails = state.exerciseMode || state.degradedMode || state.activeAlerts.length > 1;
+    const needsDetails = state.exerciseMode || state.degradedMode || state.activeAlerts.length > 1 || primaryLangs.length > 1;
     if (detailsBtn) {
       detailsBtn.classList.toggle('hidden', !needsDetails);
       const isExpanded = state.bannerDetailsOpen && needsDetails;
@@ -1040,13 +1066,43 @@ function renderBanners() {
         const rows = [];
         state.activeAlerts.forEach(a => {
           const mCls = a.mode === 'EXERCISE' ? 'alert-mode-exercise' : 'alert-mode-live';
-          rows.push(`<div class="expanded-alert-row ${mCls}">
-            <div class="row-gap">
-              <span class="banner-mode-chip">${a.mode}</span>
-              <strong>${escapeHtml(buildBannerAlertTitle(a))}</strong>
-              <span>ID ${a.id} · Elapsed <strong data-alert-timer="${a.id}">${formatElapsed(a.elapsedSec)}</strong> · ${a.targets.toLocaleString()} recipients</span>
+          const aLangs = getAlertLanguages(a);
+          const selLang = getActiveAlertSelectedLang(a);
+          const tr = getAlertTranslationForLang(a, selLang);
+          const meta = getAlertLangMeta(selLang);
+          if (selLang !== 'en') ensureAlertTranslationsAsync(a, ['en', selLang]);
+          const langBlockHtml = aLangs.length > 1
+            ? `<div class="banner-drawer-langs">
+                <div class="row-between" style="flex-wrap:wrap; gap:6px;">
+                  <div class="lang-tab-row" role="tablist" aria-label="Alert languages for ${escapeHtml(a.id)}">
+                    ${aLangs.map(lc => {
+                      const lm = getAlertLangMeta(lc);
+                      const active = lc === selLang;
+                      return `<button class="lang-tab-btn ${active ? 'active' : ''}" type="button" role="tab" aria-selected="${active}" data-alert-lang="${lc}" onclick="selectActiveAlertLang('${escapeHtml(a.id)}','${lc}')">${escapeHtml(lm.nativeName)} (${lm.short})</button>`;
+                    }).join('')}
+                  </div>
+                  <div class="row-gap" style="gap:6px;">
+                    ${tr.pending ? '<span class="trans-status-badge" data-trans-status="loading">Translating…</span>' : ''}
+                    <span class="trans-attribution">${escapeHtml(getTranslationAttributionText())}</span>
+                  </div>
+                </div>
+                <div class="banner-drawer-lang-body" lang="${meta.bcp47}">
+                  <div class="banner-drawer-lang-head">${escapeHtml(tr.headline)}</div>
+                  <div class="banner-drawer-lang-text">${escapeHtml(tr.duty)}</div>
+                  ${tr.unavailable ? `<div class="trans-unavail-note">${escapeHtml(getTranslationUnavailableText())}</div>` : ''}
+                </div>
+              </div>`
+            : '';
+          rows.push(`<div class="expanded-alert-wrap">
+            <div class="expanded-alert-row ${mCls}">
+              <div class="row-gap">
+                <span class="banner-mode-chip">${a.mode}</span>
+                <strong>${escapeHtml(buildBannerAlertTitle(a))}</strong>
+                <span>ID ${a.id} · Elapsed <strong data-alert-timer="${a.id}">${formatElapsed(a.elapsedSec)}</strong> · ${a.targets.toLocaleString()} recipients</span>
+              </div>
+              <button class="btn btn-ghost-white btn-safety-banner" type="button" onclick="openCancelModal('${a.id}')">Issue All Clear</button>
             </div>
-            <button class="btn btn-ghost-white btn-safety-banner" type="button" onclick="openCancelModal('${a.id}')">Issue All Clear</button>
+            ${langBlockHtml}
           </div>`);
         });
         if (state.exerciseMode) {
@@ -1148,6 +1204,318 @@ function renderIncidentStateHeader() {
       tSub.textContent = `${buildBannerAlertTitle(primary)} (${primary.id}) · Elapsed ${formatElapsed(primary.elapsedSec)} · Target milestones per DoDI 6055.17 / AFMAN 10-207`;
     }
   }
+  renderHomeActiveAlertLangs();
+}
+
+/* ==========================================================================
+   Multi-Language Alert Helpers & Active Alert Broadcast View (ARC-264)
+   ========================================================================== */
+const _alertTransInFlight = new Map();
+
+function getTranslationAttributionText() {
+  return (window.AlertTranslations && window.AlertTranslations.ATTRIBUTION_TEXT) || 'Translated via Google Translate';
+}
+
+function getTranslationUnavailableText() {
+  return (window.AlertTranslations && window.AlertTranslations.UNAVAILABLE_NOTE) || 'Translation unavailable — showing English';
+}
+
+function getAlertLangMeta(code) {
+  if (window.AlertTranslations && window.AlertTranslations.getLanguageMeta) {
+    return window.AlertTranslations.getLanguageMeta(code);
+  }
+  return { code: 'en', short: 'EN', nativeName: 'English', englishName: 'English', label: 'English (US)', bcp47: 'en-US' };
+}
+
+function parseAlertLangCodes(input) {
+  if (window.AlertTranslations && window.AlertTranslations.parseTemplateLangCodes) {
+    return window.AlertTranslations.parseTemplateLangCodes(input);
+  }
+  return ['en'];
+}
+
+function getAllOfferedLangCodes() {
+  return (window.AlertTranslations && window.AlertTranslations.ALL_CODES)
+    ? window.AlertTranslations.ALL_CODES.slice()
+    : ['en', 'de', 'ja', 'ko', 'it', 'es'];
+}
+
+function getScenarioLanguages(sc) {
+  if (sc && Array.isArray(sc.languages) && sc.languages.length) {
+    return parseAlertLangCodes(sc.languages);
+  }
+  return getAllOfferedLangCodes();
+}
+
+function getAlertLanguages(rec) {
+  if (!rec) return ['en'];
+  if (Array.isArray(rec.languages) && rec.languages.length) {
+    return parseAlertLangCodes(rec.languages);
+  }
+  if (rec.translations && typeof rec.translations === 'object') {
+    const keys = Object.keys(rec.translations);
+    if (keys.length) return parseAlertLangCodes(keys);
+  }
+  return ['en'];
+}
+
+function hasStoredAlertTranslation(rec, lang) {
+  if (!rec || !rec.translations || !rec.translations[lang]) return false;
+  const entry = rec.translations[lang];
+  if (!entry || !entry.headline) return false;
+  if (lang === 'en') return true;
+  return !entry.pending && !entry.unavailable;
+}
+
+function hydrateAlertTranslations(rec, fallbackLangs) {
+  if (!rec) return {};
+  const langs = (Array.isArray(rec.languages) && rec.languages.length)
+    ? parseAlertLangCodes(rec.languages)
+    : parseAlertLangCodes(fallbackLangs || ['en']);
+  if (!Array.isArray(rec.languages) || !rec.languages.length) {
+    rec.languages = langs;
+  }
+  const headline = rec.title || rec.headline || 'Command Post Alert';
+  const duty = rec.bodyDuty || rec.duty || `${headline}`;
+  const personal = rec.bodyPersonal || rec.personal || duty;
+  if (!rec.translations || typeof rec.translations !== 'object') {
+    rec.translations = window.AlertTranslations
+      ? window.AlertTranslations.buildAlertTranslationsBundle({ headline, duty, personal }, langs)
+      : { en: { headline, duty, personal, pending: false, unavailable: false } };
+  } else {
+    langs.forEach(lc => {
+      if (!rec.translations[lc] || (lc !== 'en' && rec.translations[lc].pending)) {
+        if (window.AlertTranslations) {
+          const cached = window.AlertTranslations.buildAlertTranslationsBundle({ headline, duty, personal }, [lc])[lc];
+          if (cached && (!rec.translations[lc] || !cached.pending)) {
+            rec.translations[lc] = cached;
+          }
+        } else if (!rec.translations[lc]) {
+          rec.translations[lc] = { headline, duty, personal, pending: false, unavailable: false };
+        }
+      }
+    });
+  }
+  return rec.translations;
+}
+
+function getAlertTranslationForLang(rec, lang) {
+  const code = lang || 'en';
+  const bundle = hydrateAlertTranslations(rec, getAlertLanguages(rec));
+  if (bundle && bundle[code]) return bundle[code];
+  const headline = (rec && (rec.title || rec.headline)) || '';
+  const duty = (rec && (rec.bodyDuty || rec.duty)) || headline;
+  const personal = (rec && (rec.bodyPersonal || rec.personal)) || duty;
+  if (window.AlertTranslations) {
+    return window.AlertTranslations.buildAlertTranslationsBundle({ headline, duty, personal }, [code])[code];
+  }
+  return { headline, duty, personal, pending: false, unavailable: false };
+}
+
+function syncTranslationsAcrossAlertCopies(alertId, bundle) {
+  if (!alertId || !bundle) return;
+  const applyTo = obj => {
+    if (!obj) return;
+    if (!obj.translations || typeof obj.translations !== 'object') obj.translations = {};
+    Object.keys(bundle).forEach(lc => {
+      if (bundle[lc]) obj.translations[lc] = { ...bundle[lc] };
+    });
+  };
+  state.activeAlerts.forEach(a => { if (a && a.id === alertId) applyTo(a); });
+  recentAlerts.forEach(a => { if (a && a.id === alertId) applyTo(a); });
+}
+
+function ensureAlertTranslationsAsync(rec, targetLangs) {
+  if (!rec || !window.AlertTranslations || !window.AlertTranslations.buildAlertTranslationsBundleAsync) {
+    return Promise.resolve();
+  }
+  const langs = parseAlertLangCodes(targetLangs || getAlertLanguages(rec));
+  hydrateAlertTranslations(rec, langs);
+  const missing = langs.filter(lc => lc !== 'en' && !hasStoredAlertTranslation(rec, lc) && !(rec.translations[lc] && rec.translations[lc].unavailable));
+  if (missing.length === 0) return Promise.resolve();
+
+  const key = `${rec.id || rec.title}:${missing.join(',')}`;
+  if (_alertTransInFlight.has(key)) return _alertTransInFlight.get(key);
+
+  const headline = rec.title || rec.headline || 'Command Post Alert';
+  const duty = rec.bodyDuty || rec.duty || headline;
+  const personal = rec.bodyPersonal || rec.personal || duty;
+
+  const p = window.AlertTranslations
+    .buildAlertTranslationsBundleAsync({ headline, duty, personal }, ['en', ...missing])
+    .then(bundle => {
+      if (!rec.translations || typeof rec.translations !== 'object') rec.translations = {};
+      Object.keys(bundle).forEach(lc => {
+        rec.translations[lc] = bundle[lc];
+      });
+      syncTranslationsAcrossAlertCopies(rec.id, bundle);
+      if (!_restoringOps) saveOpsState();
+      if (state.activeAlerts[0] && state.activeAlerts[0].id === rec.id) {
+        renderHomeActiveAlertLangs();
+      }
+      if (state.bannerDetailsOpen && state.activeAlerts.some(a => a.id === rec.id)) {
+        renderBanners();
+      }
+      const detailDrawer = document.getElementById('drawer-detail');
+      if (detailDrawer && detailDrawer.classList.contains('open') && state._detailDrawerState && state._detailDrawerState.type === 'alert' && state._detailDrawerState.id === rec.id) {
+        openAlertDetailDrawer(rec.id, state._detailDrawerState.lang);
+      }
+      const rpModal = document.getElementById('recipient-preview-modal');
+      if (rpModal && rpModal.classList.contains('open') && rpState.context && rpState.context.source === 'home' && state.activeAlert && state.activeAlert.id === rec.id) {
+        Object.keys(bundle).forEach(lc => { rpState.context.bundle[lc] = bundle[lc]; });
+        renderRecipientPreviewLanguage(rpState.context.activeLang);
+      }
+    })
+    .finally(() => {
+      _alertTransInFlight.delete(key);
+    });
+  _alertTransInFlight.set(key, p);
+  return p;
+}
+
+function getActiveAlertSelectedLang(rec) {
+  if (!rec) return 'en';
+  const langs = getAlertLanguages(rec);
+  const chosen = state.activeAlertSelectedLang[rec.id];
+  if (chosen && langs.includes(chosen)) return chosen;
+  return langs[0] || 'en';
+}
+
+function selectActiveAlertLang(alertId, langCode) {
+  state.activeAlertSelectedLang[alertId] = langCode;
+  renderHomeActiveAlertLangs();
+  if (state.bannerDetailsOpen) renderBanners();
+}
+
+function handleLangTabKeydown(ev, containerSel) {
+  if (ev.key !== 'ArrowRight' && ev.key !== 'ArrowLeft' && ev.key !== 'Home' && ev.key !== 'End') return;
+  const container = document.querySelector(containerSel);
+  if (!container) return;
+  const tabs = Array.from(container.querySelectorAll('[role="tab"]'));
+  if (tabs.length < 2) return;
+  const idx = tabs.indexOf(document.activeElement);
+  if (idx < 0) return;
+  ev.preventDefault();
+  let next = idx;
+  if (ev.key === 'ArrowRight') next = (idx + 1) % tabs.length;
+  else if (ev.key === 'ArrowLeft') next = (idx - 1 + tabs.length) % tabs.length;
+  else if (ev.key === 'Home') next = 0;
+  else if (ev.key === 'End') next = tabs.length - 1;
+  tabs[next].focus();
+  tabs[next].click();
+}
+
+function renderAlertLangCardHtml(code, tr, fieldAttr) {
+  const lm = getAlertLangMeta(code);
+  const attrName = fieldAttr || 'data-alert-field';
+  return `
+    <article class="trans-preview-card" data-alert-lang="${code}" lang="${lm.bcp47}">
+      <div class="trans-preview-card-head">
+        <span class="pill pill-blue">${lm.short}</span>
+        <strong>${escapeHtml(lm.label)}</strong>
+        ${tr.pending ? '<span class="trans-status-badge" data-trans-status="loading" style="margin-left:auto;">Translating…</span>' : ''}
+      </div>
+      <div class="trans-field">
+        <span class="trans-field-lbl">Headline</span>
+        <div class="trans-field-val alert-lang-headline" ${attrName}="headline">${escapeHtml(tr.headline)}</div>
+      </div>
+      <div class="trans-field">
+        <span class="trans-field-lbl">Long / Duty Message</span>
+        <div class="trans-field-val" ${attrName}="duty">${escapeHtml(tr.duty)}</div>
+      </div>
+      <div class="trans-field">
+        <span class="trans-field-lbl">Condensed / SMS Message</span>
+        <div class="trans-field-val" ${attrName}="personal">${escapeHtml(tr.personal)}</div>
+      </div>
+      ${tr.unavailable ? `<div class="trans-unavail-note">${escapeHtml(getTranslationUnavailableText())}</div>` : ''}
+    </article>
+  `;
+}
+
+function renderHomeActiveAlertLangs() {
+  const box = document.getElementById('home-active-alert-langs');
+  if (!box) return;
+  const primary = state.activeAlerts[0] || null;
+  if (!primary) {
+    box.classList.add('hidden');
+    box.innerHTML = '';
+    return;
+  }
+  const langs = getAlertLanguages(primary);
+  const selLang = getActiveAlertSelectedLang(primary);
+  const isEx = primary.mode === 'EXERCISE';
+  const isBilingual = langs.length === 2;
+  const hasSecondary = langs.length > 1;
+  if (isBilingual) {
+    ensureAlertTranslationsAsync(primary, langs);
+  } else if (selLang !== 'en') {
+    ensureAlertTranslationsAsync(primary, ['en', selLang]);
+  }
+  const visibleLangs = isBilingual ? langs : [selLang];
+  const anyPending = visibleLangs.some(lc => lc !== 'en' && getAlertTranslationForLang(primary, lc).pending);
+
+  let bodyHtml = '';
+  if (isBilingual) {
+    bodyHtml = `
+      <div id="home-alert-lang-panel" class="trans-preview-grid" role="region" aria-label="Bilingual active alert copy" data-active-lang="${selLang}">
+        ${langs.map(lc => renderAlertLangCardHtml(lc, getAlertTranslationForLang(primary, lc), 'data-alert-field')).join('')}
+      </div>
+    `;
+  } else {
+    const tr = getAlertTranslationForLang(primary, selLang);
+    const meta = getAlertLangMeta(selLang);
+    bodyHtml = `
+      <div id="home-alert-lang-panel" class="alert-lang-panel" role="tabpanel" lang="${meta.bcp47}" data-active-lang="${selLang}">
+        <div class="alert-lang-panel-head">
+          <span class="pill pill-blue">${meta.short}</span>
+          <strong>${escapeHtml(meta.label)}</strong>
+          ${tr.pending ? '<span class="trans-status-badge" data-trans-status="loading" style="margin-left:auto;">Translating…</span>' : ''}
+        </div>
+        <div class="trans-field">
+          <span class="trans-field-lbl">Headline</span>
+          <div class="trans-field-val alert-lang-headline" data-alert-field="headline">${escapeHtml(tr.headline)}</div>
+        </div>
+        <div class="trans-field">
+          <span class="trans-field-lbl">Long / Duty Message</span>
+          <div class="trans-field-val" data-alert-field="duty">${escapeHtml(tr.duty)}</div>
+        </div>
+        <div class="trans-field">
+          <span class="trans-field-lbl">Condensed / SMS Message</span>
+          <div class="trans-field-val" data-alert-field="personal">${escapeHtml(tr.personal)}</div>
+        </div>
+        ${tr.unavailable ? `<div class="trans-unavail-note">${escapeHtml(getTranslationUnavailableText())}</div>` : ''}
+      </div>
+    `;
+  }
+
+  box.classList.remove('hidden');
+  box.innerHTML = `
+    <div class="row-between">
+      <div>
+        <div class="row-gap">
+          <h2 class="section-title">Active Alert Broadcast${hasSecondary ? (isBilingual ? ' — Bilingual View' : ' — Multi-Language View') : ''}</h2>
+          <span class="pill ${isEx ? 'pill-ex' : 'pill-blue'}">${langs.length} ${langs.length === 1 ? 'Language' : 'Languages'}</span>
+          ${anyPending ? '<span class="trans-status-badge" data-trans-status="loading">Translating…</span>' : ''}
+        </div>
+        <div class="section-sub">${escapeHtml(primary.id)} · ${isBilingual ? 'English + second language broadcast copy' : 'Switch languages below to inspect recipient-facing translated alert copy'}</div>
+      </div>
+      <div class="row-gap">
+        <button class="btn btn-sm" type="button" onclick="openRecipientPreview('home')">Recipient Preview</button>
+        <button class="btn btn-sm" type="button" onclick="openAlertDetailDrawer('${escapeHtml(primary.id)}')">Full Alert Details</button>
+      </div>
+    </div>
+    ${!isBilingual ? `
+      <div id="home-alert-lang-tabs" class="lang-tab-row" role="tablist" aria-label="Active alert languages" onkeydown="handleLangTabKeydown(event, '#home-alert-lang-tabs')">
+        ${langs.map(lc => {
+          const lm = getAlertLangMeta(lc);
+          const active = lc === selLang;
+          return `<button class="lang-tab-btn ${active ? 'active' : ''}" type="button" role="tab" aria-selected="${active}" tabindex="${active ? '0' : '-1'}" data-alert-lang="${lc}" onclick="selectActiveAlertLang('${escapeHtml(primary.id)}','${lc}')">${escapeHtml(lm.nativeName)} <span class="lang-tab-code">${lm.short}</span></button>`;
+        }).join('')}
+      </div>
+    ` : ''}
+    ${bodyHtml}
+    ${hasSecondary ? `<div class="trans-preview-foot"><span class="trans-attribution">${escapeHtml(getTranslationAttributionText())}</span></div>` : ''}
+  `;
 }
 
 function setDegradedMode(on, silentLog, silentToast) {
@@ -1813,7 +2181,9 @@ function applyComposerScenario(sc) {
 
   syncTemplateSelectValue();
   renderComposerGroups();
+  renderComposerLanguages();
   updateComposerChecks();
+  updateTranslationPreview();
   syncComposerRail();
   renderComposerScenarioPicker();
   renderComposerInlineQrc();
@@ -2264,6 +2634,7 @@ function applyNamedExercise() {
   state.exerciseKind = 'named';
   state.exerciseName = name;
   renderExerciseIdentityUi();
+  updateTranslationPreview();
   appendEventsLog('EXERCISE', 'STARTEX — Named drill activated (Physical PA & Public SMS blocked).', true);
   saveOpsState();
   showToast(`Named exercise active: ${name} (Exercise Start logged)`);
@@ -2530,6 +2901,14 @@ function openLaunchModal(scId, customSc) {
     const st = getChannelState(ch);
     return `<span class="pill ${st.cls}">${name} · ${st.status}</span>`;
   }).join('');
+  const launchLangEl = document.getElementById('launch-lang-list');
+  if (launchLangEl) {
+    const scLangs = getScenarioLanguages(sc);
+    launchLangEl.innerHTML = scLangs.map(lc => {
+      const lm = getAlertLangMeta(lc);
+      return `<span class="pill pill-blue">${escapeHtml(lm.nativeName)} (${lm.short})</span>`;
+    }).join('');
+  }
 
   syncLaunchCount();
   openModal('modal-launch');
@@ -2600,9 +2979,16 @@ function executeScenarioLaunch() {
     return !ch || !getChannelState(ch).blocked;
   });
   closeModal('modal-launch');
+  const preset = SCENARIO_COMPOSER_PRESETS[sc.id];
+  const rawDuty = preset ? preset.duty : `For Sheppard AFB. ${sc.name} alert is in effect for ${sc.scope}. Follow official protective action guidance immediately until All Clear.`;
+  const rawPers = preset ? preset.personal : `For Sheppard AFB. ${sc.name}. Follow official protective action guidance until All Clear.`;
+  const exWrap = txt => (mode === 'EXERCISE' ? `${getExercisePrefix()} — ${txt} — ${getExercisePrefix()}` : txt);
   triggerActiveAlert({
     id: generateAlertId(),
     title: formatExerciseSubject(`For Sheppard AFB. ${sc.name}${add100 ? ' (100-Mile Ring)' : ''}`),
+    bodyDuty: exWrap(rawDuty),
+    bodyPersonal: exWrap(rawPers),
+    languages: getScenarioLanguages(sc),
     targets,
     category: mode === 'EXERCISE' ? 'Exercise' : sc.priority,
     mode,
@@ -2642,10 +3028,22 @@ function triggerActiveAlert(info) {
   const mode = info.mode || (state.exerciseMode ? 'EXERCISE' : 'LIVE');
   const cleanSubject = stripExerciseWrappers(info.title || '').replace(/^For Sheppard AFB\.\s*/i, '').trim();
   const isNamedEx = mode === 'EXERCISE' && state.exerciseKind === 'named' && String(state.exerciseName || '').trim().length > 0;
+  const languages = Array.isArray(info.languages) && info.languages.length
+    ? parseAlertLangCodes(info.languages)
+    : getAllOfferedLangCodes();
+  const bodyDuty = String(info.bodyDuty || info.duty || `For Sheppard AFB. ${cleanSubject || info.title}. Follow official protective action guidance immediately until All Clear.`).trim();
+  const bodyPersonal = String(info.bodyPersonal || info.personal || bodyDuty).trim();
+  const translations = info.translations || (window.AlertTranslations
+    ? window.AlertTranslations.buildAlertTranslationsBundle({ headline: info.title, duty: bodyDuty, personal: bodyPersonal }, languages)
+    : { en: { headline: info.title, duty: bodyDuty, personal: bodyPersonal } });
   const rec = {
     id: info.id || generateAlertId(),
     title: info.title,
     cleanSubject,
+    bodyDuty,
+    bodyPersonal,
+    languages,
+    translations,
     exerciseKind: mode === 'EXERCISE' ? state.exerciseKind : null,
     exerciseName: isNamedEx ? String(state.exerciseName).trim() : '',
     targets: info.targets,
@@ -2666,6 +3064,8 @@ function triggerActiveAlert(info) {
   recentAlerts.unshift({
     id: rec.id, title: rec.title, category: rec.category, author: getRole().name,
     sent: zuluNow(), targets: rec.targets, mode: rec.mode,
+    bodyDuty: rec.bodyDuty, bodyPersonal: rec.bodyPersonal,
+    languages: rec.languages.slice(), translations: rec.translations,
     status: rec.mode === 'EXERCISE' ? 'Exercise Active' : 'Active',
     pillCls: rec.mode === 'EXERCISE' ? 'pill-ex' : 'pill-p1-solid'
   });
@@ -2675,6 +3075,9 @@ function triggerActiveAlert(info) {
   renderBanners();
   refreshAll();
   saveOpsState();
+  if (rec.languages.length === 2) {
+    ensureAlertTranslationsAsync(rec, rec.languages);
+  }
   showToast(`Dispatched ${rec.mode} alert (${rec.id}) to ${rec.targets.toLocaleString()} recipients`);
 }
 
@@ -2794,9 +3197,18 @@ function applyComposerTemplate(t, opts) {
     const rZone = document.getElementById('rail-zone'); if (rZone) rZone.textContent = Array.from(state.composerGroups).join(' + ');
     renderComposerGroups();
   }
+  if (t.langs) {
+    const tplLangs = parseAlertLangCodes(t.langs);
+    const firstSec = tplLangs.find(lc => lc !== 'en') || 'none';
+    setComposerSecondLanguage(firstSec, { skipPreview: true, skipSave: true });
+  } else {
+    setComposerSecondLanguage('none', { skipPreview: true, skipSave: true });
+  }
   document.getElementById('comp-verify-chk').checked = false;
   syncTemplateSelectValue();
+  renderComposerLanguages();
   updateComposerChecks();
+  updateTranslationPreview();
   syncComposerRail();
   renderComposerScenarioPicker();
   renderComposerInlineQrc();
@@ -2826,7 +3238,9 @@ function loadCapDraft(capId) {
   state.composerTargets = c.targets;
   document.getElementById('comp-verify-chk').checked = false;
   syncTemplateSelectValue();
+  renderComposerLanguages();
   updateComposerChecks();
+  updateTranslationPreview();
   syncComposerRail();
   renderComposerScenarioPicker();
   renderComposerInlineQrc();
@@ -2920,14 +3334,199 @@ function updateComposerChecks() {
 function insertProtectiveAction() {
   const ta = document.getElementById('comp-msg-duty');
   ta.value = `${ta.value.trim()} Shelter in place immediately and await further instructions.`;
-  updateComposerChecks(); syncComposerRail();
+  updateComposerChecks(); updateTranslationPreview(); syncComposerRail();
+}
+
+function normalizeSecondLangCode(code) {
+  const sec = (window.AlertTranslations && window.AlertTranslations.SECONDARY_CODES) || ['de', 'ja', 'ko', 'it', 'es'];
+  const lc = String(code || '').trim().toLowerCase();
+  return sec.includes(lc) ? lc : 'none';
+}
+
+function getSelectedComposerLanguages() {
+  const sel = document.getElementById('comp-trans-sel');
+  if (sel && sel.value) {
+    const domVal = normalizeSecondLangCode(sel.value);
+    if (domVal !== state.composerSecondLang) {
+      state.composerSecondLang = domVal;
+      state.composerLanguages = domVal === 'none' ? new Set(['en']) : new Set(['en', domVal]);
+    }
+  }
+  const sec = normalizeSecondLangCode(state.composerSecondLang);
+  return sec === 'none' ? ['en'] : ['en', sec];
+}
+
+function setComposerSecondLanguage(code, opts) {
+  const norm = normalizeSecondLangCode(code);
+  state.composerSecondLang = norm;
+  state.composerLanguages = norm === 'none' ? new Set(['en']) : new Set(['en', norm]);
+  const sel = document.getElementById('comp-trans-sel');
+  if (sel) sel.value = norm;
+  if (!opts || !opts.skipPreview) updateTranslationPreview();
+  if (!opts || !opts.skipSave) scheduleSaveOpsState();
+}
+
+function renderComposerLanguages() {
+  const sel = document.getElementById('comp-trans-sel');
+  if (!sel) return;
+  const norm = normalizeSecondLangCode(state.composerSecondLang);
+  state.composerSecondLang = norm;
+  state.composerLanguages = norm === 'none' ? new Set(['en']) : new Set(['en', norm]);
+  sel.value = norm;
+}
+
+function onComposerSecondLangChange() {
+  const sel = document.getElementById('comp-trans-sel');
+  if (!sel) return;
+  setComposerSecondLanguage(sel.value);
+}
+
+function getComposerMessageSnapshot() {
+  const rawHead = ((document.getElementById('comp-headline') || {}).value || '').trim();
+  const rawDuty = ((document.getElementById('comp-msg-duty') || {}).value || '').trim();
+  const rawPers = ((document.getElementById('comp-msg-personal') || {}).value || rawDuty).trim();
+  const isEx = !!state.exerciseMode;
+  const pfx = isEx ? getExercisePrefix() : '';
+  return {
+    rawHeadline: rawHead,
+    rawDuty,
+    rawPersonal: rawPers,
+    headline: isEx && rawHead ? formatExerciseSubject(rawHead) : rawHead,
+    duty: isEx && rawDuty ? `${pfx} — ${rawDuty} — ${pfx}` : rawDuty,
+    personal: isEx && rawPers ? `${pfx} — ${rawPers} — ${pfx}` : rawPers
+  };
+}
+
+function renderComposerPreviewHtml(box, secondLang, bundle, isLoading) {
+  const secMeta = getAlertLangMeta(secondLang);
+  const enTr = (bundle && bundle.en) || { headline: '', duty: '', personal: '' };
+  const secTr = (bundle && bundle[secondLang]) || { headline: '', duty: '', personal: '', pending: isLoading, unavailable: false };
+  const showLoading = Boolean(isLoading || secTr.pending);
+
+  box.classList.remove('hidden');
+  box.innerHTML = `
+    <div class="trans-preview-head">
+      <strong>Live Bilingual Alert Preview</strong>
+      <div class="row-gap" style="gap:6px;">
+        ${showLoading ? '<span class="trans-status-badge" data-trans-status="loading">Translating…</span>' : ''}
+        <span class="pill pill-blue">English + ${escapeHtml(secMeta.nativeName)} (${secMeta.short})</span>
+      </div>
+    </div>
+    <div class="trans-preview-grid">
+      <article class="trans-preview-card" data-preview-lang="en" lang="en-US">
+        <div class="trans-preview-card-head">
+          <span class="pill pill-blue">EN</span>
+          <strong>English (US)</strong>
+        </div>
+        <div class="trans-field">
+          <span class="trans-field-lbl">Headline</span>
+          <div class="trans-field-val trans-preview-headline" data-preview-field="headline">${escapeHtml(enTr.headline)}</div>
+        </div>
+        <div class="trans-field">
+          <span class="trans-field-lbl">Long / Duty Body</span>
+          <div class="trans-field-val" data-preview-field="duty">${escapeHtml(enTr.duty)}</div>
+        </div>
+        <div class="trans-field">
+          <span class="trans-field-lbl">Condensed / SMS Body</span>
+          <div class="trans-field-val" data-preview-field="personal">${escapeHtml(enTr.personal)}</div>
+        </div>
+      </article>
+      <article class="trans-preview-card" data-preview-lang="${secondLang}" lang="${secMeta.bcp47}">
+        <div class="trans-preview-card-head">
+          <span class="pill pill-blue">${secMeta.short}</span>
+          <strong>${escapeHtml(secMeta.label)}</strong>
+        </div>
+        <div class="trans-field">
+          <span class="trans-field-lbl">Headline</span>
+          <div class="trans-field-val trans-preview-headline" data-preview-field="headline">${escapeHtml(secTr.headline)}</div>
+        </div>
+        <div class="trans-field">
+          <span class="trans-field-lbl">Long / Duty Body</span>
+          <div class="trans-field-val" data-preview-field="duty">${escapeHtml(secTr.duty)}</div>
+        </div>
+        <div class="trans-field">
+          <span class="trans-field-lbl">Condensed / SMS Body</span>
+          <div class="trans-field-val" data-preview-field="personal">${escapeHtml(secTr.personal)}</div>
+        </div>
+        ${secTr.unavailable ? `<div class="trans-unavail-note">${escapeHtml(getTranslationUnavailableText())}</div>` : ''}
+      </article>
+    </div>
+    <div class="trans-preview-foot">
+      <span class="trans-attribution">${escapeHtml(getTranslationAttributionText())}</span>
+    </div>
+  `;
+}
+
+function scheduleTranslationPreview() {
+  clearTimeout(state._compPreviewTimer);
+  const langs = getSelectedComposerLanguages();
+  const box = document.getElementById('comp-trans-preview');
+  if (langs.length < 2) {
+    if (box) { box.classList.add('hidden'); box.innerHTML = ''; }
+    return;
+  }
+  const secondLang = langs[1];
+  const snap = getComposerMessageSnapshot();
+  if (box && window.AlertTranslations) {
+    const cached = window.AlertTranslations.buildAlertTranslationsBundle(
+      { headline: snap.headline, duty: snap.duty, personal: snap.personal },
+      ['en', secondLang]
+    );
+    if (!cached[secondLang].pending) {
+      state._compPreviewBundle = cached;
+      renderComposerPreviewHtml(box, secondLang, cached, false);
+      return;
+    }
+    renderComposerPreviewHtml(box, secondLang, cached, true);
+  }
+  state._compPreviewTimer = setTimeout(() => {
+    updateTranslationPreview();
+  }, 400);
 }
 
 function updateTranslationPreview() {
-  const v = document.getElementById('comp-trans-sel').value;
-  const b = document.getElementById('comp-trans-preview');
-  b.classList.toggle('hidden', v === 'none');
-  if (v !== 'none') b.textContent = TRANSLATIONS[v] || '';
+  clearTimeout(state._compPreviewTimer);
+  const box = document.getElementById('comp-trans-preview');
+  if (!box) return;
+  const langs = getSelectedComposerLanguages();
+  if (langs.length < 2) {
+    state._compPreviewSeq += 1;
+    state._compPreviewBundle = null;
+    box.classList.add('hidden');
+    box.innerHTML = '';
+    return;
+  }
+  const secondLang = langs[1];
+  const snap = getComposerMessageSnapshot();
+  if (!snap.headline && !snap.duty && !snap.personal) {
+    box.classList.add('hidden');
+    box.innerHTML = '';
+    return;
+  }
+  const syncBundle = window.AlertTranslations
+    ? window.AlertTranslations.buildAlertTranslationsBundle({ headline: snap.headline, duty: snap.duty, personal: snap.personal }, ['en', secondLang])
+    : { en: { headline: snap.headline, duty: snap.duty, personal: snap.personal } };
+
+  const isPending = Boolean(syncBundle[secondLang] && syncBundle[secondLang].pending);
+  renderComposerPreviewHtml(box, secondLang, syncBundle, isPending);
+  if (!isPending) {
+    state._compPreviewBundle = syncBundle;
+    return;
+  }
+
+  const reqSeq = ++state._compPreviewSeq;
+  if (window.AlertTranslations && window.AlertTranslations.buildAlertTranslationsBundleAsync) {
+    window.AlertTranslations
+      .buildAlertTranslationsBundleAsync({ headline: snap.headline, duty: snap.duty, personal: snap.personal }, ['en', secondLang])
+      .then(bundle => {
+        if (reqSeq !== state._compPreviewSeq) return;
+        const curLangs = getSelectedComposerLanguages();
+        if (curLangs[1] !== secondLang) return;
+        state._compPreviewBundle = bundle;
+        const curBox = document.getElementById('comp-trans-preview');
+        if (curBox) renderComposerPreviewHtml(curBox, secondLang, bundle, false);
+      });
+  }
 }
 
 function toggleScheduleInput() {
@@ -3067,6 +3666,70 @@ function submitComposer() {
   document.getElementById('send-conf-msg').textContent = state.exerciseMode ? `${getExercisePrefix()} — ${dutyMsg}` : dutyMsg;
   document.getElementById('send-conf-ov-note').classList.toggle('hidden', !state.composerOverride);
 
+  // Populate Send Confirmation bilingual summary & translated preview (ARC-264)
+  const snap = getComposerMessageSnapshot();
+  const selLangs = getSelectedComposerLanguages();
+  const secLangs = selLangs.filter(c => c !== 'en');
+  const langCntEl = document.getElementById('send-conf-lang-count');
+  const langPillsEl = document.getElementById('send-conf-lang-pills');
+  const langTransEl = document.getElementById('send-conf-translations');
+  if (langCntEl) {
+    langCntEl.textContent = secLangs.length
+      ? `Bilingual (English + ${getAlertLangMeta(secLangs[0]).nativeName})`
+      : 'English (US) only';
+  }
+  if (langPillsEl) {
+    langPillsEl.innerHTML = selLangs.map(code => {
+      const lm = getAlertLangMeta(code);
+      return `<span class="pill pill-blue">${escapeHtml(lm.nativeName)} (${lm.short})</span>`;
+    }).join('');
+  }
+  state._pendingSendBundle = null;
+  if (langTransEl) {
+    if (secLangs.length === 0) {
+      langTransEl.classList.add('hidden');
+      langTransEl.innerHTML = '';
+    } else {
+      const renderSendConfList = (bundle, isLoading) => {
+        langTransEl.classList.remove('hidden');
+        langTransEl.innerHTML = selLangs.map(code => {
+          const lm = getAlertLangMeta(code);
+          const tr = (bundle && bundle[code]) || { headline: '', duty: '', personal: '', pending: isLoading, unavailable: false };
+          return `
+            <div class="send-conf-trans-item" data-confirm-lang="${code}" lang="${lm.bcp47}">
+              <div class="send-conf-trans-head">
+                <span class="pill pill-blue">${lm.short}</span>
+                <strong>${escapeHtml(lm.label)}</strong>
+                ${code !== 'en' && (isLoading || tr.pending) ? '<span class="trans-status-badge" data-trans-status="loading" style="margin-left:auto;">Translating…</span>' : ''}
+              </div>
+              <div class="send-conf-trans-title" data-confirm-field="headline">${escapeHtml(tr.headline)}</div>
+              <div class="send-conf-trans-body" data-confirm-field="duty">${escapeHtml(tr.duty)}</div>
+              ${code !== 'en' && tr.unavailable ? `<div class="trans-unavail-note">${escapeHtml(getTranslationUnavailableText())}</div>` : ''}
+            </div>
+          `;
+        }).join('') + `<div class="trans-attribution">${escapeHtml(getTranslationAttributionText())}</div>`;
+      };
+
+      const syncBundle = window.AlertTranslations
+        ? window.AlertTranslations.buildAlertTranslationsBundle({ headline: snap.headline, duty: snap.duty, personal: snap.personal }, selLangs)
+        : {};
+      const needFetch = secLangs.some(c => syncBundle[c] && syncBundle[c].pending);
+      renderSendConfList(syncBundle, needFetch);
+      if (!needFetch) {
+        state._pendingSendBundle = syncBundle;
+      } else if (window.AlertTranslations && window.AlertTranslations.buildAlertTranslationsBundleAsync) {
+        const seq = ++state._sendConfSeq;
+        window.AlertTranslations
+          .buildAlertTranslationsBundleAsync({ headline: snap.headline, duty: snap.duty, personal: snap.personal }, selLangs)
+          .then(resolved => {
+            if (seq !== state._sendConfSeq) return;
+            state._pendingSendBundle = resolved;
+            renderSendConfList(resolved, false);
+          });
+      }
+    }
+  }
+
   const goBtn = document.getElementById('send-conf-go-btn');
   goBtn.textContent = mode === 'now' ? (state.exerciseMode ? 'Confirm & Send EXERCISE' : 'Confirm & Send') : (mode === 'later' ? 'Confirm & Schedule' : 'Confirm & Save Recurring');
   goBtn.className = (state.exerciseMode ? 'btn btn-ex' : (state.composerPriority === 'Life Safety' ? 'btn btn-p1' : (state.composerPriority === 'Urgent' ? 'btn btn-p2' : 'btn btn-primary'))) + ' btn-safety';
@@ -3103,9 +3766,19 @@ function confirmComposerSend() {
     showToast(`Saved recurring alert "${title}"`);
     return;
   }
+  const snap = getComposerMessageSnapshot();
+  const selLangs = getSelectedComposerLanguages();
+  const translations = state._pendingSendBundle || (window.AlertTranslations
+    ? window.AlertTranslations.buildAlertTranslationsBundle({ headline: snap.headline || title, duty: snap.duty, personal: snap.personal }, selLangs)
+    : undefined);
+  state._pendingSendBundle = null;
   triggerActiveAlert({
     id: generateAlertId(),
     title,
+    bodyDuty: snap.duty,
+    bodyPersonal: snap.personal,
+    languages: selLangs,
+    translations,
     targets: net,
     category: state.exerciseMode ? 'Exercise' : state.composerPriority,
     mode: state.exerciseMode ? 'EXERCISE' : 'LIVE',
@@ -3118,7 +3791,18 @@ function confirmComposerSend() {
 
 function saveComposerDraft() {
   const title = document.getElementById('comp-headline').value.trim() || 'Untitled Draft';
-  drafts.unshift({ id: `DR-${Date.now()}`, title, source: 'Manual', author: getRole().name, targets: state.composerTargets, created: zuluNow(), priority: state.composerPriority, duty: document.getElementById('comp-msg-duty').value, personal: document.getElementById('comp-msg-personal').value });
+  drafts.unshift({
+    id: `DR-${Date.now()}`,
+    title,
+    source: 'Manual',
+    author: getRole().name,
+    targets: state.composerTargets,
+    created: zuluNow(),
+    priority: state.composerPriority,
+    languages: getSelectedComposerLanguages(),
+    duty: document.getElementById('comp-msg-duty').value,
+    personal: document.getElementById('comp-msg-personal').value
+  });
   state.hasOperationalChanges = true;
   state.composerDirty = false;
   renderDrafts();
@@ -3614,8 +4298,16 @@ function resumeDraft(id) {
   document.getElementById('comp-msg-duty').value = d.duty;
   document.getElementById('comp-msg-personal').value = d.personal;
   state.composerTargets = d.targets;
+  if (Array.isArray(d.languages) && d.languages.length) {
+    const firstSec = parseAlertLangCodes(d.languages).find(lc => lc !== 'en') || 'none';
+    setComposerSecondLanguage(firstSec, { skipPreview: true, skipSave: true });
+  } else {
+    setComposerSecondLanguage('none', { skipPreview: true, skipSave: true });
+  }
   syncTemplateSelectValue();
+  renderComposerLanguages();
   updateComposerChecks();
+  updateTranslationPreview();
   syncComposerRail();
   renderComposerScenarioPicker();
   renderComposerInlineQrc();
@@ -3829,18 +4521,23 @@ function renderTemplates() {
     const safeName = escapeHtml(t.name);
     const safeDuty = escapeHtml(String(t.duty || '').slice(0, 74));
     const safePrio = escapeHtml(t.priority);
-    const safeLangs = escapeHtml(t.langs);
     const safeAuthor = escapeHtml(t.author);
     const pillCls = t.priority === 'Life Safety' ? 'pill-p1' : (t.priority === 'Urgent' ? 'pill-p2' : 'pill-blue');
+    const langCodes = parseAlertLangCodes(t.langs);
+    const langBtnsHtml = langCodes.map(lc => {
+      const lm = getAlertLangMeta(lc);
+      return `<button class="tpl-lang-pill" type="button" data-tpl-id="${safeId}" data-tpl-lang="${lc}" aria-label="Preview ${escapeHtml(lm.label)} translation for ${safeName}" onclick="openTemplateTranslationsDrawer(this.dataset.tplId, this.dataset.tplLang)">${lm.short}</button>`;
+    }).join('');
     return `
       <tr>
         <td><strong>${safeName}</strong><div class="muted">${safeDuty}…</div></td>
         <td><span class="pill ${pillCls}">${safePrio}</span></td>
-        <td class="muted">${safeLangs}</td>
+        <td><div class="tpl-lang-list" role="group" aria-label="Template languages">${langBtnsHtml}</div></td>
         <td class="muted">${safeAuthor}</td>
         <td>
           <div class="row-gap">
             <button class="btn btn-primary btn-sm" type="button" data-tpl-id="${safeId}" onclick="useTemplateFromView(this.dataset.tplId)">Use Template</button>
+            <button class="btn btn-sm" type="button" data-tpl-id="${safeId}" onclick="openTemplateTranslationsDrawer(this.dataset.tplId)">Translations</button>
             <button class="btn btn-sm" type="button" data-tpl-id="${safeId}" onclick="exportTemplate(this.dataset.tplId)">Export</button>
           </div>
         </td>
@@ -3848,9 +4545,108 @@ function renderTemplates() {
     `;
   }).join('');
 }
+
+function openTemplateTranslationsDrawer(id, initialLang, showAllLangs) {
+  const t = templates.find(x => x.id === id);
+  if (!t) return;
+  const listedLangs = parseAlertLangCodes(t.langs);
+  const displayLangs = showAllLangs ? getAllOfferedLangCodes() : listedLangs;
+  const activeLang = (initialLang && displayLangs.includes(initialLang)) ? initialLang : (displayLangs[1] || displayLangs[0] || 'en');
+  const seq = ((state._detailDrawerState && state._detailDrawerState.seq) || 0) + 1;
+  state._detailDrawerState = { type: 'template', id: t.id, lang: activeLang, showAll: !!showAllLangs, seq };
+
+  const renderDrawerContent = bundle => {
+    const tr = (bundle && bundle[activeLang]) || (bundle && bundle.en) || { headline: t.name, duty: t.duty, personal: t.personal || t.duty };
+    const meta = getAlertLangMeta(activeLang);
+    const safeId = escapeHtml(t.id);
+    const hasSecondary = displayLangs.length > 1 || activeLang !== 'en';
+
+    document.getElementById('detail-drawer-title').textContent = t.name;
+    document.getElementById('detail-drawer-sub').textContent = `${t.priority} · Template Languages: ${escapeHtml(t.langs || 'EN')} · ${t.author}`;
+    document.getElementById('detail-drawer-body').innerHTML = `
+      <div class="stack">
+        <div class="row-between">
+          <span class="field-label" style="margin-bottom:0;">Template Translations</span>
+          ${listedLangs.length < getAllOfferedLangCodes().length
+            ? `<button class="btn btn-sm" type="button" onclick="openTemplateTranslationsDrawer('${safeId}', '${activeLang}', ${!showAllLangs})">${showAllLangs ? 'Listed Languages Only' : 'Preview All 6 Languages'}</button>`
+            : ''}
+        </div>
+        <div id="detail-lang-tabs" class="lang-tab-row" role="tablist" aria-label="Template translation languages" onkeydown="handleLangTabKeydown(event, '#detail-lang-tabs')">
+          ${displayLangs.map(lc => {
+            const lm = getAlertLangMeta(lc);
+            const active = lc === activeLang;
+            return `<button class="lang-tab-btn ${active ? 'active' : ''}" type="button" role="tab" aria-selected="${active}" tabindex="${active ? '0' : '-1'}" data-detail-lang="${lc}" onclick="openTemplateTranslationsDrawer('${safeId}', '${lc}', ${!!showAllLangs})">${escapeHtml(lm.nativeName)} <span class="lang-tab-code">${lm.short}</span></button>`;
+          }).join('')}
+        </div>
+        <div id="detail-lang-panel" class="alert-lang-panel" role="tabpanel" lang="${meta.bcp47}" data-active-lang="${activeLang}">
+          <div class="alert-lang-panel-head">
+            <span class="pill pill-blue">${meta.short}</span>
+            <strong>${escapeHtml(meta.label)}</strong>
+            ${tr.pending ? '<span class="trans-status-badge" data-trans-status="loading" style="margin-left:auto;">Translating…</span>' : ''}
+          </div>
+          <div class="trans-field">
+            <span class="trans-field-lbl">Template Headline</span>
+            <div class="trans-field-val alert-lang-headline" data-detail-field="headline">${escapeHtml(tr.headline)}</div>
+          </div>
+          <div class="trans-field">
+            <span class="trans-field-lbl">Long / Duty Message</span>
+            <div class="trans-field-val" data-detail-field="duty">${escapeHtml(tr.duty)}</div>
+          </div>
+          <div class="trans-field">
+            <span class="trans-field-lbl">Condensed / SMS Message</span>
+            <div class="trans-field-val" data-detail-field="personal">${escapeHtml(tr.personal)}</div>
+          </div>
+          ${tr.unavailable ? `<div class="trans-unavail-note">${escapeHtml(getTranslationUnavailableText())}</div>` : ''}
+        </div>
+        ${hasSecondary ? `<div class="trans-attribution">${escapeHtml(getTranslationAttributionText())}</div>` : ''}
+        <div class="row-gap">
+          <button class="btn btn-primary btn-sm" type="button" onclick="closeDrawer('drawer-detail'); useTemplateFromView('${safeId}')">Load Into Composer</button>
+        </div>
+      </div>
+    `;
+  };
+
+  const syncBundle = window.AlertTranslations
+    ? window.AlertTranslations.buildAlertTranslationsBundle({ headline: t.name, duty: t.duty, personal: t.personal || t.duty }, displayLangs)
+    : { en: { headline: t.name, duty: t.duty, personal: t.personal || t.duty } };
+  renderDrawerContent(syncBundle);
+  openDrawer('drawer-detail');
+
+  if (activeLang !== 'en' && syncBundle[activeLang] && syncBundle[activeLang].pending && window.AlertTranslations && window.AlertTranslations.buildAlertTranslationsBundleAsync) {
+    window.AlertTranslations
+      .buildAlertTranslationsBundleAsync({ headline: t.name, duty: t.duty, personal: t.personal || t.duty }, ['en', activeLang])
+      .then(resolved => {
+        if (!state._detailDrawerState || state._detailDrawerState.type !== 'template' || state._detailDrawerState.seq !== seq) return;
+        renderDrawerContent({ ...syncBundle, ...resolved });
+      });
+  }
+}
+
+function renderTemplateModalLangs() {
+  const box = document.getElementById('mtpl-lang-chips');
+  if (!box) return;
+  const langs = (window.AlertTranslations && window.AlertTranslations.LANGUAGES) || [];
+  box.innerHTML = langs.map(l => {
+    if (l.alwaysOn) {
+      return `<button class="chip-toggle lang-chip active lang-chip-locked" type="button" data-mtpl-lang="en" aria-pressed="true" aria-disabled="true">English (EN)</button>`;
+    }
+    const on = state.templateModalLangs.has(l.code);
+    return `<button class="chip-toggle lang-chip ${on ? 'active' : ''}" type="button" data-mtpl-lang="${l.code}" aria-pressed="${on}" onclick="toggleTemplateModalLang('${l.code}')">${escapeHtml(l.nativeName)} (${l.short})</button>`;
+  }).join('');
+}
+
+function toggleTemplateModalLang(code) {
+  if (!code || code === 'en') return;
+  if (state.templateModalLangs.has(code)) state.templateModalLangs.delete(code);
+  else state.templateModalLangs.add(code);
+  renderTemplateModalLangs();
+}
+
 function openTemplateEditor() {
   const err = document.getElementById('mtpl-error');
   if (err) { err.textContent = ''; err.classList.add('hidden'); }
+  state.templateModalLangs = new Set(['en']);
+  renderTemplateModalLangs();
   openModal('modal-template');
 }
 function saveTemplate() {
@@ -3861,7 +4657,10 @@ function saveTemplate() {
     showToast('Enter template name and message');
     return;
   }
-  templates.unshift({ id: 'TPL-' + Date.now(), name, priority: document.getElementById('mtpl-prio').value, langs: 'EN', author: getRole().name, duty, personal: document.getElementById('mtpl-pers').value.trim() || duty });
+  const langsFormatted = window.AlertTranslations
+    ? window.AlertTranslations.formatLangCodesList(Array.from(state.templateModalLangs))
+    : 'EN';
+  templates.unshift({ id: 'TPL-' + Date.now(), name, priority: document.getElementById('mtpl-prio').value, langs: langsFormatted, author: getRole().name, duty, personal: document.getElementById('mtpl-pers').value.trim() || duty });
   document.getElementById('mtpl-name').value = '';
   document.getElementById('mtpl-duty').value = '';
   document.getElementById('mtpl-pers').value = '';
@@ -4071,11 +4870,84 @@ function openUserDrawer(id) {
   document.getElementById('detail-drawer-body').innerHTML = `<div class="card-subtle stack-sm"><div class="row-between"><span class="muted">Role</span><strong>${u.role}</strong></div><div class="row-between"><span class="muted">Device</span><strong>${u.deviceLabel}</strong></div><div class="row-between"><span class="muted">Location Mode</span><strong>${u.loc}</strong></div><div class="row-between"><span class="muted">Notes</span><strong>${u.note}</strong></div></div>`;
   openDrawer('drawer-detail');
 }
-function openAlertDetailDrawer(id) {
-  const a = recentAlerts.find(x => x.id === id); if (!a) return;
+function openAlertDetailDrawer(id, selectedLang) {
+  const a = recentAlerts.find(x => x.id === id) || state.activeAlerts.find(x => x.id === id);
+  if (!a) return;
+  const activeMatch = state.activeAlerts.find(x => x.id === id);
+  const src = activeMatch || a;
+  const langs = getAlertLanguages(src);
+  hydrateAlertTranslations(src, langs);
+  const curLang = (selectedLang && langs.includes(selectedLang)) ? selectedLang : (langs[0] || 'en');
+  state._detailDrawerState = { type: 'alert', id: a.id, lang: curLang };
+  const safeId = escapeHtml(a.id);
+  const isBilingual = langs.length === 2;
+  const hasSecondary = langs.length > 1;
+  if (isBilingual) {
+    ensureAlertTranslationsAsync(src, langs);
+  } else if (curLang !== 'en') {
+    ensureAlertTranslationsAsync(src, ['en', curLang]);
+  }
+
+  let panelHtml = '';
+  if (isBilingual) {
+    panelHtml = `
+      <div id="detail-lang-panel" class="stack-sm" data-active-lang="${curLang}">
+        ${langs.map(lc => renderAlertLangCardHtml(lc, getAlertTranslationForLang(src, lc), 'data-detail-field')).join('')}
+      </div>
+    `;
+  } else {
+    const tr = getAlertTranslationForLang(src, curLang);
+    const meta = getAlertLangMeta(curLang);
+    panelHtml = `
+      <div id="detail-lang-panel" class="alert-lang-panel" role="tabpanel" lang="${meta.bcp47}" data-active-lang="${curLang}">
+        <div class="alert-lang-panel-head">
+          <span class="pill pill-blue">${meta.short}</span>
+          <strong>${escapeHtml(meta.label)}</strong>
+          ${tr.pending ? '<span class="trans-status-badge" data-trans-status="loading" style="margin-left:auto;">Translating…</span>' : ''}
+        </div>
+        <div class="trans-field">
+          <span class="trans-field-lbl">Headline</span>
+          <div class="trans-field-val alert-lang-headline" data-detail-field="headline">${escapeHtml(tr.headline)}</div>
+        </div>
+        <div class="trans-field">
+          <span class="trans-field-lbl">Long / Duty Message</span>
+          <div class="trans-field-val" data-detail-field="duty">${escapeHtml(tr.duty)}</div>
+        </div>
+        <div class="trans-field">
+          <span class="trans-field-lbl">Condensed / SMS Message</span>
+          <div class="trans-field-val" data-detail-field="personal">${escapeHtml(tr.personal)}</div>
+        </div>
+        ${tr.unavailable ? `<div class="trans-unavail-note">${escapeHtml(getTranslationUnavailableText())}</div>` : ''}
+      </div>
+    `;
+  }
+
   document.getElementById('detail-drawer-title').textContent = a.title;
-  document.getElementById('detail-drawer-sub').textContent = `${a.id} · ${a.sent}`;
-  document.getElementById('detail-drawer-body').innerHTML = `<div class="card-subtle stack-sm"><div class="row-between"><span class="muted">Author</span><strong>${a.author}</strong></div><div class="row-between"><span class="muted">Targeted</span><strong>${a.targets.toLocaleString()}</strong></div><div class="row-between"><span class="muted">Status</span><span class="pill ${a.pillCls}">${a.status}</span></div></div>`;
+  document.getElementById('detail-drawer-sub').textContent = `${a.id} · ${a.sent || 'Active'} · ${langs.length} ${langs.length === 1 ? 'Language' : 'Languages'}`;
+  document.getElementById('detail-drawer-body').innerHTML = `
+    <div class="stack">
+      <div class="card-subtle stack-sm">
+        <div class="row-between"><span class="muted">Author</span><strong>${escapeHtml(a.author || getRole().name)}</strong></div>
+        <div class="row-between"><span class="muted">Targeted</span><strong>${Number(a.targets || 0).toLocaleString()}</strong></div>
+        <div class="row-between"><span class="muted">Status</span><span class="pill ${a.pillCls || 'pill-blue'}">${escapeHtml(a.status || 'Active')}</span></div>
+        <div class="row-between"><span class="muted">Languages</span><strong>${langs.map(c => getAlertLangMeta(c).short).join(', ')}</strong></div>
+      </div>
+      <div class="stack-sm">
+        <span class="field-label" style="margin-bottom:0;">Dispatched Alert ${hasSecondary ? 'Translations' : 'Copy'}</span>
+        ${!isBilingual && langs.length > 1 ? `
+          <div id="detail-lang-tabs" class="lang-tab-row" role="tablist" aria-label="Dispatched alert languages" onkeydown="handleLangTabKeydown(event, '#detail-lang-tabs')">
+            ${langs.map(lc => {
+              const lm = getAlertLangMeta(lc);
+              const active = lc === curLang;
+              return `<button class="lang-tab-btn ${active ? 'active' : ''}" type="button" role="tab" aria-selected="${active}" tabindex="${active ? '0' : '-1'}" data-detail-lang="${lc}" onclick="openAlertDetailDrawer('${safeId}', '${lc}')">${escapeHtml(lm.nativeName)} <span class="lang-tab-code">${lm.short}</span></button>`;
+            }).join('')}
+          </div>
+        ` : ''}
+        ${panelHtml}
+        ${hasSecondary ? `<div class="trans-attribution">${escapeHtml(getTranslationAttributionText())}</div>` : ''}
+      </div>
+    </div>
+  `;
   openDrawer('drawer-detail');
 }
 function toggleOverflow(ev, id) { ev.stopPropagation(); const m = document.getElementById(id); const w = m.classList.contains('open'); closeOverflows(); if (!w) m.classList.add('open'); }
@@ -6231,37 +7103,206 @@ function toSpokenBuildingText(str) {
     .replace(/\b(?:Bldg\.?|Building)\s+420\b/gi, 'Building Four Twenty');
 }
 
+function renderRecipientPreviewLanguage(langCode) {
+  const ctx = rpState.context;
+  if (!ctx) return;
+  const langs = ctx.languages && ctx.languages.length ? ctx.languages : ['en'];
+  const code = langs.includes(langCode) ? langCode : langs[0];
+  ctx.activeLang = code;
+  if (!ctx.paScripts) ctx.paScripts = {};
+  const meta = getAlertLangMeta(code);
+  const tr = (ctx.bundle && ctx.bundle[code]) || ctx.bundle.en || { headline: ctx.headlineEn, duty: ctx.dutyEn, personal: ctx.persEn };
+
+  const applySurfaces = (curTr, paText, isLoading, isUnavailable) => {
+    let headline, dutyText, persText, tvHeadline, paScript;
+    if (code === 'en') {
+      const visualTitle = toVisualBuildingText(ctx.rawTitle);
+      const visualDuty = toVisualBuildingText(ctx.rawDuty);
+      const visualPers = toVisualBuildingText(ctx.rawPers);
+      const spokenDuty = toSpokenBuildingText(ctx.rawDuty);
+      headline = ctx.isEx ? `EXERCISE — ${visualTitle} — EXERCISE` : visualTitle;
+      tvHeadline = visualTitle;
+      dutyText = ctx.isEx ? `EXERCISE — ${visualDuty} — EXERCISE` : visualDuty;
+      persText = ctx.isEx ? `EXERCISE — ${visualPers} — EXERCISE` : visualPers;
+      paScript = ctx.isEx
+        ? `Exercise, exercise, exercise. Attention, attention. ${spokenDuty} Exercise, exercise, exercise.`
+        : `Attention, attention. ${spokenDuty}`;
+    } else {
+      headline = curTr.headline;
+      tvHeadline = curTr.headline;
+      dutyText = curTr.duty;
+      persText = curTr.personal || curTr.duty;
+      paScript = paText || (window.AlertTranslations && window.AlertTranslations.buildPaScriptForLang
+        ? window.AlertTranslations.buildPaScriptForLang(ctx.rawDuty, code, ctx.isEx)
+        : dutyText);
+    }
+
+    const tabBar = document.getElementById('rp-lang-tabs');
+    if (tabBar) {
+      tabBar.innerHTML = langs.map(lc => {
+        const lm = getAlertLangMeta(lc);
+        const active = lc === code;
+        return `<button class="lang-tab-btn ${active ? 'active' : ''}" type="button" role="tab" aria-selected="${active}" tabindex="${active ? '0' : '-1'}" data-rp-lang="${lc}" onclick="selectRecipientPreviewLanguage('${lc}')">${escapeHtml(lm.nativeName)} <span class="lang-tab-code">${lm.short}</span></button>`;
+      }).join('');
+      tabBar.setAttribute('onkeydown', "handleLangTabKeydown(event, '#rp-lang-tabs')");
+    }
+
+    const statusEl = document.getElementById('rp-trans-status');
+    if (statusEl) statusEl.classList.toggle('hidden', !isLoading);
+
+    const attrEl = document.getElementById('rp-trans-attribution');
+    if (attrEl) {
+      const showAttr = langs.length > 1 || code !== 'en';
+      attrEl.classList.toggle('hidden', !showAttr);
+      attrEl.textContent = (code !== 'en' && isUnavailable)
+        ? `${getTranslationAttributionText()} · ${getTranslationUnavailableText()}`
+        : getTranslationAttributionText();
+    }
+
+    const setLangText = (id, text) => {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.textContent = text;
+      el.setAttribute('lang', meta.bcp47);
+    };
+
+    setLangText('rp-desk-headline', headline);
+    setLangText('rp-desk-body', dutyText);
+    setLangText('rp-phone-headline', headline);
+    setLangText('rp-phone-body', persText);
+    setLangText('rp-tv-headline', tvHeadline);
+    setLangText('rp-tv-body', dutyText);
+    stopPaAudioPreview();
+    setLangText('rp-pa-script', paScript);
+    document.getElementById('rp-pa-status').textContent = isLoading
+      ? `Translating Giant Voice PA script (${meta.label})…`
+      : `Ready to play voice synthesis preview (${meta.label}).`;
+
+    const smsBodyEl = document.getElementById('rp-sms-body');
+    const smsCntEl = document.getElementById('rp-sms-char-count');
+    if (smsBodyEl) {
+      smsBodyEl.textContent = persText;
+      smsBodyEl.setAttribute('lang', meta.bcp47);
+    }
+    if (smsCntEl) {
+      const len = persText.length;
+      const segs = Math.max(1, Math.ceil(len / 160));
+      smsCntEl.textContent = `${len} / 160 chars (${segs} SMS segment${segs === 1 ? '' : 's'})`;
+      smsCntEl.className = len > 160 ? 'status-tag status-tag-p2' : 'status-tag status-tag-blue';
+    }
+  };
+
+  if (code === 'en') {
+    applySurfaces(tr, '', false, false);
+    return;
+  }
+
+  const needBundle = !ctx.bundle[code] || Boolean(ctx.bundle[code].pending);
+  const enPa = window.AlertTranslations && window.AlertTranslations.buildEnglishPaScript
+    ? window.AlertTranslations.buildEnglishPaScript(ctx.rawDuty, ctx.isEx)
+    : ctx.rawDuty;
+  const cachedPa = ctx.paScripts[code] || (window.AlertTranslations && window.AlertTranslations.getCachedTranslation
+    ? window.AlertTranslations.getCachedTranslation(enPa, code)
+    : null);
+  const needPa = !cachedPa;
+
+  applySurfaces(tr, cachedPa || enPa, needBundle || needPa, Boolean(tr.unavailable));
+  if (!needBundle && !needPa) return;
+
+  const seq = ++state._rpLangSeq;
+  const tasks = [];
+  if (needBundle && window.AlertTranslations && window.AlertTranslations.buildAlertTranslationsBundleAsync) {
+    tasks.push(
+      window.AlertTranslations
+        .buildAlertTranslationsBundleAsync({ headline: ctx.headlineEn, duty: ctx.dutyEn, personal: ctx.persEn }, ['en', code])
+        .then(b => b[code])
+    );
+  } else {
+    tasks.push(Promise.resolve(tr));
+  }
+  if (needPa && window.AlertTranslations && window.AlertTranslations.buildPaScriptForLangAsync) {
+    tasks.push(window.AlertTranslations.buildPaScriptForLangAsync(ctx.rawDuty, code, ctx.isEx));
+  } else {
+    tasks.push(Promise.resolve({ ok: true, text: cachedPa || enPa, unavailable: false }));
+  }
+
+  Promise.all(tasks).then(([resolvedTr, resolvedPa]) => {
+    if (seq !== state._rpLangSeq || !rpState.context || rpState.context.activeLang !== code) return;
+    if (resolvedTr) {
+      ctx.bundle[code] = resolvedTr;
+      if (ctx.source === 'home' && state.activeAlert) {
+        syncTranslationsAcrossAlertCopies(state.activeAlert.id, { [code]: resolvedTr });
+      }
+    }
+    if (resolvedPa && resolvedPa.text) {
+      ctx.paScripts[code] = resolvedPa.text;
+    }
+    const finalTr = ctx.bundle[code] || tr;
+    const finalUnavailable = Boolean(finalTr.unavailable || (resolvedPa && resolvedPa.unavailable));
+    applySurfaces(finalTr, ctx.paScripts[code] || enPa, false, finalUnavailable);
+  });
+}
+
+function selectRecipientPreviewLanguage(langCode) {
+  renderRecipientPreviewLanguage(langCode);
+}
+
 function openRecipientPreview(source) {
   const fromHome = source === 'home';
   const zulu = zuluNow();
-  const isEx = state.exerciseMode;
-  let rawTitle, rawDuty, rawPers, prio;
+  let isEx = state.exerciseMode;
+  let rawTitle, rawDuty, rawPers, prio, languages, prebuiltBundle;
 
   if (fromHome) {
-    rawTitle = (state.activeAlert && state.activeAlert.title)
-      ? state.activeAlert.title.replace(/^EXERCISE — | — EXERCISE$/g, '')
-      : 'Active Shooter / Lockdown — Bldg 420 Area';
-    rawDuty = 'For Sheppard AFB. Active shooter reported near Bldg 420. Lock and barricade doors, silence phones, and shelter in place until All Clear.';
-    rawPers = 'For Sheppard AFB. Lockdown near Bldg 420. Stay clear and shelter in place until All Clear.';
-    prio = 'Life Safety';
+    if (state.activeAlert) {
+      const a = state.activeAlert;
+      isEx = a.mode === 'EXERCISE';
+      rawTitle = stripExerciseWrappers(a.title || 'Active Shooter / Lockdown — Bldg 420 Area');
+      rawDuty = stripExerciseWrappers(a.bodyDuty || 'For Sheppard AFB. Active shooter reported near Bldg 420. Lock and barricade doors, silence phones, and shelter in place until All Clear.');
+      rawPers = stripExerciseWrappers(a.bodyPersonal || rawDuty);
+      prio = a.category === 'P1' || a.category === 'Life Safety' ? 'Life Safety' : (a.category === 'P2' || a.category === 'Urgent' ? 'Urgent' : 'Advisory');
+      languages = getAlertLanguages(a);
+      prebuiltBundle = hydrateAlertTranslations(a, languages);
+    } else {
+      rawTitle = 'Active Shooter / Lockdown — Bldg 420 Area';
+      rawDuty = 'For Sheppard AFB. Active shooter reported near Bldg 420. Lock and barricade doors, silence phones, and shelter in place until All Clear.';
+      rawPers = 'For Sheppard AFB. Lockdown near Bldg 420. Stay clear and shelter in place until All Clear.';
+      prio = 'Life Safety';
+      languages = getAllOfferedLangCodes();
+      prebuiltBundle = null;
+    }
   } else {
     rawTitle = (document.getElementById('comp-headline').value || 'Command Post Alert').trim();
     rawDuty = (document.getElementById('comp-msg-duty').value || 'For Sheppard AFB. Follow official protective action guidance immediately.').trim();
     rawPers = (document.getElementById('comp-msg-personal').value || rawDuty).trim();
     prio = state.composerPriority || 'Urgent';
+    languages = getSelectedComposerLanguages();
+    prebuiltBundle = null;
   }
 
-  const visualTitle = toVisualBuildingText(rawTitle);
-  const visualDuty = toVisualBuildingText(rawDuty);
-  const visualPers = toVisualBuildingText(rawPers);
-  const spokenDuty = toSpokenBuildingText(rawDuty);
+  const headInput = isEx ? `EXERCISE — ${rawTitle} — EXERCISE` : rawTitle;
+  const dutyInput = isEx ? `EXERCISE — ${rawDuty} — EXERCISE` : rawDuty;
+  const persInput = isEx ? `EXERCISE — ${rawPers} — EXERCISE` : rawPers;
 
-  const headline = isEx ? `EXERCISE — ${visualTitle} — EXERCISE` : visualTitle;
-  const dutyText = isEx ? `EXERCISE — ${visualDuty} — EXERCISE` : visualDuty;
-  const persText = isEx ? `EXERCISE — ${visualPers} — EXERCISE` : visualPers;
-  const paScript = isEx
-    ? `Exercise, exercise, exercise. Attention, attention. ${spokenDuty} Exercise, exercise, exercise.`
-    : `Attention, attention. ${spokenDuty}`;
+  const bundle = prebuiltBundle || (window.AlertTranslations
+    ? window.AlertTranslations.buildAlertTranslationsBundle({ headline: headInput, duty: dutyInput, personal: persInput }, languages)
+    : { en: { headline: headInput, duty: dutyInput, personal: persInput } });
+
+  rpState.context = {
+    source,
+    languages,
+    activeLang: 'en',
+    isEx,
+    prio,
+    zulu,
+    rawTitle,
+    rawDuty,
+    rawPers,
+    headlineEn: headInput,
+    dutyEn: dutyInput,
+    persEn: persInput,
+    bundle
+  };
 
   /* Header pills */
   document.getElementById('rp-subtitle').textContent = fromHome
@@ -6274,25 +7315,21 @@ function openRecipientPreview(source) {
   modePill.textContent = isEx ? 'Exercise Mode' : 'Live Ops';
   modePill.className = isEx ? 'pill pill-ex' : 'pill pill-p3';
 
-  /* (a) NIPR Desktop Full-Screen Takeover */
+  /* (a) NIPR Desktop Full-Screen Takeover chrome */
   const deskBar = document.getElementById('rp-desk-bar');
   deskBar.className = 'rp-priority-bar ' + (isEx ? 'rp-bar-ex' : (prio === 'Life Safety' ? 'rp-bar-p1' : (prio === 'Urgent' ? 'rp-bar-p2' : 'rp-bar-blue')));
   document.getElementById('rp-desk-zulu').textContent = zulu;
-  document.getElementById('rp-desk-headline').textContent = headline;
   document.getElementById('rp-desk-prio-tag').textContent = isEx ? 'EXERCISE' : prio.toUpperCase();
-  document.getElementById('rp-desk-body').textContent = dutyText;
   document.getElementById('rp-desk-meta').textContent = `Issued ${zulu} · 82 TRW Command Post`;
   const ackBtn = document.getElementById('rp-desk-ack-btn');
   ackBtn.textContent = 'Acknowledge';
   ackBtn.disabled = false;
   ackBtn.className = 'btn btn-primary btn-sm';
 
-  /* (b) Mobile Lock-Screen Push */
+  /* (b) Mobile Lock-Screen Push chrome */
   const now = new Date();
   document.getElementById('rp-phone-time').textContent = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
   document.getElementById('rp-phone-zulu').textContent = `now · ${zulu}`;
-  document.getElementById('rp-phone-headline').textContent = headline;
-  document.getElementById('rp-phone-body').textContent = persText;
   document.querySelectorAll('#recipient-preview-modal .rp-tap-btn').forEach(b => {
     b.classList.remove('selected');
     b.setAttribute('aria-pressed', 'false');
@@ -6301,12 +7338,10 @@ function openRecipientPreview(source) {
   confirmEl.classList.add('hidden');
   confirmEl.textContent = '';
 
-  /* (c) 16:9 Base Digital Signage TV Banner — Bound to Composer Signage Auto-Revert Duration (HFE-17) */
+  /* (c) 16:9 Base Digital Signage TV Banner chrome */
   const tvTop = document.getElementById('rp-tv-top');
   tvTop.className = 'rp-tv-top ' + (isEx ? 'tv-ex' : (prio === 'Life Safety' ? '' : (prio === 'Urgent' ? 'tv-p2' : 'tv-blue')));
   document.getElementById('rp-tv-badge').textContent = isEx ? 'EXERCISE · DRILL DISPLAY' : `${prio.toUpperCase()} ALERT`;
-  document.getElementById('rp-tv-headline').textContent = visualTitle;
-  document.getElementById('rp-tv-body').textContent = dutyText;
 
   clearInterval(rpState.countdownTimer);
   const ttlVal = (document.getElementById('comp-signage-ttl') || {}).value || '2 hours';
@@ -6319,28 +7354,19 @@ function openRecipientPreview(source) {
     if (rpState.countdownSec <= 0) clearInterval(rpState.countdownTimer);
   }, 1000);
 
-  /* (d) Giant Voice PA Announcement */
-  stopPaAudioPreview();
-  document.getElementById('rp-pa-script').textContent = paScript;
-  document.getElementById('rp-pa-status').textContent = 'Ready to play voice synthesis preview.';
-
-  /* (e) Two-Way SMS Condensed Panel with Character Count (HFE-17) */
-  const smsBodyEl = document.getElementById('rp-sms-body');
-  const smsCntEl = document.getElementById('rp-sms-char-count');
+  /* (e) SMS gateway & timestamp metadata */
   const smsGwEl = document.getElementById('rp-sms-gateway-tag');
   const smsZuluEl = document.getElementById('rp-sms-zulu');
-  if (smsBodyEl) smsBodyEl.textContent = persText;
-  if (smsCntEl) {
-    const len = persText.length;
-    const segs = Math.max(1, Math.ceil(len / 160));
-    smsCntEl.textContent = `${len} / 160 chars (${segs} SMS segment${segs === 1 ? '' : 's'})`;
-    smsCntEl.className = len > 160 ? 'status-tag status-tag-p2' : 'status-tag status-tag-blue';
-  }
   if (smsGwEl) {
     smsGwEl.textContent = isEx ? 'Blocked in Exercise (Preview Only)' : (state.degradedMode ? 'Queued (DDIL Store-and-Forward)' : 'Two-Way SMS Gateway Active');
     smsGwEl.className = isEx ? 'status-tag status-tag-ex' : (state.degradedMode ? 'status-tag status-tag-p2' : 'status-tag status-tag-p3');
   }
   if (smsZuluEl) smsZuluEl.textContent = `Timestamp: ${zulu}`;
+
+  const initLang = (fromHome && state.activeAlert && state.activeAlertSelectedLang[state.activeAlert.id] && languages.includes(state.activeAlertSelectedLang[state.activeAlert.id]))
+    ? state.activeAlertSelectedLang[state.activeAlert.id]
+    : 'en';
+  renderRecipientPreviewLanguage(initLang);
 
   openModal('recipient-preview-modal');
 }
@@ -6424,6 +7450,8 @@ function togglePaAudioPreview() {
     if (status) status.textContent = 'Playing audio announcement…';
 
     const utter = new window.SpeechSynthesisUtterance(script);
+    const activeLangCode = (rpState.context && rpState.context.activeLang) || 'en';
+    utter.lang = getAlertLangMeta(activeLangCode).bcp47;
     utter.rate = 0.96;
     utter.pitch = 1.0;
     let started = false;
@@ -7495,6 +8523,8 @@ function refreshAll() {
   renderApiServer();
   renderConfirmations();
   renderComposerGroups();
+  renderComposerLanguages();
+  updateTranslationPreview();
   renderComposerScenarioPicker();
   renderComposerInlineQrc();
   renderComposerSourceIndicator();
@@ -7526,9 +8556,9 @@ document.addEventListener('DOMContentLoaded', () => {
     document.getElementById('comp-pane-duty').classList.toggle('hidden', !isDuty);
     document.getElementById('comp-pane-personal').classList.toggle('hidden', isDuty);
   }));
-  document.getElementById('comp-headline').addEventListener('input', () => { state.composerDirty = true; updateComposerChecks(); syncComposerRail(); scheduleSaveOpsState(); });
-  document.getElementById('comp-msg-duty').addEventListener('input', () => { state.composerDirty = true; updateComposerChecks(); syncComposerRail(); scheduleSaveOpsState(); });
-  document.getElementById('comp-msg-personal').addEventListener('input', () => { state.composerDirty = true; updateComposerChecks(); scheduleSaveOpsState(); });
+  document.getElementById('comp-headline').addEventListener('input', () => { state.composerDirty = true; updateComposerChecks(); scheduleTranslationPreview(); syncComposerRail(); scheduleSaveOpsState(); });
+  document.getElementById('comp-msg-duty').addEventListener('input', () => { state.composerDirty = true; updateComposerChecks(); scheduleTranslationPreview(); syncComposerRail(); scheduleSaveOpsState(); });
+  document.getElementById('comp-msg-personal').addEventListener('input', () => { state.composerDirty = true; updateComposerChecks(); scheduleTranslationPreview(); scheduleSaveOpsState(); });
 
   const manualLogInp = document.getElementById('manual-log-input');
   if (manualLogInp) {

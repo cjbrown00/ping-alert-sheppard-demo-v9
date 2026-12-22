@@ -23,6 +23,12 @@ const { createAnalytics } = require('./analytics');
 
 const MAX_BODY_BYTES = 64 * 1024;
 const HEARTBEAT_MS = 20000;
+const TRANSLATE_ALLOWED_TARGETS = new Set(['de', 'ja', 'ko', 'it', 'es']);
+const TRANSLATE_MAX_CHARS = 5000;
+const TRANSLATE_MAX_BATCH = 10;
+const TRANSLATE_CACHE_MAX = 2000;
+const TRANSLATE_DEFAULT_TIMEOUT_MS = 8000;
+const TRANSLATE_USER_AGENT = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36';
 
 const MIME_TYPES = {
   '.html': 'text/html; charset=utf-8',
@@ -169,6 +175,225 @@ function createRelayServer(options) {
     lookupDisabled: opts.analyticsLookupDisabled,
     lookupFn: opts.analyticsLookupFn
   });
+
+  // In-memory LRU cache for POST /api/translate (keyed by target + "\0" + text)
+  const translateCache = new Map();
+  const translateTimeoutMs = Number.isFinite(opts.translateTimeoutMs) && opts.translateTimeoutMs > 0
+    ? opts.translateTimeoutMs
+    : (Number(env.TRANSLATE_TIMEOUT_MS) > 0 ? Number(env.TRANSLATE_TIMEOUT_MS) : TRANSLATE_DEFAULT_TIMEOUT_MS);
+
+  function translateCacheGet(key) {
+    if (!translateCache.has(key)) return undefined;
+    const val = translateCache.get(key);
+    translateCache.delete(key);
+    translateCache.set(key, val);
+    return val;
+  }
+
+  function translateCacheSet(key, val) {
+    if (translateCache.has(key)) {
+      translateCache.delete(key);
+    } else if (translateCache.size >= TRANSLATE_CACHE_MAX) {
+      const oldestKey = translateCache.keys().next().value;
+      if (oldestKey !== undefined) translateCache.delete(oldestKey);
+    }
+    translateCache.set(key, val);
+  }
+
+  async function fetchGoogleTranslateTexts(texts, target) {
+    const apiKey = String(env.GOOGLE_TRANSLATE_API_KEY || '').trim();
+    const ac = new AbortController();
+    const timer = setTimeout(() => ac.abort(), translateTimeoutMs);
+    if (typeof timer.unref === 'function') timer.unref();
+    try {
+      if (apiKey) {
+        const cloudBase = String(env.TRANSLATE_CLOUD_BASE || 'https://translation.googleapis.com').trim().replace(/\/+$/, '');
+        const url = `${cloudBase}/language/translate/v2?key=${encodeURIComponent(apiKey)}`;
+        const resp = await fetch(url, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json; charset=utf-8',
+            'User-Agent': TRANSLATE_USER_AGENT
+          },
+          body: JSON.stringify({
+            q: texts,
+            source: 'en',
+            target,
+            format: 'text'
+          }),
+          signal: ac.signal
+        });
+        if (!resp.ok) {
+          throw new Error(`upstream_status_${resp.status}`);
+        }
+        const data = await resp.json();
+        const items = data && data.data && data.data.translations;
+        if (!Array.isArray(items) || items.length !== texts.length) {
+          throw new Error('upstream_bad_shape');
+        }
+        return items.map(item => {
+          if (!item || typeof item.translatedText !== 'string') {
+            throw new Error('upstream_bad_item');
+          }
+          return item.translatedText;
+        });
+      }
+
+      const gtxBase = String(env.TRANSLATE_GTX_BASE || 'https://translate.googleapis.com').trim().replace(/\/+$/, '');
+      const results = await Promise.all(texts.map(async t => {
+        const url = `${gtxBase}/translate_a/single?client=gtx&sl=en&tl=${encodeURIComponent(target)}&dt=t&q=${encodeURIComponent(t)}`;
+        const resp = await fetch(url, {
+          method: 'GET',
+          headers: {
+            'User-Agent': TRANSLATE_USER_AGENT,
+            Accept: 'application/json,text/plain,*/*'
+          },
+          signal: ac.signal
+        });
+        if (resp.status !== 200) {
+          throw new Error(`upstream_status_${resp.status}`);
+        }
+        const data = await resp.json();
+        if (!Array.isArray(data) || !Array.isArray(data[0])) {
+          throw new Error('upstream_bad_shape');
+        }
+        const joined = data[0]
+          .map(seg => (Array.isArray(seg) && typeof seg[0] === 'string' ? seg[0] : ''))
+          .join('');
+        if (!joined) {
+          throw new Error('upstream_empty');
+        }
+        return joined;
+      }));
+      return results;
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  async function handleTranslateRequest(req, res) {
+    if (req.method !== 'POST') {
+      sendJson(res, 405, { ok: false, error: 'method_not_allowed' });
+      return;
+    }
+    let body;
+    try {
+      body = await readJsonBody(req);
+    } catch (err) {
+      sendJson(res, err.status || 400, { ok: false, error: err.message || 'invalid_json' });
+      return;
+    }
+    if (!body || typeof body !== 'object' || Array.isArray(body)) {
+      sendJson(res, 400, { ok: false, error: 'invalid_request' });
+      return;
+    }
+    const target = typeof body.target === 'string' ? body.target.trim().toLowerCase() : '';
+    if (!TRANSLATE_ALLOWED_TARGETS.has(target)) {
+      sendJson(res, 400, { ok: false, error: 'unsupported_target' });
+      return;
+    }
+
+    const isBatch = body.texts !== undefined;
+    let inputs;
+    if (isBatch) {
+      if (!Array.isArray(body.texts) || body.texts.length === 0 || body.texts.length > TRANSLATE_MAX_BATCH) {
+        sendJson(res, 400, { ok: false, error: 'invalid_texts' });
+        return;
+      }
+      inputs = [];
+      let hasNonEmpty = false;
+      for (const item of body.texts) {
+        if (typeof item !== 'string') {
+          sendJson(res, 400, { ok: false, error: 'invalid_texts' });
+          return;
+        }
+        if (item.length > TRANSLATE_MAX_CHARS) {
+          sendJson(res, 413, { ok: false, error: 'text_too_large' });
+          return;
+        }
+        if (item.trim().length > 0) hasNonEmpty = true;
+        inputs.push(item);
+      }
+      if (!hasNonEmpty) {
+        sendJson(res, 400, { ok: false, error: 'missing_text' });
+        return;
+      }
+    } else {
+      if (typeof body.text !== 'string' || body.text.trim().length === 0) {
+        sendJson(res, 400, { ok: false, error: 'missing_text' });
+        return;
+      }
+      if (body.text.length > TRANSLATE_MAX_CHARS) {
+        sendJson(res, 413, { ok: false, error: 'text_too_large' });
+        return;
+      }
+      inputs = [body.text];
+    }
+
+    const resolved = new Array(inputs.length);
+    const missingOrder = [];
+    const missingSet = new Set();
+    let allCached = true;
+
+    for (let i = 0; i < inputs.length; i += 1) {
+      const txt = inputs[i];
+      if (txt.trim().length === 0) {
+        resolved[i] = '';
+        continue;
+      }
+      const key = `${target}\0${txt}`;
+      const hit = translateCacheGet(key);
+      if (hit !== undefined) {
+        resolved[i] = hit;
+      } else {
+        allCached = false;
+        if (!missingSet.has(txt)) {
+          missingSet.add(txt);
+          missingOrder.push(txt);
+        }
+      }
+    }
+
+    if (missingOrder.length > 0) {
+      let translatedList;
+      try {
+        translatedList = await fetchGoogleTranslateTexts(missingOrder, target);
+      } catch (_) {
+        sendJson(res, 502, { ok: false, error: 'translate_unavailable' });
+        return;
+      }
+      const freshlyTranslated = new Map();
+      for (let i = 0; i < missingOrder.length; i += 1) {
+        const src = missingOrder[i];
+        const out = translatedList[i];
+        freshlyTranslated.set(src, out);
+        translateCacheSet(`${target}\0${src}`, out);
+      }
+      for (let i = 0; i < inputs.length; i += 1) {
+        if (resolved[i] === undefined) {
+          resolved[i] = freshlyTranslated.get(inputs[i]);
+        }
+      }
+    }
+
+    if (isBatch) {
+      sendJson(res, 200, {
+        ok: true,
+        target,
+        translations: resolved,
+        provider: 'Google Translate',
+        cached: allCached
+      });
+    } else {
+      sendJson(res, 200, {
+        ok: true,
+        target,
+        translatedText: resolved[0],
+        provider: 'Google Translate',
+        cached: allCached
+      });
+    }
+  }
 
   // Map<code, Set<{ res, role, deviceId }>>
   const sseClients = new Map();
@@ -356,6 +581,12 @@ function createRelayServer(options) {
       const body = { ok: true, pushEnabled: push.enabled };
       if (push.enabled && push.publicKey) body.vapidPublicKey = push.publicKey;
       sendJson(res, 200, body);
+      return;
+    }
+
+    // POST /api/translate
+    if (pathname === '/api/translate') {
+      await handleTranslateRequest(req, res);
       return;
     }
 

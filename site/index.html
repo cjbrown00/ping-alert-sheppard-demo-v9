@@ -130,7 +130,7 @@
         </div>
       </nav>
 
-      <!-- Bottom Operator Profile + Utility Controls + Language Selector + Sign Out -->
+      <!-- Bottom Operator Profile + Utility Controls + Sign Out -->
       <div class="sidebar-footer">
         <button id="btn-sidebar-profile" class="operator-btn" type="button" onclick="switchView('profile')" aria-label="Open User Profile and Mobile Registration" title="User Profile &amp; Mobile Registration">
           <span class="op-avatar" id="sb-avatar">AM</span>
@@ -147,14 +147,6 @@
           <button id="btn-theme-toggle" class="sidebar-util-btn" type="button" aria-pressed="false" aria-label="Toggle Dark Mode" title="Toggle Dark Mode" onclick="toggleThemeMode()"><svg class="util-btn-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg><span class="util-btn-label">Dark Mode</span></button>
         </div>
         <div class="sidebar-foot-controls">
-          <select id="sidebar-lang-select" class="sidebar-lang" aria-label="Console language" onchange="setConsoleLanguage(this.value)">
-            <option value="English (US)" selected>English (US)</option>
-            <option value="Deutsch">Deutsch</option>
-            <option value="Italiano">Italiano</option>
-            <option value="日本語">日本語</option>
-            <option value="한국어">한국어</option>
-            <option value="Español">Español</option>
-          </select>
           <button class="signout-btn" type="button" onclick="showToast('Session locked — reinsert CAC to unlock console')">Sign Out</button>
         </div>
       </div>
@@ -318,6 +310,9 @@
             </div>
             <span class="muted" id="home-state-right">Last closed: PA-SPS-2026-1219-042</span>
           </div>
+
+          <!-- Active Alert Multi-Language Broadcast Panel (ARC-264) -->
+          <div id="home-active-alert-langs" class="card stack-sm hidden" role="region" aria-label="Active alert multi-language broadcast"></div>
 
           <!-- Top Operational Priority Row: Full-Width Above-the-Fold Action Needed Panel (FPCON accessible via header pill) -->
           <div class="home-ops-top-grid">
@@ -586,7 +581,7 @@
                 <!-- Auto-Preface + Deployed Exclusion Row -->
                 <div class="row-between" style="font-size:12.5px;">
                   <label style="display:inline-flex; align-items:center; gap:6px; font-weight:600; cursor:pointer;">
-                    <input type="checkbox" id="chk-auto-preface" checked onchange="updateComposerChecks()" />
+                    <input type="checkbox" id="chk-auto-preface" checked onchange="updateComposerChecks(); updateTranslationPreview()" />
                     Auto-preface with <code>"For Sheppard AFB."</code>
                   </label>
                   <label style="display:inline-flex; align-items:center; gap:6px; font-weight:600; cursor:pointer;">
@@ -637,25 +632,26 @@
                   </div>
                 </div>
 
-                <!-- Recipient Groups & Translation -->
+                <!-- Recipient Groups & Bilingual Second Language Selector (ARC-264) -->
                 <div class="grid-2">
                   <div>
                     <span class="field-label">Target Groups</span>
                     <div class="chip-row" id="comp-group-chips"></div>
                   </div>
                   <div>
-                    <label class="field-label" for="comp-trans-sel">Secondary Language</label>
-                    <select id="comp-trans-sel" class="select" onchange="updateTranslationPreview()">
-                      <option value="none">English Only</option>
+                    <label class="field-label" for="comp-trans-sel">Second Language</label>
+                    <select id="comp-trans-sel" class="select" onchange="onComposerSecondLangChange()">
+                      <option value="none" selected>None (English only)</option>
                       <option value="de">Deutsch (German)</option>
                       <option value="ja">日本語 (Japanese)</option>
                       <option value="ko">한국어 (Korean)</option>
                       <option value="it">Italiano (Italian)</option>
                       <option value="es">Español (Spanish)</option>
                     </select>
-                    <div id="comp-trans-preview" class="muted hidden" style="margin-top:6px; padding:7px 9px; background:var(--bg-subtle); border:1px solid var(--border); border-radius:6px;"></div>
+                    <div class="muted" style="font-size:11.5px; margin-top:4px;">Outgoing alert is English plus the selected second language (via Google Translate).</div>
                   </div>
                 </div>
+                <div id="comp-trans-preview" class="comp-trans-preview hidden" aria-live="polite" aria-label="Live bilingual alert preview"></div>
               </div>
 
               <!-- Delivery Channels, Scheduling & Emergency Override -->
@@ -2179,6 +2175,14 @@
           <span class="field-label" style="margin-bottom:4px;">Protective Action &amp; Message Summary</span>
           <div id="send-conf-msg" style="font-size:12.5px; color:var(--ink-1);"></div>
         </div>
+        <div id="send-conf-lang-section" class="card-subtle stack-sm">
+          <div class="row-between">
+            <span class="field-label" style="margin-bottom:0;">Alert Languages &amp; Translations</span>
+            <span class="muted" id="send-conf-lang-count">English (US)</span>
+          </div>
+          <div class="chip-row" id="send-conf-lang-pills"></div>
+          <div id="send-conf-translations" class="send-conf-translations hidden"></div>
+        </div>
         <div id="send-conf-ov-note" class="card-subtle hidden" style="background:var(--p1-bg); border-color:var(--p1-border); color:var(--p1-ink); font-size:12px;">
           <strong>Emergency Override ON:</strong> Will play full-volume audio on silenced / Do Not Disturb devices.
         </div>
@@ -2235,6 +2239,7 @@
         </div>
 
         <div><span class="field-label">Channels</span><div class="chip-row" id="launch-ch-list"></div></div>
+        <div><span class="field-label">Alert Languages</span><div class="chip-row" id="launch-lang-list"></div></div>
 
         <div class="card-subtle row-between">
           <div><strong style="font-size:12.5px;">Emergency Override (Bypass Silent / DND)</strong><div class="muted" id="launch-ov-sub">OFF by default · Requires second confirmation</div></div>
@@ -2330,7 +2335,7 @@
   </div>
 
   <div id="modal-save-geo" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="save-geo-title"><div class="modal-dialog"><div class="modal-header"><h2 class="modal-title" id="save-geo-title" tabindex="-1">Save Geofence</h2></div><div class="modal-body"><div><label class="field-label" for="sgeo-name">Name</label><input id="sgeo-name" class="input" type="text" /></div><div><label class="field-label" for="sgeo-prio">Priority</label><select id="sgeo-prio" class="select"><option value="P1">P1 Critical</option><option value="P2">P2 Warning</option><option value="Operational">Operational</option></select></div></div><div class="modal-footer modal-footer-split"><button class="btn" type="button" onclick="closeModal('modal-save-geo')">Cancel</button><button class="btn btn-primary" type="button" onclick="confirmSaveGeofence()">Save</button></div></div></div>
-  <div id="modal-template" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="tpl-modal-title"><div class="modal-dialog"><div class="modal-header"><h2 class="modal-title" id="tpl-modal-title" tabindex="-1">New Template</h2></div><div class="modal-body"><div class="grid-2"><div><label class="field-label" for="mtpl-name">Name</label><input id="mtpl-name" class="input" type="text" spellcheck="false" autocapitalize="off" autocorrect="off" oninput="document.getElementById('mtpl-error').classList.add('hidden')" /></div><div><label class="field-label" for="mtpl-prio">Priority</label><select id="mtpl-prio" class="select"><option value="Life Safety">Life Safety</option><option value="Urgent" selected>Urgent</option><option value="Advisory">Advisory</option><option value="Routine">Routine</option></select></div></div><div><label class="field-label" for="mtpl-duty">Long Message</label><textarea id="mtpl-duty" class="textarea" rows="2" spellcheck="false" autocapitalize="off" autocorrect="off" oninput="document.getElementById('mtpl-error').classList.add('hidden')"></textarea></div><div><label class="field-label" for="mtpl-pers">Condensed SMS</label><textarea id="mtpl-pers" class="textarea" rows="2" spellcheck="false" autocapitalize="off" autocorrect="off"></textarea></div><div id="mtpl-error" class="gis-inline-error hidden" role="alert" aria-live="polite"></div></div><div class="modal-footer modal-footer-split"><button class="btn" type="button" onclick="closeModal('modal-template')">Cancel</button><button class="btn btn-primary" type="button" onclick="saveTemplate()">Save</button></div></div></div>
+  <div id="modal-template" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="tpl-modal-title"><div class="modal-dialog"><div class="modal-header"><h2 class="modal-title" id="tpl-modal-title" tabindex="-1">New Template</h2></div><div class="modal-body"><div class="grid-2"><div><label class="field-label" for="mtpl-name">Name</label><input id="mtpl-name" class="input" type="text" spellcheck="false" autocapitalize="off" autocorrect="off" oninput="document.getElementById('mtpl-error').classList.add('hidden')" /></div><div><label class="field-label" for="mtpl-prio">Priority</label><select id="mtpl-prio" class="select"><option value="Life Safety">Life Safety</option><option value="Urgent" selected>Urgent</option><option value="Advisory">Advisory</option><option value="Routine">Routine</option></select></div></div><div><label class="field-label" for="mtpl-duty">Long Message</label><textarea id="mtpl-duty" class="textarea" rows="2" spellcheck="false" autocapitalize="off" autocorrect="off" oninput="document.getElementById('mtpl-error').classList.add('hidden')"></textarea></div><div><label class="field-label" for="mtpl-pers">Condensed SMS</label><textarea id="mtpl-pers" class="textarea" rows="2" spellcheck="false" autocapitalize="off" autocorrect="off"></textarea></div><div><span class="field-label">Languages</span><div class="chip-row" id="mtpl-lang-chips" role="group" aria-label="Template languages"></div></div><div id="mtpl-error" class="gis-inline-error hidden" role="alert" aria-live="polite"></div></div><div class="modal-footer modal-footer-split"><button class="btn" type="button" onclick="closeModal('modal-template')">Cancel</button><button class="btn btn-primary" type="button" onclick="saveTemplate()">Save</button></div></div></div>
   <div id="modal-scenario" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="sc-modal-title"><div class="modal-dialog"><div class="modal-header"><h2 class="modal-title" id="sc-modal-title" tabindex="-1">New Scenario</h2></div><div class="modal-body"><div class="grid-2"><div><label class="field-label" for="msc-name">Name</label><input id="msc-name" class="input" type="text" /></div><div><label class="field-label" for="msc-prio">Priority</label><select id="msc-prio" class="select"><option value="P1">P1 Critical</option><option value="P2" selected>P2 Warning</option></select></div></div><div class="grid-2"><div><label class="field-label" for="msc-zone">Scope</label><input id="msc-zone" class="input" type="text" value="Installation Perimeter" /></div><div><label class="field-label" for="msc-cnt">Targets</label><input id="msc-cnt" class="input" type="number" value="1200" /></div></div></div><div class="modal-footer modal-footer-split"><button class="btn" type="button" onclick="closeModal('modal-scenario')">Cancel</button><button class="btn btn-primary" type="button" onclick="saveScenario()">Save</button></div></div></div>
   <div id="modal-user" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="usr-modal-title"><div class="modal-dialog"><div class="modal-header"><h2 class="modal-title" id="usr-modal-title" tabindex="-1">Add Recipient</h2></div><div class="modal-body"><div class="grid-2"><div><label class="field-label" for="musr-name">Rank &amp; Name</label><input id="musr-name" class="input" type="text" /></div><div><label class="field-label" for="musr-unit">Unit</label><select id="musr-unit" class="select"><option>82nd Civil Engineer Sq</option><option>82nd Training Group</option><option>82nd Logistics Readiness Sq</option><option>80th Flying Training Wing (Tenant)</option></select></div></div><div class="grid-2"><div><label class="field-label" for="musr-dev">Device Policy</label><select id="musr-dev" class="select"><option value="GFE">GFE (CAC/PKI)</option><option value="BYOD">BYOD Receive-Only</option></select></div><div><label class="field-label" for="musr-loc">Location Mode</label><select id="musr-loc" class="select"><option>Location Off</option><option>Always-On Low-Battery</option><option>On-Alert-Response Only</option></select></div></div></div><div class="modal-footer modal-footer-split"><button class="btn" type="button" onclick="closeModal('modal-user')">Cancel</button><button class="btn btn-primary" type="button" onclick="saveUser()">Add</button></div></div></div>
   <div id="modal-group" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="grp-modal-title"><div class="modal-dialog"><div class="modal-header"><h2 class="modal-title" id="grp-modal-title" tabindex="-1">New Group</h2></div><div class="modal-body"><div class="grid-2"><div><label class="field-label" for="mgrp-name">Group Name</label><input id="mgrp-name" class="input" type="text" /></div><div><label class="field-label" for="mgrp-type">Type</label><select id="mgrp-type" class="select"><option value="Assigned">Assigned</option><option value="Opt-In">Opt-In</option></select></div></div></div><div class="modal-footer modal-footer-split"><button class="btn" type="button" onclick="closeModal('modal-group')">Cancel</button><button class="btn btn-primary" type="button" onclick="saveGroup()">Create</button></div></div></div>
@@ -2530,6 +2535,12 @@
         </div>
       </div>
       <div class="modal-body">
+        <div id="rp-lang-bar" class="rp-lang-bar">
+          <span class="rp-lang-bar-label">Preview Language:</span>
+          <div id="rp-lang-tabs" class="lang-tab-row" role="tablist" aria-label="Recipient preview languages"></div>
+          <span id="rp-trans-status" class="trans-status-badge hidden" data-trans-status="loading">Translating…</span>
+          <span id="rp-trans-attribution" class="trans-attribution hidden">Translated via Google Translate</span>
+        </div>
         <div class="recipient-preview-grid">
           <!-- (a) NIPR Desktop Full-Screen Takeover -->
           <div class="rp-surface rp-desktop">
@@ -2748,6 +2759,7 @@
     <button id="toast-dismiss-btn" class="toast-dismiss-btn" type="button" aria-label="Dismiss notification" onclick="dismissCurrentToast()">&times;</button>
   </div>
 
+  <script src="./alert-translations.js"></script>
   <script src="./app.js"></script>
   <script src="./qrcode.js"></script>
   <script src="./pwa-companion.js"></script>
