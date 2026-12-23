@@ -2084,7 +2084,13 @@ class GateRunner:
             # Invalid code
             m_page.fill("#mob-code-input", "ZZZZZZ")
             m_page.locator("#mob-pair-btn").click()
-            m_page.wait_for_timeout(300)
+            # Live Render can take >300 ms to return the invalid-code response on a cold
+            # first request; wait for the error element instead of a fixed short delay.
+            try:
+                m_page.wait_for_selector("#mob-pair-err:not(.hidden)", state="visible", timeout=6000)
+            except Exception:
+                pass
+            m_page.wait_for_timeout(150)
             err_vis = m_page.locator("#mob-pair-err").is_visible()
             err_txt = m_page.locator("#mob-pair-err").inner_text().strip()
 
