@@ -1191,8 +1191,11 @@
     const sel = document.getElementById(selId);
     if (!sel) return;
     const curVal = selectedVal !== undefined ? selectedVal : sel.value;
-    const stdOpts = standardPopups.map(p => `<option value="${esc(p.id)}">${esc(p.title)} (${esc(p.severity)})</option>`).join('');
-    const locOpts = localPopups.map(p => `<option value="${esc(p.id)}">${esc(p.title)} (${esc(p.severity)} · Custom)</option>`).join('');
+    // QA-G3V21-001 (CHM-02): visible pop-up option labels never show "(Life Safety)";
+    // P1 severity is labelled with the approved "CAP Warning" category wording.
+    const sevLabel = sev => (String(sev || '').trim().toLowerCase() === 'life safety' ? 'CAP Warning' : sev);
+    const stdOpts = standardPopups.map(p => `<option value="${esc(p.id)}">${esc(p.title)} (${esc(sevLabel(p.severity))})</option>`).join('');
+    const locOpts = localPopups.map(p => `<option value="${esc(p.id)}">${esc(p.title)} (${esc(sevLabel(p.severity))} · Custom)</option>`).join('');
     sel.innerHTML = `
       <option value="">${esc(emptyLabel || 'Auto — Live Composer Content')}</option>
       <optgroup label="Standard Pop-Up Templates">${stdOpts}</optgroup>

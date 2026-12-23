@@ -2903,6 +2903,409 @@ class GateRunner:
     # -----------------------------------------------------------------------
     # Write outputs
     # -----------------------------------------------------------------------
+    # -----------------------------------------------------------------------
+    # QA-G3V21 retest: Gate 3 v2.1 HOLD follow-up (QA-G3V21-001..006)
+    # -----------------------------------------------------------------------
+    RETEST_SNAP = """() => {
+      const vis = el => { const r = el.getBoundingClientRect(); const cs = getComputedStyle(el); return r.width>0 && r.height>0 && cs.visibility!=='hidden' && cs.display!=='none'; };
+      const overlays = [...document.querySelectorAll('.modal-backdrop, .drawer, .drawer-backdrop, [role=dialog], .toast, #toast, [id*=tour], [class*=tour], #desktop-popup-overlay-layer, [class*=dpop]')].filter(vis).map(e => (e.id||'') + '.' + String(e.className)).join(',');
+      const ls = Object.keys(localStorage).sort().map(k => k + '=' + localStorage.getItem(k)).join('|');
+      const fields = [...document.querySelectorAll('input,select,textarea')].map(e => (e.id||e.name||'') + '=' + e.value + ':' + e.checked).join('|');
+      const pressed = [...document.querySelectorAll('[aria-pressed],[aria-selected],[aria-expanded],.active,.selected,.inspected')].map(e => (e.id||e.getAttribute('data-fid')||e.tagName) + ':' + e.getAttribute('aria-pressed') + e.getAttribute('aria-selected') + e.getAttribute('aria-expanded') + ':' + e.className).join('|');
+      const scrolls = [...document.querySelectorAll('*')].filter(e => e.scrollTop > 0).map(e => (e.id||e.tagName) + ':' + Math.round(e.scrollTop)).join('|') + '|win:' + Math.round(scrollY);
+      const toast = document.getElementById('toast');
+      const toastTxt = toast && !toast.classList.contains('hidden') && vis(toast) ? (toast.innerText || '').trim() : '';
+      return { text: document.body.innerText||'', overlays, ls, fields, pressed, scrolls, url: location.href, toastTxt,
+        active: (document.querySelector('.view-panel.active')||{}).id || '', focus: (document.activeElement && (document.activeElement.id || document.activeElement.getAttribute('data-fid') || document.activeElement.tagName)) || '',
+        mode: (typeof state!=='undefined') ? !!state.exerciseMode : null,
+        gisSel: (typeof gis!=='undefined' && gis && gis.selected) ? [...gis.selected].join(',') : '' };
+    }"""
+
+    # The 63 controls QA Desk (Gate 3 v2.1) could not resolve: 57 not visible in reached states + 6 GIS click timeouts.
+    RETEST_UNRESOLVED_63 = [
+        ("composer", "BUTTON[Exit Exercise]"), ("composer", "BUTTON[Giant / Small Voice (Blocked)]"), ("composer", "BUTTON[Two-Way SMS (Blocked)]"),
+        ("templates", "BUTTON[Active Shield]"), ("templates", "#btn-tour-back"), ("templates", "#btn-tour-next"),
+        ("popups", "BUTTON[Ready Eagle]"), ("popups", "#btn-ex-apply-name"), ("popups", "BUTTON[English EN]"), ("popups", "BUTTON[Load Into Composer]"),
+        ("accountability", "BUTTON[Active Shield]"), ("accountability", "#btn-tour-back"), ("accountability", "BUTTON[Sheltered Safe]"), ("accountability", "BUTTON[Need Assistance]"),
+        ("events", "BUTTON[Collapse alert]"), ("events", "BUTTON[Acknowledge]"),
+        ("scenarios", "BUTTON[Confirmation Messages]"), ("scenarios", "#btn-tour-exit"), ("scenarios", "#btn-tour-back"), ("scenarios", "#btn-tour-next"),
+        ("gis", "BUTTON[Active Shield]"),
+        ("gis", "g[Runway 15R/33L & Flightline Apron"), ("gis", "g[Bldg 420"), ("gis", "g[Bldg 402"), ("gis", "g[82d Medical Group Clinic"),
+        ("gis", "g[Logistics & Hangar Row"), ("gis", "g[Training Dorms"), ("gis", "g[North Gate"), ("gis", "g[West Gate"), ("gis", "g[OPSEC Exclusion"),
+        ("drafts", "BUTTON[Confirmation Messages]"), ("drafts", "#btn-tour-back"), ("drafts", "#btn-tour-next"),
+        ("history", "BUTTON[Active Shield]"),
+        ("scheduled", "BUTTON[Confirmation Messages]"), ("scheduled", "BUTTON[Ready Eagle]"), ("scheduled", "BUTTON[Active Shield]"), ("scheduled", "#btn-ex-apply-name"), ("scheduled", "#btn-tour-back"), ("scheduled", "#btn-tour-next"),
+        ("directory", "BUTTON[Active Shield]"),
+        ("admin-settings", "BUTTON[Ready Eagle]"), ("admin-settings", "#btn-tour-back"), ("admin-settings", "#btn-tour-next"),
+        ("admin-licenses", "#btn-ex-apply-name"),
+        ("admin-permissions", "#btn-ex-apply-name"), ("admin-permissions", "#btn-tour-back"), ("admin-permissions", "#btn-tour-next"),
+        ("admin-monitoring", "#btn-ex-apply-name"),
+        ("admin-apiserver", "#btn-ex-apply-name"), ("admin-apiserver", "#btn-tour-back"), ("admin-apiserver", "#btn-tour-next"),
+        ("admin-installation", "#btn-ex-apply-name"), ("admin-installation", "#btn-tour-back"), ("admin-installation", "#btn-tour-next"),
+        ("admin-confirmations", "#btn-ex-apply-name"),
+        ("profile", "BUTTON[Confirmation Messages]"), ("profile", "#btn-ex-apply-name"), ("profile", "BUTTON[2 Role]"), ("profile", "BUTTON[3 Installation]"), ("profile", "BUTTON[4 Critical Alerts]"), ("profile", "#btn-tour-back"), ("profile", "#btn-tour-next"),
+    ]
+
+    def _rt_fresh(self, browser: Browser, label: str, w: int = 1366, h: int = 768, theme: str = "light"):
+        return self.new_console_page(browser, w, h, theme, label)
+
+    def _rt_view(self, page: Page, vw: str):
+        page.evaluate(f"() => switchView('{vw}')")
+        page.wait_for_timeout(300)
+
+    def _rt_ex_named(self, page: Page):
+        self.switch_mode_confirmed(page, True)
+        page.wait_for_timeout(250)
+        vis = page.evaluate("() => { const e=document.getElementById('ex-name-input'); return !!e && e.getClientRects().length>0; }")
+        if not vis:
+            page.locator("#btn-ex-kind-named").click()
+            page.wait_for_timeout(300)
+
+    def _rt_tour(self, page: Page, steps: int = 0):
+        page.evaluate("() => startBuyerTour()")
+        page.wait_for_timeout(700)
+        for _ in range(steps):
+            page.locator("#btn-tour-next").click()
+            page.wait_for_timeout(500)
+
+    def _rt_admin_open(self, page: Page):
+        if page.get_attribute("#btn-admin-collapse", "aria-expanded") != "true":
+            page.locator("#btn-admin-collapse").click()
+            page.wait_for_timeout(300)
+
+    def _rt_popup_preview(self, page: Page):
+        self._rt_view(page, "popups")
+        page.locator("#view-popups button:has-text('Preview Desktop Notification')").first.click()
+        page.wait_for_timeout(800)
+
+    def _rt_gis_exposed_point(self, page: Page, fid: str):
+        return page.evaluate("""(fid) => {
+          const g = document.querySelector(`#gis-structures-layer g.gis-bldg[data-fid="${fid}"]`);
+          if (!g) return null;
+          const poly = g.querySelector('polygon,rect,path') || g;
+          const r = poly.getBoundingClientRect();
+          const hits = [];
+          for (let i = 1; i < 20; i++) for (let j = 1; j < 20; j++) {
+            const x = r.left + r.width * i / 20, y = r.top + r.height * j / 20;
+            const el = document.elementFromPoint(x, y);
+            if (el && g.contains(el)) hits.push([x, y]);
+          }
+          return { matches: document.querySelectorAll(`#gis-structures-layer g.gis-bldg[data-fid="${fid}"]`).length,
+                   labelMatches: document.querySelectorAll(`[data-fid="${fid}"]`).length,
+                   exposed: hits.length, pt: hits.length ? hits[Math.floor(hits.length / 2)] : null };
+        }""", fid)
+
+    def run_gate3_retest(self, browser: Browser):
+        print("\n=== Gate 3 v2.1 Retest: QA-G3V21-001..006 ===", flush=True)
+        retest: Dict[str, Any] = {}
+
+        # ---- QA-G3V21-001: no "(Life Safety)" / "LIFE SAFETY" in pop-up option strings or CAP launch modal ----
+        rows = []
+        ok1 = True
+        for w, h, th in [(1366, 768, "light"), (1024, 768, "dark"), (1366, 768, "dark"), (1024, 768, "light")]:
+            ctx, page = self._rt_fresh(browser, f"RT-001-{w}-{th}", w, h, th)
+            try:
+                self._rt_view(page, "home")
+                page.evaluate("() => { const b=document.querySelector('[data-cap-review]'); if (b) b.click(); }")
+                page.wait_for_timeout(600)
+                res = page.evaluate("""() => {
+                  const m = document.getElementById('modal-launch');
+                  const open = !!m && m.classList.contains('open');
+                  const sel = document.getElementById('launch-popup-sel');
+                  const opts = sel ? [...sel.options].map(o => o.textContent.trim()) : [];
+                  const modalText = m ? (m.innerText || '') : '';
+                  const allPopupOpts = [...document.querySelectorAll('select[id$="popup-sel"] option')].map(o => (o.parentElement.closest('select')||{}).id + ':' + o.textContent.trim());
+                  return { open, opts, selected: sel && sel.selectedIndex >= 0 ? sel.options[sel.selectedIndex].textContent.trim() : '',
+                           modalLifeSafety: (modalText.match(/life safety/ig) || []).length,
+                           badPopupOpts: allPopupOpts.filter(t => /life safety/i.test(t)) };
+                }""")
+                shot = self.shot(page, f"RT001_launch_popup_sel_{w}_{th}")
+                good = res["open"] and res["modalLifeSafety"] == 0 and not res["badPopupOpts"] and len(res["opts"]) > 1
+                ok1 = ok1 and good
+                rows.append({"combo": f"{w}x{h} {th}", "pass": good, "selected": res["selected"], "options": res["opts"], "modal_life_safety_count": res["modalLifeSafety"], "bad_popup_options": res["badPopupOpts"], "evidence": shot})
+            finally:
+                ctx.close()
+        retest["QA-G3V21-001"] = {"pass": ok1, "rows": rows}
+        self.record("RT-G3-001", "PASS" if ok1 else "FAIL", "CAP Review & Launch pop-up selector options contain no '(Life Safety)' / 'LIFE SAFETY'", json.dumps([{k: r[k] for k in ('combo', 'pass', 'selected', 'modal_life_safety_count')} for r in rows]), tracked=True)
+
+        # ---- QA-G3V21-002: Exercise Mode clears Live announcement from aria-live regions ----
+        rows = []
+        ok2 = True
+        for w, h, th in [(1366, 768, "light"), (1024, 768, "dark")]:
+            ctx, page = self._rt_fresh(browser, f"RT-002-{w}-{th}", w, h, th)
+            try:
+                self._rt_view(page, "home")
+                live_ann = page.evaluate("() => document.getElementById('home-tier-issues-announce').textContent.trim()")
+                self.switch_mode_confirmed(page, True)
+                page.wait_for_timeout(500)
+                ex = page.evaluate("""() => ({ ann: document.getElementById('home-tier-issues-announce').textContent.trim(),
+                    leaks: [...document.querySelectorAll('[aria-live],[role=status],[role=alert]')].filter(e => /NWS Tornado Warning|requiring immediate attention: NWS/i.test(e.textContent || '')).map(e => (e.id || e.tagName) + ':' + e.textContent.trim().slice(0, 90)),
+                    tier1: (document.getElementById('home-tier-issues')||{}).innerText || '' })""")
+                shot_ex = self.shot(page, f"RT002_exercise_{w}_{th}")
+                # visit every view in Exercise and re-check live regions
+                leaks_all = list(ex["leaks"])
+                for vw in CONSOLE_VIEWS if 'CONSOLE_VIEWS' in globals() else ["home", "composer", "templates", "popups", "accountability", "events", "scenarios", "gis", "drafts", "history", "scheduled", "directory", "profile"]:
+                    try:
+                        self._rt_view(page, vw)
+                        lk = page.evaluate("""() => [...document.querySelectorAll('[aria-live],[role=status],[role=alert]')].filter(e => /NWS Tornado Warning/i.test(e.textContent || '') && !/exercise/i.test(e.textContent || '')).map(e => (e.id || e.tagName) + ':' + e.textContent.trim().slice(0, 90))""")
+                        leaks_all += [f"{vw}:{x}" for x in lk]
+                    except Exception:
+                        pass
+                self._rt_view(page, "home")
+                self.switch_mode_confirmed(page, False)
+                page.wait_for_timeout(500)
+                back_ann = page.evaluate("() => document.getElementById('home-tier-issues-announce').textContent.trim()")
+                good = ("NWS Tornado Warning" in live_ann) and ("NWS" not in ex["ann"]) and ("Live Ops" not in ex["ann"] or "isolated from Live Ops" in ex["ann"]) and not leaks_all and ("NWS Tornado Warning" in back_ann)
+                ok2 = ok2 and good
+                rows.append({"combo": f"{w}x{h} {th}", "pass": good, "live_announce": live_ann, "exercise_announce": ex["ann"], "exercise_live_region_leaks": leaks_all, "back_to_live_announce": back_ann, "evidence": shot_ex})
+            finally:
+                ctx.close()
+        retest["QA-G3V21-002"] = {"pass": ok2, "rows": rows}
+        self.record("RT-G3-002", "PASS" if ok2 else "FAIL", "Exercise Mode: #home-tier-issues-announce and all live regions free of Live CAP text; Live restored on return", json.dumps([{k: r[k] for k in ('combo', 'pass', 'live_announce', 'exercise_announce', 'back_to_live_announce')} for r in rows]), tracked=True)
+
+        # ---- QA-G3V21-003: recipient 403 lockout Back/forward navigation has 0 page errors ----
+        rows = []
+        ok3 = True
+        for uid in ["u3", "u6", "u12"]:
+            for btn in ["#btn-denied-my-page", "#btn-denied-mobile"]:
+                ctx, page = self._rt_fresh(browser, f"RT-003-{uid}")
+                perrs: List[str] = []
+                page.on("pageerror", lambda e, perrs=perrs: perrs.append(str(e)[:200]))
+                try:
+                    self.switch_persona(page, uid)
+                    page.wait_for_timeout(500)
+                    denied0 = page.evaluate("() => !!document.getElementById('console-access-denied') && !document.querySelector('.sidebar')")
+                    page.locator(btn).click()
+                    page.wait_for_timeout(1100)
+                    on_mobile = "/mobile" in page.url
+                    page.go_back()
+                    page.wait_for_timeout(1400)
+                    st_back = page.evaluate("() => ({ url: location.pathname, denied: !!document.getElementById('console-access-denied'), sidebar: !!document.querySelector('.sidebar'), nav: (performance.getEntriesByType('navigation')[0]||{}).type })")
+                    errs_after_back = len(perrs)
+                    page.go_forward()
+                    page.wait_for_timeout(900)
+                    page.go_back()
+                    page.wait_for_timeout(1400)
+                    st_back2 = page.evaluate("() => ({ denied: !!document.getElementById('console-access-denied'), sidebar: !!document.querySelector('.sidebar') })")
+                    good = denied0 and on_mobile and st_back["denied"] and not st_back["sidebar"] and st_back2["denied"] and not st_back2["sidebar"] and len(perrs) == 0
+                    ok3 = ok3 and good
+                    rows.append({"user": uid, "button": btn, "pass": good, "initial_403": denied0, "back": st_back, "back_again": st_back2, "pageerrors": perrs, "errs_after_first_back": errs_after_back})
+                finally:
+                    ctx.close()
+        retest["QA-G3V21-003"] = {"pass": ok3, "rows": rows}
+        self.record("RT-G3-003", "PASS" if ok3 else "FAIL", "Recipient lockout u3/u6/u12: open My Page / Mobile Companion, Back, Forward, Back -> 0 pageerror, 403 stays", json.dumps([{"user": r["user"], "button": r["button"], "pass": r["pass"], "pageerrors": r["pageerrors"]} for r in rows]), tracked=True)
+
+        # ---- QA-G3V21-005: 403 Sign Out shows a real signed-out state ----
+        rows = []
+        ok5 = True
+        for uid in ["u3", "u6", "u12"]:
+            ctx, page = self._rt_fresh(browser, f"RT-005-{uid}")
+            try:
+                self.switch_persona(page, uid)
+                page.wait_for_timeout(500)
+                page.locator("#btn-denied-signout").click()
+                page.wait_for_timeout(500)
+                st = page.evaluate("""() => ({ signedOut: !!document.querySelector('[data-signed-out="true"]'), sidebar: !!document.querySelector('.sidebar'),
+                    text: (document.body.innerText || '').replace(/\\s+/g, ' ').slice(0, 260), reenter: !!document.getElementById('btn-signed-out-reenter') })""")
+                shot = self.shot(page, f"RT005_signed_out_{uid}")
+                good_so = st["signedOut"] and not st["sidebar"] and "signed out" in st["text"].lower() and st["reenter"]
+                if st["reenter"]:
+                    page.locator("#btn-signed-out-reenter").click()
+                    page.wait_for_timeout(700)
+                back = page.evaluate("() => ({ sidebar: !!document.querySelector('.sidebar'), denied: !!document.getElementById('console-access-denied') })")
+                good = good_so and back["sidebar"] and not back["denied"]
+                ok5 = ok5 and good
+                rows.append({"user": uid, "pass": good, "after_sign_out": st, "after_reenter": back, "evidence": shot})
+            finally:
+                ctx.close()
+        # evaluator bar Return to Operator Session still returns to operator console
+        ctx, page = self._rt_fresh(browser, "RT-005-eval")
+        try:
+            self.switch_persona(page, "u3")
+            page.wait_for_timeout(500)
+            page.locator("#btn-eval-return").click()
+            page.wait_for_timeout(600)
+            ev = page.evaluate("() => ({ sidebar: !!document.querySelector('.sidebar'), denied: !!document.getElementById('console-access-denied') })")
+            good = ev["sidebar"] and not ev["denied"]
+            ok5 = ok5 and good
+            rows.append({"user": "u3", "check": "evaluator Return to Operator Session", "pass": good, "state": ev})
+        finally:
+            ctx.close()
+        retest["QA-G3V21-005"] = {"pass": ok5, "rows": rows}
+        self.record("RT-G3-005", "PASS" if ok5 else "FAIL", "403 Sign Out shows signed-out confirmation with re-enter; evaluator Return still restores operator", json.dumps([{"user": r["user"], "pass": r["pass"]} for r in rows]), tracked=True)
+
+        # ---- QA-G3V21-006: Sign Out reachable at <= 1180 px ----
+        rows = []
+        ok6 = True
+        for w, h, th in [(1024, 768, "light"), (1024, 768, "dark"), (1180, 768, "light"), (1366, 768, "light")]:
+            ctx, page = self._rt_fresh(browser, f"RT-006-{w}-{th}", w, h, th)
+            try:
+                vis = page.evaluate("""() => { const vis = el => { if (!el) return false; const r = el.getBoundingClientRect(); const cs = getComputedStyle(el); return r.width>0 && r.height>0 && cs.visibility!=='hidden' && cs.display!=='none' && r.right <= innerWidth + 1 && r.left >= -1; };
+                  return { sidebar: vis(document.querySelector('.signout-btn')), topbar: vis(document.getElementById('btn-topbar-signout')), overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth }; }""")
+                target = "#btn-topbar-signout" if vis["topbar"] else ".signout-btn"
+                page.locator(target).first.click()
+                page.wait_for_timeout(400)
+                toast = page.evaluate("() => { const t=document.getElementById('toast'); return t && !t.classList.contains('hidden') ? (t.innerText||'').trim() : ''; }")
+                shot = self.shot(page, f"RT006_signout_{w}_{th}")
+                good = (vis["sidebar"] or vis["topbar"]) and vis["overflow"] <= 0 and "Session locked" in toast
+                ok6 = ok6 and good
+                rows.append({"combo": f"{w}x{h} {th}", "pass": good, "visible": vis, "clicked": target, "toast": toast, "evidence": shot})
+            finally:
+                ctx.close()
+        retest["QA-G3V21-006"] = {"pass": ok6, "rows": rows}
+        self.record("RT-G3-006", "PASS" if ok6 else "FAIL", "Visible reachable Sign Out at 1024x768 / 1180 and 1366, 0 px overflow, visible confirmation", json.dumps([{"combo": r["combo"], "pass": r["pass"], "visible": r["visible"]} for r in rows]), tracked=True)
+
+        # ---- QA-G3V21-004: multi-state / multi-persona direct activation of the 63 unresolved controls ----
+        ledger_rows: List[Dict[str, Any]] = []
+        GIS_FID = {"g[Runway 15R/33L & Flightline Apron": "flightline", "g[Bldg 420": "bldg-420", "g[Bldg 402": "bldg-402", "g[82d Medical Group Clinic": "clinic",
+                   "g[Logistics & Hangar Row": "hangars", "g[Training Dorms": "dorms", "g[North Gate": "gate-north", "g[West Gate": "gate-west", "g[OPSEC Exclusion": "bldg-426"}
+
+        def snap(page):
+            return page.evaluate(self.RETEST_SNAP)
+
+        def changed_keys(a, b):
+            return [k for k in a if a[k] != b[k]]
+
+        for view, ident in self.RETEST_UNRESOLVED_63:
+            row: Dict[str, Any] = {"surface": "S-1-RETEST", "view": view, "identity": ident}
+            ctx, page = self._rt_fresh(browser, f"RT-004-{view}")
+            try:
+                loc = None
+                force = False
+                precondition = ""
+                activation = "Playwright click"
+                if ident == "BUTTON[Exit Exercise]":
+                    self.switch_mode_confirmed(page, True); self._rt_view(page, view)
+                    precondition = "Exercise Mode active (Exit Exercise banner visible)"
+                    loc = page.get_by_role("button", name="Exit Exercise", exact=True)
+                elif ident in ("BUTTON[Giant / Small Voice (Blocked)]", "BUTTON[Two-Way SMS (Blocked)]"):
+                    self.switch_mode_confirmed(page, True); self._rt_view(page, "composer")
+                    precondition = "Exercise Mode + New Alert composer (channel blocked for drills)"
+                    name = ident[len("BUTTON["):-1]
+                    loc = page.locator("#comp-channel-chips button").filter(has_text=name)
+                elif ident in ("BUTTON[Ready Eagle]", "BUTTON[Active Shield]"):
+                    self._rt_ex_named(page); self._rt_view(page, view)
+                    precondition = "Exercise Mode + Named Exercise selected (preset chips visible)"
+                    loc = page.locator("#ex-preset-chips button.ex-preset-chip").filter(has_text=ident[len("BUTTON["):-1])
+                elif ident == "#btn-ex-apply-name":
+                    self._rt_ex_named(page); self._rt_view(page, view)
+                    page.locator("#ex-preset-chips button.ex-preset-chip").filter(has_text="Ready Eagle").click()
+                    page.wait_for_timeout(200)
+                    precondition = "Exercise Mode + Named Exercise + 'Ready Eagle' preset chosen"
+                    loc = page.locator("#btn-ex-apply-name")
+                elif ident == "BUTTON[English EN]":
+                    self._rt_view(page, "composer")
+                    precondition = "New Alert composer language chips (English always on, aria-disabled with visible reason)"
+                    loc = page.locator("#view-composer button.lang-chip-locked")
+                    force = True
+                    activation = "Playwright click (force; aria-disabled locked chip)"
+                elif ident == "BUTTON[Load Into Composer]":
+                    self._rt_view(page, "templates")
+                    page.locator("#view-templates button:has-text('Translations')").first.click()
+                    page.wait_for_timeout(600)
+                    precondition = "Templates > Translations drawer open"
+                    loc = page.locator("#drawer-detail button:has-text('Load Into Composer')")
+                elif ident in ("#btn-tour-back", "#btn-tour-next", "#btn-tour-exit"):
+                    self._rt_view(page, view)
+                    self._rt_tour(page, 1 if ident == "#btn-tour-back" else 0)
+                    precondition = "Project Tour open" + (" and advanced to step 2 (Back enabled)" if ident == "#btn-tour-back" else "")
+                    loc = page.locator(ident)
+                elif ident == "BUTTON[Confirmation Messages]":
+                    self._rt_view(page, view)
+                    self._rt_admin_open(page)
+                    precondition = "Administration sidebar group expanded"
+                    loc = page.locator(".nav-item[data-view='admin-confirmations']")
+                elif ident in ("BUTTON[Sheltered Safe]", "BUTTON[Need Assistance]"):
+                    self._rt_popup_preview(page)
+                    precondition = "Desktop Pop-Ups > Preview Desktop Notification (Tornado pop-up shown)"
+                    loc = page.locator("#popup-desktop-slot button.pop-resp-btn").filter(has_text=ident[len("BUTTON["):-1])
+                elif ident == "BUTTON[Collapse alert]":
+                    self._rt_popup_preview(page)
+                    precondition = "Desktop Pop-Ups > Preview Desktop Notification (Tornado pop-up shown)"
+                    loc = page.locator("#popup-desktop-slot [aria-label='Collapse alert']")
+                elif ident == "BUTTON[Acknowledge]":
+                    self._rt_view(page, view)
+                    page.evaluate("() => openRecipientPreview('home')")
+                    page.wait_for_timeout(600)
+                    precondition = "Recipient Preview modal open (desktop full-screen takeover)"
+                    loc = page.locator("#rp-desk-ack-btn")
+                elif ident in ("BUTTON[2 Role]", "BUTTON[3 Installation]", "BUTTON[4 Critical Alerts]"):
+                    self._rt_view(page, "profile")
+                    page.wait_for_timeout(300)
+                    precondition = "Profile & Mobile Registration > recipient registration panel"
+                    loc = page.locator(".pwa-stepper-anchor").filter(has_text=ident[len("BUTTON["):-1].split(" ", 1)[1])
+                elif ident.startswith("g["):
+                    fid = GIS_FID[ident]
+                    self._rt_view(page, "gis")
+                    page.wait_for_timeout(700)
+                    precondition = f"GIS Targeting map; unique selector #gis-structures-layer g.gis-bldg[data-fid='{fid}']"
+                    loc = page.locator(f"#gis-structures-layer g.gis-bldg[data-fid='{fid}']")
+                    activation = "Playwright mouse click on exposed point of the zone shape"
+                else:
+                    raise RuntimeError("no recipe")
+
+                count = loc.count() if loc is not None else 0
+                vis_ok = count > 0 and loc.first.is_visible()
+                row.update({"precondition": precondition, "activation": activation, "matches": count, "visible_in_precondition": vis_ok})
+                if not vis_ok:
+                    row.update({"result": "NOT_VISIBLE_IN_PRECONDITION", "verdict": "FAIL"})
+                elif ident in ("BUTTON[Giant / Small Voice (Blocked)]", "BUTTON[Two-Way SMS (Blocked)]"):
+                    info = loc.first.evaluate("e => ({ disabled: !!e.disabled || e.getAttribute('aria-disabled')==='true', text: e.innerText.trim(), title: e.getAttribute('title') || '' })")
+                    banner = page.evaluate("() => (document.body.innerText || '').includes('Blocked')")
+                    good = info["disabled"] and "Blocked" in info["text"] and banner
+                    row.update({"result": "DISABLED_WITH_VISIBLE_REASON" if good else "DISABLED_NO_REASON", "detail": info, "verdict": "PASS" if good else "FAIL"})
+                elif ident.startswith("g["):
+                    fid = GIS_FID[ident]
+                    gp = self._rt_gis_exposed_point(page, fid)
+                    before = snap(page)
+                    if gp and gp["pt"]:
+                        page.mouse.click(gp["pt"][0], gp["pt"][1])
+                        page.wait_for_timeout(600)
+                    after = snap(page)
+                    sel = page.evaluate("() => [...gis.selected]")
+                    ck = changed_keys(before, after)
+                    good = bool(gp and gp["matches"] == 1 and gp["pt"]) and fid in sel and bool(ck)
+                    row.update({"selector": f"#gis-structures-layer g.gis-bldg[data-fid='{fid}']", "selector_matches": gp["matches"] if gp else 0,
+                                "elements_sharing_data_fid": gp["labelMatches"] if gp else 0, "exposed_sample_points": gp["exposed"] if gp else 0,
+                                "gis_selected_after": sel, "changed": ck, "result": "ACTIVATED_STATE_CHANGED" if good else "NO_CHANGE_OR_NOT_SELECTED",
+                                "verdict": "PASS" if good else "FAIL"})
+                else:
+                    before = snap(page)
+                    loc.first.click(timeout=5000, force=force)
+                    page.wait_for_timeout(800)
+                    after = snap(page)
+                    ck = changed_keys(before, after)
+                    meaningful = [k for k in ck if k != "focus"]
+                    good = bool(meaningful)
+                    row.update({"changed": ck, "toast_after": after.get("toastTxt", "")[:80], "result": "ACTIVATED_STATE_CHANGED" if good else "NO_OBSERVABLE_CHANGE",
+                                "verdict": "PASS" if good else "FAIL"})
+            except Exception as exc:
+                row.update({"result": "ERROR", "detail": str(exc)[:300], "verdict": "FAIL"})
+            finally:
+                ctx.close()
+            ledger_rows.append(row)
+            print(f"  [RT-004] {row['verdict']} {view}|{ident[:60]} -> {row.get('result')} {row.get('changed', '')}", flush=True)
+
+        n = len(ledger_rows)
+        passed = sum(1 for r in ledger_rows if r["verdict"] == "PASS")
+        unresolved = sum(1 for r in ledger_rows if r.get("result") in ("NOT_VISIBLE_IN_PRECONDITION", "ERROR"))
+        dead = sum(1 for r in ledger_rows if r.get("result") in ("NO_OBSERVABLE_CHANGE", "NO_CHANGE_OR_NOT_SELECTED", "DISABLED_NO_REASON"))
+        ok4 = n == 63 and passed == 63 and unresolved == 0 and dead == 0
+        retest["QA-G3V21-004"] = {"pass": ok4, "targeted": n, "passed": passed, "untested": unresolved, "dead_or_silent": dead, "rows": ledger_rows}
+        self.record("RT-G3-004", "PASS" if ok4 else "FAIL", "All 63 previously unresolved controls directly activated in precondition state (untested==0, dead_or_silent==0)", f"targeted={n}, passed={passed}, untested={unresolved}, dead_or_silent={dead}", tracked=True)
+        # Reflect the targeted proof in the control ledger rows for those 63 controls
+        idx = {(r["view"], r["identity"]): r for r in ledger_rows}
+        for lr in self.control_ledger:
+            if lr.get("surface") != "S-1":
+                continue
+            for (vw, ident), rr in idx.items():
+                if lr.get("view") == vw and str(lr.get("identity", "")).startswith(ident):
+                    lr["retest_direct_activation"] = {k: rr.get(k) for k in ("precondition", "activation", "result", "changed", "selector", "verdict") if k in rr}
+                    break
+        self.retest_results = retest
+        (self.out_dir / "gate3_retest_QA-G3V21-001-006.json").write_text(json.dumps(retest, indent=2), encoding="utf-8")
+        (self.out_dir / "retest_targeted_ledger_63.json").write_text(json.dumps({"targeted": n, "passed": passed, "untested": unresolved, "dead_or_silent": dead, "rows": ledger_rows}, indent=2), encoding="utf-8")
+
     def write_outputs(self) -> int:
         finished_et = datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S")
         # Ensure every single one of the 198 plan case IDs appears exactly once
@@ -3115,6 +3518,7 @@ def main():
                     ("mobile", runner.run_suite_mobile),
                     ("nv5", runner.run_suite_nv5),
                     ("exhaustive", runner.run_exhaustive_sweep),
+                    ("gate3_retest", runner.run_gate3_retest),
                 ]:
                     try:
                         fn(browser)

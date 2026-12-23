@@ -6823,3 +6823,34 @@ body.gis-projection #gis-scalebar-layer text {
   outline-offset: 2px;
 }
 
+
+
+/* QA-G3V21-006: top-bar Sign Out is shown only when the sidebar is a compact icon rail (<= 1180 px) */
+.topbar-signout-btn {
+  display: none;
+  appearance: none;
+  align-items: center;
+  gap: 6px;
+  background: transparent;
+  border: 1px solid var(--border, #CBD5E1);
+  color: var(--ink-1, #0F172A);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  padding: 4px 8px;
+  min-height: 30px;
+  border-radius: 6px;
+  cursor: pointer;
+  white-space: nowrap;
+  flex: 0 0 auto;
+}
+.topbar-signout-btn:hover { background: var(--surface-2, #F1F5F9); }
+.topbar-signout-btn:focus-visible { outline: 2px solid #2563EB; outline-offset: 2px; }
+@media (max-width: 1180px) {
+  .topbar-signout-btn { display: inline-flex; }
+}
+
+/* QA-G3V21-004: the targeting radius/polygon overlay is visual only; let pointer clicks reach
+   the zone shapes and label pills underneath (e.g. Bldg 420 under the default 500 m radius). */
+#gis-geometry-layer,
+#gis-geometry-layer * { pointer-events: none; }

@@ -1204,6 +1204,7 @@
      ------------------------------------------------------------------------ */
   function mountRecipientDenialScreen(evUser) {
     if (permState.shellDetached) {
+      if (permState.recipientSignedOut) { renderRecipientSignedOutScreen(); return; }
       var existingId = document.getElementById('denied-identity-line');
       if (existingId && evUser) existingId.textContent = evUser.name + ' · ' + evUser.role;
       return;
@@ -1247,7 +1248,7 @@
         '<div class="denied-actions">' +
           '<a id="btn-denied-my-page" class="btn btn-primary" href="./mobile/">Open My Ping Alert Page</a>' +
           '<a id="btn-denied-mobile" class="btn btn-secondary" href="./mobile/">Open Mobile Companion</a>' +
-          '<button id="btn-denied-signout" class="btn btn-ghost" type="button" onclick="window.BatchBPermissions.resetInspection()">Sign Out</button>' +
+          '<button id="btn-denied-signout" class="btn btn-ghost" type="button" onclick="window.BatchBPermissions.signOutRecipient()">Sign Out</button>' +
         '</div>' +
         '<p class="denied-help">Need operator access? Contact the Command Post.</p>' +
       '</section>';
@@ -1503,7 +1504,57 @@
   }
 
   function resetInspection() {
+    permState.recipientSignedOut = false;
     setInspectedIdentity(SIGNED_IN_USER_ID);
+  }
+
+  /* ------------------------------------------------------------------------
+     QA-G3V21-005 (RBC-01): "Sign Out" on the recipient 403 screen ends the
+     session and shows a signed-out confirmation / re-enter screen. It is
+     distinct from the evaluator bar's "Return to Operator Session".
+     ------------------------------------------------------------------------ */
+  function renderRecipientSignedOutScreen() {
+    var evalBar = document.getElementById('evaluator-control-bar');
+    if (evalBar) evalBar.remove();
+    var mainEl = document.getElementById('console-access-denied-main');
+    if (!mainEl) {
+      mainEl = document.createElement('main');
+      mainEl.id = 'console-access-denied-main';
+      mainEl.setAttribute('role', 'main');
+      document.body.appendChild(mainEl);
+    }
+    mainEl.innerHTML =
+      '<section id="console-access-denied" class="console-signed-out" data-signed-out="true" aria-labelledby="signed-out-heading">' +
+        '<div class="denied-eyebrow">Signed out</div>' +
+        '<h1 id="signed-out-heading" tabindex="-1">You are signed out of Ping Alert.</h1>' +
+        '<p class="denied-body">Your session on this console has ended. To continue, sign back in with your Common Access Card (CAC) or contact the Command Post.</p>' +
+        '<div class="denied-actions">' +
+          '<button id="btn-signed-out-reenter" class="btn btn-primary" type="button" onclick="window.BatchBPermissions.reenterAfterSignOut()">Sign Back In with CAC</button>' +
+        '</div>' +
+        '<p class="denied-help">Signed out ' + esc(typeof formatFullZuluDateTime === 'function' ? formatFullZuluDateTime() : '') + '</p>' +
+      '</section>';
+    var h = document.getElementById('signed-out-heading');
+    if (h) h.focus();
+  }
+
+  function signOutRecipient() {
+    var evUser = getEvaluatedUser();
+    if (!permState.shellDetached) return;
+    permState.recipientSignedOut = true;
+    permState.signedOutIdentityId = evUser ? evUser.id : null;
+    try {
+      recordAudit('Sign Out', 'Recipient session signed out from the 403 access-denied screen (' + (evUser ? evUser.name + ' · ' + evUser.role : 'recipient') + ').', evUser ? actorLabel(evUser) : 'Recipient');
+    } catch (e) { /* audit is best-effort while shell is detached */ }
+    renderRecipientSignedOutScreen();
+  }
+
+  function reenterAfterSignOut() {
+    permState.recipientSignedOut = false;
+    // Demo console: re-inserting the CAC restores the signed-in operator session.
+    setInspectedIdentity(SIGNED_IN_USER_ID);
+    if (permState.shellDetached) unmountRecipientDenialScreen();
+    if (typeof window.switchView === 'function') { try { window.switchView('home'); } catch (e) {} }
+    if (typeof window.showToast === 'function') window.showToast('Signed back in — operator session restored');
   }
 
   /* ------------------------------------------------------------------------
@@ -2879,6 +2930,8 @@
     getSuperUserCount: getSuperUserCount,
     setInspectedIdentity: setInspectedIdentity,
     resetInspection: resetInspection,
+    signOutRecipient: signOutRecipient,
+    reenterAfterSignOut: reenterAfterSignOut,
     saveProfileContactInfo: saveProfileContactInfo,
     openPermEditModal: openPermEditModal,
     openPermEditFromDirectory: openPermEditFromDirectory,

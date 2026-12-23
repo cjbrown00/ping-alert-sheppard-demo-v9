@@ -123,6 +123,7 @@
   let showAllActiveExpanded = false;
   let activeLangPanelOpen = false;
   let lastAnnouncedIssueSig = '';
+  let lastAnnouncedIssueMode = 'LIVE';
 
   function setSystemHealthState(key, status, detail) {
     if (!state.systemHealth) return;
@@ -270,12 +271,26 @@
 
     // Announce new issues once via aria-live="assertive" (CH-18)
     const sig = issues.map(x => x.id).join('|');
+    const ann = document.getElementById('home-tier-issues-announce');
+    // QA-G3V21-002 (EXI-05): the assertive live region is mode-scoped. Entering Exercise Mode
+    // must drop any Live Ops announcement (e.g. the Live CAP feed) so assistive technology
+    // never hears Live emergency content in Exercise; returning to Live Ops restores it.
+    const modeKey = state.exerciseMode ? 'EX' : 'LIVE';
+    if (lastAnnouncedIssueMode !== modeKey) {
+      lastAnnouncedIssueMode = modeKey;
+      lastAnnouncedIssueSig = '';
+      if (ann) ann.textContent = '';
+    }
     if (sig && sig !== lastAnnouncedIssueSig) {
       lastAnnouncedIssueSig = sig;
-      const ann = document.getElementById('home-tier-issues-announce');
-      if (ann) ann.textContent = `${issues.length} issue${issues.length === 1 ? '' : 's'} requiring immediate attention: ${issues[0].headline}`;
+      if (ann) {
+        ann.textContent = state.exerciseMode
+          ? `Exercise Mode: ${issues.length} exercise issue${issues.length === 1 ? '' : 's'} requiring immediate attention: ${issues[0].headline}`
+          : `${issues.length} issue${issues.length === 1 ? '' : 's'} requiring immediate attention: ${issues[0].headline}`;
+      }
     } else if (!sig) {
       lastAnnouncedIssueSig = '';
+      if (ann) ann.textContent = state.exerciseMode ? 'Exercise Mode active — isolated from Live Ops. No exercise issues.' : '';
     }
 
     if (issues.length === 0) {
@@ -1566,7 +1581,7 @@
     if (box) {
       box.innerHTML = langs.map(l => {
         if (l.alwaysOn) {
-          return `<button class="chip-toggle lang-chip active lang-chip-locked" type="button" data-comp-lang="en" aria-pressed="true" aria-disabled="true">English (EN)</button>`;
+          return `<button class="chip-toggle lang-chip active lang-chip-locked" type="button" data-comp-lang="en" aria-pressed="true" aria-disabled="true" title="English (EN) is always on and cannot be turned off" aria-label="English (EN) — always on" onclick="showToast('English (EN) is always on and cannot be turned off')">English (EN)</button>`;
         }
         const on = state.composerLanguages.has(l.code);
         return `<button class="chip-toggle lang-chip ${on ? 'active' : ''}" type="button" data-comp-lang="${l.code}" aria-pressed="${on}" onclick="toggleComposerLanguage('${l.code}')">${escapeHtml(l.nativeName)} (${l.short})</button>`;
@@ -1778,7 +1793,7 @@
       const langs = (window.AlertTranslations && window.AlertTranslations.LANGUAGES) || [];
       lBox.innerHTML = langs.map(l => {
         if (l.alwaysOn) {
-          return `<button class="chip-toggle lang-chip active lang-chip-locked" type="button" data-mqrc-lang="en" aria-pressed="true" aria-disabled="true">English (EN)</button>`;
+          return `<button class="chip-toggle lang-chip active lang-chip-locked" type="button" data-mqrc-lang="en" aria-pressed="true" aria-disabled="true" title="English (EN) is always on and cannot be turned off" aria-label="English (EN) — always on" onclick="showToast('English (EN) is always on and cannot be turned off')">English (EN)</button>`;
         }
         const on = qrcModalState.languages.has(l.code);
         return `<button class="chip-toggle lang-chip ${on ? 'active' : ''}" type="button" data-mqrc-lang="${l.code}" aria-pressed="${on}" onclick="toggleQrcModalLang('${l.code}')">${escapeHtml(l.nativeName)} (${l.short})</button>`;
@@ -2068,7 +2083,7 @@
       const langs = (window.AlertTranslations && window.AlertTranslations.LANGUAGES) || [];
       lBox.innerHTML = langs.map(l => {
         if (l.alwaysOn) {
-          return `<button class="chip-toggle lang-chip active lang-chip-locked" type="button" data-launch-lang="en" aria-pressed="true" aria-disabled="true">English (EN)</button>`;
+          return `<button class="chip-toggle lang-chip active lang-chip-locked" type="button" data-launch-lang="en" aria-pressed="true" aria-disabled="true" title="English (EN) is always on and cannot be turned off" aria-label="English (EN) — always on" onclick="showToast('English (EN) is always on and cannot be turned off')">English (EN)</button>`;
         }
         const on = launchDraft.languages.has(l.code);
         return `<button class="chip-toggle lang-chip ${on ? 'active' : ''}" type="button" data-launch-lang="${l.code}" aria-pressed="${on}" onclick="toggleLaunchLang('${l.code}')">${escapeHtml(l.nativeName)} (${l.short})</button>`;

@@ -4288,7 +4288,15 @@ function toggleComposerIndividual(uid) {
 
 function renderComposerChannels() {
   let cnt = 0;
-  document.getElementById('comp-channel-chips').innerHTML = CHANNELS.map(ch => {
+  // QA-G3V21-003 (RBC-01): the console shell is detached while a recipient is locked out
+  // (403 screen). After Back/forward history navigation the shell nodes are not in the DOM,
+  // so never write into a missing composer node.
+  const chipsEl = document.getElementById('comp-channel-chips');
+  if (!chipsEl) {
+    CHANNELS.forEach(ch => { const st = getChannelState(ch); if (!st.blocked && state.composerChannels.has(ch.name)) cnt++; });
+    return cnt;
+  }
+  chipsEl.innerHTML = CHANNELS.map(ch => {
     const st = getChannelState(ch);
     const on = !st.blocked && state.composerChannels.has(ch.name);
     if (on) cnt++;
@@ -4566,6 +4574,9 @@ function toggleScheduleInput() {
 }
 
 function syncComposerRail() {
+  // QA-G3V21-003 (RBC-01): skip composer rail sync while the console shell is detached
+  // (recipient 403 lockout) or before the composer markup exists.
+  if (!document.getElementById('comp-channel-chips') || !document.getElementById('rail-total')) return 0;
   const chCnt = renderComposerChannels();
   const exclDep = document.getElementById('chk-exclude-deployed').checked;
   const net = Math.max(0, state.composerTargets - (exclDep ? 46 : 0));
