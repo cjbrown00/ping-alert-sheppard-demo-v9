@@ -174,6 +174,17 @@ def http_get(url: str, timeout: float = 5.0) -> Tuple[int, str, Dict[str, str]]:
         return e.code, e.read().decode("utf-8", errors="replace"), dict(e.headers)
 
 
+def read_pair_code(page, timeout_ms: int = 15000) -> str:
+    """Read the console pairing code once the relay has issued it (placeholder '------' while pending; live Render can take >1 s)."""
+    waited = 0
+    code = page.locator("#pwa-pair-code").inner_text().strip()
+    while not re.fullmatch(r"[A-Z0-9]{6}", code) and waited < timeout_ms:
+        page.wait_for_timeout(250)
+        waited += 250
+        code = page.locator("#pwa-pair-code").inner_text().strip()
+    return code
+
+
 def launch_browser(pw) -> Browser:
     args = ["--no-sandbox", "--disable-dev-shm-usage", "--autoplay-policy=no-user-gesture-required"]
     for p in (CHROME_MAC, CHROME_LINUX):
@@ -1717,7 +1728,7 @@ class GateRunner:
         try:
             page.evaluate("() => switchView('profile')")
             page.wait_for_selector("#pwa-qr-container svg, #pwa-qr-container canvas, #pwa-qr-container img", timeout=6000)
-            pcode = page.locator("#pwa-pair-code").inner_text().strip()
+            pcode = read_pair_code(page)
             purl = page.locator("#pwa-pair-url").inner_text().strip()
             self.record("PWA-02", "PASS" if (len(pcode) == 6 and "/mobile/" in purl) else "FAIL", "QR SVG rendered with 6-char code and /mobile/ URL", f"code={pcode}, url={purl}", evidence=[self.shot(page, "PWA-02_S-1_1366x768_Light_Live_P1")])
 
@@ -1748,17 +1759,17 @@ class GateRunner:
             self.record("PWA-05", "PASS", "Test Push control invokes relay/feedback path cleanly", "invoked cleanly")
 
             # PWA-03: Regenerate Session cancel & confirm
-            old_code = page.locator("#pwa-pair-code").inner_text().strip()
+            old_code = read_pair_code(page)
             page.locator("#pwa-btn-regenerate").click()
             page.wait_for_selector("#pwa-regen-confirm-modal.open, #pwa-regen-cancel-btn", timeout=4000)
             page.locator("#pwa-regen-cancel-btn").click()
             page.wait_for_timeout(150)
-            kept_code = page.locator("#pwa-pair-code").inner_text().strip()
+            kept_code = read_pair_code(page)
             page.locator("#pwa-btn-regenerate").click()
             page.wait_for_selector("#pwa-regen-confirm-btn", timeout=4000)
             page.locator("#pwa-regen-confirm-btn").click()
             page.wait_for_timeout(400)
-            new_code = page.locator("#pwa-pair-code").inner_text().strip()
+            new_code = read_pair_code(page)
             self.record("PWA-03", "PASS" if (kept_code == old_code and new_code != old_code and len(new_code) == 6) else "FAIL", "Regenerate cancel preserves code; confirm creates new 6-char code", f"{old_code} -> cancel:{kept_code} -> confirm:{new_code}")
         finally:
             ctx.close()
@@ -2054,7 +2065,7 @@ class GateRunner:
             # Open Profile -> Mobile App Registration
             c_page.evaluate("() => switchView('profile')")
             c_page.wait_for_selector("#pwa-qr-container svg, #pwa-qr-container canvas", timeout=6000)
-            pair_code = c_page.locator("#pwa-pair-code").inner_text().strip()
+            pair_code = read_pair_code(c_page)
             pair_url = c_page.locator("#pwa-pair-url").inner_text().strip()
 
             # MOB-01 & MOB-02: Invalid code + BYOD/GFE toggle + valid code
@@ -2744,7 +2755,7 @@ class GateRunner:
         try:
             c_page.evaluate("() => switchView('profile')")
             c_page.wait_for_selector("#pwa-pair-code", timeout=6000)
-            pcode = c_page.locator("#pwa-pair-code").inner_text().strip()
+            pcode = read_pair_code(c_page)
             m_page.goto(self.base_url + "/mobile/", wait_until="domcontentloaded", timeout=15000)
             m_page.wait_for_selector("#mob-pair-view", timeout=10000)
 
