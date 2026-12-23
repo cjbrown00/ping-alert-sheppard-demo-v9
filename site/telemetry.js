@@ -56,6 +56,52 @@
         path: (window.location && window.location.pathname) || '/'
       });
 
+      // Static hosts (e.g. *.surge.sh) have no Node backend: wait for the relay
+      // probe so no POST /api/telemetry/event is sent there (avoids a 404 console error).
+      if (backendState === 'unknown') {
+        if (pendingPayloads.length < 50) pendingPayloads.push(payload);
+        return true;
+      }
+      if (backendState === 'absent') return false;
+      return sendPayload(payload);
+    } catch (_) { /* never throw */ }
+    return false;
+  }
+
+  var backendState = 'unknown'; // 'unknown' | 'present' | 'absent'
+  var pendingPayloads = [];
+
+  function probeBackend() {
+    try {
+      if (!isEnabled() || typeof window.fetch !== 'function') {
+        backendState = 'absent';
+        pendingPayloads = [];
+        return;
+      }
+      var target = (window.location && window.location.pathname) || '/';
+      window.fetch(target, { method: 'HEAD', cache: 'no-store', credentials: 'same-origin' })
+        .then(function (res) {
+          var present = Boolean(res && res.ok && res.headers && res.headers.get('X-Ping-Alert-Relay') === '1');
+          finishProbe(present);
+        })
+        .catch(function () { finishProbe(false); });
+    } catch (_) {
+      finishProbe(false);
+    }
+  }
+
+  function finishProbe(present) {
+    backendState = present ? 'present' : 'absent';
+    var queued = pendingPayloads;
+    pendingPayloads = [];
+    if (!present) return;
+    for (var i = 0; i < queued.length; i++) {
+      try { sendPayload(queued[i]); } catch (_) { /* ignore */ }
+    }
+  }
+
+  function sendPayload(payload) {
+    try {
       if (navigator && typeof navigator.sendBeacon === 'function') {
         try {
           var blob = new Blob([payload], { type: 'text/plain;charset=UTF-8' });
@@ -292,12 +338,13 @@
   }
 
   function init() {
+    probeBackend();
     installHooks();
     bindDomHooks();
     track('page_view', (window.location && window.location.pathname) || '/');
   }
 
-  window.PingTelemetry = { track: track };
+  window.PingTelemetry = { track: track, backendState: function () { return backendState; } };
 
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', init);
