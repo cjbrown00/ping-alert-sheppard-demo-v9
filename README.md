@@ -1,5 +1,7 @@
 # Ping Alert Sheppard AFB Demo v9 — QR-Paired PWA Evaluator Companion
 
+> **v10 update (Dec 23, 2026):** `site/index.html` is now the compliance-cleared **Ping Alert v10 Sheppard AFB Command Post Console** preview. See [DEPLOYMENT.md](DEPLOYMENT.md) for static/self-hosted deployment, evaluator password protection, smart QR Universal Links / App Links setup, and the smoke checklist. The v9 QR-paired PWA companion remains in `site/mobile/`.
+
 This package extends the verified Ping Alert v8 Sheppard AFB (82 TRW) Command Post desktop demo with:
 
 1. **Mobile App Registration** drawer inside the desktop console — a realistic 4-step registration experience for **Sheppard AFB (82d Training Wing · AETC)** featuring **Evaluator Sandbox** role enrollment (simulated CAC/DoD SSO vs `SANDBOX-82TRW` sponsor invite code, zero PII), client-side QR code & 6-character registration code, Critical Alerts & Notification Opt-In preview, live paired-device accountability pills, and a read-only **Ping Alert Command** preview.
