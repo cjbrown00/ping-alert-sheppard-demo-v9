@@ -96,6 +96,7 @@
     activeAlertsByMode: { LIVE: null, EXERCISE: null },
     activeOrder: [],
     seenAcks: new Set(),
+    ackedByAlertDevice: new Map(),
     activeTab: 'recipient'
   };
 
@@ -325,6 +326,94 @@
     if (typeof window.appendEventsLog === 'function') {
       window.appendEventsLog('Accountability', entryText, mode);
     }
+
+    // Reflect ACK / Need Assistance back onto mode-isolated accountability counts, assistQueue, and alert detail
+    try {
+      var targetAlertId = ack.alertId || '';
+      var adKey = (targetAlertId || mode) + '|' + ack.deviceId;
+      var prevStatus = companion.ackedByAlertDevice.get(adKey) || null;
+      if (prevStatus !== status) {
+        companion.ackedByAlertDevice.set(adKey, status);
+        if (typeof state !== 'undefined') {
+          var bucket = mode === 'EXERCISE' ? state.accExercise : state.accLive;
+          if (bucket) {
+            if (!prevStatus) {
+              bucket.unack = Math.max(0, Number(bucket.unack || 0) - 1);
+              if (status === 'assist') bucket.assist = Number(bucket.assist || 0) + 1;
+              else bucket.safeOn = Number(bucket.safeOn || 0) + 1;
+            } else if (prevStatus === 'assist' && status !== 'assist') {
+              bucket.assist = Math.max(0, Number(bucket.assist || 0) - 1);
+              bucket.safeOn = Number(bucket.safeOn || 0) + 1;
+            } else if (prevStatus !== 'assist' && status === 'assist') {
+              bucket.safeOn = Math.max(0, Number(bucket.safeOn || 0) - 1);
+              bucket.assist = Number(bucket.assist || 0) + 1;
+            }
+            state.acc = state.exerciseMode ? state.accExercise : state.accLive;
+          }
+        }
+
+        if (status === 'assist') {
+          var qArr = mode === 'EXERCISE'
+            ? (typeof assistQueueExercise !== 'undefined' ? assistQueueExercise : null)
+            : (typeof assistQueue !== 'undefined' ? assistQueue : null);
+          var qId = 'MOB-' + String(ack.deviceId) + '-' + String(targetAlertId || mode);
+          if (Array.isArray(qArr) && !qArr.some(function (x) { return x.id === qId; })) {
+            var zStr = typeof formatFullZuluDateTime === 'function' ? formatFullZuluDateTime() : new Date().toISOString();
+            qArr.unshift({
+              id: qId,
+              mode: mode,
+              name: (dev.label || 'Mobile Device') + ' (' + rText + ')',
+              unit: 'Mobile Companion',
+              cor: 'Command Post',
+              source: 'Mobile Companion · ' + zStr,
+              notified: false
+            });
+          }
+        }
+
+        var recordMobileResp = function (rec) {
+          if (!rec) return;
+          if (!rec.mobileResponses || typeof rec.mobileResponses !== 'object') {
+            rec.mobileResponses = { safe: 0, acknowledged: 0, assist: 0, byDevice: {} };
+          }
+          rec.mobileResponses.byDevice[ack.deviceId] = status;
+          var sCnt = 0, aCnt = 0, asCnt = 0;
+          Object.keys(rec.mobileResponses.byDevice).forEach(function (k) {
+            var st = rec.mobileResponses.byDevice[k];
+            if (st === 'assist') asCnt += 1;
+            else if (st === 'acknowledged') aCnt += 1;
+            else sCnt += 1;
+          });
+          rec.mobileResponses.safe = sCnt;
+          rec.mobileResponses.acknowledged = aCnt;
+          rec.mobileResponses.assist = asCnt;
+        };
+
+        var matchAlert = function (arr) {
+          if (!Array.isArray(arr)) return;
+          var hit = targetAlertId ? arr.find(function (x) { return x && x.id === targetAlertId; }) : null;
+          if (!hit && !targetAlertId) {
+            hit = arr.find(function (x) {
+              if (!x) return false;
+              var m = String(x.mode || '').toUpperCase() === 'EXERCISE' ? 'EXERCISE' : 'LIVE';
+              return m === mode;
+            });
+          }
+          if (hit) recordMobileResp(hit);
+        };
+        if (typeof state !== 'undefined' && Array.isArray(state.activeAlerts)) matchAlert(state.activeAlerts);
+        if (typeof recentAlerts !== 'undefined' && Array.isArray(recentAlerts)) matchAlert(recentAlerts);
+      }
+
+      if (typeof window.refreshAll === 'function') window.refreshAll();
+      if (typeof state !== 'undefined' && state._detailDrawerState && state._detailDrawerState.type === 'alert') {
+        var openId = state._detailDrawerState.id;
+        var drawerEl = document.getElementById('drawer-detail');
+        if (drawerEl && drawerEl.classList.contains('open') && (!targetAlertId || openId === targetAlertId) && typeof window.openAlertDetailDrawer === 'function') {
+          window.openAlertDetailDrawer(openId, state._detailDrawerState.lang);
+        }
+      }
+    } catch (_) { /* never break ACK logging */ }
   }
 
   function syncTrackedAlertsToLocalTargets() {

@@ -47,6 +47,25 @@
     return new Date(d || Date.now()).toLocaleString();
   }
 
+  var FULL_ZULU_RE = /^\d{2}\s+(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\s+\d{4}\s+\d{4}Z$/;
+
+  function resolveClosedAtZulu(ar) {
+    if (!ar || typeof ar !== 'object') return formatZulu();
+    if (typeof ar.closedAtZulu === 'string' && FULL_ZULU_RE.test(ar.closedAtZulu.trim())) return ar.closedAtZulu.trim();
+    if (typeof ar.closed === 'string' && FULL_ZULU_RE.test(ar.closed.trim())) return ar.closed.trim();
+    if (Array.isArray(ar.closureHistory) && ar.closureHistory[0] && typeof ar.closureHistory[0].atZulu === 'string' && FULL_ZULU_RE.test(ar.closureHistory[0].atZulu.trim())) {
+      return ar.closureHistory[0].atZulu.trim();
+    }
+    if (ar.closedIso) return formatZulu(ar.closedIso);
+    if (typeof ar.closed === 'string' && !/^(true|false)$/i.test(ar.closed.trim()) && ar.closed.trim()) {
+      var parsed = new Date(ar.closed.trim());
+      if (!isNaN(parsed.getTime())) return formatZulu(parsed);
+    }
+    if (typeof ar.sentZulu === 'string' && FULL_ZULU_RE.test(ar.sentZulu.trim())) return ar.sentZulu.trim();
+    if (ar.sentIso) return formatZulu(ar.sentIso);
+    return formatZulu();
+  }
+
   function loadClosuresMap() {
     try {
       var raw = window.localStorage.getItem(CLOSURES_KEY);
@@ -109,29 +128,35 @@
         if (!ar.channels) ar.channels = ['Desktop Pop-Up', 'Mobile Push', 'Two-Way SMS', 'Digital Signage'];
         if (!ar.groups) ar.groups = ['All Installation Personnel'];
         if (!ar.bodyDuty) ar.bodyDuty = ar.title + ' — Archived Sheppard AFB notification record.';
+        ar.closedAtZulu = resolveClosedAtZulu(ar);
         ar.closed = true;
         if (!Array.isArray(ar.closureHistory)) {
-          ar.closureHistory = [{ atZulu: ar.closedAtZulu || ar.sentZulu, operator: ar.author || 'TSgt A. Morgan', reason: 'Archived / Closed', note: 'Final delivery rate: ' + (ar.rate || '99.0%') }];
+          ar.closureHistory = [{ atZulu: ar.closedAtZulu, operator: ar.author || 'TSgt A. Morgan', reason: 'Archived / Closed', note: 'Final delivery rate: ' + (ar.rate || '99.0%') }];
         }
         if (closures[ar.id]) {
           ar.closureHistory = closures[ar.id].closureHistory || ar.closureHistory;
+          ar.closedAtZulu = resolveClosedAtZulu(closures[ar.id]) || ar.closedAtZulu;
+          if (!ar.mode && closures[ar.id].mode) ar.mode = closures[ar.id].mode;
         }
       });
       // Ensure any persisted closed alerts appear in archivedAlerts
       Object.keys(closures).forEach(function (cid) {
         if (!archivedAlerts.some(function (x) { return x.id === cid; })) {
           var c = closures[cid];
+          var cZulu = resolveClosedAtZulu(c);
+          var cMode = c.mode || (/^EXERCISE\b/i.test(String(c.title || '')) ? 'EXERCISE' : 'LIVE');
           archivedAlerts.unshift({
             id: cid,
+            mode: cMode,
             title: c.title || cid,
             author: c.author || 'TSgt A. Morgan',
             closed: true,
-            closedAtZulu: c.closedAtZulu || formatZulu(),
+            closedAtZulu: cZulu,
             sentIso: c.sentIso || new Date().toISOString(),
-            sentZulu: c.sentZulu || formatZulu(),
+            sentZulu: c.sentZulu || cZulu,
             sentLocal: c.sentLocal || formatLocal(),
             targets: c.targets || 1084,
-            rate: 'Closed · ' + (c.closedAtZulu || ''),
+            rate: 'Closed · ' + cZulu,
             channels: c.channels || ['Desktop Pop-Up', 'Mobile Push'],
             groups: c.groups || ['North Gate', 'Wing Ops'],
             bodyDuty: c.bodyDuty || c.title,
@@ -161,6 +186,15 @@
     var safe = Math.round(delivered * 0.72);
     var assist = Math.max(0, Math.round(delivered * 0.015));
     var acknowledged = Math.min(delivered, safe + assist + Math.round(delivered * 0.14));
+    var mobile = rec && rec.mobileResponses && typeof rec.mobileResponses === 'object' ? rec.mobileResponses : null;
+    if (mobile) {
+      var mSafe = Number(mobile.safe || 0) + Number(mobile.acknowledged || 0);
+      var mAssist = Number(mobile.assist || 0);
+      var mTot = mSafe + mAssist;
+      safe += mSafe;
+      assist += mAssist;
+      acknowledged = Math.min(total, acknowledged + mTot);
+    }
     var unresponsive = Math.max(0, total - acknowledged);
     return {
       total: total,
@@ -168,7 +202,8 @@
       acknowledged: acknowledged,
       safe: safe,
       assist: assist,
-      unresponsive: unresponsive
+      unresponsive: unresponsive,
+      mobile: mobile
     };
   }
 
@@ -278,6 +313,11 @@
             '<div class="ad-stat-card"><div class="ad-stat-val" style="color:var(--p1-ink);">' + bd.assist.toLocaleString() + '</div><div class="ad-stat-lbl">Need Assistance</div></div>' +
             '<div class="ad-stat-card"><div class="ad-stat-val" style="color:var(--p2-ink);">' + bd.unresponsive.toLocaleString() + '</div><div class="ad-stat-lbl">Unresponsive</div></div>' +
           '</div>' +
+          (bd.mobile && ((bd.mobile.safe || 0) + (bd.mobile.acknowledged || 0) + (bd.mobile.assist || 0)) > 0
+            ? '<div class="muted" id="ad-mobile-resp-summary" style="font-size:12px;">Mobile Companion Responses: <strong>' +
+              ((bd.mobile.safe || 0) + (bd.mobile.acknowledged || 0)) + ' Acknowledged / Safe</strong> · <strong>' +
+              (bd.mobile.assist || 0) + ' Need Assistance</strong></div>'
+            : '') +
         '</div>' +
 
         '<div class="stack-sm" id="ad-closure-history">' +
@@ -340,8 +380,10 @@
 
     // Add or update archivedAlerts record
     var src = found.recentMatch || found.activeMatch || found.primary;
+    var logMode = (src.mode === 'EXERCISE' || /^EXERCISE\b/i.test(String(src.title || ''))) ? 'EXERCISE' : 'LIVE';
     var existingArch = (typeof archivedAlerts !== 'undefined') ? archivedAlerts.find(function (x) { return x.id === alertId; }) : null;
     if (existingArch) {
+      existingArch.mode = existingArch.mode || logMode;
       existingArch.closed = true;
       existingArch.closedAtZulu = zTs;
       existingArch.rate = 'Closed · ' + zTs;
@@ -350,6 +392,7 @@
     } else if (typeof archivedAlerts !== 'undefined') {
       archivedAlerts.unshift({
         id: src.id,
+        mode: logMode,
         title: src.title,
         author: src.author || opName,
         closed: true,
@@ -374,6 +417,7 @@
     // Persist closure map for reload reliability
     var map = loadClosuresMap();
     map[alertId] = {
+      mode: logMode,
       title: src.title,
       author: src.author || opName,
       closedAtZulu: zTs,
@@ -391,7 +435,6 @@
     if (typeof window.closeModal === 'function') window.closeModal('modal-alert-closeout');
 
     // Log closure in Zulu Command Post Events Log
-    var logMode = src.mode === 'EXERCISE' ? 'EXERCISE' : 'LIVE';
     if (typeof window.appendEventsLog === 'function') {
       window.appendEventsLog(
         'Alert Closed',
@@ -459,7 +502,7 @@
       archBody.innerHTML = modeArch.filter(function (ar) {
         return !q || (ar.title + ' ' + ar.id).toLowerCase().includes(q);
       }).map(function (ar) {
-        var closedDisp = ar.closedAtZulu || ar.closed || ar.sentZulu || '';
+        var closedDisp = resolveClosedAtZulu(ar);
         return '<tr class="clickable" data-arch-alert="' + esc(ar.id) + '" onclick="openAlertDetailDrawer(\'' + esc(ar.id) + '\')">' +
           '<td><strong>' + esc(ar.title) + '</strong><div class="muted">' + esc(ar.id) + '</div></td>' +
           '<td class="muted">' + esc(ar.author) + '</td>' +

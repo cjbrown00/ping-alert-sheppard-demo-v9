@@ -1150,7 +1150,8 @@ def main():
         pg.wait_for_timeout(150)
         std_saved = pg.evaluate("window.DesktopPopups.getPopupById('MAJCOM-TORNADO').headline")
 
-        # Also verify every Alert Template is editable & savable
+        # Also verify every Alert Template is editable & savable (as Super User u2 per SM-58 / DPU-10 RBAC)
+        pg.evaluate("() => { if (window.BatchBPermissions && window.BatchBPermissions.setInspectedIdentity) window.BatchBPermissions.setInspectedIdentity('u2'); }")
         pg.click('.nav-item[data-view="templates"]')
         pg.wait_for_timeout(150)
         pg.locator('#templates-tbody button[data-tpl-action="edit"]').first.click()
@@ -1159,6 +1160,7 @@ def main():
         pg.click("#btn-mtpl-save")
         pg.wait_for_timeout(150)
         tpl_saved = pg.evaluate("templates.some(t => t.name === 'Active Shooter / Lockdown (Edited)')")
+        pg.evaluate("() => { if (window.BatchBPermissions && window.BatchBPermissions.setInspectedIdentity) window.BatchBPermissions.setInspectedIdentity('u1'); }")
         check("T4-01", no_majcom_lbl and std_saved == "Editable Tornado Headline Saved" and tpl_saved, f"noMajcom={no_majcom_lbl} stdSaved={std_saved} tplSaved={tpl_saved}")
 
         # T4-02: Auto-match Desktop Pop-Up ("Base Closure / Delayed Reporting" -> POP-CLOSURE; "Blank / Custom Alert" -> '' live fallback, never Tornado stuck!)

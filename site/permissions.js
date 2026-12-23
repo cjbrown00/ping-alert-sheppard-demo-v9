@@ -372,7 +372,7 @@
 
   function recordDeniedAttempt(actionName, reason, opts) {
     var u = getEvaluatedUser();
-    var zTs = formatIsoZulu();
+    var zTs = formatZuluDT();
     var act = actorLabel(u);
     var roleLbl = u ? u.role : 'Unknown';
     var detail = 'Access denied · ' + actionName + ' · ' + act + ' · ' + roleLbl + ' · ' + zTs;
@@ -1490,6 +1490,7 @@
     renderInspectionBannerAndScope();
     if (permState.shellDetached) return;
     renderPermissionsView();
+    if (typeof window.renderTemplates === 'function') window.renderTemplates();
     if (typeof window.renderHome === 'function') window.renderHome();
     if (typeof window.renderScheduledAlertsPage === 'function') window.renderScheduledAlertsPage();
     if (typeof window.renderScenariosAndQrcs === 'function') window.renderScenariosAndQrcs();

@@ -214,7 +214,7 @@ test('POST /api/translate supports official Google Cloud Translation API v2 when
   }
 });
 
-test('POST /api/translate returns 502 on upstream HTTP error and timeout without crashing', async () => {
+test('POST /api/translate returns 200 ok:false on upstream HTTP error and timeout without crashing', async () => {
   let mode = 'error';
   let pendingTimer = null;
 
@@ -246,16 +246,16 @@ test('POST /api/translate returns 502 on upstream HTTP error and timeout without
       text: 'Test error handling',
       target: 'es'
     }));
-    assert.equal(errRes.status, 502);
-    assert.deepEqual(errRes.json, { ok: false, error: 'translate_unavailable' });
+    assert.equal(errRes.status, 200);
+    assert.equal(errRes.json.ok, false); assert.equal(errRes.json.error, 'translate_unavailable');
 
     mode = 'timeout';
     const timeoutRes = await postRaw(`${base}/api/translate`, JSON.stringify({
       text: 'Test timeout handling',
       target: 'it'
     }));
-    assert.equal(timeoutRes.status, 502);
-    assert.deepEqual(timeoutRes.json, { ok: false, error: 'translate_unavailable' });
+    assert.equal(timeoutRes.status, 200);
+    assert.equal(timeoutRes.json.ok, false); assert.equal(timeoutRes.json.error, 'translate_unavailable');
 
     // Server remains healthy after upstream failures
     const health = await fetch(`${base}/api/health`);

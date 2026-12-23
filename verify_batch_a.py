@@ -152,6 +152,8 @@ def main():
             # ------------------------------------------------------------------
             # 2. ARC-265: Template Audience (Groups + Individuals) & Channels + Edit + Import Guardrail
             # ------------------------------------------------------------------
+            # Switch to Super User u2 for template creation/editing per SM-58 / DPU-10 RBAC
+            pg.evaluate("() => { if (window.BatchBPermissions && window.BatchBPermissions.setInspectedIdentity) window.BatchBPermissions.setInspectedIdentity('u2'); }")
             pg.click('.nav-item[data-view="templates"]')
             pg.wait_for_timeout(250)
 
@@ -234,6 +236,8 @@ def main():
             )
 
             # Load into composer and verify auto-fill
+            # Switch to Super User u2 for template creation/editing per SM-58 / DPU-10 RBAC
+            pg.evaluate("() => { if (window.BatchBPermissions && window.BatchBPermissions.setInspectedIdentity) window.BatchBPermissions.setInspectedIdentity('u2'); }")
             pg.click('.nav-item[data-view="templates"]')
             pg.wait_for_timeout(250)
             pg.click(f'#templates-tbody tr[data-tpl-row="{tpl_id}"] button:has-text("Use Template")')
@@ -260,6 +264,8 @@ def main():
             )
 
             # Export single template JSON & assert fields present
+            # Switch to Super User u2 for template creation/editing per SM-58 / DPU-10 RBAC
+            pg.evaluate("() => { if (window.BatchBPermissions && window.BatchBPermissions.setInspectedIdentity) window.BatchBPermissions.setInspectedIdentity('u2'); }")
             pg.click('.nav-item[data-view="templates"]')
             pg.wait_for_timeout(250)
             with pg.expect_download() as dl_info:

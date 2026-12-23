@@ -359,7 +359,13 @@ function createRelayServer(options) {
       try {
         translatedList = await fetchGoogleTranslateTexts(missingOrder, target);
       } catch (_) {
-        sendJson(res, 502, { ok: false, error: 'translate_unavailable' });
+        // Upstream translation provider unavailable (e.g. rate-limited). Reply 200 with ok:false so
+        // browser clients fall back to the English source text without a failed-resource console error;
+        // API clients (native apps) read the ok flag.
+        const unavailable = { ok: false, error: 'translate_unavailable', target, provider: 'Google Translate', cached: false };
+        if (isBatch) unavailable.translations = [];
+        else unavailable.translatedText = '';
+        sendJson(res, 200, unavailable);
         return;
       }
       const freshlyTranslated = new Map();

@@ -284,8 +284,8 @@ let recurringAlerts = [
 ];
 
 let archivedAlerts = [
-  { id: 'PA-SPS-2026-1210-011', mode: 'LIVE', title: 'For Sheppard AFB. Gate Two Construction Reroute', author: 'TSgt A. Morgan', closed: '10 Dec 2026', rate: '99.4%' },
-  { id: 'PA-SPS-2026-1204-005', mode: 'EXERCISE', title: 'EXERCISE — For Sheppard AFB. CBRN Shelter Drill — EXERCISE', author: 'Col R. Hayes', closed: '04 Dec 2026', rate: '98.1%' }
+  { id: 'PA-SPS-2026-1210-011', mode: 'LIVE', title: 'For Sheppard AFB. Gate Two Construction Reroute', author: 'TSgt A. Morgan', closed: true, closedAtZulu: '10 Dec 2026 1415Z', sentIso: '2026-12-10T14:15:00Z', sentZulu: '10 Dec 2026 1415Z', rate: '99.4%' },
+  { id: 'PA-SPS-2026-1204-005', mode: 'EXERCISE', title: 'EXERCISE — For Sheppard AFB. CBRN Shelter Drill — EXERCISE', author: 'Col R. Hayes', closed: true, closedAtZulu: '04 Dec 2026 1500Z', sentIso: '2026-12-04T15:00:00Z', sentZulu: '04 Dec 2026 1500Z', rate: '98.1%' }
 ];
 
 /* Needs Assistance Command Post Follow-Up Queue (Unit CSS / First Sergeant / COR) */
@@ -3653,7 +3653,8 @@ function renderScenariosAndQrcs() {
     }
   }
 
-  document.getElementById('sc-all-grid').innerHTML = SCENARIOS.map(renderScenarioCard).join('');
+  const scGridEl = document.getElementById('sc-all-grid');
+  if (scGridEl) scGridEl.innerHTML = SCENARIOS.map(renderScenarioCard).join('');
   renderCapTables();
 }
 
@@ -3711,7 +3712,7 @@ function openLaunchModal(scId, customSc) {
     : (sc.qrcId
       ? `Linked QRC ${sc.qrcId} opens automatically upon dispatch`
       : 'Dispatches immediately upon verification and logs to Events Log');
-  document.getElementById('launch-pill').textContent = state.exerciseMode ? 'EXERCISE' : (sc.isCapLifeSafety ? 'LIFE SAFETY' : sc.priority);
+  document.getElementById('launch-pill').textContent = state.exerciseMode ? 'EXERCISE' : (sc.isCapLifeSafety ? 'CAP WARNING' : sc.priority);
   document.getElementById('launch-pill').className = state.exerciseMode ? 'pill pill-ex' : (sc.priority === 'P1' ? 'pill pill-p1-solid' : 'pill pill-p2');
   const fpconPrefix = sc.id === 'fpcon'
     ? `${state.exerciseMode ? 'Exercise FPCON' : 'Live FPCON'}: ${getActiveFpcon().level} · `
@@ -4948,6 +4949,7 @@ function renderAccountability() {
   }
 
   const pill = document.getElementById('acc-status-pill');
+  if (!pill || !document.getElementById('cnt-safe-on')) return;
   if (state.reportingSuspended) {
     pill.textContent = isEx ? 'EXERCISE · Reporting suspended' : 'Reporting suspended';
     pill.className = 'pill pill-p2';
@@ -4956,9 +4958,12 @@ function renderAccountability() {
     pill.className = isEx ? 'pill pill-ex' : 'pill pill-p3';
   }
   const hasModeActive = modeAlerts.length > 0;
-  document.getElementById('home-acc-progress').textContent = state.reportingSuspended
-    ? 'Accountability: Reporting suspended'
-    : `${hasModeActive ? (isEx ? 'Exercise Accountability' : 'Accountability') : (isEx ? 'Exercise Standby Accountability' : 'Last Event Accountability')}: ${pct}% toward 100%`;
+  const homeAccProgEl = document.getElementById('home-acc-progress');
+  if (homeAccProgEl) {
+    homeAccProgEl.textContent = state.reportingSuspended
+      ? 'Accountability: Reporting suspended'
+      : `${hasModeActive ? (isEx ? 'Exercise Accountability' : 'Accountability') : (isEx ? 'Exercise Standby Accountability' : 'Last Event Accountability')}: ${pct}% toward 100%`;
+  }
 
   document.getElementById('cnt-safe-on').textContent = a.safeOn.toLocaleString();
   document.getElementById('cnt-safe-off').textContent = a.safeOff.toLocaleString();
@@ -5980,6 +5985,8 @@ function renderTemplates() {
   populateComposerTemplates();
   renderComposerTemplatesStrip();
   const q = ((document.getElementById('tpl-search') || {}).value || '').toLowerCase();
+  const canEditTpl = !(window.BatchBPermissions && typeof window.BatchBPermissions.getCapabilities === 'function')
+    || Boolean(window.BatchBPermissions.getCapabilities().canManageTemplatesQrcs);
   const rows = templates.filter(t => !q || `${t.name} ${t.priority} ${(t.groups || []).join(' ')}`.toLowerCase().includes(q));
   document.getElementById('templates-tbody').innerHTML = rows.map(t => {
     const safeId = escapeHtml(t.id);
@@ -5997,6 +6004,9 @@ function renderTemplates() {
       ? `<span class="pill pill-p2 tpl-review-badge" title="${escapeHtml((t.reviewFindings || []).join('; '))}">Imported · Needs review</span>`
       : '';
     const audSummary = formatTemplateAudienceSummary(t);
+    const editBtnHtml = canEditTpl
+      ? `<button class="btn btn-sm" type="button" data-tpl-id="${safeId}" data-tpl-action="edit" onclick="openTemplateEditor(this.dataset.tplId)">Edit</button>`
+      : '';
     return `
       <tr data-tpl-row="${safeId}">
         <td>
@@ -6010,7 +6020,7 @@ function renderTemplates() {
         <td>
           <div class="row-gap">
             <button class="btn btn-primary btn-sm" type="button" data-tpl-id="${safeId}" onclick="useTemplateFromView(this.dataset.tplId)">Use Template</button>
-            <button class="btn btn-sm" type="button" data-tpl-id="${safeId}" data-tpl-action="edit" onclick="openTemplateEditor(this.dataset.tplId)">Edit</button>
+            ${editBtnHtml}
             <button class="btn btn-sm" type="button" data-tpl-id="${safeId}" onclick="openTemplateTranslationsDrawer(this.dataset.tplId)">Translations</button>
             <button class="btn btn-sm" type="button" data-tpl-id="${safeId}" onclick="exportTemplate(this.dataset.tplId)">Export</button>
           </div>
@@ -6190,6 +6200,12 @@ function toggleTemplateModalChannel(name) {
 }
 
 function openTemplateEditor(id) {
+  if (window.BatchBPermissions && typeof window.BatchBPermissions.getCapabilities === 'function' && !window.BatchBPermissions.getCapabilities().canManageTemplatesQrcs) {
+    if (typeof window.BatchBPermissions.recordDeniedAttempt === 'function') {
+      window.BatchBPermissions.recordDeniedAttempt('Edit Template', 'Templates are maintained by Command Post Chief and Super Users');
+    }
+    return;
+  }
   const err = document.getElementById('mtpl-error');
   if (err) { err.textContent = ''; err.classList.add('hidden'); }
   const searchInp = document.getElementById('mtpl-ind-search');
@@ -6317,14 +6333,14 @@ function renderHistory() {
   `).join('') || `<tr><td colspan="6" class="muted">${state.exerciseMode ? 'No exercise alerts sent yet (Exercise Standby).' : 'No sent alerts.'}</td></tr>`;
   document.getElementById('hist-sched-tbody').innerHTML = modeSched.map(s => `<tr><td><strong>${escapeHtml(s.title)}</strong></td><td class="muted">${escapeHtml(s.audience)}</td><td>${escapeHtml(s.when)}</td><td class="muted">${escapeHtml(s.author)}</td><td><button class="btn btn-sm" type="button" onclick="cancelScheduled('${s.id}')">Cancel</button></td></tr>`).join('') || `<tr><td colspan="5" class="muted">${state.exerciseMode ? 'No scheduled exercise alerts.' : 'No scheduled alerts.'}</td></tr>`;
   document.getElementById('hist-recur-tbody').innerHTML = modeRecur.map(r => `<tr><td><strong>${escapeHtml(r.name)}</strong></td><td>${escapeHtml(r.cadence)}</td><td class="muted">${escapeHtml(r.nextRun)}</td><td><span class="pill ${r.active ? 'pill-p3' : 'pill-p2'}">${r.active ? 'Active' : 'Paused'}</span></td><td><button class="btn btn-sm" type="button" onclick="toggleRecurring('${r.id}')">${r.active ? 'Pause' : 'Resume'}</button></td></tr>`).join('') || `<tr><td colspan="5" class="muted">${state.exerciseMode ? 'No recurring exercise alerts.' : 'No recurring alerts.'}</td></tr>`;
-  document.getElementById('hist-arch-tbody').innerHTML = modeArch.map(ar => `<tr><td><strong>${escapeHtml(ar.title)}</strong><div class="muted">${escapeHtml(ar.id)}</div></td><td class="muted">${escapeHtml(ar.author)}</td><td>${escapeHtml(ar.closed)}</td><td>${escapeHtml(ar.rate)}</td><td><button class="btn btn-sm" type="button" onclick="restoreArchived('${ar.id}')">Restore</button></td></tr>`).join('') || `<tr><td colspan="5" class="muted">${state.exerciseMode ? 'No archived exercise alerts.' : 'No archived alerts.'}</td></tr>`;
+  document.getElementById('hist-arch-tbody').innerHTML = modeArch.map(ar => `<tr><td><strong>${escapeHtml(ar.title)}</strong><div class="muted">${escapeHtml(ar.id)}</div></td><td class="muted">${escapeHtml(ar.author)}</td><td>${escapeHtml(ar.closedAtZulu || (typeof ar.closed === 'string' && !/^(true|false)$/i.test(ar.closed.trim()) ? ar.closed : '') || ar.sentZulu || formatFullZuluDateTime())}</td><td>${escapeHtml(ar.rate)}</td><td><button class="btn btn-sm" type="button" onclick="restoreArchived('${ar.id}')">Restore</button></td></tr>`).join('') || `<tr><td colspan="5" class="muted">${state.exerciseMode ? 'No archived exercise alerts.' : 'No archived alerts.'}</td></tr>`;
   const confTitle = state.exerciseMode
     ? ((getModeActiveAlerts()[0] && getModeActiveAlerts()[0].title) || (modeRecent[0] && modeRecent[0].title) || 'Exercise Standby')
     : 'Active Shooter / Lockdown';
   document.getElementById('hist-conf-tbody').innerHTML = `<tr><td><strong>${escapeHtml(confTitle)}</strong></td><td style="color:var(--p3-ink);font-weight:600;">${state.acc.safeOn.toLocaleString()}</td><td style="color:var(--teal-ink);font-weight:600;">${state.acc.safeOff.toLocaleString()}</td><td style="color:var(--p1-ink);font-weight:600;">${state.acc.assist}</td><td style="color:var(--p2-ink);font-weight:600;">${state.acc.unack}</td><td class="muted">Desktop · Mobile · SMS</td></tr>`;
 }
-function archiveAlert(id) { const i = recentAlerts.findIndex(a => a.id === id); if (i >= 0) { const x = recentAlerts.splice(i, 1)[0]; archivedAlerts.unshift({ id: x.id, mode: x.mode || (isExerciseRecord(x) ? 'EXERCISE' : 'LIVE'), title: x.title, author: x.author, closed: formatFullZuluDateTime(), rate: x.status }); refreshAll(); } }
-function restoreArchived(id) { const i = archivedAlerts.findIndex(a => a.id === id); if (i >= 0) { const x = archivedAlerts.splice(i, 1)[0]; const m = x.mode || (isExerciseRecord(x) ? 'EXERCISE' : 'LIVE'); recentAlerts.push({ id: x.id, mode: m, title: x.title, category: m === 'EXERCISE' ? 'Exercise' : 'Restored', author: x.author, sent: x.closed, targets: 5022, status: x.rate, pillCls: m === 'EXERCISE' ? 'pill-ex' : 'pill-p3' }); refreshAll(); } }
+function archiveAlert(id) { const i = recentAlerts.findIndex(a => a.id === id); if (i >= 0) { const x = recentAlerts.splice(i, 1)[0]; const zTs = formatFullZuluDateTime(); archivedAlerts.unshift({ id: x.id, mode: x.mode || (isExerciseRecord(x) ? 'EXERCISE' : 'LIVE'), title: x.title, author: x.author, closed: true, closedAtZulu: zTs, sentIso: x.sentIso || new Date().toISOString(), sentZulu: x.sentZulu || zTs, sentLocal: x.sentLocal || '', targets: x.targets || 5022, channels: x.channels, groups: x.groups, bodyDuty: x.bodyDuty, bodyPersonal: x.bodyPersonal, closureHistory: Array.isArray(x.closureHistory) && x.closureHistory.length ? x.closureHistory.slice() : [{ atZulu: zTs, operator: (typeof getRole === 'function' && getRole().name) || x.author || 'TSgt A. Morgan', reason: 'Archived from Alert History', note: '' }], rate: x.status }); refreshAll(); } }
+function restoreArchived(id) { const i = archivedAlerts.findIndex(a => a.id === id); if (i >= 0) { const x = archivedAlerts.splice(i, 1)[0]; const m = x.mode || (isExerciseRecord(x) ? 'EXERCISE' : 'LIVE'); const ts = x.sentZulu || x.closedAtZulu || (typeof x.closed === 'string' && !/^(true|false)$/i.test(x.closed.trim()) ? x.closed : formatFullZuluDateTime()); recentAlerts.push({ id: x.id, mode: m, title: x.title, category: m === 'EXERCISE' ? 'Exercise' : 'Restored', author: x.author, sent: ts, sentZulu: ts, sentIso: x.sentIso || new Date().toISOString(), sentLocal: x.sentLocal || '', targets: x.targets || 5022, channels: x.channels, groups: x.groups, bodyDuty: x.bodyDuty, bodyPersonal: x.bodyPersonal, closed: false, status: x.rate, pillCls: m === 'EXERCISE' ? 'pill-ex' : 'pill-p3' }); refreshAll(); } }
 function cancelScheduled(id) { scheduledAlerts = scheduledAlerts.filter(s => s.id !== id); renderHistory(); }
 function toggleRecurring(id) { const r = recurringAlerts.find(x => x.id === id); if (r) { r.active = !r.active; renderHistory(); } }
 
@@ -10678,6 +10694,7 @@ function initBuyerTourSystem() {
    Bootstrap
    ========================================================================== */
 function refreshAll() {
+  if (!document.getElementById('view-home')) return;
   renderHome();
   renderAccountability();
   renderEventsLog();
