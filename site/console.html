@@ -504,6 +504,24 @@
     }
     .btn-signout:hover { background: var(--bg-subtle); color: var(--ink-primary); border-color: var(--cobalt-focus); }
 
+    .btn-topbar-signout {
+      display: none;
+      align-items: center;
+      justify-content: center;
+      height: 30px;
+      padding: 0 8px;
+      border-radius: 6px;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-card);
+      color: var(--ink-primary);
+      font-size: 11px;
+      font-weight: 600;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .btn-topbar-signout:hover { background: var(--bg-subtle); border-color: var(--cobalt-focus); }
+    .app-shell.sidebar-collapsed .btn-topbar-signout { display: inline-flex; }
+
     .app-shell.sidebar-collapsed .brand-text,
     .app-shell.sidebar-collapsed .nav-group-label,
     .app-shell.sidebar-collapsed .nav-group-toggle,
@@ -528,17 +546,36 @@
 
     .skip-link {
       position: fixed;
-      top: -48px;
-      left: 12px;
+      top: 0;
+      left: 0;
+      width: 2px;
+      height: 2px;
+      padding: 0;
+      overflow: hidden;
+      opacity: 0.01;
       z-index: 2000;
-      padding: 8px 14px;
       border-radius: 6px;
       background: var(--cobalt);
       color: #FFFFFF;
       font-weight: 700;
       text-decoration: none;
+      white-space: nowrap;
     }
-    .skip-link:focus { top: 8px; }
+    .skip-link:focus,
+    .skip-link:focus-visible,
+    .skip-link:hover {
+      top: 0;
+      left: 0;
+      width: auto;
+      height: auto;
+      padding: 8px 14px;
+      overflow: visible;
+      opacity: 1;
+    }
+    .workspace.skip-focused {
+      outline: 2px solid var(--cobalt-focus);
+      outline-offset: -2px;
+    }
 
     .global-banners {
       display: flex;
@@ -2601,8 +2638,8 @@
       font-size: 11px;
       text-overflow: ellipsis;
     }
-    /* QRC launch sheet: slightly wider compact card so built-in sound names are fully readable on one row (height stays <= 420px) */
-    #launch-modal-sheet.compact-alert:not(.expanded) { max-width: 512px; width: min(512px, 95vw); }
+    /* QRC launch sheet: compact card (<= 480px wide, <= 420px tall) so built-in sound names stay readable on one row */
+    #launch-modal-sheet.compact-alert:not(.expanded) { max-width: 476px; width: min(476px, 95vw); }
     .sound-control-box.compact.one-row .btn-sound-preview,
     .sound-control-box.compact.one-row .btn-sound-upload {
       flex: 0 0 auto;
@@ -2633,9 +2670,13 @@
       .app-shell .op-info,
       .app-shell .role-switcher-wrap,
       .app-shell .btn-signout { display: none; }
+      .app-shell .btn-topbar-signout { display: inline-flex; }
       .app-shell .nav-item { justify-content: center; padding: 4px; }
       .app-shell .operator-chip { justify-content: center; padding: 4px; }
       .topbar { padding: 0 10px; gap: 6px; }
+      .topbar-left { min-width: 0; }
+      .topbar-title-wrap { min-width: 0; overflow: hidden; }
+      .topbar-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
       .topbar-right { gap: 5px; }
       .topbar-subtitle { display: none; }
       .clock-local, .clock-sep { display: none; }
@@ -2681,6 +2722,13 @@
         <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:4px;">
           <button type="button" class="btn-custom-alert" id="btn-403-mobile-cta">Launch Mobile Recipient Companion →</button>
           <button type="button" class="btn-std" id="btn-403-return-card">Return to TSgt A. Morgan (EAC)</button>
+          <button type="button" class="btn-std" id="btn-403-signout">Sign Out</button>
+        </div>
+        <div id="gate-403-signedout" class="summary-card" style="display:none;font-size:12px;border-color:var(--cobalt-focus);" role="status" aria-live="polite">
+          <div><strong>CAC Session Signed Out</strong> — A1C D. Ramirez (EDIPI-820341) signed out cleanly.</div>
+          <div style="margin-top:6px;display:flex;gap:8px;flex-wrap:wrap;">
+            <button type="button" class="btn-custom-alert" id="btn-403-reauth">Sign In as TSgt A. Morgan (EAC)</button>
+          </div>
         </div>
       </div>
     </div>
@@ -2797,19 +2845,6 @@
           </div>
         </button>
 
-        <div class="role-switcher-wrap">
-          <label for="role-switcher" class="role-switcher-lbl">Evaluator Control · Role View</label>
-          <select id="role-switcher" class="role-select" aria-label="Evaluator Control Preview CAC Role View">
-            <option value="eac" selected>EAC · TSgt Morgan</option>
-            <option value="su">Super User · SMSgt Mercer</option>
-            <option value="cpc">CP Chief · MSgt Alvarez</option>
-            <option value="eoc">EOC / CAT · Maj Chen</option>
-            <option value="ucc">UCC / Cmdr · Capt Vance</option>
-            <option value="ig">IG / Auditor · Lt Col Grant</option>
-            <option value="recipient">Recipient · A1C Ramirez (403)</option>
-          </select>
-        </div>
-
         <div class="sidebar-footer-actions">
           <button class="btn-signout" id="btn-mobile-quick" title="Open Mobile Companion Simulator">Mobile</button>
           <button class="btn-signout" id="btn-sidebar-signout" title="Sign Out of CAC Session">Sign Out</button>
@@ -2880,6 +2915,9 @@
             <span id="theme-icon">☾</span>
           </button>
 
+          <!-- Compact-Width Header Sign Out (visible <= 1120px or sidebar collapsed) -->
+          <button type="button" class="btn-topbar-signout" id="btn-topbar-signout" title="Sign Out of CAC Session">Sign Out</button>
+
           <!-- + Custom Alert CTA -->
           <button class="btn-custom-alert" id="btn-custom-alert">
             <span>+</span><span id="custom-alert-label">New Alert</span>
@@ -2928,7 +2966,7 @@
       </div>
 
       <!-- MULTI-VIEW WORKSPACE (All 21 Pages Live Here) -->
-      <main class="workspace" id="workspace">
+      <main class="workspace" id="workspace" tabindex="-1">
         <!-- 1. COMMAND HOME (C2: 5-Tier Operational Priority Hierarchy, CH-01–CH-66) -->
         <section class="view-section active" id="view-home" aria-label="Command Home">
           <div id="home-incident-state" class="zone1-wrap"></div>
@@ -3383,6 +3421,19 @@
         <button class="btn-ex-transmit" id="btn-confirm-mode-switch">Confirm Mode Switch</button>
       </div>
     </div>
+  </div>
+
+  <!-- Hidden host keeping #role-switcher attached in DOM when Product Tour is closed -->
+  <div id="eval-role-host" hidden aria-hidden="true">
+    <select id="role-switcher" class="role-select" aria-label="Evaluator Control Preview CAC Role View">
+      <option value="eac" selected>EAC · TSgt Morgan</option>
+      <option value="su">Super User · SMSgt Mercer</option>
+      <option value="cpc">CP Chief · MSgt Alvarez</option>
+      <option value="eoc">EOC / CAT · Maj Chen</option>
+      <option value="ucc">UCC / Cmdr · Capt Vance</option>
+      <option value="ig">IG / Auditor · Lt Col Grant</option>
+      <option value="recipient">Recipient · A1C Ramirez (403)</option>
+    </select>
   </div>
 
   <!-- MODAL 3: GENERIC INTERACTIVE DIALOG -->
@@ -4507,15 +4558,15 @@
         eventsSearch: '',
         eventsCatFilter: 'all',
         shiftsList: [
-          { id: 'SH-261223-A', name: '23 Dec Day Shift A (0000Z–1200Z)', author: 'SSgt D. Morales + A1C T. Brooks', handoverDone: true, status: 'Awaiting CP Chief review', reviewedBy: null, reviewedAt: null, remark: '' },
-          { id: 'SH-261222-C', name: '22 Dec Swing Shift C (1200Z–2400Z)', author: 'TSgt A. Morgan + SSgt K. Brooks', handoverDone: true, status: 'Reviewed / Initialed', reviewedBy: 'MSgt R. Alvarez (CP Chief)', reviewedAt: '23 Dec 0715Z', remark: 'Verified AF Form 4377 entries & CAP logs.' }
+          { id: 'SH-261223-A', name: '23 Dec 2026 Day Shift A (23 Dec 2026 0000Z–23 Dec 2026 1200Z)', author: 'SSgt D. Morales + A1C T. Brooks', handoverDone: true, status: 'Awaiting CP Chief review', reviewedBy: null, reviewedAt: null, remark: '' },
+          { id: 'SH-261222-C', name: '22 Dec 2026 Swing Shift C (22 Dec 2026 1200Z–22 Dec 2026 2400Z)', author: 'TSgt A. Morgan + SSgt K. Brooks', handoverDone: true, status: 'Reviewed / Initialed', reviewedBy: 'MSgt R. Alvarez (CP Chief)', reviewedAt: '23 Dec 2026 0715Z', remark: 'Verified AF Form 4377 entries & CAP logs.' }
         ],
         zuluLog: [
-          { id: 'ZL-1', mode: 'live', time: '1315Z', cat: 'Shift Changeover', op: 'TSgt A. Morgan', text: 'Shift B assumed watch (TSgt A. Morgan, SSgt K. Brooks). All 7 EMNS channels verified nominal.', amendments: [] },
-          { id: 'ZL-2', mode: 'live', time: '1240Z', cat: 'Base Status', op: 'System', text: 'Cloud + Local Survivability Node heartbeat verified (4,812/5,022 desktop agents online; 14 SMS opt-outs).', amendments: [] },
-          { id: 'ZL-3', mode: 'live', time: '0900Z', cat: 'FPCON', op: 'MSgt R. Alvarez', text: 'Confirmed installation Force Protection Condition BRAVO across all 46 digital signage endpoints.', amendments: [] },
-          { id: 'ZL-E1', mode: 'exercise', time: '1100Z', cat: 'EXERCISE', op: 'TSgt A. Morgan', text: 'EXERCISE — STARTEX logged for Exercise Ready Eagle 26-04. Physical PA & Public SMS hardware-blocked. — EXERCISE', amendments: [] },
-          { id: 'ZL-E2', mode: 'exercise', time: '1118Z', cat: 'Scenario Launch', op: 'TSgt A. Morgan', text: 'EXERCISE — Dispatched sandbox Tornado Warning inject to 34 test devices (0 live endpoints). — EXERCISE', amendments: [] }
+          { id: 'ZL-1', mode: 'live', time: '23 Dec 2026 1315Z', cat: 'Shift Changeover', op: 'TSgt A. Morgan', text: 'Shift B assumed watch (TSgt A. Morgan, SSgt K. Brooks). All 7 EMNS channels verified nominal.', amendments: [] },
+          { id: 'ZL-2', mode: 'live', time: '23 Dec 2026 1240Z', cat: 'Base Status', op: 'System', text: 'Cloud + Local Survivability Node heartbeat verified (4,812/5,022 desktop agents online; 14 SMS opt-outs).', amendments: [] },
+          { id: 'ZL-3', mode: 'live', time: '23 Dec 2026 0900Z', cat: 'FPCON', op: 'MSgt R. Alvarez', text: 'Confirmed installation Force Protection Condition BRAVO across all 46 digital signage endpoints.', amendments: [] },
+          { id: 'ZL-E1', mode: 'exercise', time: '23 Dec 2026 1100Z', cat: 'EXERCISE', op: 'TSgt A. Morgan', text: 'EXERCISE — STARTEX logged for Exercise Ready Eagle 26-04. Physical PA & Public SMS hardware-blocked. — EXERCISE', amendments: [] },
+          { id: 'ZL-E2', mode: 'exercise', time: '23 Dec 2026 1118Z', cat: 'Scenario Launch', op: 'TSgt A. Morgan', text: 'EXERCISE — Dispatched sandbox Tornado Warning inject to 34 test devices (0 live endpoints). — EXERCISE', amendments: [] }
         ],
 
         /* Scenarios Tab */
@@ -4739,13 +4790,47 @@
          ===================================================================== */
       function pad2(n) { return String(n).padStart(2, '0'); }
 
+      const ZULU_MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+      function formatFullZuluDtg(dateObj) {
+        const d = dateObj || new Date();
+        return `${pad2(d.getUTCDate())} ${ZULU_MONTHS[d.getUTCMonth()]} ${d.getUTCFullYear()} ${pad2(d.getUTCHours())}${pad2(d.getUTCMinutes())}Z`;
+      }
+
+      function normalizeZuluDtg(val) {
+        const s = String(val == null ? '' : val).trim();
+        if (!s) return formatFullZuluDtg();
+        if (/^\d{2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) \d{4} \d{4}Z$/.test(s)) return s;
+        const now = new Date();
+        const defYear = now.getUTCFullYear();
+        const defDate = `${pad2(now.getUTCDate())} ${ZULU_MONTHS[now.getUTCMonth()]} ${defYear}`;
+        const mNoYear = s.match(/^(\d{2}) (Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) (\d{4}Z)$/);
+        if (mNoYear) return `${mNoYear[1]} ${mNoYear[2]} ${defYear} ${mNoYear[3]}`;
+        const mShort = s.match(/^(\d{4}Z)$/);
+        if (mShort) return `${defDate} ${mShort[1]}`;
+        return s.replace(/(?<!\b(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) \d{4} )(?<![\d:])(\d{4}Z)\b/g, `${defDate} $1`);
+      }
+
+      function normalizeZuluInText(txt) {
+        const s = String(txt == null ? '' : txt);
+        const now = new Date();
+        const defYear = now.getUTCFullYear();
+        const defDate = `${pad2(now.getUTCDate())} ${ZULU_MONTHS[now.getUTCMonth()]} ${defYear}`;
+        // Upgrade "DD MMM HHMMZ" -> "DD MMM YYYY HHMMZ" first
+        let out = s.replace(/\b(\d{2}) (Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) (\d{4}Z)\b/g, `$1 $2 ${defYear} $3`);
+        // Upgrade any remaining standalone HHMMZ not already preceded by "MMM YYYY "
+        out = out.replace(/(?<!\b(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) \d{4} )(?<![\d:])(\d{4}Z)\b/g, `${defDate} $1`);
+        return out;
+      }
+
       function getNowClocks() {
         const now = new Date();
         const utcH = now.getUTCHours(), utcM = now.getUTCMinutes();
         const cstDate = new Date(now.getTime() - 6 * 3600 * 1000);
         return {
           local: `${pad2(cstDate.getUTCHours())}:${pad2(cstDate.getUTCMinutes())} CST`,
-          zulu: `${pad2(utcH)}${pad2(utcM)}Z`
+          zulu: `${pad2(utcH)}${pad2(utcM)}Z`,
+          zuluFull: formatFullZuluDtg(now)
         };
       }
 
@@ -4796,13 +4881,14 @@
         const clocks = getNowClocks();
         const op = getRoleObj().name;
         const isEx = state.mode === 'exercise';
+        const cleanText = normalizeZuluInText(text);
         state.zuluLog.unshift({
           id: 'ZL-' + Date.now() + Math.floor(Math.random() * 99),
           mode: isEx ? 'exercise' : 'live',
-          time: clocks.zulu,
+          time: clocks.zuluFull,
           cat: isEx ? 'EXERCISE' : cat,
           op,
-          text: isEx ? `EXERCISE — ${text} — EXERCISE` : text,
+          text: isEx ? `EXERCISE — ${cleanText} — EXERCISE` : cleanText,
           amendments: []
         });
         persistOperationalState();
@@ -4906,6 +4992,8 @@
           ['modal-launch', 'modal-mode-switch', 'modal-generic', 'modal-fpcon', 'modal-composer-discard', 'modal-template', 'modal-import-templates', 'modal-mismatch-override', 'modal-failover', 'modal-override', 'recipient-preview-modal'].forEach(closeModal);
           closeDetailDrawer();
           if (state.tourActive) { state.tourPaused = true; tourSuspend(); }   // 403 lockout must stay unobstructed
+          const soBox = document.getElementById('gate-403-signedout');
+          if (soBox) soBox.style.display = 'none';
           if (shell) shell.style.display = 'none';
           gate.classList.add('open');
           state.permAudit.unshift({
@@ -5574,7 +5662,10 @@
           else if (tgt === 'monitoring') navigateTo('admin-monitoring');
           else if (tgt === 'scenarios') { state.scenariosTab = 'cap'; navigateTo('scenarios'); }
           else if (tgt === 'apiserver') navigateTo('admin-apiserver');
-          else if (tgt === 'fpcon') document.getElementById('fpcon-select').focus();
+          else if (tgt === 'fpcon') {
+            const nextLevel = state.fpcon === 'CHARLIE' ? 'DELTA' : 'CHARLIE';
+            openFpconPromptModal(state.fpcon, nextLevel);
+          }
         }));
       }
 
@@ -5919,14 +6010,22 @@
       /* =====================================================================
          7. SHARED MODALS, DRAWERS & SECTION A FLOWS (A2, A4, A5, A6, M-03..M-45)
          ===================================================================== */
+      function parkRoleSwitcher() {
+        const sel = document.getElementById('role-switcher');
+        const host = document.getElementById('eval-role-host');
+        if (sel && host && sel.parentElement !== host) host.appendChild(sel);
+      }
+
       function closeModal(id) {
         stopAlertSound();
+        if (id === 'modal-generic') parkRoleSwitcher();
         const el = document.getElementById(id);
         if (el) el.classList.remove('open');
         if (id === 'modal-launch') { cancelAbortCountdown(); resetHoldState(); }
       }
 
       function openGenericModal({ title, sub, bodyHtml, footHtml, headClass, compact, wide }) {
+        parkRoleSwitcher();
         const sheet = document.getElementById('generic-modal-sheet');
         if (sheet) {
           sheet.className = `modal-sheet ${compact ? 'compact-alert' : (wide ? 'wide' : 'narrow')}`;
@@ -6700,7 +6799,14 @@
       }
 
       function openModeSwitchModal(targetMode) {
-        if (targetMode === state.mode) return;
+        if (targetMode === state.mode) {
+          if (targetMode === 'live') {
+            showToast('LIVE OPS active — real-world Sheppard AFB EMNS channels armed.', 'ok');
+          } else {
+            showToast(`Exercise Sandbox already active (${state.exerciseName}).`, 'ex');
+          }
+          return;
+        }
         const head = document.getElementById('mode-modal-head'), title = document.getElementById('mode-modal-title'), sub = document.getElementById('mode-modal-sub'), summary = document.getElementById('mode-modal-summary'), nameWrap = document.getElementById('mode-exercise-name-wrap'), confirmBtn = document.getElementById('btn-confirm-mode-switch');
         if (targetMode === 'exercise') {
           head.className = 'modal-head exercise'; title.textContent = 'Enter Isolated Exercise Sandbox?'; sub.textContent = 'FCC Hawaii anti-confusion architecture · Zero Live Ops crossover';
@@ -6847,7 +6953,7 @@
         });
         document.getElementById('btn-sign-review').addEventListener('click', () => {
           const sup = document.getElementById('sup-name').value;
-          state.logReviewedBy = `${sup.split(' · ')[0]} · ${getNowClocks().zulu}`;
+          state.logReviewedBy = `${sup.split(' · ')[0]} · ${getNowClocks().zuluFull}`;
           addZuluLog('REVIEW', `Independent AFMAN 10-207 2.6.12 Events Log review signed by ${sup}.`);
           showToast(`Supervisor Review signed by ${state.logReviewedBy}.`, 'ok');
           closeModal('modal-generic'); renderAll();
@@ -6861,7 +6967,7 @@
           footHtml: `<button type="button" class="btn-std" data-close-modal="modal-generic">Cancel</button><button type="button" class="btn-custom-alert" id="btn-save-wt">Record Test to Zulu Log</button>`
         });
         document.getElementById('btn-save-wt').addEventListener('click', () => {
-          state.weeklyTestText = `${document.getElementById('wt-result').value} 23 Dec ${getNowClocks().zulu}`;
+          state.weeklyTestText = `${document.getElementById('wt-result').value} ${getNowClocks().zuluFull}`;
           addZuluLog('EMNS TEST', `Recorded weekly DoDI 6055.17 EMNS test: ${state.weeklyTestText}.`);
           showToast(`Weekly EMNS test logged.`, 'ok');
           closeModal('modal-generic'); renderAll();
@@ -6872,7 +6978,7 @@
         const list = state.zuluLog.filter(e => e.mode === state.mode);
         openGenericModal({
           title: 'Print / Export 24-Hour Zulu Shift Log (AFMAN 10-207)', sub: `Sheppard AFB 82 TRW · ${state.mode.toUpperCase()} Mode`,
-          bodyHtml: `<div class="field-item"><label for="print-mode-sel">Export Format (4 AFMAN 10-207 Modes)</label><select id="print-mode-sel" class="field-select"><option>Current 24-Hr Zulu Day (Live Ops)</option><option>Active Shift Handover Packet</option><option>Incident-Specific After-Action Extract</option><option>Exercise Sandbox Evaluation Log</option></select></div><div style="display:flex;flex-direction:column;gap:5px;max-height:220px;overflow-y:auto;">${list.map(e => `<div class="summary-card" style="padding:6px 8px;"><div class="who-row" style="font-size:11px;"><span class="tabular" style="font-weight:700;color:var(--cobalt-ink);">${esc(e.time)} · ${esc(e.cat)}</span><span style="color:var(--ink-muted);">${esc(e.op)}</span></div><div style="font-size:11.5px;">${esc(e.text)}</div></div>`).join('')}</div>`,
+          bodyHtml: `<div class="field-item"><label for="print-mode-sel">Export Format (4 AFMAN 10-207 Modes)</label><select id="print-mode-sel" class="field-select"><option>Current 24-Hr Zulu Day (Live Ops)</option><option>Active Shift Handover Packet</option><option>Incident-Specific After-Action Extract</option><option>Exercise Sandbox Evaluation Log</option></select></div><div style="display:flex;flex-direction:column;gap:5px;max-height:220px;overflow-y:auto;">${list.map(e => `<div class="summary-card" style="padding:6px 8px;"><div class="who-row" style="font-size:11px;"><span class="tabular" style="font-weight:700;color:var(--cobalt-ink);">${esc(normalizeZuluDtg(e.time))} · ${esc(e.cat)}</span><span style="color:var(--ink-muted);">${esc(e.op)}</span></div><div style="font-size:11.5px;">${esc(normalizeZuluInText(e.text))}</div></div>`).join('')}</div>`,
           footHtml: `<button type="button" class="btn-std" data-close-modal="modal-generic">Close</button><button type="button" class="btn-custom-alert" id="btn-trigger-print">Generate Printable Zulu Log</button>`
         });
         document.getElementById('btn-trigger-print').addEventListener('click', () => {
@@ -6929,10 +7035,10 @@
           targets: ['#prof-test-push', '[data-prof-tab="command-preview"]', '.phone-frame'],
           body: `Airmen and DEERS-verified families enroll in the unified Ping Alert mobile app via a zero-PII QR scan or 6-character code, while alert origination stays isolated behind CAC/PKI boundaries shown in the Ping Alert Command preview tab. Click Send Test Push to test live two-way Safe and Need Assistance responses, household check-ins, and Quiet Hours inside the embedded Phone Simulator. Toggle GFE (MDM) versus BYOD to see MDM-locked tracking on government devices alongside user-controlled privacy on personal phones.` },
         { short: 'Failover & Roles', title: 'Cloud + Local Survivability (DDIL Failover) & 7-Role CAC Governance', view: 'admin-monitoring',
-          targets: ['#btn-sync-status', '#btn-fo-cut, #btn-fo-restore', '#role-switcher'],
+          targets: ['#btn-sync-status', '#btn-fo-cut, #btn-fo-restore', '#btn-header-tour'],
           open: () => { openFailoverModal(); },
-          body: `Click Cloud + Local and simulate a WAN cut to watch Ping Alert switch to DDIL Local Survivability: Giant Voice, digital signage, on-screen notifications, and Base VoIP remain operational on the Base LAN while external push, SMS, and email queue for automatic resync. Use the Evaluator Control Role View in the sidebar to test all seven CAC-bound roles—from unit-scoped squadron leaders to the 403 Recipient Gate—showing least-privilege enforcement with no bulk session-termination risk.`,
-          secondary: { label: 'Show Role View selector', backLabel: '← Re-open Failover dialog', view: 'admin-monitoring', targets: ['#role-switcher', '#btn-sync-status'] } }
+          body: `Click Cloud + Local and simulate a WAN cut to watch Ping Alert switch to DDIL Local Survivability: Giant Voice, digital signage, on-screen notifications, and Base VoIP remain operational on the Base LAN while external push, SMS, and email queue for automatic resync. Use the Evaluator Control Role View inside Product Tour to test all seven CAC-bound roles—from unit-scoped squadron leaders to the 403 Recipient Gate—showing least-privilege enforcement with no bulk session-termination risk.`,
+          secondary: { label: 'Show Product Tour Role View', backLabel: '← Re-open Failover dialog', view: 'admin-monitoring', targets: ['#btn-header-tour', '#btn-sync-status'] } }
       ];
 
       const TOUR_RESTRICTED_ROLES = ['ucc', 'ig', 'recipient', 'eoc'];
@@ -7050,40 +7156,62 @@
 
       function tourRenderCard(focusId) {
         tourEnsureDom();
+        parkRoleSwitcher();
         const n = state.tourStep, total = TOUR_STOPS.length, welcome = n === 0;
         const stop = welcome ? null : TOUR_STOPS[n - 1];
         const sub = !!(stop && state.tourSub && stop.secondary);
         const isLast = n === total;
-        let html = `<div class="tour-card-head"><span class="tour-stop-label" id="tour-stop-label">${welcome ? 'Product Tour' : `Stop ${n} of ${total}`}</span><button type="button" class="tour-card-x" id="tour-exit-btn" style="padding:0 8px;" aria-label="Exit product tour (Esc)" title="Exit tour (Esc)">Exit ✕</button></div>`;
         if (welcome) {
-          html += `<h3 class="tour-card-title" id="tour-card-title">Welcome to Ping Alert · Product Tour</h3>
-            <p class="tour-card-body">Take a guided 12-stop walkthrough of the real Ping Alert console for Sheppard AFB (82 TRW). Each stop opens the live screen and highlights the controls to try. Use Next and Back, the Jump to stop menu, the ← → keys, or Esc to exit at any time.</p>
-            ${buildDemoSwitcherHtml()}
-            <div class="tour-foot" style="justify-content:space-between;"><button type="button" class="btn-std" id="tour-explore-own">Explore on my own</button><button type="button" class="btn-custom-alert" id="tour-start-btn">Start Product Tour →</button></div>`;
-        } else {
-          html += `<h3 class="tour-card-title" id="tour-card-title">${esc(stop.title)}</h3>
+          tourCardEl.classList.remove('open');
+          if (tourSpotLayer) tourSpotLayer.innerHTML = '';
+          openGenericModal({
+            title: 'Welcome to Ping Alert · Product Tour',
+            sub: 'Evaluator Control · 12-Step Interactive Walkthrough & Demo Scenarios',
+            bodyHtml: `
+              <p class="tour-card-body" style="margin:0 0 10px 0;">Take a guided 12-stop walkthrough of the real Ping Alert console for Sheppard AFB (82 TRW). Each step opens the live screen and highlights the controls to try. Use Next and Back, the Jump to step menu, the ← → keys, or Esc to exit at any time.</p>
+              ${buildDemoSwitcherHtml()}
+              <div class="tour-demo-panel" style="margin-top:10px;" role="region" aria-label="Evaluator Control Role View">
+                <div class="tour-demo-head">
+                  <label for="role-switcher" class="tour-demo-title">Evaluator Control · Role View</label>
+                  <span class="pill">7 CAC Roles</span>
+                </div>
+                <div class="tour-demo-help">Preview permissions across all seven CAC-bound roles (EAC, Super User, CP Chief, EOC/CAT, UCC, IG/Auditor, and Recipient 403 Gate).</div>
+                <div id="tour-role-slot"></div>
+              </div>
+            `,
+            footHtml: `<button type="button" class="btn-std" id="tour-explore-own">Explore on my own</button><button type="button" class="btn-custom-alert" id="tour-start-btn">Start Product Tour →</button>`
+          });
+          const slot = document.getElementById('tour-role-slot');
+          const sel = document.getElementById('role-switcher');
+          if (slot && sel) slot.appendChild(sel);
+          document.querySelectorAll('#modal-generic .demo-pill-btn').forEach(btn => btn.addEventListener('click', () => setDemoState(btn.getAttribute('data-demo'), { fromTour: true })));
+          const exOwn = document.getElementById('tour-explore-own'); if (exOwn) exOwn.addEventListener('click', () => tourEnd());
+          const stBtn = document.getElementById('tour-start-btn'); if (stBtn) stBtn.addEventListener('click', tourStart);
+          const f = document.getElementById(focusId || 'tour-start-btn');
+          if (f) f.focus({ preventScroll: true });
+          return;
+        }
+        let html = `<div class="tour-card-head"><span class="tour-stop-label" id="tour-stop-label">Step ${n} of ${total}</span><button type="button" class="tour-card-x" id="tour-exit-btn" style="padding:0 8px;" aria-label="Exit product tour (Esc)" title="Exit tour (Esc)">Exit ✕</button></div>`;
+        html += `<h3 class="tour-card-title" id="tour-card-title">${esc(stop.title)}</h3>
             <p class="tour-card-body">${esc(stop.body)}</p>
             ${stop.secondary ? `<button type="button" class="btn-std tour-secondary" id="tour-secondary-btn">${esc(sub ? stop.secondary.backLabel : stop.secondary.label)}</button>` : ''}
-            <div class="tour-dots" role="group" aria-label="Tour stops">${TOUR_STOPS.map((s, i) => `<button type="button" class="tour-dot ${i + 1 === n ? 'active' : (i + 1 < n ? 'done' : '')}" data-tour-dot="${i + 1}" aria-label="Go to stop ${i + 1}: ${esc(s.short)}" ${i + 1 === n ? 'aria-current="step"' : ''} title="${i + 1}. ${esc(s.short)}"></button>`).join('')}</div>
+            <div class="tour-dots" role="group" aria-label="Tour stops">${TOUR_STOPS.map((s, i) => `<button type="button" class="tour-dot ${i + 1 === n ? 'active' : (i + 1 < n ? 'done' : '')}" data-tour-dot="${i + 1}" aria-label="Go to step ${i + 1}: ${esc(s.short)}" ${i + 1 === n ? 'aria-current="step"' : ''} title="${i + 1}. ${esc(s.short)}"></button>`).join('')}</div>
             <details class="tour-demo-details"><summary>Demo Scenarios (Evaluator)</summary>${buildDemoSwitcherHtml()}</details>
-            <div class="tour-foot"><button type="button" class="btn-std" id="tour-back-btn">← Back</button><select id="tour-jump" class="field-select tour-jump" aria-label="Jump to stop" title="Jump to stop">${TOUR_STOPS.map((s, i) => `<option value="${i + 1}" ${i + 1 === n ? 'selected' : ''}>${i + 1}. ${esc(s.short)}</option>`).join('')}</select><button type="button" class="btn-custom-alert" id="tour-next-btn">${isLast ? 'Finish Tour' : 'Next →'}</button></div>
-            <div class="tour-keys">Jump to stop · ← → keys · Esc exits</div>`;
-        }
+            <div class="tour-foot"><button type="button" class="btn-std" id="tour-back-btn">← Back</button><select id="tour-jump" class="field-select tour-jump" aria-label="Jump to step" title="Jump to step">${TOUR_STOPS.map((s, i) => `<option value="${i + 1}" ${i + 1 === n ? 'selected' : ''}>${i + 1}. ${esc(s.short)}</option>`).join('')}</select><button type="button" class="btn-custom-alert" id="tour-next-btn">${isLast ? 'Finish Tour' : 'Next →'}</button></div>
+            <div class="tour-keys">Jump to step · ← → keys · Esc exits</div>`;
         tourCardEl.innerHTML = html;
         tourCardEl.classList.add('open');
 
         const $ = (id) => tourCardEl.querySelector('#' + id);
         tourCardEl.querySelectorAll('.demo-pill-btn').forEach(btn => btn.addEventListener('click', () => setDemoState(btn.getAttribute('data-demo'), { fromTour: true })));
         $('tour-exit-btn').addEventListener('click', () => tourEnd());
-        const exOwn = $('tour-explore-own'); if (exOwn) exOwn.addEventListener('click', () => tourEnd());
-        const stBtn = $('tour-start-btn'); if (stBtn) stBtn.addEventListener('click', tourStart);
         const bk = $('tour-back-btn'); if (bk) bk.addEventListener('click', () => tourGo(state.tourStep - 1));
         const nx = $('tour-next-btn'); if (nx) nx.addEventListener('click', () => { if (isLast) tourFinish(); else tourGo(state.tourStep + 1); });
         const jp = $('tour-jump'); if (jp) jp.addEventListener('change', () => tourGo(Number(jp.value), 'tour-jump'));
         const sec = $('tour-secondary-btn'); if (sec) sec.addEventListener('click', tourToggleSecondary);
         tourCardEl.querySelectorAll('[data-tour-dot]').forEach(d => d.addEventListener('click', () => tourGo(Number(d.getAttribute('data-tour-dot')))));
         const det = tourCardEl.querySelector('.tour-demo-details'); if (det) det.addEventListener('toggle', tourRelayoutSoon);
-        const f = $(focusId || (welcome ? 'tour-start-btn' : 'tour-next-btn'));
+        const f = $(focusId || 'tour-next-btn');
         if (f) f.focus({ preventScroll: true });
       }
 
@@ -8687,15 +8815,15 @@
 
             <div class="tbl-wrap">
               <table class="data-tbl">
-                <thead><tr><th style="width:76px;">Zulu</th><th style="width:128px;">Category</th><th>Chronological Entry &amp; Immutable Amendments</th><th style="width:135px;">Operator</th><th style="width:76px;">Action</th></tr></thead>
+                <thead><tr><th style="width:168px;white-space:nowrap;">Zulu DTG</th><th style="width:128px;">Category</th><th>Chronological Entry &amp; Immutable Amendments</th><th style="width:135px;">Operator</th><th style="width:76px;">Action</th></tr></thead>
                 <tbody>
                   ${list.map(e => `
                     <tr>
-                      <td class="tabular"><strong>${esc(e.time)}</strong></td>
+                      <td class="tabular" style="white-space:nowrap;"><strong>${esc(normalizeZuluDtg(e.time))}</strong></td>
                       <td><span class="pill ${e.mode === 'exercise' ? 'pill-ex' : ''}">${esc(e.cat)}</span></td>
                       <td>
-                        <div>${esc(e.text)}</div>
-                        ${(e.amendments || []).map(a => `<div style="margin-top:4px;font-size:11px;color:var(--warn-ink);background:var(--warn-bg);padding:3px 6px;border-radius:4px;"><strong>Amendment (${esc(a.time)} · ${esc(a.op)}):</strong> ${esc(a.note)}</div>`).join('')}
+                        <div>${esc(normalizeZuluInText(e.text))}</div>
+                        ${(e.amendments || []).map(a => `<div style="margin-top:4px;font-size:11px;color:var(--warn-ink);background:var(--warn-bg);padding:3px 6px;border-radius:4px;"><strong>Amendment (${esc(normalizeZuluDtg(a.time))} · ${esc(a.op)}):</strong> ${esc(normalizeZuluInText(a.note))}</div>`).join('')}
                       </td>
                       <td>${esc(e.op)}</td>
                       <td>${!r.readOnly ? `<button type="button" class="rail-mini-btn" data-ev-amend="${e.id}">Amend</button>` : '—'}</td>
@@ -8715,10 +8843,10 @@
                 <tbody>
                   ${state.shiftsList.map(sh => `
                     <tr>
-                      <td><strong>${esc(sh.name)}</strong>${sh.remark ? `<div style="font-size:11px;color:var(--ink-muted);">Remark: ${esc(sh.remark)}</div>` : ''}</td>
+                      <td><strong>${esc(normalizeZuluInText(sh.name))}</strong>${sh.remark ? `<div style="font-size:11px;color:var(--ink-muted);">Remark: ${esc(normalizeZuluInText(sh.remark))}</div>` : ''}</td>
                       <td>${esc(sh.author)}</td>
                       <td><span class="pill pill-ok">Shift Changeover Completed</span></td>
-                      <td><span class="pill ${sh.reviewedBy ? 'pill-ok' : 'pill-warn'}">${esc(sh.status)}${sh.reviewedBy ? ` · ${esc(sh.reviewedBy)} (${esc(sh.reviewedAt)})` : ''}</span></td>
+                      <td><span class="pill ${sh.reviewedBy ? 'pill-ok' : 'pill-warn'}">${esc(sh.status)}${sh.reviewedBy ? ` · ${esc(sh.reviewedBy)} (${esc(normalizeZuluDtg(sh.reviewedAt))})` : ''}</span></td>
                       <td>${sh.reviewedBy ? '<span style="font-size:11px;color:var(--ink-muted);">🔒 Locked</span>' : (canShiftReview ? `<button type="button" class="rail-mini-btn" data-shift-rev="${sh.id}">Review / Initial Log</button>` : '<span style="font-size:11px;color:var(--ink-muted);">CP Chief / SU Only</span>')}</td>
                     </tr>
                   `).join('')}
@@ -8735,15 +8863,22 @@
         document.getElementById('ev-review').addEventListener('click', openSupervisorReviewModal);
         document.getElementById('ev-print').addEventListener('click', openPrintZuluLogModal);
         document.getElementById('ev-export-csv').addEventListener('click', () => {
-          const csv = 'Zulu,Mode,Category,Operator,Entry\n' + list.map(e => `"${e.time}","${e.mode}","${e.cat}","${e.op}","${e.text.replace(/"/g, '""')}"`).join('\n');
+          const csv = 'Zulu,Mode,Category,Operator,Entry\n' + list.map(e => `"${normalizeZuluDtg(e.time)}","${e.mode}","${e.cat}","${e.op}","${normalizeZuluInText(e.text).replace(/"/g, '""')}"`).join('\n');
           triggerDownloadFile(`sheppard-events-log-${state.eventsTab}.csv`, csv, 'text/csv');
           showToast('Exported Events Log CSV.', 'ok');
         });
 
         const addEntry = (txt, cat) => {
-          const val = (txt || '').trim(); if (!val) return;
+          const val = (txt || '').trim();
+          if (!val) {
+            showToast('Enter a chronological Zulu log entry first.', 'warn');
+            const ei = document.getElementById('ev-new-text'); if (ei) ei.focus();
+            return;
+          }
           const isExTab = state.eventsTab === 'exercise';
-          state.zuluLog.unshift({ id: 'ZL-' + Date.now(), mode: state.eventsTab, time: getNowClocks().zulu, cat: cat || (isExTab ? 'EXERCISE' : 'Controller Entry'), op: r.name, text: isExTab ? `EXERCISE — ${val} — EXERCISE` : val, amendments: [] });
+          const cleanVal = normalizeZuluInText(val);
+          state.zuluLog.unshift({ id: 'ZL-' + Date.now(), mode: state.eventsTab, time: getNowClocks().zuluFull, cat: cat || (isExTab ? 'EXERCISE' : 'Controller Entry'), op: r.name, text: isExTab ? `EXERCISE — ${cleanVal} — EXERCISE` : cleanVal, amendments: [] });
+          persistOperationalState();
           VIEW_RENDERERS['events']();
           showToast('Chronological Zulu entry logged.', 'ok');
         };
@@ -8761,7 +8896,7 @@
           const t = CP_LOG_TEMPLATES[Number(idx)];
           addEntry(t.text, t.cat);
         });
-        if (tplCan && tplSel) tplCan.addEventListener('click', () => { tplSel.value = ''; });
+        if (tplCan && tplSel) tplCan.addEventListener('click', () => { tplSel.value = ''; showToast('Cleared log template selection.', ''); });
         el.querySelectorAll('[data-ev-chip]').forEach(b => b.addEventListener('click', () => {
           const c = b.getAttribute('data-ev-chip');
           if (inp) { inp.value = `${c} — Verified with 82 TRW watch team.`; inp.focus(); }
@@ -8770,14 +8905,15 @@
           const entry = state.zuluLog.find(x => x.id === b.getAttribute('data-ev-amend'));
           if (!entry) return;
           openGenericModal({
-            title: 'Append Immutable Events Log Amendment (AFMAN 10-207 4.2.4.3)', sub: `Original entry at ${entry.time} remains unaltered`,
-            bodyHtml: `<div class="summary-card" style="font-size:12px;"><strong>Original:</strong> ${esc(entry.text)}</div><div class="field-item"><label for="amend-note">Amendment Note</label><textarea id="amend-note" class="field-textarea" placeholder="Enter clarifying correction..."></textarea></div>`,
+            title: 'Append Immutable Events Log Amendment (AFMAN 10-207 4.2.4.3)', sub: `Original entry at ${normalizeZuluDtg(entry.time)} remains unaltered`,
+            bodyHtml: `<div class="summary-card" style="font-size:12px;"><strong>Original:</strong> ${esc(normalizeZuluInText(entry.text))}</div><div class="field-item"><label for="amend-note">Amendment Note</label><textarea id="amend-note" class="field-textarea" placeholder="Enter clarifying correction..."></textarea></div>`,
             footHtml: `<button type="button" class="btn-std" data-close-modal="modal-generic">Cancel</button><button type="button" class="btn-custom-alert" id="btn-save-amend">Append Amendment</button>`
           });
           document.getElementById('btn-save-amend').addEventListener('click', () => {
-            const note = document.getElementById('amend-note').value.trim() || 'Clarified reporting timestamp per AFWSC confirmation.';
+            const note = normalizeZuluInText(document.getElementById('amend-note').value.trim() || 'Clarified reporting timestamp per AFWSC confirmation.');
             entry.amendments = entry.amendments || [];
-            entry.amendments.push({ time: getNowClocks().zulu, op: r.name, note });
+            entry.amendments.push({ time: getNowClocks().zuluFull, op: r.name, note });
+            persistOperationalState();
             closeModal('modal-generic'); VIEW_RENDERERS['events'](); showToast('Immutable amendment appended.', 'ok');
           });
         }));
@@ -8791,8 +8927,8 @@
             footHtml: '<button type="button" class="btn-std" data-close-modal="modal-generic">Cancel</button><button type="button" class="btn-custom-alert" id="btn-sh-rev-confirm">Confirm Reviewed / Initialed</button>'
           });
           document.getElementById('btn-sh-rev-confirm').addEventListener('click', () => {
-            sh.reviewedBy = `${r.name} (${r.short})`; sh.reviewedAt = `23 Dec ${getNowClocks().zulu}`;
-            sh.status = 'Reviewed / Initialed'; sh.remark = document.getElementById('sh-rev-rem').value.trim();
+            sh.reviewedBy = `${r.name} (${r.short})`; sh.reviewedAt = getNowClocks().zuluFull;
+            sh.status = 'Reviewed / Initialed'; sh.remark = normalizeZuluInText(document.getElementById('sh-rev-rem').value.trim());
             addZuluLog('Log Review', `CP Chief / SU signed independent Reviewed / Initialed for ${sh.name}.`);
             closeModal('modal-generic'); VIEW_RENDERERS['events'](); showToast(`Signed and locked ${sh.name}.`, 'ok');
           });
@@ -11051,8 +11187,30 @@
         document.getElementById('btn-mobile-quick').addEventListener('click', () => navigateTo('profile'));
         document.getElementById('btn-header-tour').addEventListener('click', () => openTourModal(0));
         installTourListeners();
+        const doSignOut = () => showToast('CAC session lock simulated — re-insert CAC to reauthenticate (ASVS L2).', 'warn');
         const soBtn = document.getElementById('btn-sidebar-signout');
-        if (soBtn) soBtn.addEventListener('click', () => showToast('CAC session lock simulated — re-insert CAC to reauthenticate (ASVS L2).', 'warn'));
+        if (soBtn) soBtn.addEventListener('click', doSignOut);
+        const topSoBtn = document.getElementById('btn-topbar-signout');
+        if (topSoBtn) topSoBtn.addEventListener('click', doSignOut);
+
+        const skipLink = document.querySelector('a.skip-link');
+        if (skipLink) {
+          skipLink.addEventListener('click', (ev) => {
+            ev.preventDefault();
+            const ws = document.getElementById('workspace');
+            if (ws) {
+              ws.focus({ preventScroll: false });
+              ws.scrollTop = 0;
+              ws.classList.add('skip-focused');
+              setTimeout(() => ws.classList.remove('skip-focused'), 1400);
+            }
+            if (window.location.hash !== '#workspace') {
+              try { window.location.hash = 'workspace'; } catch (_) {}
+            }
+            announce('Skipped to main workspace content.');
+            showToast('Focused main workspace content.', '');
+          });
+        }
 
         // Role Switcher + 403 Gate + Evaluator Banner controls
         document.getElementById('role-switcher').addEventListener('change', e => applyRoleView(e.target.value));
@@ -11060,6 +11218,16 @@
         document.getElementById('btn-403-return').addEventListener('click', retOp);
         document.getElementById('btn-403-return-card').addEventListener('click', retOp);
         document.getElementById('btn-eval-return-eac').addEventListener('click', retOp);
+        const btn403SignOut = document.getElementById('btn-403-signout');
+        if (btn403SignOut) {
+          btn403SignOut.addEventListener('click', () => {
+            const box = document.getElementById('gate-403-signedout');
+            if (box) box.style.display = 'block';
+            showToast('CAC session signed out cleanly (A1C D. Ramirez).', 'ok');
+          });
+        }
+        const btn403Reauth = document.getElementById('btn-403-reauth');
+        if (btn403Reauth) btn403Reauth.addEventListener('click', retOp);
         const openMobFrom403 = () => {
           document.getElementById('gate-403-overlay').classList.remove('open');
           const shell = document.getElementById('app-shell'); if (shell) shell.style.display = '';
