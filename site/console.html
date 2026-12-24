@@ -11043,8 +11043,17 @@
         const statusLabel = reply === 'safe_on' ? 'Safe On Base' : (reply === 'safe_off' ? 'Safe Off Base' : (reply === 'assist' || reply === 'help' ? 'Needs Assistance' : 'Safe On Base'));
 
         if (targetInc) {
-          if (statusLabel === 'Safe On Base') { targetInc.safeOn += 1; targetInc.unack = Math.max(0, targetInc.unack - 1); }
-          else if (statusLabel === 'Safe Off Base') { targetInc.safeOff += 1; targetInc.unack = Math.max(0, targetInc.unack - 1); }
+          const maxT = Math.max(1, Number(targetInc.targets || 1));
+          const curAcct = Number(targetInc.safeOn || 0) + Number(targetInc.safeOff || 0);
+          if (statusLabel === 'Safe On Base' && curAcct < maxT) {
+            targetInc.safeOn = Number(targetInc.safeOn || 0) + 1;
+            targetInc.unack = Math.max(0, maxT - (targetInc.safeOn + Number(targetInc.safeOff || 0)));
+          } else if (statusLabel === 'Safe Off Base' && curAcct < maxT) {
+            targetInc.safeOff = Number(targetInc.safeOff || 0) + 1;
+            targetInc.unack = Math.max(0, maxT - (Number(targetInc.safeOn || 0) + targetInc.safeOff));
+          }
+          const newPct = Math.min(100, ((Number(targetInc.safeOn || 0) + Number(targetInc.safeOff || 0)) / maxT) * 100);
+          if (newPct > Number(targetInc.reachPct || 0)) targetInc.reachPct = Number(newPct.toFixed(1));
         }
 
         // Update or insert into rosterSample
@@ -11101,6 +11110,48 @@
         return true;
       }
 
+      let consoleAlertsStream = null;
+      function ingestServerAck(ackObj, alertIdHint) {
+        if (!ackObj || typeof ackObj !== 'object') return false;
+        const aId = String(ackObj.alertId || alertIdHint || 'active');
+        const wsId = String(ackObj.workstationId || ackObj.deviceId || ackObj.userLabel || 'mobile-device');
+        const respRaw = String(ackObj.response || ackObj.status || 'Acknowledge');
+        const seqKey = `srv-ack:${aId}:${wsId}:${respRaw}`;
+        if (seenSyncSeqs.has(seqKey)) return false;
+        const reply = /assist|help/i.test(respRaw) ? 'assist' : (/off/i.test(respRaw) ? 'safe_off' : 'safe_on');
+        return handleIncomingMobileSync({
+          source: 'mobile',
+          type: 'MOBILE_REPLY',
+          seq: seqKey,
+          mode: state.mode,
+          data: {
+            alertId: aId,
+            senderName: String(ackObj.userLabel || wsId),
+            unit: /mobile/i.test(String(ackObj.userLabel || '')) ? 'Mobile Companion' : 'Workstation Receiver',
+            reply,
+            note: ''
+          }
+        });
+      }
+
+      function hydrateServerAcks() {
+        try {
+          fetch('/api/alerts/recent?code=' + encodeURIComponent(getDesktopApiCode()), {
+            cache: 'no-store',
+            headers: { Accept: 'application/json' }
+          })
+            .then(r => (r && r.ok ? r.json().catch(() => null) : null))
+            .then(data => {
+              if (!data || !data.ok) return;
+              const active = data.activeAlert;
+              if (active && Array.isArray(active.acks)) {
+                active.acks.forEach(a => ingestServerAck(a, active.id));
+              }
+            })
+            .catch(() => {});
+        } catch (_) {}
+      }
+
       function initConsoleSyncBus() {
         try {
           if (typeof window.BroadcastChannel === 'function') {
@@ -11119,6 +11170,17 @@
             } catch (_) {}
           });
         } catch (_) {}
+        // Real-time cross-device SSE listener for mobile & workstation accountability acks
+        try {
+          if (typeof window.EventSource === 'function' && !consoleAlertsStream) {
+            const esUrl = '/api/alerts/stream?code=' + encodeURIComponent(getDesktopApiCode()) + '&client=console';
+            consoleAlertsStream = new EventSource(esUrl);
+            consoleAlertsStream.addEventListener('ack', (ev) => {
+              try { ingestServerAck(JSON.parse(ev.data)); } catch (_) {}
+            });
+          }
+        } catch (_) {}
+        hydrateServerAcks();
       }
 
       function buildMobileHandoffUrl(baseUrl) {
