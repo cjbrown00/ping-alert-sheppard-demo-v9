@@ -505,7 +505,7 @@ def run_two_tab_sync_checks(browser, base_url: str):
     sh_title = tab_desktop.locator("#takeover-title").inner_text()
     sh_body = tab_desktop.locator("#takeover-body").inner_text()
     record(
-        "Bldg 1420" in sh_title and "at Bldg 1420." in sh_body and "[Suspect / Hazard Details]" in sh_body,
+        "Wing HQ (Bldg 400)" in sh_title and "at Wing HQ (Bldg 400)." in sh_body and "1420" not in sh_title + sh_body and "[Suspect / Hazard Details]" in sh_body,
         "Two-tab sync: QRC shooter uses entered Building / Location and brackets unfilled Suspect / Hazard Details",
         f"title={sh_title!r}, body={sh_body!r}",
     )
@@ -548,7 +548,7 @@ def run_two_tab_sync_checks(browser, base_url: str):
     comp_title = tab_desktop.locator("#popup-title").inner_text()
     comp_body = tab_desktop.locator("#popup-body").inner_text()
     record(
-        "Bldg 420" in comp_title and "at Bldg 420." in comp_body and "[Suspect / Hazard Details]" in comp_body,
+        "Wing HQ (Bldg 400)" in comp_title and "at Wing HQ (Bldg 400)." in comp_body and "420" not in comp_title + comp_body and "[Suspect / Hazard Details]" in comp_body,
         "Two-tab sync: Alert Composer send uses entered value and brackets unfilled token in /desktop/",
         f"title={comp_title!r}, body={comp_body!r}",
     )

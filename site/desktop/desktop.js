@@ -231,6 +231,19 @@
     state.activeOscs = [];
   }
 
+
+  // Legacy building normalization: older stored/server alert records still say "Bldg 420" / "Bldg 1420".
+  // Display them as the 82 TRW Wing HQ (Bldg 400) label so no legacy building text appears in the live UI.
+  function normalizeLegacyBuildingText(text) {
+    const s = String(text == null ? '' : text);
+    if (!s) return s;
+    return s
+      .replace(/\bBldg\.?\s*420\s*[—–-]\s*82\s*TRW\s*Wing\s*HQ\b/gi, 'Wing HQ (Bldg 400)')
+      .replace(/\bBldg\.?\s*420\s+Wing\s*HQ\b/gi, 'Wing HQ (Bldg 400)')
+      .replace(/\bBuilding\s+Four\s+Twenty\b/gi, 'Wing HQ, Building Four Hundred')
+      .replace(/\b(?:Bldg\.?|Building)\s*(?:420|1420)\b/gi, 'Wing HQ (Bldg 400)');
+  }
+
   function mapToneName(raw) {
     const s = String(raw || '').trim().toLowerCase();
     if (!s) return 'urgent-tone';
@@ -881,8 +894,8 @@
 
     const alertObj = {
       id,
-      title: String(raw.title || 'Sheppard AFB Command Post Alert'),
-      body: String(raw.body || ''),
+      title: normalizeLegacyBuildingText(raw.title || 'Sheppard AFB Command Post Alert'),
+      body: normalizeLegacyBuildingText(raw.body || ''),
       priority,
       displayMode,
       soundTone: mode === 'exercise'
@@ -968,7 +981,7 @@
     }
 
     if (strip) {
-      strip.textContent = `Active alert on screen: [${a.priority}] ${a.title} (${displayModeLabel(a.displayMode)} · ${a.source})`;
+      strip.textContent = `Active alert on screen: [${a.priority}] ${normalizeLegacyBuildingText(a.title)} (${displayModeLabel(a.displayMode)} · ${a.source})`;
     }
 
     const isEx = a.mode === 'exercise';
@@ -1320,7 +1333,7 @@
           <td class="tabular" style="white-space:nowrap;">${escHtml(item.time)}</td>
           <td><span class="pill ${pCls}">${escHtml(item.priority)}</span></td>
           <td>${escHtml(modeLbl)}</td>
-          <td><strong>${escHtml(item.title)}</strong></td>
+          <td><strong>${escHtml(normalizeLegacyBuildingText(item.title))}</strong></td>
           <td>${escHtml(item.source)}</td>
           <td>${escHtml(item.ackStatus || 'Not acknowledged')}</td>
         </tr>
