@@ -4362,6 +4362,26 @@
     .resp-legend i { display: inline-block; width: 11px; height: 11px; border-radius: 50%; margin-right: 4px; border: 1.5px solid #fff; box-shadow: 0 0 0 1px #94A3B8; vertical-align: -1px; }
     .resp-map-note { font-size: 11px; color: var(--ink-muted, #64748B); margin-top: 6px; }
     .resp-popup { font-size: 11.5px; line-height: 1.45; }
+    .resp-tabs { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .leaflet-tooltip.resp-map-tooltip {
+      background: rgba(11, 31, 63, 0.96);
+      color: #F8FAFC;
+      border: 1px solid #38BDF8;
+      border-radius: 7px;
+      padding: 6px 9px;
+      box-shadow: 0 6px 18px rgba(2, 6, 23, 0.45);
+      font-size: 12px;
+      line-height: 1.35;
+      max-width: 280px;
+      white-space: normal;
+    }
+    .leaflet-tooltip-top.resp-map-tooltip::before { border-top-color: #38BDF8; }
+    .resp-tt-name { font-weight: 800; font-size: 12.5px; color: #FFFFFF; margin-bottom: 2px; }
+    .resp-tt-meta { margin-bottom: 2px; }
+    .resp-tt-loc { font-size: 11px; color: #E2E8F0; }
+    .na-loc-line { font-size: 11px; color: var(--ink-secondary); margin-top: 2px; display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+    .na-loc-line.is-off { color: var(--ink-muted); font-style: italic; }
+    .na-note-body { font-size: 12px; color: var(--ink-primary); line-height: 1.4; }
     @media print { .resp-map { height: 420px; } }
   </style>
 </head>
@@ -8666,6 +8686,23 @@
         if (!VIEW_TITLES[viewId]) viewId = 'home';
         state.currentView = viewId;
 
+        // ARC-314: Auto-dock/hide floating Product Tour whenever user manually navigates off Command Home
+        // so it never overlaps GIS "Send Alert to Geofence" or other view actions; restore cleanly on Home.
+        let shouldRestoreDockedTour = false;
+        if (!tourNavigating && state.tourActive && !state.tourPaused) {
+          if (viewId !== 'home') {
+            state.tourAutoDocked = true;
+            if (tourCardEl) tourCardEl.classList.remove('open');
+            if (tourSpotLayer) tourSpotLayer.innerHTML = '';
+            if (state.tourStep === 0 && document.getElementById('tour-start-btn')) {
+              closeModal('modal-generic');
+            }
+          } else if (state.tourAutoDocked) {
+            state.tourAutoDocked = false;
+            shouldRestoreDockedTour = true;
+          }
+        }
+
         document.querySelectorAll('.view-section').forEach(sec => {
           sec.classList.toggle('active', sec.id === `view-${viewId}`);
         });
@@ -8686,6 +8723,15 @@
         if (ws) ws.scrollTop = 0;
         sendDemoTelemetry('view_switch', { view: viewId });
         renderAll();
+
+        if (shouldRestoreDockedTour) {
+          setTimeout(() => {
+            if (state.currentView === 'home' && state.tourActive && !state.tourPaused && !state.tourAutoDocked) {
+              tourRenderCard();
+              tourLayout(false);
+            }
+          }, 30);
+        }
       }
 
       function applyRoleView(roleKey, opts) {
@@ -8815,7 +8861,7 @@
             else if (state.demoState === 'cap') pausedLbl.textContent = 'Product Tour Paused (Inbound CAP)';
             else pausedLbl.textContent = 'Product Tour Paused (Standby)';
           }
-          pill.classList.toggle('visible', !!state.tourPaused);
+          pill.classList.toggle('visible', !!state.tourPaused && state.currentView === 'home');
         }
       }
 
@@ -12158,7 +12204,52 @@
         const senderUnit = String(d.unit || '362 TRS').trim();
         const reply = String(d.reply || '').trim();
         const note = String(d.note || '').trim();
-        const gpsStr = d.gpsAttached ? (d.gpsCoords || '33.9714° N, 98.5090° W (GFE/Opt-In GPS)') : 'GPS Off (Policy)';
+        const isDskSync = Boolean(d.isDesktop || /desktop|workstation|nipr/i.test(String(d.deviceType || d.channelLabel || '')));
+        const deviceType = String(d.deviceType || (isDskSync ? DSK : 'Mobile App')).trim();
+        const wsIdSync = String(d.workstationId || '').trim();
+        let latSync = finiteOrNull(d.lat), lngSync = finiteOrNull(d.lng);
+        let bldgSync = String(d.building || '').trim();
+        let rawLocLabel = String(d.locationLabel || '').trim();
+        const locEnabled = (typeof d.locationEnabled === 'boolean')
+          ? d.locationEnabled
+          : (d.gpsAttached === true || (latSync !== null && lngSync !== null));
+        if (!locEnabled) { latSync = null; lngSync = null; }
+        if (locEnabled && (isDskSync || bldgSync)) {
+          const normTmp = normalizeRespCoords({
+            workstationId: wsIdSync,
+            deviceType,
+            building: bldgSync,
+            locationLabel: rawLocLabel,
+            locationEnabled: locEnabled,
+            lat: latSync,
+            lng: lngSync
+          });
+          latSync = normTmp.lat;
+          lngSync = normTmp.lng;
+          if (normTmp.building) bldgSync = normTmp.building;
+        }
+        const coordText = (latSync !== null && lngSync !== null)
+          ? `${Math.abs(latSync).toFixed(4)}° ${latSync >= 0 ? 'N' : 'S'}, ${Math.abs(lngSync).toFixed(4)}° ${lngSync >= 0 ? 'E' : 'W'}`
+          : '';
+        let locDisplay = '';
+        if (!locEnabled) {
+          locDisplay = rawLocLabel || (/BYOD/i.test(deviceType)
+            ? 'Location Disabled (BYOD Policy)'
+            : (/GFE/i.test(deviceType) ? 'Location Disabled (Command Post Override)' : 'Location Disabled (BYOD Policy)'));
+        } else if (bldgSync && coordText) {
+          locDisplay = `${bldgSync} (${coordText})`;
+        } else if (rawLocLabel) {
+          locDisplay = (coordText && !/\d+\.\d+°/.test(rawLocLabel)) ? `${rawLocLabel} (${coordText})` : rawLocLabel;
+        } else if (coordText) {
+          locDisplay = `Mobile GPS · ${coordText}`;
+        } else if (bldgSync) {
+          locDisplay = bldgSync;
+        } else if (d.gpsAttached && d.gpsCoords) {
+          locDisplay = 'GPS Pin: ' + String(d.gpsCoords).trim();
+        } else {
+          locDisplay = isDskSync ? 'Workstation Check-In' : 'Location Not Reported';
+        }
+        const gpsStr = locDisplay;
         const statusLabel = reply === 'safe_on' ? 'Safe On Base' : (reply === 'safe_off' ? 'Safe Off Base' : (reply === 'assist' || reply === 'help' ? 'Needs Assistance' : 'Safe On Base'));
 
         if (targetInc) {
@@ -12176,10 +12267,11 @@
         }
 
         // Update or insert into rosterSample
-        const chLabel = String(d.channelLabel || 'Mobile App (Live Sync)').trim();
+        const chLabel = String(d.channelLabel || (isDskSync ? 'Desktop Workstation (Live Sync)' : 'Mobile App (Live Sync)')).trim();
         const existingRoster = state.rosterSample.find(p => p.name === senderName);
         if (existingRoster) {
           existingRoster.status = statusLabel;
+          existingRoster.unit = senderUnit;
           existingRoster.channel = chLabel;
           existingRoster.time = clocks.zulu;
         } else {
@@ -12190,24 +12282,48 @@
           });
         }
 
-        // If Needs Assistance or duress note -> push to mode-isolated Needs Assistance queue!
+        // If Needs Assistance or duress note -> push to mode-isolated Needs Assistance queue with rich location + note!
         if (statusLabel === 'Needs Assistance' || (note && (reply === 'assist' || reply === 'help'))) {
-          const existingCase = state.needsAssistCases.find(c => c.name === senderName && (c.mode || 'live') === targetMode && !c.resolved);
-          const fullNote = `${note || 'Mobile SOS / Needs Assistance check-in'} [${gpsStr}]`;
+          const existingCase = state.needsAssistCases.find(c =>
+            ((wsIdSync && c.workstationId && c.workstationId === wsIdSync) || c.name === senderName)
+            && (c.mode || 'live') === targetMode
+            && !c.resolved
+          );
+          const caseNote = note || (isDskSync ? 'Workstation Needs Assistance check-in' : 'Mobile SOS / Needs Assistance check-in');
           if (existingCase) {
-            existingCase.note = fullNote;
+            existingCase.name = senderName;
+            existingCase.unit = senderUnit;
+            existingCase.loc = locDisplay;
+            existingCase.channel = chLabel;
             existingCase.time = clocks.zulu;
+            existingCase.note = caseNote;
+            existingCase.responderNote = note;
+            existingCase.locationEnabled = locEnabled;
+            existingCase.lat = latSync;
+            existingCase.lng = lngSync;
+            existingCase.building = bldgSync;
+            existingCase.locationLabel = rawLocLabel || locDisplay;
+            existingCase.deviceType = deviceType;
+            if (wsIdSync) existingCase.workstationId = wsIdSync;
             existingCase.routed = false;
           } else {
             state.needsAssistCases.unshift({
               id: 'NA-MOB-' + Date.now(),
               name: senderName,
               unit: senderUnit,
-              loc: d.gpsAttached ? 'GPS Pin: ' + gpsStr : 'Mobile Companion Check-In',
+              loc: locDisplay,
               cor: 'MSgt K. Shaw',
-              channel: 'Mobile App (Live Sync)',
+              channel: chLabel,
               time: clocks.zulu,
-              note: fullNote,
+              note: caseNote,
+              responderNote: note,
+              locationEnabled: locEnabled,
+              lat: latSync,
+              lng: lngSync,
+              building: bldgSync,
+              locationLabel: rawLocLabel || locDisplay,
+              deviceType,
+              workstationId: wsIdSync,
               routed: false,
               mode: targetMode,
               incidentId: targetInc ? targetInc.id : null,
@@ -12427,6 +12543,7 @@
         let locationLabel = String(ackObj.locationLabel || '').trim();
         if (!locationLabel) locationLabel = !locationEnabled ? 'Location Disabled (BYOD Policy)' : (building || (lat !== null ? respGpsLabel(lat, lng) : 'Location not reported'));
         const unit = isDesktop ? (building || 'Workstation Receiver') : (/family|spouse|child|household/i.test(label) ? 'DEERS Household · Mobile' : 'Mobile Companion');
+        const noteStr = String(ackObj.note || '').trim();
         const entry = normalizeRespCoords({
           id: 'SRV-' + wsId,
           workstationId: wsId,
@@ -12436,6 +12553,7 @@
           status: normalizeRespStatus(ackObj.response || ackObj.status),
           locationEnabled,
           lat, lng, locationLabel, building,
+          note: noteStr,
           timeZulu: respTimeLabel(ackObj.at),
           live: true
         });
@@ -12578,8 +12696,59 @@
           <div class="resp-map-note">Pins show the mobile GPS position at check-in when location was enabled, or the building location of the NIPRNet desktop workstation that responded. Responders with location off are listed in the By-Name Response Table only.</div>`;
       }
 
+      function respLocText(r) {
+        if (!r) return '';
+        const mapped = respIsMapped(r);
+        return mapped
+          ? (r.building && isDesktopResponse(r) ? r.building : (r.locationLabel || r.building || `${r.lat}, ${r.lng}`))
+          : (r.locationLabel || 'Location Off');
+      }
+
+      function respTooltipHtml(r) {
+        const locTxt = respLocText(r);
+        return `<div class="resp-tt"><div class="resp-tt-name">${esc(r.name || 'Responder')}</div><div class="resp-tt-meta"><span class="resp-status-pill ${respStatusClass(r.status)}">${esc(r.status || '')}</span></div><div class="resp-tt-loc">${esc(locTxt)}</div></div>`;
+      }
+
+      function respCsvCell(val) {
+        if (val === null || val === undefined) return '';
+        if (typeof val === 'number') return Number.isFinite(val) ? String(val) : '';
+        let s = String(val);
+        if (/^[=+\-@\t\r]/.test(s) && !/^-?\d+(\.\d+)?$/.test(s)) {
+          s = "'" + s;
+        }
+        if (/[",\r\n]/.test(s)) {
+          return '"' + s.replace(/"/g, '""') + '"';
+        }
+        return s;
+      }
+
+      function exportAlertResponsesCsv(alertObj) {
+        if (!alertObj) return;
+        const rows = reportFilteredResponses(alertObj);
+        const header = ['Alert ID', 'Responder', 'Unit', 'Device', 'Status', 'Location/Building', 'Lat', 'Lng', 'Zulu Time'];
+        const lines = [header.map(respCsvCell).join(',')];
+        rows.forEach(r => {
+          const mapped = respIsMapped(r);
+          lines.push([
+            alertObj.id || '',
+            r.name || '',
+            r.unit || '',
+            r.deviceType || '',
+            r.status || '',
+            respLocText(r),
+            mapped && Number.isFinite(r.lat) ? r.lat : '',
+            mapped && Number.isFinite(r.lng) ? r.lng : '',
+            r.timeZulu || ''
+          ].map(respCsvCell).join(','));
+        });
+        const safeId = String(alertObj.id || 'alert').replace(/[^A-Za-z0-9._-]+/g, '_');
+        const fname = `PingAlert-Responses-${safeId}.csv`;
+        triggerDownloadFile(fname, lines.join('\r\n') + '\r\n', 'text/csv;charset=utf-8');
+        showToast(`Exported ${rows.length} response${rows.length === 1 ? '' : 's'} to ${fname}`, 'ok');
+      }
+
       function respPopupHtml(r) {
-        return `<div class="resp-popup"><strong>${esc(r.name)}</strong><br><span>${esc(r.unit || '')}</span><br><b>Device:</b> ${esc(r.deviceType)}<br><b>Status:</b> <span class="resp-status-pill ${respStatusClass(r.status)}">${esc(r.status)}</span><br><b>Location:</b> ${esc(r.building && isDesktopResponse(r) ? r.building : (r.locationLabel || r.building || ''))}<br><b>Time:</b> ${esc(r.timeZulu || '—')}</div>`;
+        return `<div class="resp-popup"><strong>${esc(r.name)}</strong><br><span>${esc(r.unit || '')}</span><br><b>Device:</b> ${esc(r.deviceType)}<br><b>Status:</b> <span class="resp-status-pill ${respStatusClass(r.status)}">${esc(r.status)}</span><br><b>Location:</b> ${esc(respLocText(r))}<br><b>Time:</b> ${esc(r.timeZulu || '—')}</div>`;
       }
 
       function renderFallbackMap(container, mapped) {
@@ -12599,19 +12768,36 @@
             <rect width="${W}" height="${H}" fill="url(#respGrid)"/>
             <text x="10" y="20" font-size="13" fill="#334155" font-weight="700">Sheppard AFB · Response Locations (offline map fallback)</text>
             ${Object.values(bldgs).map(b => `<g><rect x="${X(b.lng) - 5}" y="${Y(b.lat) - 5}" width="10" height="10" fill="#475569"/><text x="${X(b.lng) + 8}" y="${Y(b.lat) - 7}" font-size="11" fill="#1e293b">${esc(b.building)}</text></g>`).join('')}
-            ${mapped.map(r => `<g class="resp-fallback-pin" data-resp-pin="${esc(r.id)}"><circle cx="${X(r.lng)}" cy="${Y(r.lat)}" r="9" fill="${respPinColor(r.status)}" stroke="#fff" stroke-width="2"><title>${esc(r.name)} · ${esc(r.deviceType)} · ${esc(r.status)} · ${esc(r.locationLabel || r.building)} · ${esc(r.timeZulu || '')}</title></circle></g>`).join('')}
+            ${mapped.map(r => `<g class="resp-fallback-pin" data-resp-pin="${esc(r.id)}" aria-label="${esc(r.name)} — ${esc(r.status)} — ${esc(respLocText(r))}"><circle cx="${X(r.lng)}" cy="${Y(r.lat)}" r="9" fill="${respPinColor(r.status)}" stroke="#fff" stroke-width="2"><title>${esc(r.name)} — ${esc(r.status)} · ${esc(respLocText(r))}</title></circle></g>`).join('')}
           </svg>
+          <div id="resp-fallback-tooltip" class="leaflet-tooltip resp-map-tooltip" style="display:none;position:absolute;pointer-events:none;z-index:6;"></div>
           <div id="resp-fallback-popup" class="resp-popup" style="display:none;position:absolute;background:#fff;border:1px solid #94a3b8;border-radius:6px;padding:6px 8px;font-size:11.5px;z-index:5;"></div>`;
         container.style.position = 'relative';
-        container.querySelectorAll('.resp-fallback-pin').forEach(g => g.addEventListener('click', () => {
-          const r = mapped.find(x => x.id === g.getAttribute('data-resp-pin'));
-          const pop = container.querySelector('#resp-fallback-popup');
-          if (!r || !pop) return;
-          pop.innerHTML = respPopupHtml(r); pop.style.display = 'block';
-          const c = g.querySelector('circle');
-          pop.style.left = `calc(${(Number(c.getAttribute('cx')) / W) * 100}% + 12px)`;
-          pop.style.top = `calc(${(Number(c.getAttribute('cy')) / H) * 100}% - 10px)`;
-        }));
+        container.querySelectorAll('.resp-fallback-pin').forEach(g => {
+          g.addEventListener('mouseenter', () => {
+            const r = mapped.find(x => x.id === g.getAttribute('data-resp-pin'));
+            const tt = container.querySelector('#resp-fallback-tooltip');
+            if (!r || !tt) return;
+            tt.innerHTML = respTooltipHtml(r);
+            tt.style.display = 'block';
+            const c = g.querySelector('circle');
+            tt.style.left = `calc(${(Number(c.getAttribute('cx')) / W) * 100}% + 12px)`;
+            tt.style.top = `calc(${(Number(c.getAttribute('cy')) / H) * 100}% - 12px)`;
+          });
+          g.addEventListener('mouseleave', () => {
+            const tt = container.querySelector('#resp-fallback-tooltip');
+            if (tt) tt.style.display = 'none';
+          });
+          g.addEventListener('click', () => {
+            const r = mapped.find(x => x.id === g.getAttribute('data-resp-pin'));
+            const pop = container.querySelector('#resp-fallback-popup');
+            if (!r || !pop) return;
+            pop.innerHTML = respPopupHtml(r); pop.style.display = 'block';
+            const c = g.querySelector('circle');
+            pop.style.left = `calc(${(Number(c.getAttribute('cx')) / W) * 100}% + 12px)`;
+            pop.style.top = `calc(${(Number(c.getAttribute('cy')) / H) * 100}% - 10px)`;
+          });
+        });
         if (alertReportFocusRespId) {
           const g = container.querySelector(`[data-resp-pin="${CSS.escape(alertReportFocusRespId)}"]`);
           alertReportFocusRespId = null;
@@ -12647,13 +12833,28 @@
             sat.on('tileerror', onErr); street.on('tileerror', onErr);
             sat.on('tileload', () => { tileLoaded++; }); street.on('tileload', () => { tileLoaded++; });
             const bounds = [];
+            const seenCoordCounts = {};
+            const assistMarkers = [];
             mapped.forEach(r => {
-              const m = L.circleMarker([r.lat, r.lng], { radius: 9, color: '#ffffff', weight: 2, fillColor: respPinColor(r.status), fillOpacity: 0.95 });
+              const coordKey = `${Number(r.lat).toFixed(5)},${Number(r.lng).toFixed(5)}`;
+              const dupIdx = seenCoordCounts[coordKey] || 0;
+              seenCoordCounts[coordKey] = dupIdx + 1;
+              let dispLat = r.lat, dispLng = r.lng;
+              if (dupIdx > 0) {
+                const ang = (dupIdx * 2.39996); // subtle spider offset so co-located pins stay distinct
+                const rad = 0.00035 * Math.ceil(dupIdx / 6);
+                dispLat = r.lat + Math.sin(ang) * rad;
+                dispLng = r.lng + Math.cos(ang) * rad;
+              }
+              const m = L.circleMarker([dispLat, dispLng], { radius: 9, color: '#ffffff', weight: 2, fillColor: respPinColor(r.status), fillOpacity: 0.95 });
+              m.bindTooltip(respTooltipHtml(r), { direction: 'top', offset: [0, -10], opacity: 0.97, className: 'resp-map-tooltip' });
               m.bindPopup(respPopupHtml(r));
               m.addTo(map);
+              if (r.status === 'Needs Assistance') assistMarkers.push(m);
               alertReportMarkers[r.id] = m;
-              bounds.push([r.lat, r.lng]);
+              bounds.push([dispLat, dispLng]);
             });
+            assistMarkers.forEach(m => { try { m.bringToFront(); } catch (_) {} });
             setTimeout(() => {
               if (alertReportMap !== map) return;
               map.invalidateSize();
@@ -12687,9 +12888,12 @@
             <div class="subtabs resp-tabs" role="tablist">
               <button type="button" class="subtab-btn ${alertReportTab === 'table' ? 'active' : ''}" role="tab" aria-selected="${alertReportTab === 'table'}" data-resp-tab="table">By-Name Response Table</button>
               <button type="button" class="subtab-btn ${alertReportTab === 'map' ? 'active' : ''}" role="tab" aria-selected="${alertReportTab === 'map'}" data-resp-tab="map">Response Location Map</button>
+              <button type="button" class="btn-std" id="btn-resp-report-csv" style="margin-left:auto;">⬇ Export Responses CSV</button>
             </div>
             <div id="resp-report-panel">${alertReportTab === 'map' ? reportMapHtml(a) : reportTableHtml(a)}</div>
           </div>`;
+        const csvBtn = document.getElementById('btn-resp-report-csv');
+        if (csvBtn) csvBtn.addEventListener('click', () => exportAlertResponsesCsv(a));
         body.querySelectorAll('[data-resp-tab]').forEach(b => b.addEventListener('click', () => {
           alertReportTab = b.getAttribute('data-resp-tab');
           renderAlertReportBody();
@@ -12772,12 +12976,18 @@
         const aId = String(ackObj.alertId || alertIdHint || 'active');
         const wsId = String(ackObj.workstationId || ackObj.deviceId || ackObj.userLabel || 'mobile-device');
         const respRaw = String(ackObj.response || ackObj.status || 'Acknowledge');
-        const seqKey = `srv-ack:${aId}:${wsId}:${respRaw}`;
+        const noteStr = String(ackObj.note || '').trim();
+        const bldStr = String(ackObj.building || '').trim();
+        const locLblStr = String(ackObj.locationLabel || '').trim();
+        const latVal = finiteOrNull(ackObj.lat);
+        const lngVal = finiteOrNull(ackObj.lng);
+        const seqKey = `srv-ack:${aId}:${wsId}:${respRaw}:${bldStr}:${locLblStr}:${latVal ?? ''}:${lngVal ?? ''}:${noteStr.slice(0, 40)}`;
         // ARC-312: keep the per-alert Response Report & Map current (upsert is idempotent, so also runs for repeats / re-hydration).
         try { recordServerAckResponse(ackObj, alertIdHint); } catch (e) { console.warn('response report ingest', e); }
         if (seenSyncSeqs.has(seqKey)) return false;
         const reply = /assist|help/i.test(respRaw) ? 'assist' : (/off/i.test(respRaw) ? 'safe_off' : 'safe_on');
         const isDskAck = String(ackObj.channel || '').toLowerCase() === 'desktop' || /desktop|workstation|nipr|wkstn/i.test(String(ackObj.deviceType || '') + ' ' + wsId);
+        const locEn = (typeof ackObj.locationEnabled === 'boolean') ? ackObj.locationEnabled : (latVal !== null && lngVal !== null);
         return handleIncomingMobileSync({
           source: 'mobile',
           type: 'MOBILE_REPLY',
@@ -12785,11 +12995,20 @@
           mode: state.mode,
           data: {
             alertId: aId,
+            workstationId: wsId,
             senderName: String(ackObj.userLabel || wsId),
-            unit: isDskAck ? (String(ackObj.building || '').trim() || 'Workstation Receiver') : 'Mobile Companion',
+            unit: isDskAck ? (bldStr || 'Workstation Receiver') : 'Mobile Companion',
             channelLabel: isDskAck ? 'Desktop Workstation (Live Sync)' : 'Mobile App (Live Sync)',
+            deviceType: String(ackObj.deviceType || (isDskAck ? DSK : 'Mobile App')).trim(),
+            isDesktop: isDskAck,
+            locationEnabled: locEn,
+            gpsAttached: locEn && (latVal !== null && lngVal !== null),
+            lat: locEn ? latVal : null,
+            lng: locEn ? lngVal : null,
+            building: bldStr,
+            locationLabel: locLblStr,
             reply,
-            note: ''
+            note: noteStr
           }
         });
       }
@@ -12807,12 +13026,18 @@
               if (active && Array.isArray(active.acks)) {
                 active.acks.forEach(a => ingestServerAck(a, active.id));
               }
-              // ARC-312: restore per-alert response reports for recent alerts that are no longer the active server alert.
+              // ARC-312 / ARC-314: restore per-alert response reports (and active Needs Assistance details) for recent alerts.
               (Array.isArray(data.recentAlerts) ? data.recentAlerts : []).forEach(al => {
                 if (!al || (active && al.id === active.id) || !Array.isArray(al.acks)) return;
-                const known = (state.historyAlerts || []).some(h => h.id === al.id) || (state.activeIncidentsLive || []).some(i => i.id === al.id) || (state.activeIncidentsExercise || []).some(i => i.id === al.id);
+                const isActiveInc = (state.activeIncidentsLive || []).some(i => i.id === al.id) || (state.activeIncidentsExercise || []).some(i => i.id === al.id);
+                const known = isActiveInc || (state.historyAlerts || []).some(h => h.id === al.id);
                 if (!known) return;
-                al.acks.forEach(a => { try { recordServerAckResponse(a, al.id); } catch (_) {} });
+                al.acks.forEach(a => {
+                  try {
+                    if (isActiveInc) ingestServerAck(a, al.id);
+                    else recordServerAckResponse(a, al.id);
+                  } catch (_) {}
+                });
               });
             })
             .catch(() => {});
@@ -14317,6 +14542,7 @@
       let tourCardEl = null;
       let tourSpotLayer = null;
       let tourRaf = 0;
+      let tourNavigating = false;
 
       function tourEnsureDom() {
         if (tourCardEl) return;
@@ -14377,7 +14603,7 @@
 
       // Position the spotlight rings on the highlighted targets and park the card where it does not cover them
       function tourLayout(doScroll) {
-        if (!state.tourActive || state.tourPaused || !tourCardVisible()) return;
+        if (!state.tourActive || state.tourPaused || state.tourAutoDocked || !tourCardVisible()) return;
         const cfg = state.tourStep > 0 ? tourCurrentCfg() : null;
         const els = cfg ? (cfg.targets || []).map(tourFindVisible).filter(Boolean) : [];
         if (doScroll && els[0]) {
@@ -14397,6 +14623,11 @@
         const tb = document.querySelector('.topbar');
         const top0 = tb ? Math.round(tb.getBoundingClientRect().bottom) + 8 : 64;
         const avoid = rects.map(r => ({ l: r.left - 10, t: r.top - 10, r: r.right + 10, b: r.bottom + 10 }));
+        const gisSend = document.getElementById('gis-btn-send-alert');
+        if (gisSend) {
+          const gr = gisSend.getBoundingClientRect();
+          if (gr.width > 0 && gr.height > 0) avoid.push({ l: gr.left - 12, t: gr.top - 12, r: gr.right + 12, b: gr.bottom + 12 });
+        }
         document.querySelectorAll('.modal-backdrop.open .modal-sheet').forEach(sh => {
           const r = sh.getBoundingClientRect();
           avoid.push({ l: r.left - 6, t: r.top - 6, r: r.right + 6, b: r.bottom + 6 });
@@ -14487,8 +14718,12 @@
       }
 
       function tourEnterCfg(cfg, focusId) {
+        state.tourAutoDocked = false;
         if (cfg.pre) cfg.pre();
-        if (cfg.view) navigateTo(cfg.view);
+        if (cfg.view) {
+          tourNavigating = true;
+          try { navigateTo(cfg.view); } finally { tourNavigating = false; }
+        }
         if (cfg.open) cfg.open();
         tourRenderCard(focusId);
         tourLayout(false);
@@ -14499,7 +14734,7 @@
       function tourGo(n, focusId) {
         n = Math.max(0, Math.min(TOUR_STOPS.length, Number(n) || 0));
         tourCleanup();
-        state.tourActive = true; state.tourPaused = false; state.tourStep = n; state.tourSub = null;
+        state.tourActive = true; state.tourPaused = false; state.tourAutoDocked = false; state.tourStep = n; state.tourSub = null;
         renderGlobalBanners();
         if (n === 0) { tourRenderCard(focusId); tourLayout(false); return; }
         tourEnterCfg(TOUR_STOPS[n - 1], focusId);
@@ -14534,7 +14769,7 @@
       function tourEnd() {
         const wasFinalStop = state.tourStep === TOUR_STOPS.length;
         tourSuspend();
-        state.tourActive = false; state.tourPaused = false; state.tourStep = 0; state.tourSub = null;
+        state.tourActive = false; state.tourPaused = false; state.tourAutoDocked = false; state.tourStep = 0; state.tourSub = null;
         if (wasFinalStop) {
           // Stop 12 invites a WAN cut and role switching — put the evaluator workspace back the way the tour found it
           if (!state.tourStartDdil && state.ddilDegraded) {
@@ -16571,16 +16806,26 @@
                 <table class="data-tbl">
                   <thead><tr><th>Personnel</th><th>Unit &amp; Assigned COR</th><th>Channel &amp; Time</th><th>Situation Note</th><th>Status</th><th>Action</th></tr></thead>
                   <tbody>
-                    ${scopedCases.map(c => `
-                      <tr>
-                        <td><strong>${esc(c.name)}</strong><div style="font-size:10.5px;color:var(--ink-muted);">${esc(c.loc)}</div></td>
-                        <td>${esc(c.unit)} · ${esc(c.cor)}</td>
-                        <td class="tabular">${esc(c.channel)} · ${esc(c.time)}</td>
-                        <td>${esc(c.note)}</td>
+                    ${scopedCases.map(c => {
+                      const locTxt = c.loc || c.locationLabel || c.building || 'Location Not Reported';
+                      const isLocOff = c.locationEnabled === false || /location disabled|location off/i.test(locTxt);
+                      const noteTxt = c.note || c.responderNote || 'Needs Assistance check-in';
+                      const coordExtra = (!isLocOff && Number.isFinite(c.lat) && Number.isFinite(c.lng) && !/\d+\.\d+°/.test(locTxt))
+                        ? ` · ${Math.abs(c.lat).toFixed(4)}° ${c.lat >= 0 ? 'N' : 'S'}, ${Math.abs(c.lng).toFixed(4)}° ${c.lng >= 0 ? 'E' : 'W'}`
+                        : '';
+                      return `
+                      <tr data-needs-assist-card="${esc(c.id)}">
+                        <td>
+                          <strong>${esc(c.name || 'Responder')}</strong>
+                          <div class="na-loc-line ${isLocOff ? 'is-off' : ''}"><span>${isLocOff ? '🚫' : '📍'} ${esc(locTxt + coordExtra)}</span></div>
+                        </td>
+                        <td>${esc(c.unit || '—')} · ${esc(c.cor || '—')}</td>
+                        <td class="tabular">${esc(c.channel || '—')} · ${esc(c.time || '—')}</td>
+                        <td><div class="na-note-body">${esc(noteTxt)}</div></td>
                         <td>${c.routed ? '<span class="pill pill-ok">✓ Routed to CSS/COR</span>' : '<span class="pill pill-crit">▲ Pending Routing</span>'}</td>
-                        <td>${c.routed ? '<span style="font-size:11px;color:var(--ink-muted);">Logged</span>' : `<button type="button" class="btn-needs-assist" data-acct-route="${c.id}">Route Now / Notify CSS/COR</button>`}</td>
-                      </tr>
-                    `).join('')}
+                        <td>${c.routed ? '<span style="font-size:11px;color:var(--ink-muted);">Logged</span>' : `<button type="button" class="btn-needs-assist" data-acct-route="${esc(c.id)}">Route Now / Notify CSS/COR</button>`}</td>
+                      </tr>`;
+                    }).join('')}
                   </tbody>
                 </table>
               </div>

@@ -1619,6 +1619,57 @@ def run_live_sse_and_os_notif_checks(browser):
         srv.shutdown()
 
 
+SUITE_TEST_TITLE_MARKERS = (
+    "ARC314 TEST",
+    "Mobile Push Live Stream Check",
+    "Email Only Gate Check",
+    "Active Shooter Reported",
+    "Tornado Warning",
+    "OPERATIONAL ADVISORY",
+    "Live SSE Tornado Alert",
+)
+
+
+def fetch_active_alert_info(base_url: str):
+    try:
+        req = urllib.request.Request(f"{base_url}/api/alerts/recent?code=LeMay", method="GET")
+        with urllib.request.urlopen(req, timeout=8) as resp:
+            data = json.loads(resp.read().decode("utf-8", "replace"))
+            act = data.get("activeAlert") if isinstance(data, dict) else None
+            if isinstance(act, dict):
+                return act.get("id") or "", act.get("title") or ""
+    except Exception:
+        pass
+    return "", ""
+
+
+def clear_suite_test_alerts(base_url: str, pre_existing_id: str = ""):
+    """Auto-clear any active alert created by this suite on a live server."""
+    act_id, act_title = fetch_active_alert_info(base_url)
+    if not act_id and not act_title:
+        return
+    if pre_existing_id and act_id == pre_existing_id:
+        return
+    is_ours = (
+        any(m.lower() in act_title.lower() for m in SUITE_TEST_TITLE_MARKERS)
+        or act_id.startswith("POP-LIVE-")
+    )
+    if not is_ours:
+        return
+    try:
+        payload = json.dumps({"action": "clear", "by": "verify_sheppard_desktop_receiver cleanup"}).encode("utf-8")
+        req = urllib.request.Request(
+            f"{base_url}/api/alerts/broadcast?code=LeMay",
+            data=payload,
+            method="POST",
+            headers={"Content-Type": "application/json", "Accept": "application/json"},
+        )
+        with urllib.request.urlopen(req, timeout=8) as resp:
+            resp.read()
+    except Exception:
+        pass
+
+
 def main():
     parser = argparse.ArgumentParser(description="Verify Ping Alert Workstation Receiver & Console Wiring")
     parser.add_argument("base_url", nargs="?", default="", help="Optional target base URL (otherwise serves site/ statically)")
@@ -1626,9 +1677,12 @@ def main():
 
     httpd = None
     base_url = args.base_url.rstrip("/")
+    pre_existing_alert_id = ""
     if not base_url:
         httpd, base_url = start_static_server(SITE_DIR)
         print(f"Serving {SITE_DIR} at {base_url}", flush=True)
+    else:
+        pre_existing_alert_id, _ = fetch_active_alert_info(base_url)
 
     try:
         check_files_and_headers()
@@ -1648,6 +1702,8 @@ def main():
     finally:
         if httpd:
             httpd.shutdown()
+        else:
+            clear_suite_test_alerts(base_url, pre_existing_alert_id)
 
     passed = sum(1 for ok, _, _ in results if ok)
     failed = sum(1 for ok, _, _ in results if not ok)

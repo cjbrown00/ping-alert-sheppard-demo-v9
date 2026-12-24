@@ -14,22 +14,28 @@
 
   const THEME_STORAGE_KEY = 'msi-eval-theme';
   const WKSTN_ID_KEY = 'ping_alert_desktop_wkstn_id';
+  const WKSTN_BLDG_KEY = 'ping_alert_desktop_wkstn_building';
   const AUDIO_ENABLED_KEY = 'ping_alert_desktop_audio';
   const LOG_STORAGE_KEY = 'ping_alert_desktop_log_v1';
 
   const CHANNEL_NAME = 'ping-alert-desktop-v1';
   const LS_MSG_KEY = 'ping-alert-desktop-v1-msg';
 
-  // ARC-312 / ARC-313: surveyed Bldg 420 stand-in coordinates (aligned with GIS_GEO.sites.bldg420).
-  const DESKTOP_WORKSTATION_BUILDING = 'Bldg 420 — 82 TRW Wing HQ';
-  const DESKTOP_WORKSTATION_LAT = 33.971411;
-  const DESKTOP_WORKSTATION_LNG = -98.509048;
+  // ARC-312 / ARC-313 / ARC-314: surveyed Sheppard AFB building stand-in coordinates (aligned with console.html getRespBldgs / GIS_GEO).
+  const WORKSTATION_BUILDINGS = {
+    b420:  { key: 'b420',  building: 'Bldg 420 — 82 TRW Wing HQ',    lat: 33.971411, lng: -98.509048 },
+    b920:  { key: 'b920',  building: 'Bldg 920 — Command Post',       lat: 33.97150,  lng: -98.51060  },
+    b1900: { key: 'b1900', building: 'Bldg 1900 — 362 TRS',           lat: 33.97896,  lng: -98.50947  },
+    b2100: { key: 'b2100', building: 'Bldg 2100 — 80 FTW Flightline', lat: 33.99858,  lng: -98.50679  }
+  };
+  const DEFAULT_WORKSTATION_BLDG_KEY = 'b420';
 
   const state = {
     unlocked: false,
     accessCode: 'LeMay',
     theme: 'light',
     workstationId: 'NIPR-WKSTN-82TRW-04',
+    buildingKey: DEFAULT_WORKSTATION_BLDG_KEY,
     audioEnabled: true,
     apiAvailable: false,
     connectionMode: 'reconnecting', // 'sse' | 'local' | 'reconnecting'
@@ -90,6 +96,23 @@
     return 'NIPR-WKSTN-82TRW-88';
   }
 
+  function resolveBuildingKey(raw) {
+    const s = String(raw || '').trim();
+    if (s && WORKSTATION_BUILDINGS[s]) return s;
+    for (const k of Object.keys(WORKSTATION_BUILDINGS)) {
+      if (WORKSTATION_BUILDINGS[k].building === s) return k;
+    }
+    return DEFAULT_WORKSTATION_BLDG_KEY;
+  }
+
+  function getSelectedBuilding() {
+    return WORKSTATION_BUILDINGS[state.buildingKey] || WORKSTATION_BUILDINGS[DEFAULT_WORKSTATION_BLDG_KEY];
+  }
+
+  function formatCoordsShort(lat, lng) {
+    return `${Math.abs(lat).toFixed(4)}° ${lat >= 0 ? 'N' : 'S'}, ${Math.abs(lng).toFixed(4)}° ${lng >= 0 ? 'E' : 'W'}`;
+  }
+
   function loadPersistedSettings() {
     try {
       const t = window.localStorage.getItem(THEME_STORAGE_KEY);
@@ -105,6 +128,13 @@
         window.localStorage.setItem(WKSTN_ID_KEY, state.workstationId);
       }
     } catch (_) {}
+
+    try {
+      const savedBldg = window.localStorage.getItem(WKSTN_BLDG_KEY);
+      state.buildingKey = resolveBuildingKey(savedBldg);
+    } catch (_) {
+      state.buildingKey = DEFAULT_WORKSTATION_BLDG_KEY;
+    }
 
     try {
       const a = window.localStorage.getItem(AUDIO_ENABLED_KEY);
@@ -993,6 +1023,7 @@
     const zulu = nowZuluStamp();
     state.activeAlertAckedResponse = responseLabel;
 
+    const bldg = getSelectedBuilding();
     const finishLocal = (serverRecorded, serverData) => {
       if (serverRecorded && serverData) {
         if (serverData.ackCounts) a.ackCounts = serverData.ackCounts;
@@ -1013,6 +1044,13 @@
         response: responseLabel,
         workstationId: state.workstationId,
         userLabel: state.workstationId,
+        channel: 'desktop',
+        deviceType: 'NIPRNet Desktop Workstation',
+        locationEnabled: true,
+        building: bldg.building,
+        lat: bldg.lat,
+        lng: bldg.lng,
+        locationLabel: bldg.building + ' (NIPRNet Workstation)',
         at: zulu,
         ackCounts: a.ackCounts,
         totalAcks: a.totalAcks
@@ -1031,10 +1069,10 @@
           channel: 'desktop',
           deviceType: 'NIPRNet Desktop Workstation',
           locationEnabled: true,
-          building: DESKTOP_WORKSTATION_BUILDING,
-          lat: DESKTOP_WORKSTATION_LAT,
-          lng: DESKTOP_WORKSTATION_LNG,
-          locationLabel: DESKTOP_WORKSTATION_BUILDING + ' (NIPRNet Workstation)'
+          building: bldg.building,
+          lat: bldg.lat,
+          lng: bldg.lng,
+          locationLabel: bldg.building + ' (NIPRNet Workstation)'
         })
       })
         .then(parseJsonResponse)
@@ -1264,6 +1302,7 @@
     if (app) app.hidden = false;
 
     renderWorkstationId();
+    renderWorkstationBuilding();
     renderAudioUI();
     updateNotifUI();
     updateInstallUI();
@@ -1276,6 +1315,14 @@
   function renderWorkstationId() {
     const disp = document.getElementById('wkstn-id-display');
     if (disp) disp.textContent = state.workstationId;
+  }
+
+  function renderWorkstationBuilding() {
+    const bldg = getSelectedBuilding();
+    const sel = document.getElementById('sel-wkstn-building');
+    const coords = document.getElementById('wkstn-bldg-coords');
+    if (sel) sel.value = bldg.key;
+    if (coords) coords.textContent = formatCoordsShort(bldg.lat, bldg.lng);
   }
 
   function renderAudioUI() {
@@ -1393,6 +1440,17 @@
         renderWorkstationId();
         editor.hidden = true;
         if (idFeedback) idFeedback.textContent = `Assigned new Workstation ID: ${next}`;
+      });
+    }
+
+    const selBuilding = document.getElementById('sel-wkstn-building');
+    if (selBuilding) {
+      selBuilding.addEventListener('change', () => {
+        state.buildingKey = resolveBuildingKey(selBuilding.value);
+        try { window.localStorage.setItem(WKSTN_BLDG_KEY, state.buildingKey); } catch (_) {}
+        renderWorkstationBuilding();
+        const bldg = getSelectedBuilding();
+        if (idFeedback) idFeedback.textContent = `Workstation building set: ${bldg.building}`;
       });
     }
 

@@ -1064,20 +1064,22 @@
         var mem = members.find(function (m) { return m.id === hhId; });
         var devId = (state.deviceId || getDeviceId()) + ':' + hhId;
         var label = mem ? (mem.name + ' (' + mem.rel + ')') : hhId;
-        try {
-          fetch('/api/alerts/ack?code=' + encodeURIComponent(getAlertsAccessCode()), {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-            body: JSON.stringify({
-              alertId: state.activeAlert ? state.activeAlert.id : '',
-              response: hhSt === 'Need Assistance' ? 'Need Assistance' : 'I Am Safe',
-              workstationId: devId,
-              userLabel: label,
-              channel: 'mobile',
-              ...buildResponseLocationMeta()
-            })
-          }).catch(function () {});
-        } catch (_) {}
+        if (state.alertsApiAvailable && !(state.activeAlert && state.activeAlert.localOnly)) {
+          try {
+            fetch('/api/alerts/ack?code=' + encodeURIComponent(getAlertsAccessCode()), {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+              body: JSON.stringify({
+                alertId: state.activeAlert ? state.activeAlert.id : '',
+                response: hhSt === 'Need Assistance' ? 'Need Assistance' : 'I Am Safe',
+                workstationId: devId,
+                userLabel: label,
+                channel: 'mobile',
+                ...buildResponseLocationMeta()
+              })
+            }).catch(function () {});
+          } catch (_) {}
+        }
       });
     });
   }
@@ -1221,13 +1223,22 @@
     var acctFlag = PARAM_ACCOUNTABILITY === '1'
       ? true
       : (PARAM_ACCOUNTABILITY === '0' ? false : Boolean(payload.accountability));
+    var isLocalOnly = Boolean(
+      payload.localOnly ||
+      payload.isTest ||
+      DEMO_ALERT ||
+      IS_SIM ||
+      (!payload.liveSse && !payload.fromServer && /^(?:TEST|LOCAL|DEMO|SIM)-/i.test(String(payload.id || '')))
+    );
     state.activeAlert = {
       id: payload.id || 'UNKNOWN',
       title: displayTitle,
       mode: isEx ? 'EXERCISE' : 'LIVE',
       priority: payload.priority || (isEx ? 'Exercise' : 'P1'),
       sentAt: payload.sentAt || new Date().toISOString(),
-      accountability: acctFlag
+      accountability: acctFlag,
+      localOnly: isLocalOnly,
+      isTest: Boolean(payload.isTest || DEMO_ALERT)
     };
 
     el.idleCard.classList.add('hidden');
@@ -1454,7 +1465,9 @@
       familyText: raw.familyText || bodyText || undefined,
       gateStatus: raw.gateStatus || undefined,
       accountability: accountability,
-      liveSse: true
+      liveSse: true,
+      fromServer: true,
+      localOnly: false
     };
   }
 
@@ -1908,13 +1921,14 @@
     try { window.localStorage.setItem(ACK_QUEUE_KEY, JSON.stringify(q)); } catch (_) {}
   }
 
-  function applyConfirmedAckUI(ackPayload) {
+  function applyConfirmedAckUI(ackPayload, opts) {
     var status = ackPayload.status;
     var isEx = String(ackPayload.mode || '').toUpperCase() === 'EXERCISE';
     var exTag = isEx ? ' · EXERCISE' : '';
     var zStr = zuluStamp(ackPayload.at);
     var msgPrefix = status === 'assist' ? 'Need Assistance' : (status === 'acknowledged' ? 'Acknowledged' : 'Reported Safe');
-    el.ackStatus.textContent = msgPrefix + exTag + ' · Synced to Command Post · ' + zStr;
+    var suffix = (opts && opts.localOnly) ? ' · Local test recorded · ' : ' · Synced to Command Post · ';
+    el.ackStatus.textContent = msgPrefix + exTag + suffix + zStr;
     el.ackStatus.className = 'mob-ack-status' + (status === 'assist' ? ' is-assist' : '');
     el.ackStatus.classList.remove('hidden');
 
@@ -1986,7 +2000,9 @@
 
   function flushAckQueue() {
     if (!state.relayAvailable || !state.code) return;
-    var q = loadAckQueue();
+    var rawQ = loadAckQueue();
+    var q = rawQ.filter(function (x) { return x && !x.localOnly && !(x.payload && x.payload.localOnly); });
+    if (q.length !== rawQ.length) saveAckQueue(q);
     if (!q.length) return;
     var item = q[0];
     var isAlertsAck = item.mode === 'alerts' || state.relayMode === 'alerts';
@@ -2056,6 +2072,13 @@
     };
 
     postLocal(ackPayload);
+
+    // ARC-314: Skip server /api/alerts/ack POST and retry queueing for local-only/test alerts
+    // so acknowledging onboarding/demo/local test alerts causes zero 404 console/network noise.
+    if (state.activeAlert.localOnly) {
+      applyConfirmedAckUI(ackPayload, { localOnly: true });
+      return;
+    }
 
     if (state.relayMode === 'alerts' && state.alertsApiAvailable) {
       el.ackStatus.textContent = 'Sending…';
@@ -2554,7 +2577,9 @@
         ? 'For Sheppard AFB. Please confirm your household safety status below.'
         : 'For Sheppard AFB. North Gate is temporarily closed. Use West or East Gate.',
       gateStatus: isExDemo ? 'Exercise mode — normal gate operations unaffected.' : 'Use West Gate or East Gate until All Clear.',
-      accountability: isAcctDemo
+      accountability: isAcctDemo,
+      isTest: true,
+      localOnly: true
     });
   }
 })();

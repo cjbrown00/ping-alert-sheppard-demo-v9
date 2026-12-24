@@ -620,11 +620,20 @@ button:focus-visible, input:focus-visible, select:focus-visible {
   flex-wrap: wrap;
 }
 
-.wkstn-id-block, .wkstn-editor {
+.wkstn-id-block, .wkstn-editor, .wkstn-bldg-block {
   display: flex;
   align-items: center;
   gap: 8px;
   flex-wrap: wrap;
+}
+
+.wkstn-coords {
+  font-size: 11.5px;
+  color: var(--ink-muted);
+  padding: 3px 8px;
+  border-radius: var(--radius-sm);
+  background: var(--bg-subtle);
+  border: 1px solid var(--border);
 }
 
 .wkstn-label {

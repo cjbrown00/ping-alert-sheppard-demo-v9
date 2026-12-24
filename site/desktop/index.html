@@ -149,6 +149,16 @@
             <button type="button" id="btn-save-id" class="btn-primary btn-compact">Save</button>
             <button type="button" id="btn-cancel-id" class="btn-secondary btn-compact">Cancel</button>
           </div>
+          <div class="wkstn-bldg-block">
+            <label for="sel-wkstn-building" class="wkstn-label">Building:</label>
+            <select id="sel-wkstn-building" class="select-input input-compact" aria-label="Workstation building location">
+              <option value="b420">Bldg 420 — 82 TRW Wing HQ</option>
+              <option value="b920">Bldg 920 — Command Post</option>
+              <option value="b1900">Bldg 1900 — 362 TRS</option>
+              <option value="b2100">Bldg 2100 — 80 FTW Flightline</option>
+            </select>
+            <span id="wkstn-bldg-coords" class="wkstn-coords tabular" title="Surveyed Sheppard AFB building coordinates">33.9714° N, 98.5090° W</span>
+          </div>
           <div id="wkstn-id-feedback" class="inline-note" role="status" aria-live="polite"></div>
         </div>
 

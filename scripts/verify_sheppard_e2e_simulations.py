@@ -26,7 +26,9 @@ Usage:
 """
 
 import argparse
+import csv
 import http.server
+import io
 import json
 import math
 import os
@@ -97,10 +99,49 @@ def clear_server_alerts(base_url):
     status, _ = http_json(
         f"{base_url}/api/alerts/broadcast?code={DEMO_CODE}",
         method="POST",
-        body_bytes=json.dumps({"action": "clear", "by": "ARC313 QA Cleanup"}).encode("utf-8"),
+        body_bytes=json.dumps({"action": "clear", "by": "ARC314 QA Cleanup"}).encode("utf-8"),
         headers={"Content-Type": "application/json"},
     )
     return status
+
+
+def _validate_str_fields(body, fields):
+    for f in fields:
+        if f in body and body[f] is not None and not isinstance(body[f], str):
+            return f"{f} must be a string."
+    return None
+
+
+def _parse_location_enabled(val):
+    if val is None:
+        return True, False, None, ""
+    if isinstance(val, bool):
+        return True, True, val, ""
+    if isinstance(val, int) and val in (0, 1):
+        return True, True, val == 1, ""
+    if isinstance(val, str):
+        s = val.strip().lower()
+        if s in ("true", "1"):
+            return True, True, True, ""
+        if s in ("false", "0"):
+            return True, True, False, ""
+    return False, False, None, "locationEnabled must be a boolean."
+
+
+def _parse_coord(val, name, limit):
+    if val is None or val == "":
+        return True, None, ""
+    if isinstance(val, bool) or not isinstance(val, (int, float, str)):
+        return False, None, f"{name} must be a finite number between -{limit} and {limit}."
+    if isinstance(val, str) and not val.strip():
+        return False, None, f"{name} must be a finite number between -{limit} and {limit}."
+    try:
+        n = float(val)
+    except Exception:
+        return False, None, f"{name} must be a finite number between -{limit} and {limit}."
+    if not math.isfinite(n) or n < -limit or n > limit:
+        return False, None, f"{name} must be a finite number between -{limit} and {limit}."
+    return True, n, ""
 
 
 def start_local_alerts_server(site_dir: Path):
@@ -232,57 +273,131 @@ def start_local_alerts_server(site_dir: Path):
                     return
 
                 if p == "/api/alerts/broadcast":
-                    if body.get("action") == "clear":
+                    act_err = _validate_str_fields(body, ["action"])
+                    if act_err:
+                        self._send_json(400, {"ok": False, "error": act_err})
+                        return
+                    if str(body.get("action") or "").lower() == "clear":
+                        clr_err = _validate_str_fields(body, ["sender", "by"])
+                        if clr_err:
+                            self._send_json(400, {"ok": False, "error": clr_err})
+                            return
                         with lock:
                             prev = srv_state["activeAlert"]["id"] if srv_state["activeAlert"] else ""
                             srv_state["activeAlert"] = None
-                        broadcast_sse("clear", {"clearedAlertId": prev, "by": body.get("by", "82 TRW CP"), "at": time.strftime("%d %b %H%MZ", time.gmtime())})
+                        broadcast_sse("clear", {"clearedAlertId": prev, "by": body.get("sender") or body.get("by") or "82 TRW CP", "at": time.strftime("%d %b %H%MZ", time.gmtime())})
                         self._send_json(200, {"ok": True, "action": "clear", "clearedAlertId": prev})
                         return
+                    bc_err = _validate_str_fields(body, ["title", "body", "message", "priority", "id", "displayMode", "mode_display", "layout", "mode", "sender", "source", "soundTone", "tone", "zuluTime"])
+                    if bc_err:
+                        self._send_json(400, {"ok": False, "error": bc_err})
+                        return
+                    for rf in ("responses", "responseButtons"):
+                        rv = body.get(rf)
+                        if rv is not None:
+                            if not isinstance(rv, (str, list)):
+                                self._send_json(400, {"ok": False, "error": f"{rf} must be an array or string."})
+                                return
+                            if isinstance(rv, list):
+                                for item in rv:
+                                    ok_item = isinstance(item, str) or (isinstance(item, dict) and isinstance(item.get("label") or item.get("text") or item.get("value"), str))
+                                    if not ok_item:
+                                        self._send_json(400, {"ok": False, "error": f"{rf} items must be strings."})
+                                        return
                     title = body.get("title")
                     if not isinstance(title, str) or not title.strip():
-                        self._send_json(400, {"ok": False, "error": "title must be a non-empty string."})
-                        return
-                    if "body" in body and body["body"] is not None and not isinstance(body["body"], str):
-                        self._send_json(400, {"ok": False, "error": "body must be a string."})
-                        return
-                    if "priority" in body and body["priority"] is not None and not isinstance(body["priority"], str):
-                        self._send_json(400, {"ok": False, "error": "priority must be a string."})
+                        self._send_json(400, {"ok": False, "error": "title is required."})
                         return
                     alert = dict(body)
                     alert.setdefault("id", f"ALT-LOCAL-{int(time.time() * 1000) % 100000}")
                     alert.setdefault("acks", [])
                     with lock:
                         srv_state["activeAlert"] = alert
+                        srv_state["recentAlerts"] = [a for a in srv_state["recentAlerts"] if a.get("id") != alert["id"]]
                         srv_state["recentAlerts"].insert(0, alert)
                     broadcast_sse("alert", alert)
                     self._send_json(200, {"ok": True, "alert": alert})
                     return
 
                 if p == "/api/alerts/ack":
-                    aid = body.get("alertId")
-                    resp = body.get("response")
-                    if not isinstance(aid, str) or not aid.strip() or not isinstance(resp, str) or not resp.strip():
-                        self._send_json(400, {"ok": False, "error": "alertId and response must be non-empty strings."})
+                    # ARC-314: strict type & coordinate validation BEFORE 404 unknown-alertId check
+                    ack_err = _validate_str_fields(body, ["alertId", "response", "workstationId", "userLabel", "channel", "deviceType", "building", "locationLabel", "note"])
+                    if ack_err:
+                        self._send_json(400, {"ok": False, "error": ack_err})
                         return
-                    ack = dict(body)
-                    ack.setdefault("at", time.strftime("%Y-%m-%d %H:%M:%SZ", time.gmtime()))
+                    if "response" in body and body["response"] is not None and not body["response"].strip():
+                        self._send_json(400, {"ok": False, "error": "response must be a non-empty string."})
+                        return
+                    le_ok, le_present, le_val, le_err = _parse_location_enabled(body.get("locationEnabled"))
+                    if not le_ok:
+                        self._send_json(400, {"ok": False, "error": le_err})
+                        return
+                    la_ok, la_val, la_err = _parse_coord(body.get("lat"), "lat", 90.0)
+                    if not la_ok:
+                        self._send_json(400, {"ok": False, "error": la_err})
+                        return
+                    ln_ok, ln_val, ln_err = _parse_coord(body.get("lng"), "lng", 180.0)
+                    if not ln_ok:
+                        self._send_json(400, {"ok": False, "error": ln_err})
+                        return
+                    if (la_val is not None) != (ln_val is not None):
+                        self._send_json(400, {"ok": False, "error": "lat and lng must both be provided together."})
+                        return
+
+                    aid = (body.get("alertId") or "").strip()
+                    resp = (body.get("response") or "Acknowledge").strip()
+                    ws_id = (body.get("workstationId") or "unknown").strip()
+                    ack = {
+                        "alertId": aid,
+                        "response": resp,
+                        "workstationId": ws_id,
+                        "userLabel": (body.get("userLabel") or "").strip(),
+                        "at": time.strftime("%Y-%m-%d %H:%M:%SZ", time.gmtime()),
+                    }
+                    for kf in ("deviceType", "locationLabel", "building", "channel", "note"):
+                        if isinstance(body.get(kf), str) and body[kf].strip():
+                            ack[kf] = body[kf].strip()
+                    if le_present:
+                        ack["locationEnabled"] = le_val
+                    if "lat" in body or "lng" in body:
+                        ack["lat"] = la_val
+                        ack["lng"] = ln_val
+                    if ack.get("locationEnabled") is False:
+                        ack["lat"] = None
+                        ack["lng"] = None
+
                     with lock:
                         target = None
-                        if srv_state["activeAlert"] and srv_state["activeAlert"].get("id") == aid:
-                            target = srv_state["activeAlert"]
+                        if aid:
+                            if srv_state["activeAlert"] and srv_state["activeAlert"].get("id") == aid:
+                                target = srv_state["activeAlert"]
+                            else:
+                                for ra in srv_state["recentAlerts"]:
+                                    if ra.get("id") == aid:
+                                        target = ra
+                                        break
                         else:
-                            for ra in srv_state["recentAlerts"]:
-                                if ra.get("id") == aid:
-                                    target = ra
-                                    break
+                            target = srv_state["activeAlert"]
                         if target is None:
                             self._send_json(404, {"ok": False, "error": "Unknown alertId."})
                             return
-                        target.setdefault("acks", []).append(ack)
-                        cnt = len(target["acks"])
-                    broadcast_sse("ack", ack)
-                    self._send_json(200, {"ok": True, "ack": ack, "totalAcks": cnt})
+                        ack["alertId"] = target["id"]
+                        acks_list = target.setdefault("acks", [])
+                        prior = next((x for x in acks_list if x.get("workstationId") == ws_id), None)
+                        if prior:
+                            prior.update(ack)
+                        else:
+                            acks_list.append(ack)
+                        cnt = len(acks_list)
+                        counts = {}
+                        for x in acks_list:
+                            r_k = x.get("response", "Acknowledge")
+                            counts[r_k] = counts.get(r_k, 0) + 1
+                    out_payload = dict(ack)
+                    out_payload["ackCounts"] = counts
+                    out_payload["totalAcks"] = cnt
+                    broadcast_sse("ack", out_payload)
+                    self._send_json(200, {"ok": True, **out_payload})
                     return
 
             self._send_json(404, {"ok": False, "error": "not_found"})
@@ -1042,6 +1157,575 @@ def run_sim3_templates_confirmations_popups_profile(browser, base_url, shots_dir
         ctx.close()
 
 
+def run_suite_f_arc314_enhancements(browser, base_url, shots_dir: Path, is_local: bool):
+    print("\n=== SUITE F (ARC-314): ALL 7 PRODUCT ENHANCEMENTS VERIFICATION ===", flush=True)
+    clear_server_alerts(base_url)
+
+    # --- E1: Stricter Alerts API validation (negative 400 + positive 200) ---
+    bad_bc_cases = [
+        ("bc_num_title", {"title": 123, "body": "ok"}),
+        ("bc_obj_body", {"title": "ARC314 TEST bad body", "body": {"nested": 1}}),
+        ("bc_arr_prio", {"title": "ARC314 TEST bad prio", "priority": ["P1"]}),
+        ("bc_num_mode", {"title": "ARC314 TEST bad mode", "mode": 42}),
+        ("bc_bool_id", {"title": "ARC314 TEST bad id", "id": True}),
+        ("bc_num_action", {"action": 99}),
+    ]
+    bad_bc_failures = []
+    for name, payload in bad_bc_cases:
+        st, resp_body = http_json(
+            f"{base_url}/api/alerts/broadcast?code={DEMO_CODE}",
+            "POST",
+            json.dumps(payload).encode("utf-8"),
+            {"Content-Type": "application/json"},
+        )
+        if st == 200:
+            clear_server_alerts(base_url)
+        if st != 400 or not (isinstance(resp_body, dict) and resp_body.get("ok") is False and resp_body.get("error")):
+            bad_bc_failures.append(f"{name}=>{st}:{resp_body}")
+    record(
+        len(bad_bc_failures) == 0,
+        "E1-1: POST /api/alerts/broadcast rejects invalid field types with HTTP 400 + {ok:false,error}",
+        f"failures={bad_bc_failures}" if bad_bc_failures else f"checked {len(bad_bc_cases)} bad payloads",
+    )
+
+    bad_ack_cases = [
+        ("lat_999", {"alertId": "UNKNOWN-404-TEST", "response": "I Am Safe", "lat": 999, "lng": -98.5}),
+        ("lng_neg999", {"alertId": "UNKNOWN-404-TEST", "response": "I Am Safe", "lat": 33.97, "lng": -999}),
+        ("lat_NaN_str", {"alertId": "UNKNOWN-404-TEST", "response": "I Am Safe", "lat": "NaN", "lng": -98.5}),
+        ("lat_Inf_str", {"alertId": "UNKNOWN-404-TEST", "response": "I Am Safe", "lat": "Infinity", "lng": -98.5}),
+        ("lat_alpha", {"alertId": "UNKNOWN-404-TEST", "response": "I Am Safe", "lat": "abc", "lng": -98.5}),
+        ("lat_obj", {"alertId": "UNKNOWN-404-TEST", "response": "I Am Safe", "lat": {"n": 33}, "lng": -98.5}),
+        ("lat_bool", {"alertId": "UNKNOWN-404-TEST", "response": "I Am Safe", "lat": True, "lng": -98.5}),
+        ("lat_only", {"alertId": "UNKNOWN-404-TEST", "response": "I Am Safe", "lat": 33.97}),
+        ("resp_num", {"alertId": "UNKNOWN-404-TEST", "response": 123}),
+        ("ws_arr", {"alertId": "UNKNOWN-404-TEST", "response": "I Am Safe", "workstationId": ["bad"]}),
+        ("user_obj", {"alertId": "UNKNOWN-404-TEST", "response": "I Am Safe", "userLabel": {"a": 1}}),
+        ("chan_num", {"alertId": "UNKNOWN-404-TEST", "response": "I Am Safe", "channel": 5}),
+        ("dev_bool", {"alertId": "UNKNOWN-404-TEST", "response": "I Am Safe", "deviceType": False}),
+        ("bldg_num", {"alertId": "UNKNOWN-404-TEST", "response": "I Am Safe", "building": 420}),
+        ("loclbl_arr", {"alertId": "UNKNOWN-404-TEST", "response": "I Am Safe", "locationLabel": []}),
+        ("note_obj", {"alertId": "UNKNOWN-404-TEST", "response": "I Am Safe", "note": {"msg": "x"}}),
+        ("locen_str", {"alertId": "UNKNOWN-404-TEST", "response": "I Am Safe", "locationEnabled": "maybe"}),
+        ("locen_num2", {"alertId": "UNKNOWN-404-TEST", "response": "I Am Safe", "locationEnabled": 2}),
+    ]
+    bad_ack_failures = []
+    for name, payload in bad_ack_cases:
+        st, resp_body = http_json(
+            f"{base_url}/api/alerts/ack?code={DEMO_CODE}",
+            "POST",
+            json.dumps(payload).encode("utf-8"),
+            {"Content-Type": "application/json"},
+        )
+        if st != 400 or not (isinstance(resp_body, dict) and resp_body.get("ok") is False and resp_body.get("error")):
+            bad_ack_failures.append(f"{name}=>{st}:{resp_body}")
+    record(
+        len(bad_ack_failures) == 0,
+        "E1-2: POST /api/alerts/ack rejects bad coords (999/-999/NaN/non-numeric/obj) & bad field types with HTTP 400 BEFORE 404",
+        f"failures={bad_ack_failures}" if bad_ack_failures else f"checked {len(bad_ack_cases)} bad payloads",
+    )
+
+    # Positive 200 checks for normal console, desktop, and mobile payloads (including lat:null/lng:null and string bools/coords)
+    try:
+        st_bc_ok, bc_ok_body = http_json(
+            f"{base_url}/api/alerts/broadcast?code={DEMO_CODE}",
+            "POST",
+            json.dumps({
+                "id": "ARC314-API-POS-1",
+                "title": "ARC314 TEST — Positive Payload Validation",
+                "body": "For Sheppard AFB. Validating normal console, desktop, and mobile payloads.",
+                "priority": "P1",
+                "displayMode": "takeover",
+                "soundTone": "urgent-tone",
+                "responses": ["I Am Safe", "Need Assistance", "Acknowledge"],
+                "mode": "real-world",
+                "sender": "SMSgt T. Mercer (Super User)",
+                "source": "QA Suite",
+            }).encode("utf-8"),
+            {"Content-Type": "application/json"},
+        )
+        pos_acks = [
+            ("desktop_b920", {
+                "alertId": "ARC314-API-POS-1", "response": "I Am Safe", "workstationId": "NIPR-WKSTN-920-01",
+                "userLabel": "NIPR-WKSTN-920-01", "channel": "desktop", "deviceType": "NIPRNet Desktop Workstation",
+                "locationEnabled": True, "building": "Bldg 920 — Command Post", "lat": 33.97150, "lng": -98.51060,
+                "locationLabel": "Bldg 920 — Command Post (NIPRNet Workstation)",
+            }),
+            ("mobile_gfe_note", {
+                "alertId": "ARC314-API-POS-1", "response": "Need Assistance", "workstationId": "mob-gfe-pos-1",
+                "userLabel": "Mobile (Base · mob-gfe-pos-1)", "channel": "mobile", "deviceType": "Mobile App (GFE)",
+                "locationEnabled": "true", "lat": "33.97896", "lng": "-98.50947",
+                "locationLabel": "Mobile GPS · 33.9790° N, 98.5095° W", "note": "Need escort near Bldg 1900",
+            }),
+            ("mobile_byod_null_coords", {
+                "alertId": "ARC314-API-POS-1", "response": "I Am Safe", "workstationId": "mob-byod-pos-1",
+                "userLabel": "Mobile (Family · mob-byod-pos-1)", "channel": "mobile", "deviceType": "Mobile App (BYOD)",
+                "locationEnabled": False, "lat": None, "lng": None, "locationLabel": "Location Disabled (BYOD Policy)",
+            }),
+        ]
+        pos_failures = []
+        if st_bc_ok != 200:
+            pos_failures.append(f"broadcast=>{st_bc_ok}")
+        for name, payload in pos_acks:
+            st_a, body_a = http_json(
+                f"{base_url}/api/alerts/ack?code={DEMO_CODE}",
+                "POST",
+                json.dumps(payload).encode("utf-8"),
+                {"Content-Type": "application/json"},
+            )
+            if st_a != 200 or not (isinstance(body_a, dict) and body_a.get("ok") is True):
+                pos_failures.append(f"{name}=>{st_a}:{body_a}")
+        st_clr_ok, _ = http_json(
+            f"{base_url}/api/alerts/broadcast?code={DEMO_CODE}",
+            "POST",
+            json.dumps({"action": "clear"}).encode("utf-8"),
+            {"Content-Type": "application/json"},
+        )
+        if st_clr_ok != 200:
+            pos_failures.append(f"clear=>{st_clr_ok}")
+        record(
+            len(pos_failures) == 0,
+            "E1-3: Normal console broadcast, desktop, mobile GFE, mobile BYOD (null coords), and clear payloads return HTTP 200",
+            f"failures={pos_failures}" if pos_failures else "all 5 normal payloads returned 200 OK",
+        )
+    finally:
+        clear_server_alerts(base_url)
+
+    # --- E4: Product Tour auto-hides off Command Home (GIS Send Alert clickable) and returns on Home ---
+    ctx_tour = browser.new_context(viewport={"width": 1366, "height": 860})
+    p_tour = ctx_tour.new_page()
+    attach_err_listeners(p_tour, "arc314-tour")
+    p_tour.route("**/*maps.googleapis.com/**", lambda r: r.fulfill(status=200, content_type="application/javascript", body=b""))
+    try:
+        p_tour.goto(f"{base_url}/", wait_until="domcontentloaded")
+        p_tour.evaluate("""() => {
+          sessionStorage.setItem('sheppard_eval_auth', '1');
+          sessionStorage.setItem('sheppard_eval_code', 'LeMay');
+          sessionStorage.setItem('sheppard_eval_autostart_tour', '1');
+          sessionStorage.setItem('sheppard_gis_google_failed', '1');
+        }""")
+        p_tour.goto(f"{base_url}/console.html", wait_until="domcontentloaded")
+        p_tour.wait_for_selector("#tour-card.open", timeout=10000)
+        tour_vis_home = p_tour.locator("#tour-card.open").is_visible()
+
+        # Navigate to GIS -> tour must auto-hide and NOT overlap #gis-btn-send-alert
+        p_tour.click('.nav-item[data-view="gis"]')
+        p_tour.wait_for_selector("#gis-btn-send-alert", timeout=10000)
+        p_tour.wait_for_timeout(300)
+        tour_hidden_gis = not p_tour.locator("#tour-card").is_visible()
+        # Ensure at least one geofence zone is selected (bldg420 may already be active by default; add northgate)
+        if p_tour.locator('[data-gis-preset="northgate"]').get_attribute("aria-pressed") != "true":
+            p_tour.click('[data-gis-preset="northgate"]')
+            p_tour.wait_for_timeout(200)
+        send_btn_clear = p_tour.evaluate("""() => {
+          const btn = document.getElementById('gis-btn-send-alert');
+          if (!btn || btn.disabled) return false;
+          const r = btn.getBoundingClientRect();
+          const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+          return !!hit && (hit === btn || btn.contains(hit));
+        }""")
+        p_tour.click("#gis-btn-send-alert")
+        p_tour.wait_for_selector("#view-composer.active", timeout=6000)
+        handoff_worked = p_tour.locator("#view-composer.active").is_visible()
+
+        # Also check accountability & history keep tour hidden
+        p_tour.click('.nav-item[data-view="accountability"]')
+        p_tour.wait_for_timeout(200)
+        tour_hidden_acct = not p_tour.locator("#tour-card").is_visible()
+        p_tour.click('.nav-item[data-view="history"]')
+        p_tour.wait_for_timeout(200)
+        tour_hidden_hist = not p_tour.locator("#tour-card").is_visible()
+
+        # Return to Command Home -> tour reappears and Next/Exit buttons work
+        p_tour.click('.nav-item[data-view="home"]')
+        p_tour.wait_for_selector("#tour-card.open", timeout=6000)
+        tour_restored_home = p_tour.locator("#tour-card.open").is_visible()
+        p_tour.click("#tour-next-btn")
+        p_tour.wait_for_timeout(250)
+        step2_ok = "step 2" in (p_tour.locator("#tour-stop-label").inner_text().lower() if p_tour.locator("#tour-stop-label").is_visible() else "")
+        p_tour.click("#tour-exit-btn")
+        p_tour.wait_for_timeout(200)
+        tour_exited = not p_tour.locator("#tour-card").is_visible()
+
+        record(
+            tour_vis_home and tour_hidden_gis and send_btn_clear and handoff_worked and tour_hidden_acct and tour_hidden_hist and tour_restored_home and step2_ok and tour_exited,
+            "E4: Product Tour auto-hides off Command Home (GIS Send Alert clickable), restores on Home, and Next/Exit work",
+            f"home={tour_vis_home} hidGis={tour_hidden_gis} clearBtn={send_btn_clear} handoff={handoff_worked} hidAcct={tour_hidden_acct} hidHist={tour_hidden_hist} restored={tour_restored_home} step2={step2_ok} exit={tour_exited}",
+        )
+    finally:
+        ctx_tour.close()
+
+    # --- E2, E3, E5, E6: Multi-Building Desktop Picker, Rich Needs Assistance, Map Hover Tooltips, CSV Export ---
+    ctx_con = browser.new_context(viewport={"width": 1366, "height": 900}, accept_downloads=True)
+    ctx_dsk = browser.new_context(viewport={"width": 1280, "height": 800})
+    p_con = ctx_con.new_page()
+    p_dsk = ctx_dsk.new_page()
+    attach_err_listeners(p_con, "arc314-console")
+    attach_err_listeners(p_dsk, "arc314-desktop")
+
+    try:
+        login_console(p_con, base_url)
+        unlock_desktop(p_dsk, base_url)
+
+        # E5-1: Verify default Bldg 420, switch to Bldg 920, reload persistence, and screenshot (a)
+        def_bldg = p_dsk.locator("#sel-wkstn-building").input_value()
+        p_dsk.select_option("#sel-wkstn-building", "b920")
+        p_dsk.wait_for_timeout(150)
+        p_dsk.reload(wait_until="domcontentloaded")
+        p_dsk.wait_for_selector("#receiver-app:not([hidden])", timeout=10000)
+        p_dsk.wait_for_function(
+            "() => { const t = (document.getElementById('conn-pill-text') || {}).textContent || ''; return /connected|live/i.test(t); }",
+            timeout=12000,
+        )
+        persisted_bldg = p_dsk.locator("#sel-wkstn-building").input_value()
+        b920_coords_txt = p_dsk.locator("#wkstn-bldg-coords").inner_text()
+        p_dsk.screenshot(path=str(shots_dir / "arc314_a_desktop_building_selector.png"))
+        record(
+            def_bldg == "b420" and persisted_bldg == "b920" and "33.9715" in b920_coords_txt,
+            "E5-1: Desktop Receiver building picker defaults to Bldg 420 and persists selected Bldg 920 across reload",
+            f"default={def_bldg} persisted={persisted_bldg} coords='{b920_coords_txt}'",
+        )
+
+        # Launch a live P1 alert prefixed "ARC314 TEST" from Console Composer so console tracks it cleanly
+        p_con.click('.nav-item[data-view="composer"]')
+        p_con.wait_for_selector("#comp-headline", timeout=8000)
+        p_con.fill("#comp-headline", "ARC314 TEST — Multi-Building Accountability & Report Drill")
+        p_con.fill("#comp-duty-body", "For Sheppard AFB. ARC314 TEST emergency accountability drill across Bldg 920, 1900, and 2100.")
+        p_con.click('[data-comp-prio="P1"]')
+        p_con.locator('#view-composer input[data-comp-grp]').first.check()
+        p_con.locator('#view-composer input[data-comp-ch="On-Screen Notification"]').check()
+        p_con.locator('#view-composer input[data-comp-ch="Mobile Push"]').check()
+        p_con.click("#comp-stage-launch")
+        p_con.wait_for_selector("#modal-launch.open", timeout=6000)
+        hb = p_con.locator("#btn-hold-transmit").bounding_box()
+        p_con.mouse.move(hb["x"] + hb["width"] / 2, hb["y"] + hb["height"] / 2)
+        p_con.mouse.down()
+        p_con.wait_for_timeout(1700)
+        p_con.mouse.up()
+        p_con.wait_for_selector("#abort-buffer-panel.active", timeout=6000)
+        p_con.click("#btn-send-instant")
+        p_con.wait_for_timeout(500)
+        p_con.evaluate("() => { const b = document.getElementById('btn-done-qrc-drawer'); if (b && b.offsetParent !== null) b.click(); }")
+
+        p_con.click('.nav-item[data-view="home"]')
+        card = p_con.locator(".zone1-incident", has_text="ARC314 TEST").first
+        card.wait_for(state="visible", timeout=8000)
+        alert_id = card.get_attribute("data-incident-id") or ""
+
+        # Wait for desktop takeover, then submit acks from Bldg 920, Bldg 1900, and Bldg 2100 with distinct workstation IDs
+        p_dsk.wait_for_selector("#takeover-overlay:not([hidden])", timeout=10000)
+        expected_bldgs = [
+            ("b920", "NIPR-WKSTN-920-01", "Bldg 920 — Command Post", 33.97150, -98.51060),
+            ("b1900", "NIPR-WKSTN-1900-02", "Bldg 1900 — 362 TRS", 33.97896, -98.50947),
+            ("b2100", "NIPR-WKSTN-2100-03", "Bldg 2100 — 80 FTW Flightline", 33.99858, -98.50679),
+        ]
+        for idx, (bkey, ws_id, bname, exp_lat, exp_lng) in enumerate(expected_bldgs):
+            # Dismiss takeover if shown before switching building/ID on standby bar
+            if idx > 0:
+                p_dsk.click("#btn-takeover-dismiss")
+                p_dsk.wait_for_timeout(150)
+                p_dsk.click("#btn-edit-id")
+                p_dsk.fill("#wkstn-id-input", ws_id)
+                p_dsk.click("#btn-save-id")
+                p_dsk.select_option("#sel-wkstn-building", bkey)
+                # Re-receive active alert from server via reload so takeover opens for this workstation
+                p_dsk.reload(wait_until="domcontentloaded")
+                p_dsk.wait_for_selector("#takeover-overlay:not([hidden])", timeout=10000)
+            else:
+                # Set workstation ID on first iteration via localStorage + reload so it's deterministic
+                p_dsk.evaluate(f"() => localStorage.setItem('ping_alert_desktop_wkstn_id', '{ws_id}')")
+                p_dsk.reload(wait_until="domcontentloaded")
+                p_dsk.wait_for_selector("#takeover-overlay:not([hidden])", timeout=10000)
+            p_dsk.locator("#takeover-responses button").first.click()
+            p_dsk.wait_for_selector("#btn-takeover-dismiss:not([hidden])", timeout=6000)
+            p_dsk.wait_for_timeout(350)
+
+        # Verify all 3 selected buildings & surveyed coordinates in /api/alerts/recent
+        st_rec, rec_data = http_json(f"{base_url}/api/alerts/recent?code={DEMO_CODE}")
+        srv_acks = (rec_data.get("activeAlert") or {}).get("acks", []) if isinstance(rec_data, dict) else []
+        bldg_api_checks = []
+        for bkey, ws_id, bname, exp_lat, exp_lng in expected_bldgs:
+            hit = next((a for a in srv_acks if a.get("workstationId") == ws_id), None)
+            ok_b = bool(hit and hit.get("building") == bname and hit.get("lat") is not None and dist_meters(float(hit["lat"]), float(hit["lng"]), exp_lat, exp_lng) < 15.0)
+            bldg_api_checks.append((bkey, ok_b, hit))
+        record(
+            st_rec == 200 and all(x[1] for x in bldg_api_checks),
+            "E5-2: Desktop Receiver Bldg 920, 1900, 2100 acks persist exact building name & surveyed coords in /api/alerts/recent",
+            ", ".join(f"{k}:{ok}" for k, ok, _ in bldg_api_checks),
+        )
+
+        # Also send live Needs Assistance check-ins (GFE with live GPS + note, and BYOD Location Off + note) for E2
+        http_json(
+            f"{base_url}/api/alerts/ack?code={DEMO_CODE}",
+            "POST",
+            json.dumps({
+                "alertId": alert_id,
+                "response": "Need Assistance",
+                "workstationId": "mob-gfe-assist-314",
+                "userLabel": "SrA T. Rivera (Mobile GFE)",
+                "channel": "mobile",
+                "deviceType": "Mobile App (GFE)",
+                "locationEnabled": True,
+                "lat": 33.97779,
+                "lng": -98.50959,
+                "building": "Bldg 1900 — 362 TRS",
+                "locationLabel": "Bldg 1900 — 362 TRS · 33.9778° N, 98.5096° W",
+                "note": "Stairwell B blocked by debris — mobility escort requested",
+            }).encode("utf-8"),
+            {"Content-Type": "application/json"},
+        )
+        http_json(
+            f"{base_url}/api/alerts/ack?code={DEMO_CODE}",
+            "POST",
+            json.dumps({
+                "alertId": alert_id,
+                "response": "Need Assistance",
+                "workstationId": "mob-byod-assist-314",
+                "userLabel": "A1C K. Patel (Mobile BYOD)",
+                "channel": "mobile",
+                "deviceType": "Mobile App (BYOD)",
+                "locationEnabled": False,
+                "lat": None,
+                "lng": None,
+                "locationLabel": "Location Disabled (BYOD Policy)",
+                "note": "Off-base power outage — requesting 1st Sgt callback",
+            }).encode("utf-8"),
+            {"Content-Type": "application/json"},
+        )
+        p_con.wait_for_timeout(1200)
+
+        # E2: Verify Needs Assistance queue cards show live GPS/building + note + BYOD policy label (no generic label, no "undefined")
+        p_con.click('.nav-item[data-view="accountability"]')
+        p_con.wait_for_selector("#view-accountability.active", timeout=8000)
+        p_con.wait_for_timeout(300)
+        na_txt = p_con.locator("#view-accountability").inner_text()
+        e2_gfe_ok = (
+            "SrA T. Rivera" in na_txt
+            and "Bldg 1900" in na_txt
+            and "33.9778" in na_txt
+            and "Stairwell B blocked by debris" in na_txt
+        )
+        e2_byod_ok = (
+            "A1C K. Patel" in na_txt
+            and "Location Disabled (BYOD Policy)" in na_txt
+            and "Off-base power outage" in na_txt
+        )
+        e2_clean = ("Mobile Companion Check-In" not in na_txt) and ("undefined" not in na_txt.lower())
+        p_con.screenshot(path=str(shots_dir / "arc314_c_needs_assistance_rich_cards.png"))
+
+        # Check Roster shows selected buildings (E5)
+        p_con.click('[data-acct-tab="roster"]')
+        p_con.wait_for_timeout(250)
+        roster_txt = p_con.locator("#view-accountability").inner_text()
+        e5_roster_ok = ("Bldg 920" in roster_txt) and ("Bldg 1900" in roster_txt) and ("Bldg 2100" in roster_txt)
+
+        # Reload console and confirm Needs Assistance details survive reload & /api/alerts/recent hydration!
+        p_con.reload(wait_until="domcontentloaded")
+        p_con.wait_for_selector('.nav-item[data-view="accountability"]', timeout=12000)
+        p_con.wait_for_timeout(600)
+        p_con.click('.nav-item[data-view="accountability"]')
+        p_con.wait_for_selector("#view-accountability.active", timeout=8000)
+        p_con.wait_for_timeout(300)
+        na_after_reload = p_con.locator("#view-accountability").inner_text()
+        e2_persisted = (
+            "SrA T. Rivera" in na_after_reload
+            and "Stairwell B blocked by debris" in na_after_reload
+            and "Location Disabled (BYOD Policy)" in na_after_reload
+            and "Off-base power outage" in na_after_reload
+            and "undefined" not in na_after_reload.lower()
+        )
+        record(
+            e2_gfe_ok and e2_byod_ok and e2_clean and e2_persisted,
+            "E2: Needs Assistance cards display live GPS/building + responder note & BYOD Location Disabled and survive reload/hydration",
+            f"gfe={e2_gfe_ok} byod={e2_byod_ok} clean={e2_clean} persisted={e2_persisted}",
+        )
+
+        # E5-3 + E6 + E3: Open Response Report & Map -> check buildings/coords, export CSV, hover map pin tooltip
+        p_con.click('.nav-item[data-view="home"]')
+        p_con.wait_for_selector(f'[data-alert-report="{alert_id}"]', timeout=8000)
+        p_con.locator(f'[data-alert-report="{alert_id}"]').first.click()
+        p_con.wait_for_selector("#resp-report-table", timeout=8000)
+        p_con.wait_for_timeout(300)
+
+        # Verify Response Report state has Bldg 920, 1900, 2100 at their exact surveyed pins (not snapped to Bldg 420!)
+        console_pins = p_con.evaluate("""(aid) => {
+          const raw = localStorage.getItem('ping-alert-v10-state-v2');
+          if (!raw) return [];
+          const st = JSON.parse(raw);
+          const all = [].concat(st.activeIncidentsLive || [], st.historyAlerts || []);
+          const al = all.find(x => x.id === aid);
+          return (al && Array.isArray(al.responses)) ? al.responses : [];
+        }""", alert_id)
+        e5_map_ok = True
+        for bkey, ws_id, bname, exp_lat, exp_lng in expected_bldgs:
+            r = next((x for x in console_pins if x.get("workstationId") == ws_id), None)
+            if not r or r.get("building") != bname or r.get("lat") is None or dist_meters(float(r["lat"]), float(r["lng"]), exp_lat, exp_lng) >= 15.0:
+                e5_map_ok = False
+        record(
+            e5_roster_ok and e5_map_ok,
+            "E5-3: Console Roster and Response Report preserve Bldg 920, 1900, 2100 without snapping back to Bldg 420",
+            f"rosterOk={e5_roster_ok} mapPinsOk={e5_map_ok}",
+        )
+
+        # E6: Export Responses CSV (full + filtered) via real Playwright download event
+        with p_con.expect_download(timeout=10000) as dl_full_info:
+            p_con.click("#btn-resp-report-csv")
+        dl_full = dl_full_info.value
+        dl_full_name = dl_full.suggested_filename
+        dl_full_text = Path(dl_full.path()).read_text(encoding="utf-8", errors="replace") if dl_full.path() else ""
+        parsed_full = list(csv.reader(io.StringIO(dl_full_text)))
+        expected_hdr = ["Alert ID", "Responder", "Unit", "Device", "Status", "Location/Building", "Lat", "Lng", "Zulu Time"]
+        csv_hdr_ok = len(parsed_full) >= 6 and parsed_full[0] == expected_hdr
+        csv_rows_ok = any("Bldg 920" in ",".join(r) and "33.9715" in ",".join(r) for r in parsed_full[1:]) and any("SrA T. Rivera" in ",".join(r) for r in parsed_full[1:])
+
+        # Filtered CSV check (Needs Assistance filter)
+        p_con.click('[data-resp-filter="assist"]')
+        p_con.wait_for_timeout(150)
+        with p_con.expect_download(timeout=10000) as dl_flt_info:
+            p_con.click("#btn-resp-report-csv")
+        dl_flt = dl_flt_info.value
+        dl_flt_text = Path(dl_flt.path()).read_text(encoding="utf-8", errors="replace") if dl_flt.path() else ""
+        parsed_flt = list(csv.reader(io.StringIO(dl_flt_text)))
+        csv_flt_ok = (
+            len(parsed_flt) >= 3
+            and len(parsed_flt) < len(parsed_full)
+            and all(r[4] == "Needs Assistance" for r in parsed_flt[1:])
+        )
+        p_con.click('[data-resp-filter="all"]')
+        record(
+            dl_full_name == f"PingAlert-Responses-{alert_id}.csv" and csv_hdr_ok and csv_rows_ok and csv_flt_ok,
+            "E6: Export Responses CSV triggers real .csv download with valid RFC-4180 header, full rows, and filtered rows",
+            f"file={dl_full_name} fullRows={len(parsed_full)-1} assistRows={len(parsed_flt)-1}",
+        )
+
+        # E3: Switch to Response Location Map -> hover pin -> verify crisp tooltip with Name, Status, Location + screenshot (b)
+        p_con.click('[data-resp-tab="map"]')
+        p_con.wait_for_selector("#resp-report-map", timeout=8000)
+        p_con.wait_for_timeout(1200)
+        pin_loc = p_con.locator("#resp-report-map path.leaflet-interactive").last
+        tt_vis = False
+        tt_text = ""
+        if pin_loc.count() > 0:
+            pin_loc.hover()
+            p_con.wait_for_timeout(350)
+            tt_el = p_con.locator(".leaflet-tooltip.resp-map-tooltip").first
+            tt_vis = tt_el.is_visible()
+            tt_text = tt_el.inner_text() if tt_vis else ""
+        else:
+            # Offline SVG fallback check
+            fb_pin = p_con.locator(".resp-fallback-pin").first
+            fb_pin.hover()
+            p_con.wait_for_timeout(250)
+            tt_el = p_con.locator("#resp-fallback-tooltip")
+            tt_vis = tt_el.is_visible()
+            tt_text = tt_el.inner_text() if tt_vis else ""
+        p_con.screenshot(path=str(shots_dir / "arc314_b_response_report_csv_tooltip.png"))
+        tt_has_fields = bool(
+            tt_vis
+            and any(k in tt_text for k in ("NIPR-WKSTN", "SrA T. Rivera"))
+            and any(s in tt_text for s in ("Safe On Base", "Needs Assistance", "Acknowledged"))
+            and any(loc_k in tt_text for loc_k in ("Bldg 920", "Bldg 1900", "Bldg 2100", "33.97"))
+        )
+        record(
+            tt_vis and tt_has_fields,
+            "E3: Response Report Map displays crisp hover tooltip with Responder Name, Status, and Building/Location",
+            f"visible={tt_vis} text={tt_text!r}",
+        )
+        p_con.locator("#modal-generic [data-close-modal='modal-generic']").first.click()
+    finally:
+        clear_server_alerts(base_url)
+        ctx_con.close()
+        ctx_dsk.close()
+
+    # --- E7: Skip server ack for local-only mobile test alerts (0 ack POST, 0 404), while real live ack still POSTs 200 ---
+    ctx_mob = browser.new_context(viewport={"width": 390, "height": 844})
+    p_mob = ctx_mob.new_page()
+    attach_err_listeners(p_mob, "arc314-mobile-e7")
+    ack_posts = []
+    ack_404s = []
+    p_mob.on("request", lambda req: ack_posts.append(req.url) if "/api/alerts/ack" in req.url and req.method == "POST" else None)
+    p_mob.on("response", lambda res: ack_404s.append(res.url) if "/api/alerts/ack" in res.url and res.status == 404 else None)
+    try:
+        clear_server_alerts(base_url)
+        pair_mobile(p_mob, base_url, mode="BYOD")
+        ack_posts.clear()
+        ack_404s.clear()
+
+        # 1) Inject a local-only test alert via BroadcastChannel while live SSE is connected
+        p_mob.evaluate("""() => {
+          const bc = new BroadcastChannel('ping-alert-pair-A7K9P2');
+          bc.postMessage({
+            type: 'alert',
+            id: 'TEST-LOCAL-ARC314-1',
+            title: 'ARC314 TEST — Local Onboarding Test Alert',
+            mode: 'LIVE',
+            priority: 'P1',
+            instructions: 'Local-only test alert verification.',
+            accountability: true,
+            isTest: true,
+            localOnly: true,
+            sentAt: new Date().toISOString()
+          });
+          setTimeout(() => bc.close(), 100);
+        }""")
+        p_mob.wait_for_selector("#mob-alert-card:not(.hidden)", timeout=6000)
+        p_mob.click("#mob-btn-safe")
+        p_mob.wait_for_timeout(600)
+        local_ack_txt = p_mob.locator("#mob-ack-status").inner_text()
+        queue_after_local = p_mob.evaluate("() => localStorage.getItem('ping_alert_mob_ack_queue_v1') || '[]'")
+        local_posts = len(ack_posts)
+        local_404s = len(ack_404s)
+
+        # 2) Also check ?demo_alert=1&accountability=1 produces 0 ack POSTs / 0 404s
+        p_demo = ctx_mob.new_page()
+        attach_err_listeners(p_demo, "arc314-mobile-demo")
+        p_demo.on("request", lambda req: ack_posts.append(req.url) if "/api/alerts/ack" in req.url and req.method == "POST" else None)
+        p_demo.on("response", lambda res: ack_404s.append(res.url) if "/api/alerts/ack" in res.url and res.status == 404 else None)
+        p_demo.goto(f"{base_url}/mobile/?demo_alert=1&accountability=1", wait_until="domcontentloaded")
+        p_demo.wait_for_selector("#mob-btn-safe", timeout=8000)
+        p_demo.click("#mob-btn-safe")
+        p_demo.wait_for_timeout(400)
+        demo_posts = len(ack_posts)
+        demo_404s = len(ack_404s)
+        p_demo.close()
+
+        # 3) Now broadcast a REAL live alert -> mobile receives over SSE -> ack MUST POST to /api/alerts/ack with 200
+        http_json(
+            f"{base_url}/api/alerts/broadcast?code={DEMO_CODE}",
+            "POST",
+            json.dumps({
+                "id": "ARC314-LIVE-MOB-ACK",
+                "title": "ARC314 TEST — Live Mobile Ack Verification",
+                "body": "For Sheppard AFB. Live SSE alert must sync ack to server.",
+                "priority": "P1",
+                "displayMode": "takeover",
+                "responses": ["I Am Safe", "Need Assistance"],
+                "mode": "real-world",
+            }).encode("utf-8"),
+            {"Content-Type": "application/json"},
+        )
+        p_mob.wait_for_function(
+            "() => (document.getElementById('mob-alert-title') || {}).textContent.includes('ARC314 TEST — Live Mobile Ack Verification')",
+            timeout=10000,
+        )
+        p_mob.wait_for_timeout(1600)  # wait past 1.5s ackLockUntil
+        p_mob.click("#mob-btn-safe")
+        p_mob.wait_for_function(
+            "() => (document.getElementById('mob-ack-status') || {}).textContent.includes('Synced to Command Post')",
+            timeout=8000,
+        )
+        live_posts = len(ack_posts)
+        live_404s = len(ack_404s)
+
+        record(
+            local_posts == 0 and local_404s == 0 and demo_posts == 0 and demo_404s == 0 and queue_after_local == "[]" and ("Reported Safe" in local_ack_txt) and live_posts >= 1 and live_404s == 0,
+            "E7: Local-only mobile test alert skips /api/alerts/ack (0 POSTs, 0 404s, 0 queued) while real live alert POSTs 200",
+            f"localPosts={local_posts} demoPosts={demo_posts} livePosts={live_posts} ack404s={live_404s} queue={queue_after_local}",
+        )
+    finally:
+        clear_server_alerts(base_url)
+        ctx_mob.close()
+
+
 def main():
     parser = argparse.ArgumentParser(description="Ping Alert Sheppard AFB Full-Spectrum E2E & Multi-Device Simulations")
     parser.add_argument("base_url", nargs="?", default=DEFAULT_BASE_URL, help="Target base URL or 'local'")
@@ -1069,6 +1753,7 @@ def main():
             run_sim1_live_p1_lifecycle(browser, base_url, shots_dir, is_local)
             run_sim2_gis_geofencing(browser, base_url, shots_dir)
             run_sim3_templates_confirmations_popups_profile(browser, base_url, shots_dir)
+            run_suite_f_arc314_enhancements(browser, base_url, shots_dir, is_local)
             browser.close()
 
         # Verify zero console & page errors
