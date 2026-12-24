@@ -1947,8 +1947,14 @@
     .chk-grid { display: flex; flex-wrap: wrap; gap: 6px; }
     .chk-pill { display: inline-flex; align-items: center; gap: 5px; min-height: 26px; padding: 2px 8px; border-radius: 5px; border: 1px solid var(--border); background: var(--bg-card); font-size: 11.5px; cursor: pointer; }
     .chk-pill:hover { border-color: var(--cobalt); }
-    .conf-rec-label-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; min-width: 0; }
-    .conf-rec-count { display: inline-flex; align-items: center; gap: 4px; padding: 2px 9px; border-radius: 999px; font-size: 11px; font-weight: 700; background: var(--cobalt-soft); color: var(--cobalt-ink); border: 1px solid var(--cobalt-border); max-width: 100%; white-space: normal; }
+    .conf-rec-label-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; min-width: 0; width: 100%; max-width: 100%; box-sizing: border-box; }
+    .conf-rec-count { display: inline-flex; align-items: center; gap: 4px; padding: 2px 9px; border-radius: 999px; font-size: 11px; font-weight: 700; background: var(--cobalt-soft); color: var(--cobalt-ink); border: 1px solid var(--cobalt-border); max-width: 100%; white-space: nowrap; flex-shrink: 0; }
+    .conf-rec-chip { display: inline-flex; align-items: center; gap: 4px; min-height: 28px; padding: 2px 6px 2px 9px; border-radius: 5px; border: 1px solid var(--border); background: var(--bg-card); font-size: 11.5px; max-width: 100%; }
+    .conf-rec-chip:hover { border-color: var(--cobalt); }
+    .conf-rec-chip label { display: inline-flex; align-items: center; gap: 5px; cursor: pointer; font-weight: 600; color: var(--ink-primary); font-size: 11.5px; margin: 0; }
+    .conf-rec-remove { border: none; background: transparent; color: var(--ink-muted); font-size: 14px; line-height: 1; padding: 0 3px; cursor: pointer; border-radius: 3px; }
+    .conf-rec-remove:hover { background: var(--crit-bg); color: var(--crit-ink); }
+    .conf-rec-add-bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 8px; padding-top: 8px; border-top: 1px dashed var(--border); }
     .conf-rec-helper { font-size: 11px; color: var(--ink-muted); line-height: 1.35; }
     .chk-grid.conf-rec-grid { min-width: 0; max-width: 100%; }
     .chk-grid.conf-rec-grid .chk-pill { min-width: 0; max-width: 100%; white-space: normal; line-height: 1.3; padding: 4px 10px; flex: 0 1 auto; }
@@ -19079,25 +19085,51 @@
       VIEW_RENDERERS['admin-confirmations'] = function () {
         const el = document.getElementById('view-admin-confirmations');
         const S = state.settings;
-        const allExecs = ['Col R. Holloway (82 TRW/CC)', 'MSgt R. Alvarez (CP Chief)', '82 TRW Command Post Watch', '80 FTW/CC', 'Wing Public Affairs', 'IG / Auditor Read-Only Pool'];
+        const DEFAULT_CONF_POOL = ['Col R. Holloway (82 TRW/CC)', 'MSgt R. Alvarez (CP Chief)', '82 TRW Command Post Watch', '80 FTW/CC', 'Wing Public Affairs', 'IG / Auditor Read-Only Pool'];
+        if (!Array.isArray(S.confRecipientPool) || S.confRecipientPool.length === 0) {
+          S.confRecipientPool = [...new Set([...DEFAULT_CONF_POOL, ...(Array.isArray(S.confRecipients) ? S.confRecipients : [])])];
+        }
+        const allExecs = S.confRecipientPool;
         const initialCount = allExecs.filter(ex => S.confRecipients.includes(ex)).length;
+        const dirUserOpts = (state.dirUsers || []).map(u => {
+          const label = u.unit ? `${u.name} (${u.unit})` : u.name;
+          return { label, disabled: allExecs.includes(label) };
+        });
+        const dirGroupOpts = (state.dirGroups || []).map(g => {
+          const label = g.name;
+          return { label, disabled: allExecs.includes(label) };
+        });
         el.innerHTML = `
           <div class="page-header">
             <div class="page-title-block"><h1 class="page-title">Confirmation Messages</h1><span class="page-sub">Post-dispatch executive receipts sent automatically after a Live Ops alert</span></div>
             <div class="page-actions">${state.confSavedAt ? `<span class="pill pill-ok" id="conf-saved-badge">Saved ${esc(state.confSavedAt)}</span>` : ''}<button type="button" class="btn-custom-alert" id="conf-save">Save Confirmation</button></div>
           </div>
-          <div class="card">
+          <div class="card" style="overflow:hidden;">
             <label class="chk-pill" style="width:fit-content;"><input type="checkbox" id="conf-en" ${S.confEnabled ? 'checked' : ''} /><span>Send Confirmation after Live Ops dispatch</span></label>
             <div class="field-item"><label for="conf-t">Confirmation Title</label><input id="conf-t" class="field-input" value="${esc(S.confTitle)}" /></div>
             <div class="field-item"><label for="conf-b">Confirmation Content</label><textarea id="conf-b" class="field-textarea">${esc(S.confBody)}</textarea></div>
-            <div class="field-item">
+            <div class="field-item" style="min-width:0;max-width:100%;">
               <div class="conf-rec-label-row">
                 <label id="conf-rec-label">Recipients Who Receive Confirmation Receipts</label>
-                <span class="conf-rec-count tabular" id="conf-rec-count" aria-live="polite">${initialCount} of ${allExecs.length} selected — checked = receives receipt</span>
+                <span class="conf-rec-count tabular" id="conf-rec-count" aria-live="polite">${initialCount} of ${allExecs.length} selected</span>
               </div>
-              <div class="conf-rec-helper" id="conf-rec-helper">Check a recipient below to send them the confirmation receipt after a Live Ops dispatch (unchecked recipients do not receive the receipt).</div>
+              <div class="conf-rec-helper" id="conf-rec-helper">Check a recipient below to send them the confirmation receipt after a Live Ops dispatch, or add/remove names and organizations below.</div>
               <div class="chk-grid conf-rec-grid" role="group" aria-labelledby="conf-rec-label" aria-describedby="conf-rec-helper">
-                ${allExecs.map(ex => `<label class="chk-pill"><input type="checkbox" data-conf-rec="${esc(ex)}" aria-label="${esc(ex)} — checked receives confirmation receipt" ${S.confRecipients.includes(ex) ? 'checked' : ''} /><span>${esc(ex)}</span></label>`).join('')}
+                ${allExecs.map(ex => `<span class="conf-rec-chip"><label><input type="checkbox" data-conf-rec="${esc(ex)}" aria-label="${esc(ex)} — checked receives confirmation receipt" ${S.confRecipients.includes(ex) ? 'checked' : ''} /><span>${esc(ex)}</span></label><button type="button" class="conf-rec-remove" data-conf-remove="${esc(ex)}" title="Remove ${esc(ex)}" aria-label="Remove ${esc(ex)}">×</button></span>`).join('')}
+              </div>
+              <div class="conf-rec-add-bar">
+                <select id="conf-add-dir-select" class="field-select" style="width:auto;min-width:230px;flex:1 1 230px;" aria-label="Select person or group from Directory">
+                  <option value="">+ Add from Directory (Users or Groups)…</option>
+                  <optgroup label="Directory Users">
+                    ${dirUserOpts.map(o => `<option value="${esc(o.label)}" ${o.disabled ? 'disabled' : ''}>${esc(o.label)}${o.disabled ? ' (Added)' : ''}</option>`).join('')}
+                  </optgroup>
+                  <optgroup label="Directory Groups">
+                    ${dirGroupOpts.map(o => `<option value="${esc(o.label)}" ${o.disabled ? 'disabled' : ''}>${esc(o.label)}${o.disabled ? ' (Added)' : ''}</option>`).join('')}
+                  </optgroup>
+                </select>
+                <button type="button" class="btn-std" id="btn-conf-add-dir">Add from Directory</button>
+                <input id="conf-add-custom-input" class="field-input" style="width:auto;min-width:210px;flex:1 1 210px;" placeholder="Or type name / organization (e.g., 82 MDG/CC)" aria-label="Custom recipient name or organization" />
+                <button type="button" class="btn-std" id="btn-conf-add-custom">+ Add Custom</button>
               </div>
             </div>
           </div>
@@ -19107,10 +19139,46 @@
         const syncConfRecCount = () => {
           const checked = [...el.querySelectorAll('[data-conf-rec]:checked')].map(x => x.getAttribute('data-conf-rec'));
           S.confRecipients = checked;
-          if (countEl) countEl.textContent = `${checked.length} of ${allExecs.length} selected — checked = receives receipt`;
+          if (countEl) countEl.textContent = `${checked.length} of ${S.confRecipientPool.length} selected`;
           persistOperationalState();
         };
         el.querySelectorAll('[data-conf-rec]').forEach(i => i.addEventListener('change', syncConfRecCount));
+
+        const addRecipientToPool = (rawName) => {
+          const name = (rawName || '').trim();
+          if (!name) { showToast('Select a Directory entry or enter a name / organization.', 'warn'); return; }
+          if (S.confRecipientPool.some(x => x.toLowerCase() === name.toLowerCase())) {
+            showToast(`"${name}" is already in the confirmation recipients list.`, 'warn');
+            return;
+          }
+          S.confRecipientPool.push(name);
+          if (!S.confRecipients.includes(name)) S.confRecipients.push(name);
+          persistOperationalState();
+          VIEW_RENDERERS['admin-confirmations']();
+          showToast(`Added "${name}" to confirmation recipients.`, 'ok');
+        };
+
+        document.getElementById('btn-conf-add-dir').addEventListener('click', () => {
+          const sel = document.getElementById('conf-add-dir-select');
+          addRecipientToPool(sel ? sel.value : '');
+        });
+        document.getElementById('btn-conf-add-custom').addEventListener('click', () => {
+          const inp = document.getElementById('conf-add-custom-input');
+          addRecipientToPool(inp ? inp.value : '');
+        });
+        document.getElementById('conf-add-custom-input').addEventListener('keydown', e => {
+          if (e.key === 'Enter') { e.preventDefault(); addRecipientToPool(e.target.value); }
+        });
+
+        el.querySelectorAll('[data-conf-remove]').forEach(btn => btn.addEventListener('click', () => {
+          const target = btn.getAttribute('data-conf-remove');
+          S.confRecipientPool = S.confRecipientPool.filter(x => x !== target);
+          S.confRecipients = S.confRecipients.filter(x => x !== target);
+          persistOperationalState();
+          VIEW_RENDERERS['admin-confirmations']();
+          showToast(`Removed "${target}" from confirmation recipients.`, 'info');
+        }));
+
         document.getElementById('conf-save').addEventListener('click', () => {
           S.confTitle = document.getElementById('conf-t').value;
           S.confBody = document.getElementById('conf-b').value;
