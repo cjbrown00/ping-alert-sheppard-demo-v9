@@ -1,0 +1,16 @@
+{
+  "name": "ping-alert-telemetry-collector",
+  "version": "1.0.0",
+  "description": "Zero-dependency private server-side visit and feature-usage telemetry collector for the Sheppard AFB Ping Alert demo.",
+  "private": true,
+  "license": "UNLICENSED",
+  "copyright": "Copyright (c) 2026 Christopher Brown. All rights reserved.",
+  "main": "server.js",
+  "engines": {
+    "node": ">=22.13.0"
+  },
+  "scripts": {
+    "start": "node server.js",
+    "test": "node test_collector.mjs"
+  }
+}

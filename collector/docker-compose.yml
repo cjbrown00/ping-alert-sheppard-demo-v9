@@ -1,0 +1,43 @@
+# Copyright (c) 2026 Christopher Brown. All rights reserved.
+# Proprietary and confidential. Unauthorized copying, reproduction,
+# modification, distribution, public display, or commercial use of this
+# software, in whole or in part, is strictly prohibited without the
+# express prior written permission of Christopher Brown.
+
+services:
+  collector:
+    build: .
+    restart: unless-stopped
+    init: true
+    env_file:
+      - .env
+    environment:
+      DATA_DIR: /data
+      PORT: "8080"
+      HOST: "0.0.0.0"
+    volumes:
+      - collector-data:/data
+    expose:
+      - "8080"
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    env_file:
+      - .env
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    depends_on:
+      collector:
+        condition: service_healthy
+
+volumes:
+  collector-data:
+  caddy-data:
+  caddy-config:

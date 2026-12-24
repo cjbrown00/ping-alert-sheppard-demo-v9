@@ -1,0 +1,23 @@
+# Copyright (c) 2026 Christopher Brown. All rights reserved.
+# Proprietary and confidential. Unauthorized copying, reproduction,
+# modification, distribution, public display, or commercial use of this
+# software, in whole or in part, is strictly prohibited without the
+# express prior written permission of Christopher Brown.
+
+{$COLLECTOR_DOMAIN} {
+	encode zstd gzip
+
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "no-referrer"
+		-Server
+	}
+
+	reverse_proxy collector:8080 {
+		# Overwrite client-supplied IP headers so visitors cannot spoof their IP/org.
+		header_up X-Real-IP {remote_host}
+		header_up X-Forwarded-For {remote_host}
+		header_up -CF-Connecting-IP
+	}
+}
