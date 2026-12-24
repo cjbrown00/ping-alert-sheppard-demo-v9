@@ -223,9 +223,10 @@
       transition: background-color 90ms ease, border-color 90ms ease, color 90ms ease, transform 60ms ease;
     }
 
-    button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {
-      outline: 2px solid var(--cobalt-focus);
+    button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible, [tabindex]:not([tabindex="-1"]):focus-visible {
+      outline: 3px solid var(--cobalt-focus);
       outline-offset: 2px;
+      box-shadow: 0 0 0 1px var(--bg-card);
     }
 
     .tabular { font-variant-numeric: tabular-nums; font-family: var(--font-mono); }
@@ -2706,11 +2707,191 @@
       #home-tier-issues .issue-card--fault { grid-template-columns: 1fr; }
       #home-tier-issues .issue-card__actions { justify-content: flex-end; }
     }
+
+    /* =========================================================================
+       Tier 1 & Tier 2 Enhancement Styles (Compact Stack, Override Chips,
+       Shift Brief, AtHoc Importer Scorecard, OPREP/CCIR, AF RDS, Sync)
+       ========================================================================= */
+    .inc-switcher-bar {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+      padding: 5px 8px;
+      border-radius: var(--radius-sm);
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+      font-size: 11.5px;
+    }
+    .inc-switcher-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-card);
+      color: var(--ink-primary);
+    }
+    .inc-switcher-pill.active {
+      background: var(--cobalt);
+      color: #FFFFFF;
+      border-color: var(--cobalt);
+    }
+    .inc-switcher-pill.is-ex.active {
+      background: var(--ex-strong);
+      color: #FFFFFF;
+      border-color: var(--ex-accent);
+    }
+    .inc-compact-strip {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 5px 10px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-strong);
+      border-left: 4px solid var(--warn-accent);
+      background: var(--bg-card);
+      min-height: 34px;
+    }
+    .inc-compact-strip.is-p1 { border-left-color: var(--crit-accent); }
+    .inc-compact-strip.is-ex {
+      border-color: var(--ex-accent);
+      border-left-width: 4px;
+      background: var(--ex-bg);
+    }
+    .inc-compact-left {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      min-width: 0;
+      flex: 1;
+      overflow: hidden;
+    }
+    .inc-compact-strip .inc-headline {
+      font-size: 12px;
+      font-weight: 700;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .inc-compact-meta {
+      font-size: 11px;
+      color: var(--ink-secondary);
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .inc-compact-actions {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      flex-shrink: 0;
+    }
+    .zone1-incident.compact-expanded {
+      padding: 8px 10px;
+      gap: 5px;
+    }
+    .override-reason-bar {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+      padding: 6px 8px;
+      border-radius: var(--radius-sm);
+      background: var(--warn-bg);
+      border: 1px solid var(--warn-border);
+      font-size: 11.5px;
+    }
+    .override-reason-chip {
+      padding: 3px 8px;
+      border-radius: 999px;
+      border: 1px solid var(--warn-border);
+      background: var(--bg-card);
+      color: var(--ink-primary);
+      font-size: 11px;
+      font-weight: 700;
+    }
+    .override-reason-chip:hover {
+      background: var(--warn-fill);
+      color: var(--warn-fill-ink);
+    }
+    .override-reason-confirmed {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: var(--ok-bg);
+      border: 1px solid var(--ok-border);
+      color: var(--ok-ink);
+      font-size: 11px;
+      font-weight: 700;
+    }
+    .gate-chip.crit {
+      background: var(--crit-bg);
+      border-color: var(--crit-accent);
+      color: var(--crit-ink);
+      font-weight: 800;
+    }
+    .import-scorecard {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 8px;
+    }
+    .import-score-tile {
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 7px 10px;
+      background: var(--bg-card-elev);
+    }
+    .import-score-tile .lbl { font-size: 10.5px; font-weight: 700; text-transform: uppercase; color: var(--ink-muted); }
+    .import-score-tile .val { font-size: 18px; font-weight: 800; margin-top: 2px; }
+    .shift-brief-box {
+      border: 1px solid var(--cobalt-border);
+      background: var(--bg-card-elev);
+      border-radius: var(--radius-sm);
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      font-size: 11.5px;
+    }
+    .shift-brief-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 6px 12px;
+    }
+    .rds-hold-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 7px;
+      border-radius: 999px;
+      font-size: 10.5px;
+      font-weight: 800;
+      background: var(--warn-bg);
+      border: 1px solid var(--warn-border);
+      color: var(--warn-ink);
+    }
+    .btn-compensate {
+      padding: 4px 10px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--cobalt);
+      background: var(--cobalt);
+      color: #FFFFFF;
+      font-size: 11.5px;
+      font-weight: 700;
+    }
+    .btn-compensate:hover { background: var(--cobalt-hover); }
   </style>
 </head>
 <body>
   <a href="#workspace" class="skip-link">Skip to main content</a>
-  <div id="live-announcer" class="sr-only" aria-live="assertive" aria-atomic="true"></div>
+  <div id="live-announcer" class="sr-only" aria-live="polite" aria-atomic="true"></div>
+  <div id="countdown-announcer" class="sr-only" role="alert" aria-live="assertive" aria-atomic="true"></div>
 
   <!-- 403 RECIPIENT CONSOLE GATE (Active when Role Switcher = User (Recipient)) -->
   <div class="gate-403-overlay" id="gate-403-overlay" role="dialog" aria-modal="true" aria-labelledby="denied-heading">
@@ -3318,8 +3499,8 @@
     <div class="modal-sheet wide">
       <div class="modal-head">
         <div>
-          <h3 class="modal-title" id="import-tpl-title">Import Templates (JSON Bundle + Installation Scanner)</h3>
-          <div class="modal-sub">Validates Sheppard AFB (82 TRW) installation references and flags foreign-base mismatches</div>
+          <h3 class="modal-title" id="import-tpl-title">AtHoc &amp; Ping Alert Batch Template Importer (JSON / CSV)</h3>
+          <div class="modal-sub">Upload or paste templates · Runs Sheppard AFB foreign-base hygiene &amp; Giant Voice PA digit/acronym sanitization</div>
         </div>
         <button class="btn-close-modal" data-close-modal="modal-import-templates" aria-label="Close">×</button>
       </div>
@@ -4436,6 +4617,20 @@
 
         activeIncidentsLive: [],
         activeIncidentsExercise: [],
+        expandedIncidentIdLive: null,
+        expandedIncidentIdExercise: null,
+        submittedReports: [],
+        compensatedFaults: {},
+        retentionPolicy: {
+          liveLifeSafetyYears: 5,
+          routineTestYears: 1,
+          exerciseAarDays: 180,
+          gpsPinsDays: 30,
+          lastUpdatedBy: 'MSgt R. Alvarez (CP Chief)',
+          lastUpdatedZulu: '21 Dec 2026 1420Z',
+          lastUpdatedCst: '21 Dec 2026 08:20 CST'
+        },
+        legalHolds: {},
 
         capExpiresSec: 14 * 60 + 22,
         capDismissed: false,
@@ -4445,9 +4640,9 @@
         ],
 
         needsAssistCases: [
-          { id: 'NA-101', name: 'A1C D. Ramirez', unit: '362 TRS', loc: 'Dorm 412', cor: 'MSgt K. Shaw', channel: 'Mobile App', time: '1334Z', note: 'Unable to reach interior hallway (mobility)', routed: false },
-          { id: 'NA-102', name: 'SrA M. Okafor', unit: '80 OSS', loc: 'Airfield Ops', cor: 'TSgt R. Hale', channel: 'Two-Way SMS', time: '1335Z', note: 'Vehicle stalled near North Gate perimeter', routed: false },
-          { id: 'NA-103', name: 'J. Vance (DEERS Dep)', unit: '82 MDG', loc: 'Off-Base Housing', cor: 'MSgt T. Cho', channel: 'Mobile App', time: '1336Z', note: 'TDY sponsor family — storm roof damage, needs 1st Sgt callback', routed: false }
+          { id: 'NA-101', name: 'A1C D. Ramirez', unit: '362 TRS', loc: 'Dorm 412', cor: 'MSgt K. Shaw', channel: 'Mobile App', time: '1334Z', note: 'Unable to reach interior hallway (mobility)', routed: false, mode: 'live', incidentId: 'SEED-TORNADO', resolved: false },
+          { id: 'NA-102', name: 'SrA M. Okafor', unit: '80 OSS', loc: 'Airfield Ops', cor: 'TSgt R. Hale', channel: 'Two-Way SMS', time: '1335Z', note: 'Vehicle stalled near North Gate perimeter', routed: false, mode: 'live', incidentId: 'SEED-TORNADO', resolved: false },
+          { id: 'NA-103', name: 'J. Vance (DEERS Dep)', unit: '82 MDG', loc: 'Off-Base Housing', cor: 'MSgt T. Cho', channel: 'Mobile App', time: '1336Z', note: 'TDY sponsor family — storm roof damage, needs 1st Sgt callback', routed: false, mode: 'live', incidentId: 'SEED-TORNADO', resolved: false }
         ],
 
         qrcProgressLive: {
@@ -5001,6 +5196,8 @@
         'fpcon', 'fpconLive', 'fpconExercise',
         'ddilDegraded', 'ddilQueuedCount', 'simulatedFault', 'relayHealth', 'demoState', 'tpiDefault',
         'activeIncidentsLive', 'activeIncidentsExercise',
+        'expandedIncidentIdLive', 'expandedIncidentIdExercise',
+        'submittedReports', 'retentionPolicy', 'legalHolds', 'compensatedFaults',
         'qrcProgressLive', 'qrcProgressExercise',
         'zuluLog', 'historyAlerts', 'shiftsList', 'watchTeam', 'logReviewedBy', 'weeklyTestText', 'lastClosedId',
         'permAudit', 'loginAudit', 'locationPolicy',
@@ -5028,9 +5225,11 @@
         try {
           window.localStorage.setItem(OPS_STORAGE_KEY, JSON.stringify(snapshot));
         } catch (err) {
-          // Graceful handling of QuotaExceededError or blocked storage
+          // Graceful handling of QuotaExceededError or blocked storage (never evict legal-hold records!)
           try {
-            const trimmed = { ...snapshot, zuluLog: (snapshot.zuluLog || []).slice(0, 200), historyAlerts: (snapshot.historyAlerts || []).slice(0, 150) };
+            const heldIds = new Set(Object.keys(state.legalHolds || {}));
+            const histKept = (snapshot.historyAlerts || []).filter((a, idx) => idx < 150 || heldIds.has(a.id));
+            const trimmed = { ...snapshot, zuluLog: (snapshot.zuluLog || []).slice(0, 200), historyAlerts: histKept };
             window.localStorage.setItem(OPS_STORAGE_KEY, JSON.stringify(trimmed));
           } catch (_) {
             state.storageFailed = true;
@@ -5071,6 +5270,15 @@
           state.fpcon = state.mode === 'exercise' ? state.fpconExercise : state.fpconLive;
           if (!state.qrcProgressLive) state.qrcProgressLive = { '500-01': [true, true, false, false], '400-01': [true, true, false, false, false, false] };
           if (!state.qrcProgressExercise) state.qrcProgressExercise = {};
+          if (!Array.isArray(state.submittedReports)) state.submittedReports = [];
+          if (!state.legalHolds || typeof state.legalHolds !== 'object') state.legalHolds = {};
+          if (!state.compensatedFaults || typeof state.compensatedFaults !== 'object') state.compensatedFaults = {};
+          if (!state.retentionPolicy || typeof state.retentionPolicy !== 'object') {
+            state.retentionPolicy = { liveLifeSafetyYears: 5, routineTestYears: 1, exerciseAarDays: 180, gpsPinsDays: (state.locationPolicy && state.locationPolicy.retentionDays) || 30, lastUpdatedBy: 'MSgt R. Alvarez (CP Chief)', lastUpdatedZulu: '21 Dec 2026 1420Z', lastUpdatedCst: '21 Dec 2026 08:20 CST' };
+          }
+          if (state.locationPolicy && state.retentionPolicy) {
+            state.retentionPolicy.gpsPinsDays = state.locationPolicy.retentionDays || state.retentionPolicy.gpsPinsDays || 30;
+          }
           return true;
         } catch (_) {
           return false;
@@ -5254,6 +5462,58 @@
     <div><strong>Non-GFE (BYOD) Default:</strong> ${esc(lp.byodDefaultMode === 'mode3' ? 'Mode 3 — OFF by Default' : (lp.byodDefaultMode === 'mode2' ? 'Mode 2 — On-Alert-Response Only' : 'Mode 4 — On-Device Geofence'))}</div>
     <div><strong>Policy Last Updated:</strong> ${esc(lp.lastUpdatedBy)} (${esc(lp.lastUpdatedZulu)}) · Retention ${lp.retentionDays}d</div>
   </div>
+
+  <h2>5. AF RDS Class-Based Records Retention &amp; Legal Hold Register</h2>
+  <div class="meta">
+    <div><strong>Live Life-Safety (AF RDS T 10-02):</strong> ${state.retentionPolicy ? state.retentionPolicy.liveLifeSafetyYears : 5} Years</div>
+    <div><strong>Routine / Test Records:</strong> ${state.retentionPolicy ? state.retentionPolicy.routineTestYears : 1} Year(s)</div>
+    <div><strong>Exercise AAR / GPS Coordinate Pins:</strong> ${state.retentionPolicy ? state.retentionPolicy.exerciseAarDays : 180}d AAR · ${state.retentionPolicy ? state.retentionPolicy.gpsPinsDays : lp.retentionDays}d GPS</div>
+  </div>
+  <table>
+    <thead><tr><th>Record ID</th><th>AF RDS Class</th><th>Retention Rule</th><th>Legal Hold Status</th><th>Case Ref / Reason</th></tr></thead>
+    <tbody>
+      ${state.historyAlerts.map(a => {
+        const cls = classifyRecordRetention(a);
+        const hold = isRecordOnLegalHold(a.id);
+        return `<tr>
+          <td class="mono">${esc(a.id)}</td>
+          <td>${esc(cls.recordClass)}</td>
+          <td>${esc(cls.retentionLabel)}</td>
+          <td>${hold ? '<span class="badge b-ovr">🔒 LEGAL HOLD LOCKED</span>' : 'Standard Disposition'}</td>
+          <td>${hold ? esc(hold.caseRef + ' — ' + hold.reason) : '—'}</td>
+        </tr>`;
+      }).join('')}
+    </tbody>
+  </table>
+
+  <h2>6. AFMAN 10-206 OPREP-3 / CCIR Reports (${(state.submittedReports || []).length}) &amp; Shift Relief Briefs (${state.shiftsList.filter(s => s.reliefBrief).length})</h2>
+  <table>
+    <thead><tr><th>Submitted (Zulu)</th><th>Type / Rule</th><th>Incident ID</th><th>Release Authority</th><th>Summary</th></tr></thead>
+    <tbody>
+      ${(state.submittedReports || []).map(rep => `<tr>
+        <td class="mono">${esc(rep.submittedZulu)}</td>
+        <td><strong>${esc(rep.reportType)}</strong><br/>${esc(rep.ruleNumber)}</td>
+        <td class="mono">${esc(rep.incidentId)}</td>
+        <td>${esc(rep.releaseAuthority)}</td>
+        <td>${esc(rep.summary)}</td>
+      </tr>`).join('') || '<tr><td colspan="5">No structured OPREP-3 / CCIR wizard reports submitted in current window.</td></tr>'}
+    </tbody>
+  </table>
+  ${state.shiftsList.filter(s => s.reliefBrief).length > 0 ? `
+  <table>
+    <thead><tr><th>Shift Relief</th><th>Watch Team</th><th>Mode / FPCON</th><th>Active Incidents / Unrouted Assist</th><th>Aborts / Overrides</th></tr></thead>
+    <tbody>
+      ${state.shiftsList.filter(s => s.reliefBrief).map(sh => `<tr>
+        <td>${esc(sh.name)}</td>
+        <td>${esc(sh.author)}</td>
+        <td>${esc(sh.reliefBrief.mode)} · FPCON ${esc(sh.reliefBrief.fpcon)}</td>
+        <td>${sh.reliefBrief.activeIncidents.length} active · ${sh.reliefBrief.unroutedNeedsAssist.length} unrouted assist</td>
+        <td>${sh.reliefBrief.abortsCount} aborts · ${sh.reliefBrief.overridesCount} overrides</td>
+      </tr>`).join('')}
+    </tbody>
+  </table>` : ''}
+
+  <h2>7. Permissions / RBAC Audit Trail (${state.permAudit.length} Entries)</h2>
   <table>
     <thead><tr><th>Zulu DTG</th><th>Local CST</th><th>Actor (CAC)</th><th>Event</th><th>Details</th><th>Hash (Prefix)</th></tr></thead>
     <tbody>
@@ -5435,6 +5695,116 @@
         setTimeout(() => { el.textContent = msg; }, 30);
       }
 
+      function announceAssertive(msg) {
+        const el = document.getElementById('countdown-announcer');
+        if (!el) return;
+        el.textContent = '';
+        // Synchronous write + rAF fallback so screen readers and Playwright both observe assertive text immediately
+        el.textContent = String(msg || '');
+      }
+
+      /* =====================================================================
+         3A. SECTION 508 FOCUS-TRAP, SAFE AUTO-FOCUS & RETURN-FOCUS MANAGER
+         ===================================================================== */
+      const dialogFocusStack = [];
+      const DESTRUCTIVE_FOCUS_SELECTOR = '#btn-hold-transmit, #btn-p2-transmit, #btn-ex-transmit, #btn-send-instant, #btn-confirm-allclear, #btn-confirm-reset-seed, #btn-tu-confirm, .btn-hold-transmit, .btn-all-clear';
+
+      function getFocusableElements(container) {
+        if (!container) return [];
+        const sel = 'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+        return Array.from(container.querySelectorAll(sel)).filter(el => {
+          if (el.offsetParent === null) return false;
+          const style = window.getComputedStyle(el);
+          return style.visibility !== 'hidden' && style.display !== 'none';
+        });
+      }
+
+      function focusPrimarySafeElement(dialogEl) {
+        if (!dialogEl) return;
+        // Special case: active 5s abort buffer -> always focus SAFE Abort button (never Send Now)
+        if (dialogEl.id === 'modal-launch') {
+          const abortPanel = document.getElementById('abort-buffer-panel');
+          if (abortPanel && abortPanel.classList.contains('active')) {
+            const abortBtn = document.getElementById('btn-abort-now');
+            if (abortBtn && abortBtn.offsetParent !== null) { abortBtn.focus(); return; }
+          }
+          const safeLaunchBtn = document.getElementById('btn-toggle-details') || dialogEl.querySelector('.btn-close-modal');
+          if (safeLaunchBtn && safeLaunchBtn.offsetParent !== null) { safeLaunchBtn.focus(); return; }
+        }
+        const explicitSafe = dialogEl.querySelector('[data-autofocus-safe]');
+        if (explicitSafe && explicitSafe.offsetParent !== null && !explicitSafe.disabled) {
+          explicitSafe.focus();
+          return;
+        }
+        const focusables = getFocusableElements(dialogEl);
+        if (!focusables.length) return;
+        // Never auto-focus destructive/transmit buttons
+        const safeItems = focusables.filter(el => !el.matches(DESTRUCTIVE_FOCUS_SELECTOR));
+        const preferred =
+          safeItems.find(el => /^(input|select|textarea)$/i.test(el.tagName)) ||
+          safeItems.find(el => !el.classList.contains('btn-close-modal')) ||
+          safeItems[0] ||
+          focusables[0];
+        if (preferred) preferred.focus();
+      }
+
+      function onDialogOpened(dialogEl) {
+        if (!dialogEl || !dialogEl.classList.contains('open')) return;
+        const existingIdx = dialogFocusStack.findIndex(item => item.el === dialogEl);
+        if (existingIdx >= 0) {
+          // Re-rendered in-place (e.g. openGenericModal replacing modal-generic): keep original opener, refocus safe element
+          focusPrimarySafeElement(dialogEl);
+          return;
+        }
+        const opener = (document.activeElement && document.activeElement !== document.body && !dialogEl.contains(document.activeElement))
+          ? document.activeElement
+          : null;
+        dialogFocusStack.push({ el: dialogEl, opener });
+        focusPrimarySafeElement(dialogEl);
+      }
+
+      function onDialogClosed(dialogEl) {
+        if (!dialogEl) return;
+        const idx = dialogFocusStack.findIndex(item => item.el === dialogEl);
+        if (idx < 0) return;
+        const [removed] = dialogFocusStack.splice(idx, 1);
+        // If another dialog is still open underneath, focus inside it; otherwise restore opener focus
+        if (dialogFocusStack.length > 0) {
+          const top = dialogFocusStack[dialogFocusStack.length - 1];
+          if (top.el && top.el.classList.contains('open')) {
+            focusPrimarySafeElement(top.el);
+            return;
+          }
+        }
+        const opener = removed && removed.opener;
+        if (opener && opener.isConnected && opener.offsetParent !== null && !opener.disabled) {
+          try { opener.focus(); } catch (_) {}
+        }
+      }
+
+      function getTopOpenDialog() {
+        for (let i = dialogFocusStack.length - 1; i >= 0; i--) {
+          if (dialogFocusStack[i].el && dialogFocusStack[i].el.classList.contains('open')) {
+            return dialogFocusStack[i].el;
+          }
+        }
+        const openEls = Array.from(document.querySelectorAll('.modal-backdrop.open, .drawer-backdrop.open'));
+        return openEls.length ? openEls[openEls.length - 1] : null;
+      }
+
+      function installDialogFocusObserver() {
+        const targets = document.querySelectorAll('.modal-backdrop, .drawer-backdrop');
+        const mo = new MutationObserver(mutations => {
+          mutations.forEach(m => {
+            if (m.type !== 'attributes' || m.attributeName !== 'class') return;
+            const el = m.target;
+            if (el.classList.contains('open')) onDialogOpened(el);
+            else onDialogClosed(el);
+          });
+        });
+        targets.forEach(el => mo.observe(el, { attributes: true, attributeFilter: ['class'] }));
+      }
+
       function getRoleObj() { return ROLES[state.activeRole] || ROLES.eac; }
       function canCurrentRoleSend() {
         const r = getRoleObj();
@@ -5571,12 +5941,53 @@
           addCurrentIncident(inc);
         }
       }
-      function getUnroutedNeedsAssistCount() { return state.needsAssistCases.filter(c => !c.routed).length; }
+      function getActiveNeedsAssistCases(modeOverride) {
+        const targetMode = modeOverride || state.mode;
+        const modeIncidents = targetMode === 'exercise' ? state.activeIncidentsExercise : state.activeIncidentsLive;
+        const activeIds = new Set(modeIncidents.map(i => i.id));
+        return state.needsAssistCases.filter(c => {
+          const cMode = c.mode || 'live';
+          if (cMode !== targetMode) return false;
+          if (c.resolved) return false;
+          if (c.fromMobileSync && modeIncidents.length === 0) return !c.incidentId;
+          if (modeIncidents.length === 0) return false;
+          if (c.incidentId && c.incidentId !== 'SEED-TORNADO' && !activeIds.has(c.incidentId)) return false;
+          return true;
+        });
+      }
+      function getUnroutedNeedsAssistCount(modeOverride) {
+        return getActiveNeedsAssistCases(modeOverride).filter(c => !c.routed).length;
+      }
+
+      function getExpandedIncidentId() {
+        return state.mode === 'exercise' ? state.expandedIncidentIdExercise : state.expandedIncidentIdLive;
+      }
+      function setExpandedIncidentId(id) {
+        if (state.mode === 'exercise') state.expandedIncidentIdExercise = id;
+        else state.expandedIncidentIdLive = id;
+      }
+      function pickPrimaryExpandedIncidentId(incidents) {
+        if (!incidents || incidents.length === 0) return null;
+        const saved = getExpandedIncidentId();
+        if (saved && incidents.some(i => i.id === saved)) return saved;
+        const rank = { P1: 1, P2: 2, P3: 3, P4: 4 };
+        const sorted = [...incidents].sort((a, b) => (rank[a.priority] || 9) - (rank[b.priority] || 9));
+        return sorted[0].id;
+      }
 
       function createTornadoDemoIncident() {
         const clocks = getNowClocks();
+        const incId = `PA-SPS-${clocks.idDate}-084`;
+        // Reactivate seeded demo Needs Assistance cases for this tornado incident
+        state.needsAssistCases.forEach(c => {
+          if (c.id === 'NA-101' || c.id === 'NA-102' || c.id === 'NA-103') {
+            c.mode = 'live';
+            c.incidentId = incId;
+            c.resolved = false;
+          }
+        });
         return {
-          id: `PA-SPS-${clocks.idDate}-084`, qrcId: '500-01', priority: 'P1',
+          id: incId, qrcId: '500-01', priority: 'P1',
           title: 'Tornado Warning — Installation + 20-Mile Ring',
           initiatedZulu: clocks.zuluFull, initiatedCst: clocks.cstFull, operator: 'TSgt A. Morgan',
           targets: 5022, channelsCount: 7, langs: ['EN', 'ES'], override: true, countdown_override: false,
@@ -5933,15 +6344,17 @@
           `);
         });
 
-        // (2) Promoted Channel / Relay Faults (CH-16, CH-58)
+        // (2) Promoted Channel / Relay Faults (CH-16, CH-58 + Tier 2 #11 Compensating Resend)
         if (state.simulatedFault) {
+          const compGv = state.compensatedFaults && state.compensatedFaults['gv-pole9'];
           issueCards.push(`
             <div class="issue-card--fault" data-fault-card="gv-pole9">
               <div>
-                <div class="issue-card__headline"><span aria-hidden="true">⚠</span><span>Giant Voice channel fault — Pole 9 (North Flightline) not responding</span></div>
-                <div class="issue-card__meta">Detected ${clocks.zulu} · 11 of 12 zones online · Affects outdoor voice delivery</div>
+                <div class="issue-card__headline"><span aria-hidden="true">⚠</span><span>Giant Voice channel fault — Pole 9 (North Flightline) not responding</span>${compGv ? ' <span class="pill pill-ok">✓ Sector Compensated ' + esc(compGv.atZulu) + '</span>' : ''}</div>
+                <div class="issue-card__meta">Detected ${clocks.zulu} · 11 of 12 zones online · 342 personnel in North Flightline acoustic gap${compGv ? ` · Covered via ${esc(compGv.channels.join(' + '))}` : ''}</div>
               </div>
               <div class="issue-card__actions">
+                ${!r.readOnly ? `<button type="button" class="btn-compensate" data-compensate-fault="gv-pole9">${compGv ? 'Re-Compensate Sector' : 'Compensate Affected Sector'}</button>` : ''}
                 <button type="button" class="btn-issue-primary" id="t1-fault-mon">Open Monitoring</button>
                 <button type="button" class="btn-dismiss-cap issue-ack" id="t1-fault-clear">Clear Fault</button>
               </div>
@@ -5994,22 +6407,32 @@
           `);
         }
 
-        // Follow-up strip (CH-15)
+        // Follow-up strip (CH-15 + Item #12 Dynamic Mode-Isolated Active-Incident Counts)
+        const activeAssistList = getActiveNeedsAssistCases();
         const scopedAssist = r.unitScoped
-          ? state.needsAssistCases.filter(c => !c.routed && c.unit.includes(r.unit)).length
-          : getUnroutedNeedsAssistCount();
-        const open400 = (curQrcProgress['400-01'] || [true, true, false, false, false, false]).filter(v => !v).length;
+          ? activeAssistList.filter(c => !c.routed && c.unit.includes(r.unit)).length
+          : activeAssistList.filter(c => !c.routed).length;
+        // Derive open QRC steps strictly from currently active incidents in this mode (no stale chips when standby/cleared)
+        let activeOpenQrcId = null;
+        let activeOpenQrcCount = 0;
+        for (const aInc of modeIncidents) {
+          const qDef = QRCS.find(q => q.qrcId === aInc.qrcId);
+          if (!qDef) continue;
+          const prog = curQrcProgress[aInc.qrcId] || qDef.steps.map((_, i) => i < 1);
+          const rem = prog.filter(v => !v).length;
+          if (rem > 0) { activeOpenQrcId = aInc.qrcId; activeOpenQrcCount = rem; break; }
+        }
         const reviewPending = !state.logReviewedBy;
         const fuChips = [];
         if (scopedAssist > 0) fuChips.push(`<button type="button" class="fu-chip urgent" id="fu-needs-assist">${scopedAssist} Needs Assistance${r.unitScoped ? ' (' + esc(r.unit) + ')' : ''} <span class="fu-chip-act">Route Now</span></button>`);
-        if (open400 > 0) fuChips.push(`<button type="button" class="fu-chip" id="fu-qrc-open">QRC 400-01 (${open400} open steps) <span class="fu-chip-act">Open QRC</span></button>`);
-        if (reviewPending && !r.readOnly) fuChips.push(`<button type="button" class="fu-chip" id="fu-log-review">Events Log pending review <span class="fu-chip-act">Sign Off</span></button>`);
-        if (state.drafts.length > 0) fuChips.push(`<button type="button" class="fu-chip" id="fu-drafts">${state.drafts.length} Saved drafts <span class="fu-chip-act">View Drafts</span></button>`);
+        if (activeOpenQrcId && activeOpenQrcCount > 0) fuChips.push(`<button type="button" class="fu-chip" id="fu-qrc-open" data-fu-qrc="${esc(activeOpenQrcId)}">QRC ${esc(activeOpenQrcId)} (${activeOpenQrcCount} open steps) <span class="fu-chip-act">Open QRC</span></button>`);
+        if (modeIncidents.length > 0 && reviewPending && !r.readOnly) fuChips.push(`<button type="button" class="fu-chip" id="fu-log-review">Events Log pending review <span class="fu-chip-act">Sign Off</span></button>`);
+        if (modeIncidents.length > 0 && state.drafts.length > 0) fuChips.push(`<button type="button" class="fu-chip" id="fu-drafts">${state.drafts.length} Saved drafts <span class="fu-chip-act">View Drafts</span></button>`);
 
         t1.innerHTML = `
           <div class="home-tier-head">
             <h2 class="home-tier-title">Issues Requiring Immediate Attention ${r.unitScoped ? `<span class="pill pill-cobalt">Unit scope: ${esc(r.unit)}</span>` : (r.key === 'wgcc' ? '<span class="pill pill-cobalt">Wing-Wide Read-Only · 82 TRW/CC</span>' : '')}</h2>
-            <span class="home-tier-sub tabular">${issueCards.length === 0 ? '0 issues' : `${issueCards.length} ${issueCards.length === 1 ? 'issue' : 'issues'}`}</span>
+            <span class="home-tier-sub tabular" id="home-issues-count">${issueCards.length === 0 && scopedAssist === 0 ? '0 issues' : `${issueCards.length + (scopedAssist > 0 ? 1 : 0)} ${(issueCards.length + (scopedAssist > 0 ? 1 : 0)) === 1 ? 'issue' : 'issues'}`}</span>
           </div>
           ${issueCards.length > 0 ? issueCards.slice(0, 3).join('') : `
             <div id="home-tier-issues-clear">
@@ -6018,18 +6441,41 @@
             </div>
           `}
           ${fuChips.length > 0 ? `
-            <div class="home-followup-strip">
+            <div class="home-followup-strip" id="home-followup-strip">
               <strong style="font-size:11.5px;color:var(--ink-muted);">Follow-up:</strong>
               ${fuChips.join('')}
             </div>
           ` : ''}
         `;
 
-        /* --- TIER 2: ACTIVE ALERTS (STRICT MODE ISOLATION + MULTI-INCIDENT CONCURRENT TRACKING) --- */
+        /* --- TIER 2: ACTIVE ALERTS (STRICT MODE ISOLATION + MULTI-INCIDENT + COMPACT STACK FOR 3+) --- */
         const t2 = document.getElementById('home-tier-active');
         const activeTotalCount = modeIncidents.length;
+        const compactStackMode = activeTotalCount >= 3;
+        const expandedIncId = compactStackMode ? pickPrimaryExpandedIncidentId(modeIncidents) : null;
 
-        const renderActiveRowHtml = (alertObj, rowIsEx) => {
+        const renderCompactStripHtml = (alertObj, rowIsEx) => {
+          const scopeDenom = (r.unitScoped && !state.uccViewAll) ? 1098 : alertObj.targets;
+          const scopeSafeOn = (r.unitScoped && !state.uccViewAll) ? Math.min(682, alertObj.safeOn) : alertObj.safeOn;
+          const scopeSafeOff = (r.unitScoped && !state.uccViewAll) ? Math.min(188, alertObj.safeOff) : alertObj.safeOff;
+          const acctPct = Math.min(100, (((scopeSafeOn + scopeSafeOff) / Math.max(1, scopeDenom)) * 100)).toFixed(1);
+          return `
+            <div class="inc-compact-strip ${alertObj.priority === 'P1' ? 'is-p1' : ''} ${rowIsEx ? 'is-ex' : ''}" data-incident-id="${esc(alertObj.id)}" data-incident-mode="${rowIsEx ? 'exercise' : 'live'}" data-compact-strip="true">
+              <div class="inc-compact-left">
+                <span class="sev-pill ${rowIsEx ? 'sev-pill-ex' : (alertObj.priority === 'P1' ? 'sev-pill-crit' : 'sev-pill-warn')}">${rowIsEx ? '⬡ EX' : '▲ LIVE'} ${esc(alertObj.priority)}</span>
+                <span class="inc-headline">${rowIsEx && !alertObj.title.startsWith('EXERCISE') ? 'EXERCISE — ' : ''}${esc(alertObj.title)}</span>
+                ${alertObj.countdown_override ? '<span class="override-badge">[OVERRIDE]</span>' : ''}
+                <span class="inc-compact-meta tabular">Elapsed <strong data-inc-elapsed="${esc(alertObj.id)}">${formatMMSS(alertObj.elapsedSec)}</strong> · Acct <strong>${acctPct}%</strong></span>
+              </div>
+              <div class="inc-compact-actions">
+                <button type="button" class="rail-mini-btn" data-inc-expand="${esc(alertObj.id)}">Expand</button>
+                ${canSend ? `<button type="button" class="btn-all-clear" style="padding:3px 8px;font-size:11px;" data-t2-allclear="${esc(alertObj.id)}">All Clear</button>` : ''}
+              </div>
+            </div>
+          `;
+        };
+
+        const renderActiveRowHtml = (alertObj, rowIsEx, isCompactExpanded) => {
           const scopeDenom = (r.unitScoped && !state.uccViewAll) ? 1098 : alertObj.targets;
           const scopeSafeOn = (r.unitScoped && !state.uccViewAll) ? Math.min(682, alertObj.safeOn) : alertObj.safeOn;
           const scopeSafeOff = (r.unitScoped && !state.uccViewAll) ? Math.min(188, alertObj.safeOff) : alertObj.safeOff;
@@ -6043,9 +6489,40 @@
           const oneHrLeft = Math.max(0, 3600 - alertObj.elapsedSec);
           const isCcir = !!alertObj.ccirNotified;
           const isOprep = !!alertObj.oprepNotified;
+          const ccirCls = isCcir ? 'met' : (alertObj.ccirRemainSec <= 0 ? 'crit' : (alertObj.ccirRemainSec <= 300 ? 'warn' : 'warn'));
+          const oprepCls = isOprep ? 'met' : (alertObj.oprepRemainSec <= 0 ? 'crit' : (alertObj.oprepRemainSec <= 300 ? 'warn' : ''));
+          const ccirTxt = isCcir ? '✓ CCIR' : (alertObj.ccirRemainSec <= 0 ? '▲ CCIR: OVERDUE' : `⏱ CCIR: ${formatMMSS(alertObj.ccirRemainSec)}`);
+          const oprepTxt = isOprep ? '✓ OPREP-3' : (alertObj.oprepRemainSec <= 0 ? '▲ OPREP-3: OVERDUE' : `⏱ OPREP-3: ${formatMMSS(alertObj.oprepRemainSec)}`);
+
+          // Post-override 1-click reason chip (Tier 1 #4)
+          let overrideReasonHtml = '';
+          if (alertObj.countdown_override) {
+            if (alertObj.overrideReason) {
+              overrideReasonHtml = `
+                <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;" data-override-confirmed="${esc(alertObj.id)}">
+                  <span class="override-reason-confirmed">✓ Override Reason: ${esc(alertObj.overrideReason)}</span>
+                  <span class="tabular" style="font-size:10.5px;color:var(--ink-muted);">Logged ${esc(alertObj.overrideReasonAt || '')}</span>
+                </div>
+              `;
+            } else if (!r.readOnly) {
+              overrideReasonHtml = `
+                <div class="override-reason-bar" data-override-bar="${esc(alertObj.id)}" role="region" aria-label="Tag countdown override reason">
+                  <strong style="color:var(--warn-ink);">Tag Override Reason:</strong>
+                  <button type="button" class="override-reason-chip" data-override-reason="Imminent Life Safety" data-override-inc="${esc(alertObj.id)}">Imminent Life Safety</button>
+                  <button type="button" class="override-reason-chip" data-override-reason="CC Directed" data-override-inc="${esc(alertObj.id)}">CC Directed</button>
+                  <button type="button" class="override-reason-chip" data-override-reason="NWS Tornado on Ground" data-override-inc="${esc(alertObj.id)}">NWS Tornado on Ground</button>
+                  <button type="button" class="override-reason-chip" data-override-other-toggle="${esc(alertObj.id)}">Other…</button>
+                  <span data-override-other-wrap="${esc(alertObj.id)}" style="display:none;align-items:center;gap:4px;">
+                    <input type="text" class="field-input" data-override-other-input="${esc(alertObj.id)}" placeholder="Enter override reason..." style="height:24px;width:185px;font-size:11px;padding:0 6px;" aria-label="Custom override reason" />
+                    <button type="button" class="btn-std" style="height:24px;padding:0 8px;font-size:11px;" data-override-other-save="${esc(alertObj.id)}">Save</button>
+                  </span>
+                </div>
+              `;
+            }
+          }
 
           return `
-            <div class="zone1-incident" data-incident-id="${esc(alertObj.id)}" data-incident-mode="${rowIsEx ? 'exercise' : 'live'}" style="${rowIsEx ? 'border-color:var(--ex-accent);border-left:5px solid var(--ex-accent);background:var(--ex-bg);' : ''}">
+            <div class="zone1-incident ${isCompactExpanded ? 'compact-expanded' : ''}" data-incident-id="${esc(alertObj.id)}" data-incident-mode="${rowIsEx ? 'exercise' : 'live'}" data-expanded-card="true" style="${rowIsEx ? 'border-color:var(--ex-accent);border-left:5px solid var(--ex-accent);background:var(--ex-bg);' : ''}">
               <div class="inc-top">
                 <div class="inc-title-row">
                   <span class="sev-pill ${rowIsEx ? 'sev-pill-ex' : 'sev-pill-crit'}">${rowIsEx ? '⬡ EXERCISE' : '▲ LIVE'} ${esc(alertObj.priority)}</span>
@@ -6061,10 +6538,11 @@
                   <span class="gate-chip met tabular">✓ 2m: ${formatMMSS(alertObj.warnMetSec)}</span>
                   <span class="gate-chip ${alertObj.reachPct >= 90 ? 'met' : 'warn'} tabular" data-gate-10min="${esc(alertObj.id)}">● 10m: ${alertObj.reachPct.toFixed(1)}% (${formatMMSS(tenMinLeft)})</span>
                   <span class="gate-chip tabular" data-gate-1hr="${esc(alertObj.id)}">○ 1h: ${formatMMSS(oneHrLeft)}</span>
-                  <button type="button" class="gate-chip clickable ${isCcir ? 'met' : 'warn'} tabular" data-log-ccir="${esc(alertObj.id)}" ${r.readOnly ? 'disabled' : ''}>${isCcir ? '✓ CCIR' : `⏱ CCIR: ${formatMMSS(alertObj.ccirRemainSec)}`}</button>
-                  <button type="button" class="gate-chip clickable ${isOprep ? 'met' : ''} tabular" data-log-oprep="${esc(alertObj.id)}" ${r.readOnly ? 'disabled' : ''}>${isOprep ? '✓ OPREP-3' : `⏱ OPREP-3: ${formatMMSS(alertObj.oprepRemainSec)}`}</button>
+                  <button type="button" class="gate-chip clickable ${ccirCls} tabular" data-log-ccir="${esc(alertObj.id)}">${ccirTxt}</button>
+                  <button type="button" class="gate-chip clickable ${oprepCls} tabular" data-log-oprep="${esc(alertObj.id)}">${oprepTxt}</button>
                 </div>
               </div>
+              ${overrideReasonHtml}
               <div class="acct-bar-row">
                 <div class="acct-left">
                   <div class="progress-track" aria-hidden="true"><div class="progress-fill" style="width:${acctPct}%;${rowIsEx ? 'background:var(--ex-accent);' : ''}"></div></div>
@@ -6078,13 +6556,14 @@
                   ${canSend ? `<button type="button" class="btn-all-clear" data-t2-allclear="${esc(alertObj.id)}">Issue All Clear</button>` : ''}
                 </div>
               </div>
+              ${!isCompactExpanded ? `
               <div>
                 <button type="button" class="rail-mini-btn" data-inc-copy-toggle="${esc(alertObj.id)}">${alertObj.copyOpen ? '▾ Hide alert copy' : '▸ Show alert copy'} (${alertObj.langs.join(' · ')})</button>
                 <div class="inc-copy-drawer ${alertObj.copyOpen ? 'open' : ''}" style="max-height:160px;overflow-y:auto;margin-top:4px;">
                   <div><strong>EN:</strong> ${esc(alertObj.message)}</div>
                   ${alertObj.messageEs ? `<div style="margin-top:3px;"><strong>ES:</strong> ${esc(alertObj.messageEs)}</div>` : ''}
                 </div>
-              </div>
+              </div>` : ''}
             </div>
           `;
         };
@@ -6097,13 +6576,34 @@
             </div>
           `;
         } else {
+          const orderedForCompact = compactStackMode
+            ? [
+                ...modeIncidents.filter(i => i.id === expandedIncId),
+                ...modeIncidents.filter(i => i.id !== expandedIncId)
+              ]
+            : modeIncidents;
+          const switcherHtml = activeTotalCount >= 2 ? `
+            <div class="inc-switcher-bar" id="active-incident-switcher" role="region" aria-label="Active Incident Switcher">
+              <strong style="color:var(--ink-secondary);white-space:nowrap;">Active Incident Switcher:</strong>
+              ${modeIncidents.map(i => `
+                <button type="button" class="inc-switcher-pill ${isEx ? 'is-ex' : ''} ${(!compactStackMode || i.id === expandedIncId) ? 'active' : ''}" data-switch-incident="${esc(i.id)}">
+                  <span>${esc(i.priority)}</span> · <span>${esc(i.title.slice(0, 28))}${i.title.length > 28 ? '…' : ''}</span>
+                </button>
+              `).join('')}
+              ${compactStackMode ? '<span class="pill pill-cobalt" style="margin-left:auto;">Compact Stack Active (3+)</span>' : ''}
+            </div>
+          ` : '';
           t2.innerHTML = `
-            <div class="home-tier-head" data-active-incident-count="${activeTotalCount}">
+            <div class="home-tier-head" data-active-incident-count="${activeTotalCount}" data-compact-stack="${compactStackMode ? 'true' : 'false'}">
               <h2 class="home-tier-title">${isEx ? 'Active EXERCISE Alerts (Isolated Sandbox)' : 'Active Live Alerts'}</h2>
               <span class="home-tier-sub tabular" id="active-incident-count">${activeTotalCount} active</span>
             </div>
-            <div style="display:flex;flex-direction:column;gap:8px;">
-              ${modeIncidents.map(alertObj => renderActiveRowHtml(alertObj, isEx)).join('')}
+            ${switcherHtml}
+            <div style="display:flex;flex-direction:column;gap:${compactStackMode ? '5px' : '8px'};">
+              ${orderedForCompact.map(alertObj => compactStackMode && alertObj.id !== expandedIncId
+                ? renderCompactStripHtml(alertObj, isEx)
+                : renderActiveRowHtml(alertObj, isEx, compactStackMode)
+              ).join('')}
             </div>
           `;
         }
@@ -6281,14 +6781,15 @@
         t1.querySelectorAll('[data-cap-ack]').forEach(b => b.addEventListener('click', () => openCapDismissModal(b.getAttribute('data-cap-ack'))));
 
         const fm = document.getElementById('t1-fault-mon'); if (fm) fm.addEventListener('click', () => navigateTo('admin-monitoring'));
-        const fc = document.getElementById('t1-fault-clear'); if (fc) fc.addEventListener('click', () => { state.simulatedFault = false; addZuluLog('HEALTH', 'Giant Voice Pole 9 restored (12/12 nominal).'); renderAll(); showToast('Giant Voice fault cleared.', 'ok'); });
+        const fc = document.getElementById('t1-fault-clear'); if (fc) fc.addEventListener('click', () => { state.simulatedFault = false; delete state.compensatedFaults['gv-pole9']; addZuluLog('HEALTH', 'Giant Voice Pole 9 restored (12/12 nominal).'); renderAll(); showToast('Giant Voice fault cleared.', 'ok'); });
+        t1.querySelectorAll('[data-compensate-fault]').forEach(b => b.addEventListener('click', () => openCompensatingResendModal(b.getAttribute('data-compensate-fault'))));
         const rm = document.getElementById('t1-relay-mon'); if (rm) rm.addEventListener('click', () => navigateTo('admin-monitoring'));
         const sr = document.getElementById('t1-stor-retry'); if (sr) sr.addEventListener('click', retryStorageSave);
         const se = document.getElementById('t1-stor-export'); if (se) se.addEventListener('click', exportStateBackup);
         const gt = document.getElementById('t1-go-tpls'); if (gt) gt.addEventListener('click', () => navigateTo('templates'));
 
         const fna = document.getElementById('fu-needs-assist'); if (fna) fna.addEventListener('click', () => navigateTo('accountability'));
-        const fqo = document.getElementById('fu-qrc-open'); if (fqo) fqo.addEventListener('click', () => openQrcChecklistDrawer('400-01'));
+        const fqo = document.getElementById('fu-qrc-open'); if (fqo) fqo.addEventListener('click', () => openQrcChecklistDrawer(fqo.getAttribute('data-fu-qrc') || '400-01'));
         const flr = document.getElementById('fu-log-review'); if (flr) flr.addEventListener('click', openSupervisorReviewModal);
         const fdr = document.getElementById('fu-drafts'); if (fdr) fdr.addEventListener('click', () => navigateTo('drafts'));
 
@@ -6297,21 +6798,38 @@
         t2.querySelectorAll('[data-t2-followup]').forEach(b => b.addEventListener('click', () => openFollowUpModal()));
         t2.querySelectorAll('[data-t2-corr]').forEach(b => b.addEventListener('click', () => openCorrectionModal(b.getAttribute('data-t2-corr'))));
         t2.querySelectorAll('[data-t2-allclear]').forEach(b => b.addEventListener('click', () => openAllClearModal(b.getAttribute('data-t2-allclear'))));
-        t2.querySelectorAll('[data-log-ccir]').forEach(b => b.addEventListener('click', () => {
-          const targetInc = getCurrentIncident(b.getAttribute('data-log-ccir'));
-          if (targetInc) { targetInc.ccirNotified = true; }
-          state.ccirNotified = true;
-          addZuluLog('Notification', `Logged CCIR / AFWSC notification for ${targetInc ? targetInc.id : 'active incident'} within reporting window.`);
-          showToast('CCIR logged to Zulu Events Log.', 'ok');
+        t2.querySelectorAll('[data-inc-expand], [data-switch-incident]').forEach(b => b.addEventListener('click', () => {
+          const targetId = b.getAttribute('data-inc-expand') || b.getAttribute('data-switch-incident');
+          setExpandedIncidentId(targetId);
+          persistOperationalState();
           renderCommandHome5Tiers();
+          const card = document.querySelector(`#home-tier-active [data-incident-id="${CSS.escape(targetId)}"]`);
+          if (card) card.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+        }));
+        t2.querySelectorAll('[data-override-reason]').forEach(b => b.addEventListener('click', () => {
+          recordOverrideReason(b.getAttribute('data-override-inc'), b.getAttribute('data-override-reason'));
+        }));
+        t2.querySelectorAll('[data-override-other-toggle]').forEach(b => b.addEventListener('click', () => {
+          const id = b.getAttribute('data-override-other-toggle');
+          const wrap = t2.querySelector(`[data-override-other-wrap="${CSS.escape(id)}"]`);
+          if (wrap) {
+            wrap.style.display = 'inline-flex';
+            const inp = wrap.querySelector('input');
+            if (inp) inp.focus();
+          }
+        }));
+        t2.querySelectorAll('[data-override-other-save]').forEach(b => b.addEventListener('click', () => {
+          const id = b.getAttribute('data-override-other-save');
+          const inp = t2.querySelector(`[data-override-other-input="${CSS.escape(id)}"]`);
+          const val = inp ? inp.value.trim() : '';
+          if (!val) { showToast('Enter a brief override reason before saving.', 'warn'); if (inp) inp.focus(); return; }
+          recordOverrideReason(id, val);
+        }));
+        t2.querySelectorAll('[data-log-ccir]').forEach(b => b.addEventListener('click', () => {
+          openOprepCcirWizard(b.getAttribute('data-log-ccir'), 'CCIR');
         }));
         t2.querySelectorAll('[data-log-oprep]').forEach(b => b.addEventListener('click', () => {
-          const targetInc = getCurrentIncident(b.getAttribute('data-log-oprep'));
-          if (targetInc) { targetInc.oprepNotified = true; }
-          state.oprepNotified = true;
-          addZuluLog('Notification', `Logged OPREP-3 initial voice/record notification to MAJCOM for ${targetInc ? targetInc.id : 'active incident'}.`);
-          showToast('OPREP-3 logged to Zulu Events Log.', 'ok');
-          renderCommandHome5Tiers();
+          openOprepCcirWizard(b.getAttribute('data-log-oprep'), 'OPREP-3');
         }));
         t2.querySelectorAll('[data-inc-copy-toggle]').forEach(b => b.addEventListener('click', () => {
           const targetInc = getCurrentIncident(b.getAttribute('data-inc-copy-toggle'));
@@ -6470,7 +6988,9 @@
         document.getElementById('abort-buffer-panel').classList.remove('active');
         document.getElementById('launch-summary-stack').style.display = 'flex';
         document.getElementById('launch-modal-foot').style.display = 'flex';
-        document.getElementById('modal-launch').classList.add('open');
+        const lm = document.getElementById('modal-launch');
+        lm.classList.add('open');
+        onDialogOpened(lm);
       }
 
       function syncEditFieldsFromLaunchState() {
@@ -6652,10 +7172,12 @@
         if (lbl) lbl.textContent = isEx ? 'HOLD 1.5s TO TRANSMIT EXERCISE P1' : 'HOLD 1.5s TO TRANSMIT LIVE P1';
       }
 
+      let lastAnnouncedAbortSec = null;
       function enterFiveSecondAbortBuffer() {
         stopAlertSound();
         const L = state.launch, count = getLaunchTargetCount(), isEx = state.mode === 'exercise';
         abortRemainMs = 5000;
+        lastAnnouncedAbortSec = null;
         document.getElementById('launch-summary-stack').style.display = 'none';
         document.getElementById('launch-modal-foot').style.display = 'none';
         const panel = document.getElementById('abort-buffer-panel');
@@ -6671,6 +7193,8 @@
           sumLine.textContent = `${isEx ? 'EXERCISE SANDBOX · ' : ''}${L.title} · ${count.toLocaleString()} ${isEx ? 'simulated' : 'personnel'} · ${L.channels.length} channels (${L.channels.join(', ')})`;
         }
         updateAbortUi();
+        // Section 508: focus SAFE Abort button immediately, never Send Now
+        if (abortBtn && abortBtn.offsetParent !== null) abortBtn.focus();
         const started = performance.now();
         abortTimer = setInterval(() => {
           abortRemainMs = Math.max(0, 5000 - (performance.now() - started));
@@ -6681,12 +7205,17 @@
 
       function updateAbortUi() {
         const isEx = state.mode === 'exercise';
+        const ceilSec = Math.max(0, Math.ceil(abortRemainMs / 1000));
         document.getElementById('abort-headline-text').textContent = `⏱ TRANSMITTING ${isEx ? 'EXERCISE' : 'LIVE'} ${state.launch.priority} IN ${(abortRemainMs / 1000).toFixed(1)}s...`;
-        document.getElementById('abort-countdown-num').textContent = `0${Math.ceil(abortRemainMs / 1000)}s`;
+        document.getElementById('abort-countdown-num').textContent = `0${ceilSec}s`;
         document.getElementById('abort-bar-fill').style.width = `${(abortRemainMs / 5000) * 100}%`;
+        if (ceilSec >= 1 && ceilSec !== lastAnnouncedAbortSec) {
+          lastAnnouncedAbortSec = ceilSec;
+          announceAssertive(`${ceilSec}... ${isEx ? 'EXERCISE' : 'LIVE'} ${state.launch.priority} transmitting in ${ceilSec} second${ceilSec === 1 ? '' : 's'}. Press Abort Broadcast to cancel.`);
+        }
       }
 
-      function cancelAbortCountdown() { if (abortTimer) clearInterval(abortTimer); abortTimer = null; }
+      function cancelAbortCountdown() { if (abortTimer) clearInterval(abortTimer); abortTimer = null; lastAnnouncedAbortSec = null; }
 
       function abortBroadcastNow() {
         cancelAbortCountdown();
@@ -6698,8 +7227,32 @@
         const msg = `Operator ${getRoleObj().name} aborted armed ${isEx ? 'EXERCISE ' : ''}${state.launch.qrcLink} ("${state.launch.title}") inside 5-second buffer (${remSec}s remaining; 0 alerts dispatched).`;
         addZuluLog('ABORT', msg);
         addPermAudit('Broadcast Aborted', msg);
+        announceAssertive(`${isEx ? 'EXERCISE ' : ''}Broadcast aborted cleanly. Zero alerts transmitted.`);
         showToast(`${isEx ? 'EXERCISE ' : ''}Broadcast ABORTED cleanly — 0 alerts transmitted (logged to Zulu & Audit).`, isEx ? 'ex' : 'warn');
         closeModal('modal-launch');
+      }
+
+      function recordOverrideReason(incidentId, reasonText) {
+        if (getRoleObj().readOnly) return denyCapability('Record Override Reason');
+        const reason = String(reasonText || '').trim();
+        if (!reason) return;
+        const inc = getCurrentIncident(incidentId);
+        if (!inc) return;
+        const clocks = getNowClocks();
+        inc.overrideReason = reason;
+        inc.overrideReasonAt = clocks.zuluFull;
+        const histRow = state.historyAlerts.find(a => a.id === inc.id);
+        if (histRow) {
+          histRow.overrideReason = reason;
+          histRow.overrideReasonAt = clocks.zuluFull;
+        }
+        const detail = `Post-override rationale for ${inc.id} ("${inc.title}"): ${reason}.`;
+        addZuluLog('Override Rationale', detail, { countdownOverride: false });
+        addPermAudit('Override Rationale Logged', detail);
+        persistOperationalState();
+        renderAll();
+        announceAssertive(`Override rationale recorded: ${reason}`);
+        showToast(`Override reason logged to SHA-256 Events Log & Audit: ${reason}`, 'ok');
       }
 
       function finalizeBroadcast(opts) {
@@ -6719,6 +7272,7 @@
           initiatedZulu: clocks.zuluFull, initiatedCst: clocks.cstFull, operator: getRoleObj().name, targets: count,
           channelsCount: L.channels.length, langs: L.langs.length ? L.langs : ['EN'], override: L.override,
           countdown_override: countdownOverride,
+          overrideReason: null, overrideReasonAt: null,
           elapsedSec: 4, warnMetSec: 48, reachPct: 91.4, respondersPct: 100,
           safeOn, safeOff, unack,
           ccirRemainSec: 15 * 60, oprepRemainSec: 25 * 60,
@@ -6726,7 +7280,32 @@
           message: L.message, messageEs: ''
         };
         addCurrentIncident(newInc);
-        if (!isEx) { state.demoState = 'incident'; state.capDismissed = true; }
+        const curExpInc = getCurrentIncident(getExpandedIncidentId());
+        const prioRank = { P1: 1, P2: 2, P3: 3, P4: 4 };
+        if (curExpInc && (prioRank[L.priority] || 9) < (prioRank[curExpInc.priority] || 9)) {
+          setExpandedIncidentId(newId);
+        }
+        if (!isEx) {
+          state.demoState = 'incident'; state.capDismissed = true;
+          // Attach realistic Sheppard Needs Assistance cases on Tornado Warning / P1 live incident if none active
+          if (qrcNum === '500-01') {
+            state.needsAssistCases.forEach(c => {
+              if (c.id === 'NA-101' || c.id === 'NA-102' || c.id === 'NA-103') {
+                c.mode = 'live'; c.incidentId = newId; c.resolved = false; c.routed = false;
+              }
+            });
+          }
+        } else {
+          // Mode-isolated exercise Needs Assistance case (never shown in Live Ops)
+          if (!state.needsAssistCases.some(c => c.mode === 'exercise' && !c.resolved)) {
+            state.needsAssistCases.push({
+              id: 'NA-EX-' + Date.now(), name: 'A1C T. Sim (Exercise Roleplayer)', unit: '362 TRS',
+              loc: 'Bldg 420 Exercise Sector', cor: 'MSgt K. Shaw', channel: 'Mobile App (Sandbox)',
+              time: clocks.zulu, note: 'EXERCISE — Simulated shelter mobility assist inject.',
+              routed: false, mode: 'exercise', incidentId: newId, resolved: false
+            });
+          }
+        }
         state.ccirNotified = false; state.oprepNotified = false;
         state.profile.simAckStatus = null;
 
@@ -6735,7 +7314,7 @@
           author: getRoleObj().name, sent: clocks.zuluFull, sentCst: clocks.cstFull, targets: count,
           delivered, safe: safeOn + safeOff, assist: getUnroutedNeedsAssistCount(),
           unack, outcome: 'Active Now', status: 'Sent', warnSec: 48, reach10m: 91.4, resp10m: 100,
-          countdown_override: countdownOverride,
+          countdown_override: countdownOverride, overrideReason: null,
           msg: L.message, msgEs: '', channels: L.channels.slice(),
           channelStats: buildChannelStats(L.channels, count, delivered, safeOn + safeOff)
         });
@@ -6750,6 +7329,13 @@
           addPermAudit('Countdown Override', `${getRoleObj().name} used "Send Now →" to bypass 5-second abort buffer for ${alertMode} ${L.priority} "${L.title}" (${newId}).`);
         }
         persistOperationalState();
+        if (typeof broadcastConsoleSync === 'function') {
+          broadcastConsoleSync('CONSOLE_DISPATCH', {
+            id: newId, qrcId: qrcNum, priority: L.priority, title: L.title,
+            message: L.message, timestampZulu: clocks.zulu, exerciseName: state.exerciseName
+          }, isEx);
+        }
+        announceAssertive(`${alertMode} ${L.priority} broadcast transmitted: ${L.title}${countdownOverride ? '. Countdown override logged.' : '.'}`);
         if (state.tourActive) { state.tourPaused = true; tourSuspend(); }
         closeModal('modal-launch');
         navigateTo('home');
@@ -6776,7 +7362,10 @@
         stopAlertSound();
         if (id === 'modal-generic') parkRoleSwitcher();
         const el = document.getElementById(id);
-        if (el) el.classList.remove('open');
+        if (el) {
+          el.classList.remove('open');
+          onDialogClosed(el);
+        }
         if (id === 'modal-launch') { cancelAbortCountdown(); resetHoldState(); }
       }
 
@@ -6791,7 +7380,9 @@
         document.getElementById('generic-modal-sub').textContent = sub || '';
         document.getElementById('generic-modal-body').innerHTML = bodyHtml;
         document.getElementById('generic-modal-foot').innerHTML = footHtml;
-        document.getElementById('modal-generic').classList.add('open');
+        const m = document.getElementById('modal-generic');
+        m.classList.add('open');
+        onDialogOpened(m);
       }
 
       function openDetailDrawer({ title, sub, bodyHtml, footHtml }) {
@@ -6799,11 +7390,16 @@
         document.getElementById('drawer-sub').textContent = sub || '';
         document.getElementById('drawer-body').innerHTML = bodyHtml;
         document.getElementById('drawer-foot').innerHTML = footHtml || `<button type="button" class="btn-std" id="btn-drawer-done">Close</button>`;
-        document.getElementById('drawer-detail').classList.add('open');
+        const d = document.getElementById('drawer-detail');
+        d.classList.add('open');
+        onDialogOpened(d);
         const done = document.getElementById('btn-drawer-done');
         if (done) done.addEventListener('click', closeDetailDrawer);
       }
-      function closeDetailDrawer() { document.getElementById('drawer-detail').classList.remove('open'); }
+      function closeDetailDrawer() {
+        const d = document.getElementById('drawer-detail');
+        if (d) { d.classList.remove('open'); onDialogClosed(d); }
+      }
 
       /* --- M-40: QRC CHECKLIST DRAWER (Mode-Isolated Progress) --- */
       function openQrcChecklistDrawer(qrcId) {
@@ -6824,7 +7420,9 @@
             `).join('')}
           </div>
         `;
-        document.getElementById('drawer-qrc').classList.add('open');
+        const dq = document.getElementById('drawer-qrc');
+        dq.classList.add('open');
+        onDialogOpened(dq);
         document.querySelectorAll('#drawer-qrc-body input[data-qrc-dr-step]').forEach(inp => {
           inp.addEventListener('change', () => {
             const idx = Number(inp.getAttribute('data-qrc-dr-step'));
@@ -6836,7 +7434,10 @@
           });
         });
       }
-      function closeQrcChecklistDrawer() { document.getElementById('drawer-qrc').classList.remove('open'); }
+      function closeQrcChecklistDrawer() {
+        const dq = document.getElementById('drawer-qrc');
+        if (dq) { dq.classList.remove('open'); onDialogClosed(dq); }
+      }
 
       /* --- A2: FPCON CHANGE ALERT PROMPT (Mode-Isolated Live vs Exercise FPCON) --- */
       let pendingFpconPrev = 'BRAVO';
@@ -6859,7 +7460,9 @@
         document.getElementById('fpcon-preview-copy').textContent = `"${isEx ? 'EXERCISE — ' : ''}For Sheppard AFB. FPCON ${nextLevel} is now in effect. Follow wing security and entry-control directives.${isEx ? ' — EXERCISE' : ''}"`;
         document.getElementById('fpcon-reason').value = '';
         document.getElementById('fpcon-err').style.display = 'none';
-        document.getElementById('modal-fpcon').classList.add('open');
+        const fm = document.getElementById('modal-fpcon');
+        fm.classList.add('open');
+        onDialogOpened(fm);
       }
 
       /* --- M-10: SURVIVABILITY & FAILOVER CONTROL (DDIL) --- */
@@ -7407,46 +8010,179 @@
         });
       }
 
-      /* --- A6: IMPORT TEMPLATES WITH PREVIEW & DEF-009 FOREIGN-BASE BLOCK --- */
+      /* --- A6 + TIER 1 #6: ATHOC & PING ALERT BATCH TEMPLATE IMPORTER (JSON / CSV + HYGIENE SCORECARD) --- */
       let importPreviewItems = [];
+      let importErrorMsg = '';
+
+      function parseCsvRows(csvText) {
+        const rows = [];
+        let row = [], cell = '', inQuotes = false;
+        const text = String(csvText || '').replace(/\r\n/g, '\n').replace(/\r/g, '\n');
+        for (let i = 0; i < text.length; i++) {
+          const ch = text[i];
+          if (inQuotes) {
+            if (ch === '"' && text[i + 1] === '"') { cell += '"'; i++; }
+            else if (ch === '"') { inQuotes = false; }
+            else { cell += ch; }
+          } else {
+            if (ch === '"') { inQuotes = true; }
+            else if (ch === ',') { row.push(cell.trim()); cell = ''; }
+            else if (ch === '\n') { row.push(cell.trim()); if (row.some(v => v !== '')) rows.push(row); row = []; cell = ''; }
+            else { cell += ch; }
+          }
+        }
+        row.push(cell.trim());
+        if (row.some(v => v !== '')) rows.push(row);
+        if (inQuotes) throw new Error('Malformed CSV: unclosed double quote.');
+        if (rows.length < 2) throw new Error('Malformed CSV: expected a header row and at least one template row.');
+        const headers = rows[0].map(h => h.toLowerCase().replace(/[^a-z0-9]/g, ''));
+        const hasNameCol = headers.some(h => ['name', 'templatename', 'title', 'alerttitle'].includes(h));
+        const hasBodyCol = headers.some(h => ['body', 'dutybody', 'message', 'alertbody', 'text'].includes(h));
+        if (!hasNameCol && !hasBodyCol) throw new Error('Malformed CSV: missing recognizable template name or body columns (e.g. name, priority, body).');
+        const pick = (obj, keys) => {
+          for (const k of keys) { if (obj[k] !== undefined && obj[k] !== '') return obj[k]; }
+          return '';
+        };
+        return rows.slice(1).map((vals, idx) => {
+          const rec = {};
+          headers.forEach((h, j) => { rec[h] = vals[j] || ''; });
+          const splitPipe = s => String(s || '').split(/[;|]/).map(x => x.trim()).filter(Boolean);
+          return {
+            name: pick(rec, ['name', 'templatename', 'title', 'alerttitle']) || `CSV Template ${idx + 1}`,
+            subject: pick(rec, ['subject', 'headline', 'alerttitle', 'name', 'templatename']),
+            priority: pick(rec, ['priority', 'severity', 'level']) || 'P2',
+            qrcId: pick(rec, ['qrcid', 'qrc', 'qrclink']) || '500-01',
+            dutyBody: pick(rec, ['dutybody', 'body', 'message', 'alertbody', 'text']),
+            smsBody: pick(rec, ['smsbody', 'sms', 'shortmessage']),
+            groups: splitPipe(pick(rec, ['groups', 'targetgroups', 'audience', 'distribution'])),
+            channelsList: splitPipe(pick(rec, ['channels', 'channelslist', 'deliverychannels'])),
+            langsList: splitPipe(pick(rec, ['langs', 'langslist', 'languages']))
+          };
+        });
+      }
+
+      function normalizeAtHocTemplateInput(rawText) {
+        const trimmed = String(rawText || '').trim();
+        if (!trimmed) throw new Error('Input is empty. Upload a JSON/CSV file or paste AtHoc template data first.');
+        if (trimmed.startsWith('{') || trimmed.startsWith('[')) {
+          let parsed;
+          try { parsed = JSON.parse(trimmed); }
+          catch (err) { throw new Error(`Invalid JSON syntax: ${err.message}`); }
+          const arr = Array.isArray(parsed)
+            ? parsed
+            : (Array.isArray(parsed.templates) ? parsed.templates
+              : (Array.isArray(parsed.AtHocTemplates) ? parsed.AtHocTemplates
+                : (Array.isArray(parsed.alerts) ? parsed.alerts : [parsed])));
+          if (!arr.length || !arr.every(x => x && typeof x === 'object')) {
+            throw new Error('JSON must be a template object, array of templates, or { "templates": [...] }.');
+          }
+          return arr.map((r, i) => {
+            const name = r.name || r.TemplateName || r.templateName || r.AlertTitle || r.title || '';
+            const dutyBody = r.dutyBody || r.Body || r.body || r.message || r.AlertBody || '';
+            if (!name && !dutyBody) throw new Error(`Template row #${i + 1} is missing both name/title and body/message.`);
+            const sevRaw = String(r.priority || r.Severity || r.severity || 'P2').toUpperCase();
+            const prio = /P1|HIGH|EXTREME|CRITICAL|LIFE/.test(sevRaw) ? 'P1' : (/P3|LOW|ADVISORY|INFO/.test(sevRaw) ? 'P3' : 'P2');
+            const toArr = v => Array.isArray(v) ? v : (typeof v === 'string' ? v.split(/[;|,]/).map(s => s.trim()).filter(Boolean) : []);
+            return {
+              name: name || `Imported Template ${i + 1}`,
+              subject: r.subject || r.Subject || r.AlertTitle || name || `Imported Template ${i + 1}`,
+              qrcId: String(r.qrcId || r.QRC || r.qrc || '500-01').replace(/^QRC\s+/i, ''),
+              priority: prio,
+              dutyBody,
+              smsBody: r.smsBody || r.SmsBody || r.sms || '',
+              giantVoiceScript: r.giantVoiceScript || r.gvScript || r.GiantVoice || '',
+              groups: toArr(r.groups || r.TargetGroups || r.targetGroups || r.audience),
+              channelsList: toArr(r.channelsList || r.Channels || r.channels),
+              langsList: toArr(r.langsList || r.Languages || r.langs),
+              includeDependents: !!r.includeDependents
+            };
+          });
+        }
+        return parseCsvRows(trimmed);
+      }
+
       function openImportTemplatesModal() {
         if (!canAuthorTemplatesAndQrcs()) return denyCapability('Import Templates');
         importPreviewItems = [];
+        importErrorMsg = '';
+        let pasteDraft = '';
+
         const renderImportBody = () => {
           const validGroups = new Set(state.dirGroups.map(g => g.name));
+          const counts = { Ready: 0, 'Auto-Fixed': 0, 'Needs Review': 0, Blocked: 0 };
+          importPreviewItems.forEach(it => { counts[it.scoreStatus] = (counts[it.scoreStatus] || 0) + 1; });
+
           document.getElementById('import-tpl-body').innerHTML = `
-            <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
-              <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-                <input type="file" id="import-tpl-file" accept=".json,application/json" class="field-input" style="width:260px;" />
-                <button type="button" class="btn-std" id="btn-import-load-sample">Load Sample Bundle (Sheppard + Foreign-Base Test)</button>
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+              <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                <input type="file" id="import-tpl-file" accept=".json,.csv,application/json,text/csv" class="field-input" style="width:235px;" aria-label="Upload JSON or CSV templates" />
+                <button type="button" class="btn-std" id="btn-import-load-sample">Load AtHoc Migration Sample (4 Rows)</button>
+                <button type="button" class="rail-mini-btn" id="btn-import-load-csv-sample">Load CSV Sample</button>
               </div>
-              <span style="font-size:11.5px;color:var(--ink-muted);">Scanner checks Sheppard AFB (82 TRW) vs. foreign installations</span>
+              <span style="font-size:11px;color:var(--ink-muted);">Supports AtHoc JSON/CSV · Checks Sheppard AFB hygiene &amp; Giant Voice STI</span>
             </div>
+
+            <div class="field-item">
+              <label for="import-tpl-paste">Or Paste AtHoc-Style JSON or CSV Templates</label>
+              <div style="display:flex;gap:6px;align-items:flex-start;">
+                <textarea id="import-tpl-paste" class="field-textarea" style="min-height:66px;font-family:var(--font-mono);font-size:11px;flex:1;" placeholder='Paste JSON array/object or CSV (headers: name,priority,qrcId,body,groups,channels,langs)...'>${esc(pasteDraft)}</textarea>
+                <button type="button" class="btn-std" id="btn-import-parse-paste" style="flex-shrink:0;">Parse &amp; Scan →</button>
+              </div>
+            </div>
+
+            ${importErrorMsg ? `
+              <div id="import-tpl-error" role="alert" class="summary-card" style="border-color:var(--crit-accent);background:var(--crit-bg);color:var(--crit-ink);font-size:12px;">
+                <strong>▲ Import Parse Error:</strong> ${esc(importErrorMsg)}
+              </div>
+            ` : ''}
+
             ${importPreviewItems.length === 0 ? `
-              <div class="summary-card" style="padding:20px;text-align:center;color:var(--ink-muted);">
-                Select a JSON template file or click <strong>Load Sample Bundle</strong> to preview templates and run the installation mismatch scanner.
+              <div class="summary-card" style="padding:16px;text-align:center;color:var(--ink-muted);">
+                Upload a JSON/CSV file, paste AtHoc template data above, or click <strong>Load AtHoc Migration Sample</strong> to inspect the Ready / Auto-Fixed / Needs Review / Blocked scorecard.
               </div>
             ` : `
-              <div class="tbl-wrap">
+              <div class="import-scorecard" id="import-scorecard">
+                <div class="import-score-tile" style="border-color:var(--ok-border);background:var(--ok-bg-soft);">
+                  <div class="lbl">Ready</div>
+                  <div class="val tabular" style="color:var(--ok-ink);" data-score-ready>${counts.Ready}</div>
+                </div>
+                <div class="import-score-tile" style="border-color:var(--cobalt-border);background:var(--cobalt-soft);">
+                  <div class="lbl">Auto-Fixed (GV Hygiene)</div>
+                  <div class="val tabular" style="color:var(--cobalt-ink);" data-score-autofixed>${counts['Auto-Fixed']}</div>
+                </div>
+                <div class="import-score-tile" style="border-color:var(--warn-border);background:var(--warn-bg-soft);">
+                  <div class="lbl">Needs Review</div>
+                  <div class="val tabular" style="color:var(--warn-ink);" data-score-review>${counts['Needs Review']}</div>
+                </div>
+                <div class="import-score-tile" style="border-color:var(--crit-border);background:var(--crit-bg-soft);">
+                  <div class="lbl">Blocked (Mismatch)</div>
+                  <div class="val tabular" style="color:var(--crit-ink);" data-score-blocked>${counts.Blocked}</div>
+                </div>
+              </div>
+              <div class="tbl-wrap" style="max-height:240px;overflow-y:auto;">
                 <table class="data-tbl">
-                  <thead><tr><th style="width:32px;">Sel</th><th>Template Name</th><th>Priority</th><th>Audience</th><th>Channels / Langs</th><th>Installation Scanner</th></tr></thead>
+                  <thead><tr><th style="width:32px;">Sel</th><th>Template &amp; QRC Link</th><th>Prio</th><th>Hygiene &amp; Giant Voice PA Preview</th><th>Scorecard Status</th></tr></thead>
                   <tbody>
                     ${importPreviewItems.map((it, idx) => {
                       const unknownGrps = (it.groups || []).filter(g => !validGroups.has(g));
+                      const isBlocked = it.scoreStatus === 'Blocked';
+                      const pillCls = isBlocked ? 'pill-crit' : (it.scoreStatus === 'Auto-Fixed' ? 'pill-cobalt' : (it.scoreStatus === 'Needs Review' ? 'pill-warn' : 'pill-ok'));
                       return `
-                        <tr>
-                          <td><input type="checkbox" data-imp-idx="${idx}" ${it.selected !== false ? 'checked' : ''} /></td>
-                          <td><strong>${esc(it.name)}</strong><div style="font-size:11px;color:var(--ink-muted);">${esc((it.dutyBody || '').slice(0, 75))}…</div></td>
-                          <td><span class="pill">${esc(it.priority)}</span></td>
+                        <tr data-imp-status="${esc(it.scoreStatus)}">
+                          <td><input type="checkbox" data-imp-idx="${idx}" ${it.selected ? 'checked' : ''} ${isBlocked ? 'disabled title="Blocked due to foreign-base mismatch"' : ''} /></td>
                           <td>
-                            ${esc(it.scope || (it.groups || []).join(', '))}
-                            ${unknownGrps.length ? `<div style="font-size:10.5px;color:var(--warn-ink);">Unknown group — removed (${esc(unknownGrps.join(', '))})</div>` : ''}
+                            <strong>${esc(it.name)}</strong> <span class="pill">QRC ${esc(it.qrcId)}</span>
+                            <div style="font-size:11px;color:var(--ink-muted);">${esc((it.dutyBody || '').slice(0, 88))}${(it.dutyBody || '').length > 88 ? '…' : ''}</div>
+                            ${unknownGrps.length ? `<div style="font-size:10.5px;color:var(--warn-ink);">Unknown AtHoc group stripped: ${esc(unknownGrps.join(', '))}</div>` : ''}
                           </td>
-                          <td>${(it.channelsList || []).length} ch · ${esc((it.langsList || ['EN']).join(' · '))}</td>
+                          <td><span class="pill">${esc(it.priority)}</span></td>
+                          <td style="font-size:11px;">
+                            ${it.gvAutoFixed
+                              ? `<div style="color:var(--cobalt-ink);"><strong>GV Auto-Fixed:</strong> ${esc(it.giantVoiceScript.slice(0, 90))}${it.giantVoiceScript.length > 90 ? '…' : ''}</div>`
+                              : `<span style="color:var(--ink-muted);">${(it.channelsList || []).length} ch · ${esc((it.langsList || ['EN']).join(' · '))}</span>`}
+                          </td>
                           <td>
-                            ${it.mismatches.length > 0
-                              ? `<span class="pill pill-warn">▲ Needs review: ${esc(it.mismatches.join(', '))}</span>`
-                              : `<span class="pill pill-ok">✓ Sheppard AFB OK</span>`}
+                            <span class="pill ${pillCls}">${isBlocked ? `▲ Blocked (Mismatch: ${esc(it.mismatches.join(', '))})` : (it.scoreStatus === 'Auto-Fixed' ? '✦ Auto-Fixed' : (it.scoreStatus === 'Needs Review' ? '◆ Needs Review' : '✓ Ready'))}</span>
                           </td>
                         </tr>
                       `;
@@ -7456,30 +8192,46 @@
               </div>
             `}
           `;
+          const acceptedCount = importPreviewItems.filter(x => x.selected && x.scoreStatus !== 'Blocked').length;
           document.getElementById('import-tpl-foot').innerHTML = `
             <button type="button" class="btn-std" data-close-modal="modal-import-templates">Cancel</button>
-            <button type="button" class="btn-custom-alert" id="btn-import-commit" ${importPreviewItems.length === 0 ? 'disabled' : ''}>Import Selected Templates</button>
+            <button type="button" class="btn-custom-alert" id="btn-import-commit" ${acceptedCount === 0 ? 'disabled' : ''}>Import ${acceptedCount} Accepted Template${acceptedCount === 1 ? '' : 's'}</button>
           `;
 
           const loadParsed = (arr) => {
+            importErrorMsg = '';
             const validGrps = new Set(state.dirGroups.map(g => g.name));
             importPreviewItems = (Array.isArray(arr) ? arr : [arr]).map((raw, i) => {
-              const name = raw.name || `Imported Template ${i + 1}`;
-              const dutyBody = raw.dutyBody || raw.message || '';
-              const smsBody = raw.smsBody || dutyBody.slice(0, 155);
+              const name = String(raw.name || `Imported Template ${i + 1}`).trim();
+              const dutyBody = String(raw.dutyBody || raw.message || '').trim();
+              const smsBody = String(raw.smsBody || dutyBody.slice(0, 155)).trim();
               const groups = Array.isArray(raw.groups) ? raw.groups : [];
               const cleanedGroups = groups.filter(g => validGrps.has(g));
+              const unknownGrps = groups.filter(g => !validGrps.has(g));
               const mismatches = scanInstallationMismatches(`${name} ${raw.subject || ''} ${dutyBody} ${smsBody}`);
+              const rawGv = String(raw.giantVoiceScript || raw.gvScript || '').trim();
+              const suggestedGv = dutyBody ? suggestGiantVoiceWording(dutyBody) : '';
+              const gvAutoFixed = mismatches.length === 0 && !rawGv && !!suggestedGv && suggestedGv !== dutyBody;
+              const finalGv = rawGv || (gvAutoFixed ? suggestedGv : '');
+              const scoreStatus = mismatches.length > 0
+                ? 'Blocked'
+                : (unknownGrps.length > 0 || !dutyBody ? 'Needs Review'
+                  : (gvAutoFixed ? 'Auto-Fixed' : 'Ready'));
+              const channelsList = (Array.isArray(raw.channelsList) && raw.channelsList.length)
+                ? raw.channelsList
+                : ['On-Screen Notification', 'Mobile Push', 'Two-Way SMS'];
+              const langsList = (Array.isArray(raw.langsList) && raw.langsList.length) ? raw.langsList : ['EN'];
               return {
                 id: 'TPL-IMP-' + Date.now() + '-' + i,
-                selected: true,
-                name, subject: raw.subject || name, qrcId: raw.qrcId || '500-01',
-                priority: raw.priority || 'P2',
+                selected: scoreStatus !== 'Blocked',
+                scoreStatus,
+                gvAutoFixed,
+                name, subject: String(raw.subject || name).trim(), qrcId: String(raw.qrcId || '500-01').trim(),
+                priority: ['P1', 'P2', 'P3'].includes(raw.priority) ? raw.priority : 'P2',
                 autoPreface: raw.autoPreface !== false, excludeDeployed: raw.excludeDeployed !== false,
-                dutyBody, smsBody, giantVoiceScript: raw.giantVoiceScript || raw.gvScript || '', groups, cleanedGroups, individuals: raw.individuals || [],
+                dutyBody, smsBody, giantVoiceScript: finalGv, groups, cleanedGroups, individuals: raw.individuals || [],
                 includeDependents: !!raw.includeDependents,
-                channelsList: Array.isArray(raw.channelsList) ? raw.channelsList : ['On-Screen Notification', 'Mobile Push', 'Two-Way SMS'],
-                langsList: Array.isArray(raw.langsList) ? raw.langsList : ['EN'],
+                channelsList, langsList,
                 responses: raw.responses || 'Safe On Base / Safe Off Base / Needs Assistance',
                 popupStyle: raw.popupStyle || 'Center Modal', popupSound: raw.popupSound !== false,
                 alertSound: (raw.alertSound && getSoundById(raw.alertSound)) ? raw.alertSound : getDefaultAlertSound({ qrcId: raw.qrcId, name, subject: raw.subject, priority: raw.priority || 'P2', isExercise: false }),
@@ -7492,25 +8244,67 @@
             renderImportBody();
           };
 
+          const runTextParse = (txt) => {
+            pasteDraft = txt;
+            try {
+              const items = normalizeAtHocTemplateInput(txt);
+              loadParsed(items);
+            } catch (err) {
+              importPreviewItems = [];
+              importErrorMsg = err && err.message ? err.message : 'Unable to parse input.';
+              renderImportBody();
+            }
+          };
+
           document.getElementById('btn-import-load-sample').addEventListener('click', () => {
-            loadParsed([
+            const sample = [
               {
-                name: 'Sheppard Winter Ice Road Closure',
-                subject: 'Sheppard AFB Base Closure — Severe Ice',
-                priority: 'P2', qrcId: '500-02',
-                dutyBody: 'For Sheppard AFB. Base closed due to severe freezing rain. Mission-essential personnel report as directed.',
-                smsBody: 'SHEPPARD AFB: Base closed for severe ice. Mission-essential report as directed.',
-                groups: ['82 TRW Wing All Personnel'], channelsList: ['On-Screen Notification', 'Mobile Push', 'Two-Way SMS', 'External Email'], langsList: ['EN', 'ES']
+                TemplateName: 'Sheppard Winter Ice Road Closure',
+                Subject: 'Sheppard AFB Base Closure — Severe Ice',
+                Severity: 'P2', QRC: '500-02',
+                Body: 'For Sheppard Air Force Base. Base closed due to severe freezing rain. Mission essential personnel report as directed.',
+                SmsBody: 'SHEPPARD AFB: Base closed for severe ice. Mission-essential report as directed.',
+                TargetGroups: ['82 TRW Wing All Personnel'], Channels: ['On-Screen Notification', 'Mobile Push', 'Two-Way SMS', 'External Email'], Languages: ['EN', 'ES']
               },
               {
-                name: 'JBSA-Lackland Gate Lockdown (Foreign-Base Sample)',
-                subject: 'Lackland AFB Security Lockdown — 37 TRW',
-                priority: 'P1', qrcId: '400-01',
-                dutyBody: 'For Lackland AFB and JBSA-Lackland personnel. 37 TRW security lockdown in effect at Valley Hi Gate.',
-                smsBody: 'LACKLAND AFB: 37 TRW lockdown at Valley Hi Gate. Shelter in place.',
-                groups: ['37 TRW Security Wing', '82 TRW Wing All Personnel'], channelsList: ['Giant Voice', 'On-Screen Notification', 'Mobile Push', 'Two-Way SMS'], langsList: ['EN', 'ES']
+                TemplateName: 'AtHoc Legacy Gate 2 Ramp Hold (GV Sanitizer)',
+                Subject: 'Sheppard AFB Bldg 420 / Runway 15L/33R Hold',
+                Severity: 'P2', QRC: '200-01',
+                Body: 'For Sheppard AFB. Bldg 420 & Runway 15L/33R hold effective 14:30 CST under FPCON BRAVO. Call 940-555-0199.',
+                TargetGroups: ['80 FTW Flightline & ENJJPT'], Channels: ['Giant Voice', 'On-Screen Notification', 'Mobile Push'], Languages: ['EN']
+              },
+              {
+                TemplateName: 'AtHoc Unmapped Tenant Squad Recall',
+                Subject: 'Legacy Squadron Distribution Notice',
+                Severity: 'P3', QRC: '300-01',
+                Body: 'For Sheppard Air Force Base. Tenant staff report for accountability check.',
+                TargetGroups: ['Legacy AtHoc Group 99', '82 TRW Wing All Personnel'], Channels: ['On-Screen Notification', 'External Email'], Languages: ['EN']
+              },
+              {
+                TemplateName: 'Travis AFB Main Gate Lockdown (Foreign-Base Test)',
+                Subject: 'Travis AFB Security Lockdown — 60 AMW',
+                Severity: 'P1', QRC: '400-01',
+                Body: 'For Travis AFB personnel. 60 AMW security lockdown in effect at Travis AFB Main Gate.',
+                TargetGroups: ['82 TRW Wing All Personnel'], Channels: ['Giant Voice', 'On-Screen Notification', 'Mobile Push'], Languages: ['EN']
               }
-            ]);
+            ];
+            pasteDraft = JSON.stringify(sample, null, 2);
+            runTextParse(pasteDraft);
+          });
+
+          document.getElementById('btn-import-load-csv-sample').addEventListener('click', () => {
+            pasteDraft = [
+              'name,priority,qrcId,body,groups,channels,langs',
+              '"Sheppard CSV Tornado Shelter",P1,500-01,"For Sheppard Air Force Base. Move to lowest interior room away from windows immediately.","82 TRW Wing All Personnel","Giant Voice;On-Screen Notification;Mobile Push","EN;ES"',
+              '"Sheppard CSV Bldg 420 Power Outage",P2,500-02,"For Sheppard AFB. Bldg 420 outage from 08:00-12:00 CST. Use FPCON backup entry.","82 TRW Wing All Personnel","Giant Voice;On-Screen Notification","EN"',
+              '"Travis AFB CSV Foreign Mismatch",P1,400-01,"For Travis AFB. Shelter in place near Travis AFB Flightline.","82 TRW Wing All Personnel","Giant Voice;Mobile Push","EN"'
+            ].join('\n');
+            runTextParse(pasteDraft);
+          });
+
+          document.getElementById('btn-import-parse-paste').addEventListener('click', () => {
+            const val = document.getElementById('import-tpl-paste').value;
+            runTextParse(val);
           });
 
           document.getElementById('import-tpl-file').addEventListener('change', (e) => {
@@ -7518,45 +8312,47 @@
             if (!file) return;
             const reader = new FileReader();
             reader.onload = () => {
-              try {
-                const parsed = JSON.parse(String(reader.result || '[]'));
-                loadParsed(parsed);
-              } catch (_) {
-                showToast('Invalid JSON template file.', 'warn');
-              }
+              runTextParse(String(reader.result || ''));
             };
             reader.readAsText(file);
           });
 
           document.querySelectorAll('[data-imp-idx]').forEach(chk => chk.addEventListener('change', () => {
             importPreviewItems[Number(chk.getAttribute('data-imp-idx'))].selected = chk.checked;
+            const cnt = importPreviewItems.filter(x => x.selected && x.scoreStatus !== 'Blocked').length;
+            const btn = document.getElementById('btn-import-commit');
+            if (btn) { btn.disabled = cnt === 0; btn.textContent = `Import ${cnt} Accepted Template${cnt === 1 ? '' : 's'}`; }
           }));
 
           const btnCommit = document.getElementById('btn-import-commit');
           if (btnCommit) btnCommit.addEventListener('click', () => {
-            const chosen = importPreviewItems.filter(x => x.selected !== false);
-            if (!chosen.length) { showToast('Select at least one template to import.', 'warn'); return; }
-            let blockedCnt = 0;
+            const chosen = importPreviewItems.filter(x => x.selected && x.scoreStatus !== 'Blocked');
+            const blockedCnt = importPreviewItems.filter(x => x.scoreStatus === 'Blocked').length;
+            const autoFixedCnt = chosen.filter(x => x.gvAutoFixed).length;
+            if (!chosen.length) { showToast('Select at least one non-blocked template to import.', 'warn'); return; }
             chosen.forEach(it => {
-              const isBlocked = it.mismatches.length > 0;
-              if (isBlocked) blockedCnt++;
               state.templates.unshift({
                 ...it,
-                groups: it.cleanedGroups,
+                groups: it.cleanedGroups.length ? it.cleanedGroups : ['82 TRW Wing All Personnel'],
                 channels: it.channelsList.length,
                 langs: it.langsList.join(' · '),
-                author: `${getRoleObj().name} (Imported)`,
-                status: isBlocked ? 'Imported · Needs review' : 'Approved'
+                author: `${getRoleObj().name} (AtHoc Import)`,
+                status: it.scoreStatus === 'Needs Review' ? 'Draft' : 'Approved'
               });
             });
-            addZuluLog('Controller Entry', `Imported ${chosen.length} template(s) (${blockedCnt} blocked for foreign-base review).`);
+            const auditDetail = `Batch imported ${chosen.length} template(s) (${autoFixedCnt} Giant Voice auto-fixed, ${blockedCnt} foreign-base blocked & excluded).`;
+            addZuluLog('Template Import', auditDetail);
+            addPermAudit('Template Batch Import', auditDetail);
+            persistOperationalState();
             closeModal('modal-import-templates');
             renderAll();
-            showToast(blockedCnt > 0 ? `Imported ${chosen.length} templates (${blockedCnt} flagged "Imported · Needs review" — sending blocked until resolved).` : `Imported ${chosen.length} templates cleanly.`, blockedCnt > 0 ? 'warn' : 'ok');
+            showToast(auditDetail, blockedCnt > 0 ? 'warn' : 'ok');
           });
         };
         renderImportBody();
-        document.getElementById('modal-import-templates').classList.add('open');
+        const modalEl = document.getElementById('modal-import-templates');
+        modalEl.classList.add('open');
+        onDialogOpened(modalEl);
       }
 
       function openModeSwitchModal(targetMode) {
@@ -7599,6 +8395,8 @@
             const prevExFpcon = state.fpconExercise;
             addZuluLog('ENDEX', `ENDEX — Terminated Exercise Sandbox (${state.exerciseName}); cleared ${exCardCount} exercise card(s) and discarded Exercise FPCON ${prevExFpcon}.`, { forceMode: 'exercise' });
             state.activeIncidentsExercise = [];
+            state.expandedIncidentIdExercise = null;
+            state.needsAssistCases = state.needsAssistCases.filter(c => (c.mode || 'live') !== 'exercise');
             state.fpconExercise = state.fpconLive;
             state.mode = 'live'; state.eventsTab = 'live';
             state.fpcon = state.fpconLive;
@@ -7613,7 +8411,9 @@
           closeModal('modal-mode-switch');
           renderAll();
         };
-        document.getElementById('modal-mode-switch').classList.add('open');
+        const mm = document.getElementById('modal-mode-switch');
+        mm.classList.add('open');
+        onDialogOpened(mm);
       }
 
       function openQrcChecklistModal(qrcId) {
@@ -7667,7 +8467,18 @@
         btn.addEventListener('click', () => {
           const closedId = inc.id;
           const clocks = getNowClocks();
+          const curMode = state.mode;
           removeCurrentIncident(closedId);
+          if (getExpandedIncidentId() === closedId) setExpandedIncidentId(null);
+          // Item #12: Resolve Needs Assistance cases linked to the cleared incident (or remaining unlinked seed cases when no incidents remain active in this mode)
+          const remainingInMode = getCurrentIncidents().length;
+          state.needsAssistCases.forEach(c => {
+            if ((c.mode || 'live') !== curMode) return;
+            if (c.incidentId === closedId || (remainingInMode === 0 && !c.resolved)) {
+              c.resolved = true;
+              c.resolvedAt = clocks.zuluFull;
+            }
+          });
           const histRow = state.historyAlerts.find(a => a.id === closedId);
           if (histRow) histRow.outcome = `All Clear ${clocks.zulu} (${clocks.local})`;
           state.profile.simAllClearBanner = true;
@@ -7677,6 +8488,9 @@
           }
           addZuluLog('All Clear', `Issued ALL CLEAR for ${closedId} ("${inc.title}").${getCurrentIncidents().length > 0 ? ` ${getCurrentIncidents().length} concurrent incident(s) remain active.` : ''}`);
           persistOperationalState();
+          if (typeof broadcastConsoleSync === 'function') {
+            broadcastConsoleSync('CONSOLE_ALL_CLEAR', { id: closedId, title: inc.title, timestampZulu: clocks.zulu }, curMode === 'exercise');
+          }
           showToast(`ALL CLEAR transmitted for ${closedId}.`, 'ok');
           closeModal('modal-generic'); renderAll();
         });
@@ -7700,13 +8514,20 @@
       }
 
       function openDiagnosticsModal() {
+        const compGv = state.compensatedFaults && state.compensatedFaults['gv-pole9'];
+        const compSms = state.compensatedFaults && state.compensatedFaults['sms-stop'];
         openGenericModal({
           title: 'Endpoint Reachability & Channel Diagnostics', sub: 'UFC 4-021-01 Supervisory Return · Base LAN (DDIL) vs External WAN',
-          bodyHtml: `<div class="summary-card"><div class="summary-lbl"><span>BASE LAN (DDIL-SURVIVABLE)</span><span>4 Channels</span></div><div style="font-size:12px;display:flex;flex-direction:column;gap:4px;"><div><strong>Giant Voice:</strong> ${state.simulatedFault ? '11/12 zones · Pole 9 (North Flightline) fault' : '12/12 High-Power Speaker Arrays nominal · STI 0.74'}</div><div><strong>Digital Signage:</strong> 46/46 building &amp; gate displays synced</div><div><strong>On-Screen Notification Agents:</strong> 4,812 / 5,022 online (95.8%) · <strong>210 offline</strong></div><div><strong>Base VoIP:</strong> 91.2% trunk &amp; desk-set reachability</div></div></div><div class="summary-card"><div class="summary-lbl"><span>EXTERNAL WAN GATEWAYS</span><span>3 Channels</span></div><div style="font-size:12px;display:flex;flex-direction:column;gap:4px;"><div><strong>Mobile Push:</strong> 3,946 active enrolled devices</div><div><strong>Two-Way SMS:</strong> 97.5% deliverable · <strong>14 carrier STOP opt-outs</strong></div><div><strong>External Email:</strong> 98.3% verified</div></div></div>`,
-          footHtml: `<button type="button" class="btn-std" id="btn-toggle-sim-fault">${state.simulatedFault ? 'Clear Pole 9 Fault' : 'Simulate Pole 9 Fault'}</button><button type="button" class="btn-custom-alert" id="btn-diag-go-mon">Open Monitoring Page →</button>`
+          bodyHtml: `<div class="summary-card"><div class="summary-lbl"><span>BASE LAN (DDIL-SURVIVABLE)</span><span>4 Channels</span></div><div style="font-size:12px;display:flex;flex-direction:column;gap:4px;"><div><strong>Giant Voice:</strong> ${state.simulatedFault ? `11/12 zones · Pole 9 (North Flightline) fault${compGv ? ' · Compensated ' + esc(compGv.atZulu) : ''}` : '12/12 High-Power Speaker Arrays nominal · STI 0.74'}</div><div><strong>Digital Signage:</strong> 46/46 building &amp; gate displays synced</div><div><strong>On-Screen Notification Agents:</strong> 4,812 / 5,022 online (95.8%) · <strong>210 offline</strong></div><div><strong>Base VoIP:</strong> 91.2% trunk &amp; desk-set reachability</div></div></div><div class="summary-card"><div class="summary-lbl"><span>EXTERNAL WAN GATEWAYS</span><span>3 Channels</span></div><div style="font-size:12px;display:flex;flex-direction:column;gap:4px;"><div><strong>Mobile Push:</strong> 3,946 active enrolled devices</div><div><strong>Two-Way SMS:</strong> 97.5% deliverable · <strong>14 carrier STOP opt-outs</strong>${compSms ? ` · <span class="pill pill-ok">Compensated ${esc(compSms.atZulu)}</span>` : ''}</div><div><strong>External Email:</strong> 98.3% verified</div></div></div>`,
+          footHtml: `${!getRoleObj().readOnly && state.simulatedFault ? '<button type="button" class="btn-compensate" id="btn-diag-comp-gv">Compensate Pole 9 Sector</button>' : ''}${!getRoleObj().readOnly ? '<button type="button" class="btn-std" id="btn-diag-comp-sms">Compensate 14 SMS Opt-Outs</button>' : ''}<button type="button" class="btn-std" id="btn-toggle-sim-fault">${state.simulatedFault ? 'Clear Pole 9 Fault' : 'Simulate Pole 9 Fault'}</button><button type="button" class="btn-custom-alert" id="btn-diag-go-mon">Open Monitoring Page →</button>`
         });
+        const compGvBtn = document.getElementById('btn-diag-comp-gv');
+        if (compGvBtn) compGvBtn.addEventListener('click', () => openCompensatingResendModal('gv-pole9'));
+        const compSmsBtn = document.getElementById('btn-diag-comp-sms');
+        if (compSmsBtn) compSmsBtn.addEventListener('click', () => openCompensatingResendModal('sms-stop'));
         document.getElementById('btn-toggle-sim-fault').addEventListener('click', () => {
           state.simulatedFault = !state.simulatedFault;
+          if (!state.simulatedFault) delete state.compensatedFaults['gv-pole9'];
           addZuluLog('HEALTH', state.simulatedFault ? 'Supervisory fault detected on Giant Voice Pole 9.' : 'Giant Voice Pole 9 restored (12/12 nominal).');
           showToast(state.simulatedFault ? 'Giant Voice Pole 9 fault surfaced.' : 'Giant Voice 12/12 restored.', state.simulatedFault ? 'warn' : 'ok');
           closeModal('modal-generic'); renderAll();
@@ -7714,11 +8535,818 @@
         document.getElementById('btn-diag-go-mon').addEventListener('click', () => { closeModal('modal-generic'); navigateTo('admin-monitoring'); });
       }
 
-      function openShiftHandoverModal() {
+      /* =====================================================================
+         7B. TIER 2 WORKFLOWS: OPREP-3/CCIR WIZARD (#7), AF RDS RETENTION &
+             LEGAL HOLD (#8), CONSOLE↔MOBILE LIVE SYNC (#9), COMPENSATING RESEND (#11)
+         ===================================================================== */
+
+      /* --- TIER 2 #7: GUIDED AFMAN 10-206 OPREP-3 / CCIR WIZARD --- */
+      let activeWizardContext = null;
+
+      function inferOprepRule(inc) {
+        if (!inc) return 'Rule 1A — Natural Disaster / Severe Weather';
+        const t = `${inc.qrcId || ''} ${inc.title || ''}`.toLowerCase();
+        if (t.includes('400-01') || t.includes('shooter') || t.includes('lockdown')) return 'Rule 2B — Active Shooter / Installation Force Protection';
+        if (t.includes('500-01') || t.includes('tornado') || t.includes('weather')) return 'Rule 1A — Natural Disaster / Severe Weather Impact';
+        if (t.includes('200-01') || t.includes('aircraft') || t.includes('flightline')) return 'Rule 1C — Aircraft / Flightline Emergency';
+        if (t.includes('100-01') || t.includes('cbrn') || t.includes('hazmat')) return 'Rule 3A — CBRN / Hazardous Material Release';
+        if (t.includes('ccir') || t.includes('outage') || t.includes('nipr')) return 'Rule 4D — Command & Control / Communications Degradation';
+        return 'Rule 1B — Significant Installation Incident / Accountability Event';
+      }
+
+      function buildFormattedOprepReport(rep) {
+        return [
+          `========================================================================`,
+          `AFMAN 10-206 OFFICIAL REPORT — ${rep.reportType}`,
+          `========================================================================`,
+          `DTG (ZULU):          ${rep.dtgZulu} (${rep.dtgCst})`,
+          `BASE / UNIT:         ${rep.baseUnit}`,
+          `REPORT TYPE:         ${rep.reportType}`,
+          `RULE NUMBER:         ${rep.ruleNumber}`,
+          `SEQUENCE / REF ID:   ${rep.seqId} (Linked Incident: ${rep.incidentId})`,
+          `OPERATIONAL MODE:    ${rep.mode}`,
+          `------------------------------------------------------------------------`,
+          `1. EVENT SUMMARY:`,
+          `${rep.summary}`,
+          ``,
+          `2. CASUALTIES & PERSONNEL ACCOUNTABILITY (DAFI 36-3802):`,
+          `${rep.casualtiesAcct}`,
+          ``,
+          `3. COMMANDER RELEASE AUTHORITY:`,
+          `${rep.releaseAuthority}`,
+          ``,
+          `4. TIMESTAMPS & TRANSMISSION LOG:`,
+          `   Voice Report Sent:   ${rep.voiceSentZulu || 'Pending'}`,
+          `   Record Message Sent: ${rep.recordSentZulu || 'Pending'}`,
+          `   Logged By Operator:  ${rep.operator} at ${rep.submittedZulu}`,
+          `========================================================================`
+        ].join('\n');
+      }
+
+      function showSubmittedOprepReportModal(rep) {
+        const formatted = rep.formattedText || buildFormattedOprepReport(rep);
         openGenericModal({
-          title: 'AFMAN 10-207 (4.2.6) Shift Changeover Handover', sub: '2-Controller Watch-Floor Relief Checklist',
-          bodyHtml: `<div class="summary-card" style="font-size:12px;"><div><strong>Outgoing Watch:</strong> ${esc(state.watchTeam)}</div><div><strong>Live Snapshot:</strong> ${state.activeIncidentsLive.length} Active Incident${state.activeIncidentsLive.length === 1 ? '' : 's'} · ${getUnroutedNeedsAssistCount()} Unrouted Needs Assist</div></div><div style="display:flex;flex-direction:column;gap:6px;"><label class="checklist-item"><input type="checkbox" class="ho-chk" checked /><span>1. Verified Live FPCON (${state.fpconLive}), active alerts, and inbound CAP feeds.</span></label><label class="checklist-item"><input type="checkbox" class="ho-chk" checked /><span>2. Verified Giant Voice (12/12), Signage (46/46), and Desktop Agent heartbeat.</span></label><label class="checklist-item"><input type="checkbox" class="ho-chk" /><span>3. Briefed open QRC steps, 14 SMS opt-outs, and pending Supervisor Log Review.</span></label><label class="checklist-item"><input type="checkbox" class="ho-chk" /><span>4. Verified CAC authentication for incoming 2-controller watch team.</span></label></div><div class="field-item"><label for="incoming-team">Incoming Watch Team</label><input id="incoming-team" class="field-input" value="Shift C · TSgt J. Reyes (EAC) + SrA L. Patel" /></div>`,
-          footHtml: `<button type="button" class="btn-std" data-close-modal="modal-generic">Cancel</button><button type="button" class="btn-custom-alert" id="btn-complete-handover">Log Shift Handover (Zulu)</button>`
+          title: `Submitted ${rep.reportType} — ${rep.seqId}`,
+          sub: `AFMAN 10-206 Immutable Record · Logged ${rep.submittedZulu} · Linked to ${rep.incidentId}`,
+          wide: true,
+          bodyHtml: `
+            <div class="summary-card" style="border-color:var(--ok-border);background:var(--ok-bg-soft);font-size:12px;">
+              <strong style="color:var(--ok-ink);">✓ ${esc(rep.reportType)} Submitted &amp; Hash-Chained to Events Log</strong>
+              <div>Release Authority: <strong>${esc(rep.releaseAuthority)}</strong> · Voice: <span class="tabular">${esc(rep.voiceSentZulu || 'N/A')}</span> · Record: <span class="tabular">${esc(rep.recordSentZulu || 'N/A')}</span></div>
+            </div>
+            <pre id="oprep-formatted-output" class="tabular" style="white-space:pre-wrap;background:var(--bg-card-elev);border:1px solid var(--border-strong);border-radius:6px;padding:10px;font-size:11.5px;max-height:310px;overflow-y:auto;margin:0;">${esc(formatted)}</pre>
+          `,
+          footHtml: `
+            <button type="button" class="btn-std" id="btn-oprep-copy">Copy Report</button>
+            <button type="button" class="btn-std" id="btn-oprep-export">Export (.txt)</button>
+            <button type="button" class="btn-std" id="btn-oprep-print">Print</button>
+            <button type="button" class="btn-custom-alert" data-close-modal="modal-generic">Done</button>
+          `
+        });
+        document.getElementById('btn-oprep-copy').addEventListener('click', () => {
+          try { navigator.clipboard.writeText(formatted); } catch (_) {}
+          showToast(`Copied ${rep.reportType} report to clipboard.`, 'ok');
+        });
+        document.getElementById('btn-oprep-export').addEventListener('click', () => {
+          triggerDownloadFile(`sheppard-${rep.kind.toLowerCase()}-${rep.incidentId}.txt`, formatted, 'text/plain;charset=utf-8');
+          showToast(`Exported ${rep.reportType} formatted report.`, 'ok');
+        });
+        document.getElementById('btn-oprep-print').addEventListener('click', () => {
+          try {
+            const iframe = document.createElement('iframe');
+            iframe.style.position = 'fixed'; iframe.style.width = '0'; iframe.style.height = '0'; iframe.style.border = '0';
+            document.body.appendChild(iframe);
+            iframe.srcdoc = `<!DOCTYPE html><html><body style="font-family:monospace;white-space:pre-wrap;margin:24px;font-size:12px;">${esc(formatted)}</body></html>`;
+            iframe.onload = () => {
+              try { iframe.contentWindow.focus(); iframe.contentWindow.print(); } catch (_) {}
+              setTimeout(() => iframe.remove(), 1200);
+            };
+          } catch (_) {}
+          showToast('Opened print view for formatted report.', 'ok');
+        });
+      }
+
+      function openOprepCcirWizard(incidentId, kind) {
+        const inc = getCurrentIncident(incidentId);
+        if (!inc) return;
+        const isOprep = kind === 'OPREP-3';
+        const existing = isOprep ? inc.oprepReport : inc.ccirReport;
+        if (existing) {
+          showSubmittedOprepReportModal(existing);
+          return;
+        }
+        const r = getRoleObj();
+        const isRo = !!r.readOnly;
+        const clocks = getNowClocks();
+        const remainSec = isOprep ? inc.oprepRemainSec : inc.ccirRemainSec;
+        const deadlineState = remainSec <= 0 ? 'overdue' : (remainSec <= 300 ? 'low' : 'normal');
+        const assistCount = getUnroutedNeedsAssistCount();
+        const acctTotal = inc.safeOn + inc.safeOff;
+        const acctPct = Math.min(100, ((acctTotal / Math.max(1, inc.targets)) * 100)).toFixed(1);
+        const seqId = `${isOprep ? 'OPREP-3' : 'CCIR'}/82TRW/${clocks.idDate}-${String((state.submittedReports || []).length + 1).padStart(3, '0')}`;
+        const defaultRule = inferOprepRule(inc);
+        activeWizardContext = { incidentId: inc.id, kind };
+
+        const bannerStyle = deadlineState === 'overdue'
+          ? 'border-color:var(--crit-accent);background:var(--crit-bg);color:var(--crit-ink);'
+          : (deadlineState === 'low' ? 'border-color:var(--warn-accent);background:var(--warn-bg);color:var(--warn-ink);' : 'border-color:var(--cobalt-border);background:var(--cobalt-soft);color:var(--cobalt-ink);');
+
+        openGenericModal({
+          title: `AFMAN 10-206 Guided ${isOprep ? 'OPREP-3' : 'CCIR'} Reporting Wizard`,
+          sub: `${inc.id} · ${inc.title} · Hard-Deadline Compliance Workflow`,
+          wide: true,
+          headClass: state.mode === 'exercise' ? 'exercise' : (deadlineState === 'overdue' ? 'live-p1' : 'live-p2'),
+          bodyHtml: `
+            <div class="summary-card" id="oprep-deadline-banner" data-deadline-state="${deadlineState}" style="${bannerStyle}">
+              <div class="who-row">
+                <strong id="oprep-deadline-label">${deadlineState === 'overdue' ? `▲ ${kind} HARD DEADLINE OVERDUE` : (deadlineState === 'low' ? `⚠ ${kind} DEADLINE ESCALATION (<5 MIN REMAINING)` : `⏱ ${kind} Hard-Deadline Countdown Active`)}</strong>
+                <span class="tabular" id="oprep-wizard-countdown" style="font-size:15px;font-weight:900;">${remainSec <= 0 ? 'OVERDUE' : formatMMSS(remainSec)}</span>
+              </div>
+              <div style="font-size:11px;">Voice report required within 15 min (CCIR) / 25 min (OPREP-3); Record message within 60 min per AFMAN 10-206.</div>
+            </div>
+            ${isRo ? `<div class="summary-card" style="border-color:var(--warn-border);background:var(--warn-bg);color:var(--warn-ink);font-size:12px;"><strong>Read-Only Role (${esc(r.role)}):</strong> Viewing drafting fields only. Submission is restricted to authorized Command Post controllers.</div>` : ''}
+            <div id="oprep-form-err" role="alert" class="summary-card" style="display:none;border-color:var(--crit-accent);background:var(--crit-bg);color:var(--crit-ink);font-size:12px;"></div>
+            <div class="fields-grid">
+              <div class="field-item">
+                <label for="oprep-dtg">DTG (Zulu)</label>
+                <input id="oprep-dtg" class="field-input tabular" value="${esc(clocks.zuluFull)}" ${isRo ? 'readonly' : ''} />
+              </div>
+              <div class="field-item">
+                <label for="oprep-base">Base / Unit</label>
+                <input id="oprep-base" class="field-input" value="82 TRW / SHEPPARD AFB" ${isRo ? 'readonly' : ''} />
+              </div>
+              <div class="field-item">
+                <label for="oprep-type">Report Type</label>
+                <select id="oprep-type" class="field-select" ${isRo ? 'disabled' : ''}>
+                  <option value="OPREP-3 PINNACLE" ${isOprep && inc.priority === 'P1' ? 'selected' : ''}>OPREP-3 PINNACLE (HAF / NMCC Immediate)</option>
+                  <option value="OPREP-3 BEELINE" ${isOprep && inc.priority !== 'P1' ? 'selected' : ''}>OPREP-3 BEELINE (MAJCOM / AETC Urgent)</option>
+                  <option value="OPREP-3 HERCULES">OPREP-3 HERCULES</option>
+                  <option value="OPREP-3 (Standard)">OPREP-3 (Standard)</option>
+                  <option value="CCIR (82 TRW / AETC / AFWSC)" ${!isOprep ? 'selected' : ''}>CCIR (82 TRW / AETC / AFWSC)</option>
+                </select>
+              </div>
+              <div class="field-item">
+                <label for="oprep-rule">AFMAN 10-206 Rule Number *</label>
+                <input id="oprep-rule" class="field-input" value="${esc(defaultRule)}" ${isRo ? 'readonly' : ''} />
+              </div>
+              <div class="field-item">
+                <label for="oprep-release">Commander Release Authority *</label>
+                <input id="oprep-release" class="field-input" value="Col R. Holloway, 82 TRW/CC" ${isRo ? 'readonly' : ''} />
+              </div>
+              <div class="field-item">
+                <label for="oprep-seq">Sequence / Control Number</label>
+                <input id="oprep-seq" class="field-input tabular" value="${esc(seqId)}" ${isRo ? 'readonly' : ''} />
+              </div>
+            </div>
+            <div class="field-item">
+              <label for="oprep-summary">Event Summary *</label>
+              <textarea id="oprep-summary" class="field-textarea" style="min-height:60px;" ${isRo ? 'readonly' : ''}>${esc(inc.title)} (${esc(inc.id)}). ${esc(inc.message || '')}</textarea>
+            </div>
+            <div class="field-item">
+              <label for="oprep-casualties">Casualties &amp; Accountability Counts (Live Snapshot)</label>
+              <textarea id="oprep-casualties" class="field-textarea" style="min-height:46px;" ${isRo ? 'readonly' : ''}>No confirmed fatalities reported. Accountability: ${acctTotal.toLocaleString()}/${inc.targets.toLocaleString()} (${acctPct}%) — Safe On Base: ${inc.safeOn.toLocaleString()}, Safe Off Base: ${inc.safeOff.toLocaleString()}, Needs Assistance (Active): ${assistCount}, Unaccounted: ${inc.unack.toLocaleString()}.</textarea>
+            </div>
+            <div class="fields-grid">
+              <div class="field-item">
+                <label for="oprep-voice-ts">Voice Report Sent (Zulu)</label>
+                <div style="display:flex;gap:5px;">
+                  <input id="oprep-voice-ts" class="field-input tabular" value="${esc(clocks.zuluFull)}" ${isRo ? 'readonly' : ''} />
+                  ${!isRo ? '<button type="button" class="rail-mini-btn" id="btn-stamp-voice">Now</button>' : ''}
+                </div>
+              </div>
+              <div class="field-item">
+                <label for="oprep-record-ts">Record Message Sent (Zulu)</label>
+                <div style="display:flex;gap:5px;">
+                  <input id="oprep-record-ts" class="field-input tabular" value="${esc(clocks.zuluFull)}" ${isRo ? 'readonly' : ''} />
+                  ${!isRo ? '<button type="button" class="rail-mini-btn" id="btn-stamp-record">Now</button>' : ''}
+                </div>
+              </div>
+            </div>
+          `,
+          footHtml: `
+            <button type="button" class="btn-std" data-close-modal="modal-generic">Cancel</button>
+            <button type="button" class="btn-custom-alert" id="btn-submit-oprep" ${isRo ? 'disabled title="Read-only roles cannot submit OPREP-3 / CCIR reports"' : ''}>Submit ${esc(kind)} &amp; Log to Hash-Chained Events</button>
+          `
+        });
+
+        const bv = document.getElementById('btn-stamp-voice');
+        if (bv) bv.addEventListener('click', () => { document.getElementById('oprep-voice-ts').value = getNowClocks().zuluFull; });
+        const br = document.getElementById('btn-stamp-record');
+        if (br) br.addEventListener('click', () => { document.getElementById('oprep-record-ts').value = getNowClocks().zuluFull; });
+
+        const subBtn = document.getElementById('btn-submit-oprep');
+        if (subBtn) subBtn.addEventListener('click', () => {
+          if (getRoleObj().readOnly) return denyCapability(`Submit ${kind} Report`);
+          const ruleNumber = document.getElementById('oprep-rule').value.trim();
+          const releaseAuthority = document.getElementById('oprep-release').value.trim();
+          const summary = document.getElementById('oprep-summary').value.trim();
+          const errEl = document.getElementById('oprep-form-err');
+          const missing = [];
+          if (!ruleNumber) missing.push('AFMAN 10-206 Rule Number');
+          if (!releaseAuthority) missing.push('Commander Release Authority');
+          if (!summary) missing.push('Event Summary');
+          if (missing.length > 0) {
+            errEl.textContent = `Required fields missing: ${missing.join(', ')}. Complete all required fields before submission.`;
+            errEl.style.display = 'block';
+            return;
+          }
+          const subClocks = getNowClocks();
+          const rep = {
+            id: 'REP-' + Date.now(),
+            kind,
+            incidentId: inc.id,
+            mode: state.mode.toUpperCase(),
+            dtgZulu: document.getElementById('oprep-dtg').value.trim() || subClocks.zuluFull,
+            dtgCst: subClocks.cstFull,
+            baseUnit: document.getElementById('oprep-base').value.trim() || '82 TRW / SHEPPARD AFB',
+            reportType: document.getElementById('oprep-type').value,
+            ruleNumber,
+            seqId: document.getElementById('oprep-seq').value.trim() || seqId,
+            summary,
+            casualtiesAcct: document.getElementById('oprep-casualties').value.trim(),
+            releaseAuthority,
+            voiceSentZulu: document.getElementById('oprep-voice-ts').value.trim(),
+            recordSentZulu: document.getElementById('oprep-record-ts').value.trim(),
+            operator: getRoleObj().name,
+            submittedZulu: subClocks.zuluFull
+          };
+          rep.formattedText = buildFormattedOprepReport(rep);
+          if (isOprep) { inc.oprepNotified = true; inc.oprepReport = rep; state.oprepNotified = true; }
+          else { inc.ccirNotified = true; inc.ccirReport = rep; state.ccirNotified = true; }
+          state.submittedReports.unshift(rep);
+          addZuluLog('Notification', `Submitted ${rep.reportType} (${rep.seqId} · ${rep.ruleNumber}) for ${inc.id} — Release Authority: ${rep.releaseAuthority}; Voice: ${rep.voiceSentZulu}; Record: ${rep.recordSentZulu}.`);
+          addPermAudit(`${kind} Report Submitted`, `${rep.reportType} (${rep.seqId}) submitted by ${getRoleObj().name} for ${inc.id}.`);
+          persistOperationalState();
+          activeWizardContext = null;
+          renderAll();
+          showToast(`${rep.reportType} submitted and hash-chained to Events Log.`, 'ok');
+          showSubmittedOprepReportModal(rep);
+        });
+      }
+
+      /* --- TIER 2 #8: CLASS-BASED AF RDS RETENTION & LEGAL HOLD --- */
+      function classifyRecordRetention(rec) {
+        const rp = state.retentionPolicy || { liveLifeSafetyYears: 5, routineTestYears: 1, exerciseAarDays: 180, gpsPinsDays: 30 };
+        const mode = String((rec && rec.mode) || 'LIVE').toUpperCase();
+        const prio = String((rec && rec.priority) || 'P2').toUpperCase();
+        if (mode === 'EXERCISE') {
+          return { recordClass: 'Exercise AAR', retentionLabel: `${rp.exerciseAarDays} days (AF RDS T 10-02 R 04)`, retentionDays: rp.exerciseAarDays, rdsRef: 'T 10-02 R 04' };
+        }
+        if (mode === 'LIVE' && prio === 'P1') {
+          return { recordClass: 'Live Life-Safety', retentionLabel: `${rp.liveLifeSafetyYears} yrs (AF RDS T 10-02 R 01)`, retentionDays: rp.liveLifeSafetyYears * 365, rdsRef: 'T 10-02 R 01' };
+        }
+        return { recordClass: 'Routine / Test', retentionLabel: `${rp.routineTestYears} yr${rp.routineTestYears === 1 ? '' : 's'} (AF RDS T 10-02 R 02)`, retentionDays: rp.routineTestYears * 365, rdsRef: 'T 10-02 R 02' };
+      }
+
+      function isRecordOnLegalHold(recordId) {
+        return (state.legalHolds && state.legalHolds[recordId]) ? state.legalHolds[recordId] : null;
+      }
+
+      function openLegalHoldModal(recordId, title) {
+        const r = getRoleObj();
+        if (r.readOnly || r.key === 'ucc') return denyCapability('Modify Legal Hold');
+        const existing = isRecordOnLegalHold(recordId);
+        if (existing) {
+          openGenericModal({
+            title: `Release Legal Hold — ${recordId}`,
+            sub: `${title} · Currently locked under ${existing.caseRef}`,
+            compact: true,
+            headClass: 'live-p2',
+            bodyHtml: `
+              <div class="summary-card" style="font-size:12px;">
+                <div><strong>Hold Reason:</strong> ${esc(existing.reason)}</div>
+                <div><strong>Placed By:</strong> ${esc(existing.placedBy)} at ${esc(existing.placedAtZulu)}</div>
+              </div>
+              <div class="field-item"><label for="lh-rel-reason">Release Authorization / Directive *</label><input id="lh-rel-reason" class="field-input" placeholder="e.g., AETC IG Case Closed Memo 26-11" /></div>
+            `,
+            footHtml: `<button type="button" class="btn-std" data-close-modal="modal-generic">Keep Locked</button><button type="button" class="btn-correction" id="btn-lh-release">Release Legal Hold</button>`
+          });
+          document.getElementById('btn-lh-release').addEventListener('click', () => {
+            const relReason = document.getElementById('lh-rel-reason').value.trim();
+            if (!relReason) { showToast('Enter release authorization reason.', 'warn'); return; }
+            delete state.legalHolds[recordId];
+            addPermAudit('Legal Hold Released', `Released Legal Hold on ${recordId} ("${title}") — Auth: ${relReason}`);
+            addZuluLog('Records Retention', `Released Legal Hold on ${recordId} (${relReason}).`);
+            persistOperationalState();
+            closeModal('modal-generic'); renderAll();
+            showToast(`Legal Hold released on ${recordId}.`, 'ok');
+          });
+          return;
+        }
+        openGenericModal({
+          title: `Place Legal Hold Lock — ${recordId}`,
+          sub: `${title} · Prevents deletion, archival purge, or storage eviction`,
+          compact: true,
+          headClass: 'live-p2',
+          bodyHtml: `
+            <div class="field-item"><label for="lh-case">IG / SIB / JAG Case Reference *</label><input id="lh-case" class="field-input" value="AETC IG Inquiry 26-09" /></div>
+            <div class="field-item"><label for="lh-reason">Preservation Reason *</label><textarea id="lh-reason" class="field-textarea" style="min-height:54px;" placeholder="e.g., Safety Investigation Board (SIB) preservation hold per DAFI 90-201">SIB / AETC IG review preservation lock — do not purge or evict.</textarea></div>
+          `,
+          footHtml: `<button type="button" class="btn-std" data-close-modal="modal-generic">Cancel</button><button type="button" class="btn-custom-alert" id="btn-lh-place">Lock Under Legal Hold</button>`
+        });
+        document.getElementById('btn-lh-place').addEventListener('click', () => {
+          const caseRef = document.getElementById('lh-case').value.trim();
+          const reason = document.getElementById('lh-reason').value.trim();
+          if (!caseRef || !reason) { showToast('Case reference and preservation reason are required.', 'warn'); return; }
+          const clocks = getNowClocks();
+          state.legalHolds[recordId] = { id: recordId, title, caseRef, reason, placedBy: `${r.name} (${r.short})`, placedAtZulu: clocks.zuluFull };
+          addPermAudit('Legal Hold Placed', `Placed Legal Hold on ${recordId} ("${title}") — Ref: ${caseRef}; Reason: ${reason}`);
+          addZuluLog('Records Retention', `Placed Legal Hold lock on ${recordId} (${caseRef}).`);
+          persistOperationalState();
+          closeModal('modal-generic'); renderAll();
+          showToast(`Legal Hold lock applied to ${recordId} (${caseRef}).`, 'ok');
+        });
+      }
+
+      function attemptDeleteOrPurgeRecord(recordId) {
+        const r = getRoleObj();
+        if (r.readOnly || r.key === 'ucc') return denyCapability('Purge / Delete Record');
+        const hold = isRecordOnLegalHold(recordId);
+        if (hold) {
+          const msg = `Blocked purge/delete of ${recordId}: locked under Legal Hold (${hold.caseRef} — ${hold.reason}).`;
+          addPermAudit('Legal Hold Purge Blocked', msg);
+          showToast(msg, 'crit');
+          return false;
+        }
+        const idx = state.historyAlerts.findIndex(a => a.id === recordId);
+        if (idx < 0) return false;
+        const [removed] = state.historyAlerts.splice(idx, 1);
+        addPermAudit('Record Purged (AF RDS)', `Purged non-held record ${removed.id} ("${removed.title}") per AF RDS disposition.`);
+        addZuluLog('Records Retention', `Purged non-held record ${removed.id} per AF RDS retention policy.`);
+        persistOperationalState();
+        renderAll();
+        showToast(`Purged non-held record ${removed.id}.`, 'ok');
+        return true;
+      }
+
+      /* --- TIER 2 #11: 1-CLICK CHANNEL-FAULT COMPENSATING RESEND --- */
+      function openCompensatingResendModal(faultKey) {
+        const r = getRoleObj();
+        if (r.readOnly || r.key === 'ucc') return denyCapability('Compensating Channel Resend');
+        const isEx = state.mode === 'exercise';
+        const cfg = faultKey === 'sms-stop'
+          ? {
+              key: 'sms-stop',
+              title: 'Compensate 14 SMS Carrier STOP Opt-Outs',
+              faultDesc: '14 recipient mobile numbers have carrier STOP opt-outs blocking Two-Way SMS.',
+              uncoveredCount: 14,
+              sector: '14 SMS-STOP Opt-Out Recipients (Wing-Wide)',
+              faultedChannel: 'Two-Way SMS',
+              healthyChannels: ['Base VoIP', 'On-Screen Notification', 'Mobile Push', 'External Email'],
+              recoveryPct: '99.8%'
+            }
+          : {
+              key: 'gv-pole9',
+              title: 'Compensate Giant Voice Pole 9 Outage (North Flightline)',
+              faultDesc: 'Giant Voice HPSA Pole 9 (North Flightline) is offline (11/12 outdoor zones nominal).',
+              uncoveredCount: 342,
+              sector: 'North Flightline Sector (Pole 9 Acoustic Footprint — 342 personnel)',
+              faultedChannel: 'Giant Voice PA',
+              healthyChannels: ['Mobile Push', 'Base VoIP', 'On-Screen Notification', 'External Email'],
+              recoveryPct: '99.4%'
+            };
+        const activeInc = getCurrentIncident();
+        const refTitle = activeInc ? `${activeInc.title} (${activeInc.id})` : 'Current Base Emergency Guidance / Readiness Notice';
+
+        openGenericModal({
+          title: `${isEx ? '⬡ EXERCISE · ' : ''}Channel-Fault Compensating Resend`,
+          sub: `${cfg.title} · Targets ONLY the uncovered population over healthy channels`,
+          headClass: isEx ? 'exercise' : 'live-p2',
+          bodyHtml: `
+            ${isEx ? `<div class="summary-card" style="border-color:var(--ex-accent);background:var(--ex-bg);color:var(--ex-ink);font-size:12px;"><strong>⬡ EXERCISE SANDBOX ISOLATION:</strong> Compensating resend will route ONLY to sandbox test devices (0 real Giant Voice PA / 0 public SMS).</div>` : ''}
+            <div class="summary-card" style="font-size:12px;">
+              <div class="summary-lbl"><span>UNCOVERED GAP TARGETING</span><span class="tabular">${cfg.uncoveredCount} personnel</span></div>
+              <div><strong>Faulted Channel Excluded:</strong> <span class="pill pill-crit">${esc(cfg.faultedChannel)}</span></div>
+              <div style="margin-top:4px;"><strong>Targeted Sector / Group:</strong> ${esc(cfg.sector)}</div>
+              <div style="margin-top:4px;"><strong>Referenced Alert:</strong> ${esc(refTitle)}</div>
+            </div>
+            <div class="summary-card" style="font-size:12px;border-color:var(--ok-border);background:var(--ok-bg-soft);">
+              <div class="summary-lbl"><span>HEALTHY ALTERNATE CHANNELS (AUTO-SELECTED)</span><span>${cfg.healthyChannels.length} channels</span></div>
+              <div style="display:flex;gap:5px;flex-wrap:wrap;margin-top:4px;">
+                ${cfg.healthyChannels.map(ch => `<span class="pill pill-ok">✓ ${esc(ch)}</span>`).join('')}
+              </div>
+              <div style="margin-top:5px;color:var(--ok-ink);font-weight:700;">Projected DoDI 6055.17 10-Min Coverage Recovery: ${cfg.recoveryPct}</div>
+            </div>
+          `,
+          footHtml: `<button type="button" class="btn-std" data-close-modal="modal-generic">Cancel</button><button type="button" class="btn-compensate" id="btn-confirm-compensate">${isEx ? 'Execute EXERCISE Compensating Resend →' : 'Resend Over Healthy Channels →'}</button>`
+        });
+        document.getElementById('btn-confirm-compensate').addEventListener('click', () => {
+          const clocks = getNowClocks();
+          state.compensatedFaults[cfg.key] = {
+            atZulu: clocks.zulu,
+            atZuluFull: clocks.zuluFull,
+            channels: cfg.healthyChannels.slice(),
+            count: cfg.uncoveredCount,
+            mode: isEx ? 'EXERCISE' : 'LIVE',
+            recoveryPct: cfg.recoveryPct
+          };
+          const detail = `Compensating resend executed for ${cfg.sector} (excluded faulted ${cfg.faultedChannel}) via ${cfg.healthyChannels.join(', ')}. ${isEx ? 'Sandbox devices only (0 real PA/SMS).' : `Projected coverage recovery: ${cfg.recoveryPct}.`}`;
+          addZuluLog('Channel Failover', detail);
+          addPermAudit('Compensating Resend', detail);
+          persistOperationalState();
+          closeModal('modal-generic');
+          renderAll();
+          showToast(`Compensating resend dispatched to ${cfg.uncoveredCount} uncovered recipients via ${cfg.healthyChannels.length} healthy channels (${clocks.zulu}).`, isEx ? 'ex' : 'ok');
+        });
+      }
+
+      /* --- TIER 2 #9: CONSOLE ↔ MOBILE LIVE DEMO SYNC (BroadcastChannel + localStorage Fallback + Cross-Origin Handoff) --- */
+      const SYNC_CHANNEL_NAME = 'ping-alert-sheppard-sync-v1';
+      const SYNC_LS_KEY = 'ping-alert-sync-bus-v1';
+      const consoleSyncNodeId = 'console-' + Math.random().toString(36).slice(2, 9);
+      let syncBroadcastChannel = null;
+      const seenSyncSeqs = new Set();
+
+      function encodeSyncPayload(obj) {
+        try {
+          const json = JSON.stringify(obj);
+          const bytes = new TextEncoder().encode(json);
+          let bin = '';
+          bytes.forEach(b => { bin += String.fromCharCode(b); });
+          return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+        } catch (_) { return ''; }
+      }
+
+      function decodeSyncPayload(encoded) {
+        try {
+          let raw = String(encoded || '').trim();
+          const m = raw.match(/#?pa-(?:reply|sync)=([A-Za-z0-9_-]+)/);
+          if (m) raw = m[1];
+          const b64 = raw.replace(/-/g, '+').replace(/_/g, '/');
+          const pad = b64 + '==='.slice((b64.length + 3) % 4);
+          const bin = atob(pad);
+          const bytes = new Uint8Array(bin.length);
+          for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+          return JSON.parse(new TextDecoder().decode(bytes));
+        } catch (_) { return null; }
+      }
+
+      function broadcastConsoleSync(type, data, isEx) {
+        const envelope = {
+          v: 1,
+          source: 'console',
+          senderId: consoleSyncNodeId,
+          seq: consoleSyncNodeId + '-' + Date.now() + '-' + Math.floor(Math.random() * 1000),
+          type,
+          mode: isEx ? 'exercise' : 'live',
+          data,
+          sentAt: new Date().toISOString()
+        };
+        seenSyncSeqs.add(envelope.seq);
+        try {
+          if (syncBroadcastChannel) syncBroadcastChannel.postMessage(envelope);
+        } catch (_) {}
+        try {
+          window.localStorage.setItem(SYNC_LS_KEY, JSON.stringify(envelope));
+        } catch (_) {}
+        return envelope;
+      }
+
+      function handleIncomingMobileSync(envelope) {
+        if (!envelope || typeof envelope !== 'object' || envelope.source !== 'mobile') return false;
+        if (envelope.seq && seenSyncSeqs.has(envelope.seq)) return false;
+        if (envelope.seq) seenSyncSeqs.add(envelope.seq);
+        if (envelope.type !== 'MOBILE_REPLY') return false;
+
+        const d = envelope.data || {};
+        const targetMode = envelope.mode === 'exercise' ? 'exercise' : 'live';
+        const modeIncidents = targetMode === 'exercise' ? state.activeIncidentsExercise : state.activeIncidentsLive;
+        const targetInc = (d.alertId && modeIncidents.find(i => i.id === d.alertId)) || modeIncidents[0] || null;
+        const clocks = getNowClocks();
+        const senderName = String(d.senderName || 'SSgt Marcus A. Jones').trim();
+        const senderUnit = String(d.unit || '362 TRS').trim();
+        const reply = String(d.reply || '').trim();
+        const note = String(d.note || '').trim();
+        const gpsStr = d.gpsAttached ? (d.gpsCoords || '33.9888° N, 98.4919° W (GFE/Opt-In GPS)') : 'GPS Off (Policy)';
+        const statusLabel = reply === 'safe_on' ? 'Safe On Base' : (reply === 'safe_off' ? 'Safe Off Base' : (reply === 'assist' || reply === 'help' ? 'Needs Assistance' : 'Safe On Base'));
+
+        if (targetInc) {
+          if (statusLabel === 'Safe On Base') { targetInc.safeOn += 1; targetInc.unack = Math.max(0, targetInc.unack - 1); }
+          else if (statusLabel === 'Safe Off Base') { targetInc.safeOff += 1; targetInc.unack = Math.max(0, targetInc.unack - 1); }
+        }
+
+        // Update or insert into rosterSample
+        const existingRoster = state.rosterSample.find(p => p.name === senderName);
+        if (existingRoster) {
+          existingRoster.status = statusLabel;
+          existingRoster.channel = 'Mobile App (Live Sync)';
+          existingRoster.time = clocks.zulu;
+        } else {
+          state.rosterSample.unshift({
+            id: 'R-MOB-' + Date.now(), name: senderName, cat: 'RegAF', unit: senderUnit,
+            cor: 'MSgt K. Shaw', status: statusLabel, channel: 'Mobile App (Live Sync)',
+            time: clocks.zulu, tdy: false, dep: false
+          });
+        }
+
+        // If Needs Assistance or duress note -> push to mode-isolated Needs Assistance queue!
+        if (statusLabel === 'Needs Assistance' || (note && (reply === 'assist' || reply === 'help'))) {
+          const existingCase = state.needsAssistCases.find(c => c.name === senderName && (c.mode || 'live') === targetMode && !c.resolved);
+          const fullNote = `${note || 'Mobile SOS / Needs Assistance check-in'} [${gpsStr}]`;
+          if (existingCase) {
+            existingCase.note = fullNote;
+            existingCase.time = clocks.zulu;
+            existingCase.routed = false;
+          } else {
+            state.needsAssistCases.unshift({
+              id: 'NA-MOB-' + Date.now(),
+              name: senderName,
+              unit: senderUnit,
+              loc: d.gpsAttached ? 'GPS Pin: ' + gpsStr : 'Mobile Companion Check-In',
+              cor: 'MSgt K. Shaw',
+              channel: 'Mobile App (Live Sync)',
+              time: clocks.zulu,
+              note: fullNote,
+              routed: false,
+              mode: targetMode,
+              incidentId: targetInc ? targetInc.id : null,
+              fromMobileSync: true,
+              resolved: false
+            });
+          }
+        }
+
+        const logMsg = `Mobile Sync (${targetMode.toUpperCase()}): ${senderName} (${senderUnit}) reported "${statusLabel}"${note ? ` — Note: "${note}"` : ''} · ${gpsStr}.`;
+        addZuluLog('Accountability', logMsg, { forceMode: targetMode });
+        persistOperationalState();
+        updateSidebarBadges();
+        renderAll();
+        if (targetMode === state.mode) {
+          showToast(`Mobile Sync: ${senderName} → ${statusLabel}${note ? ' (with note)' : ''}`, statusLabel === 'Needs Assistance' ? (targetMode === 'exercise' ? 'ex' : 'crit') : 'ok');
+        } else {
+          showToast(`Isolated ${targetMode.toUpperCase()} Mobile reply logged (not shown in ${state.mode.toUpperCase()} view).`, targetMode === 'exercise' ? 'ex' : '');
+        }
+        return true;
+      }
+
+      function initConsoleSyncBus() {
+        try {
+          if (typeof window.BroadcastChannel === 'function') {
+            syncBroadcastChannel = new BroadcastChannel(SYNC_CHANNEL_NAME);
+            syncBroadcastChannel.onmessage = (ev) => {
+              try { handleIncomingMobileSync(ev.data); } catch (_) {}
+            };
+          }
+        } catch (_) { syncBroadcastChannel = null; }
+        try {
+          window.addEventListener('storage', (ev) => {
+            if (ev.key !== SYNC_LS_KEY || !ev.newValue) return;
+            try {
+              const parsed = JSON.parse(ev.newValue);
+              handleIncomingMobileSync(parsed);
+            } catch (_) {}
+          });
+        } catch (_) {}
+      }
+
+      function buildMobileHandoffUrl(baseUrl) {
+        const inc = getCurrentIncident();
+        const isEx = state.mode === 'exercise';
+        const payload = {
+          v: 1,
+          source: 'console',
+          type: 'CONSOLE_DISPATCH',
+          mode: isEx ? 'exercise' : 'live',
+          data: inc
+            ? { id: inc.id, qrcId: inc.qrcId, priority: inc.priority, title: inc.title, message: inc.message, timestampZulu: getNowClocks().zulu, exerciseName: state.exerciseName }
+            : { id: 'STANDBY', qrcId: '500-01', priority: 'P1', title: 'Standby Readiness Sync', message: 'Connected to Sheppard AFB 82 TRW Command Post.', timestampZulu: getNowClocks().zulu, exerciseName: state.exerciseName }
+        };
+        const base = String(baseUrl || '../mobile/index.html').replace(/#.*$/, '');
+        return `${base}#pa-sync=${encodeSyncPayload(payload)}`;
+      }
+
+      function openMobileSyncHandoffModal() {
+        const defaultMobUrl = window.location.hostname.includes('surge.sh')
+          ? 'https://ping-alert-mobile.surge.sh/'
+          : `${window.location.protocol}//${window.location.hostname}:${window.location.port ? Number(window.location.port) + 1 : 8762}/index.html`;
+        const handoffUrl = buildMobileHandoffUrl(defaultMobUrl);
+        const bcAvail = typeof window.BroadcastChannel === 'function';
+
+        openGenericModal({
+          title: 'Console ↔ Mobile Live Sync & Cross-Origin Handoff',
+          sub: 'Same-origin real-time BroadcastChannel + localStorage fallback · Cross-origin URL fragment handoff',
+          wide: true,
+          bodyHtml: `
+            <div class="summary-card" style="font-size:12px;border-color:var(--ok-border);background:var(--ok-bg-soft);">
+              <div><strong>Same-Origin Live Sync:</strong> ${bcAvail ? '✓ BroadcastChannel ("' + SYNC_CHANNEL_NAME + '") + localStorage fallback active' : '✓ localStorage storage-event fallback active'}</div>
+              <div style="margin-top:3px;">Dispatches and All-Clears automatically mirror to any Mobile Companion tab on the same origin; Mobile check-ins and Needs Assistance duress notes flow back live with strict Exercise/Live isolation.</div>
+            </div>
+            <div class="summary-card" style="font-size:12px;">
+              <div class="summary-lbl"><span>CROSS-ORIGIN MOBILE DEMO HANDOFF LINK (URL FRAGMENT)</span><span>${state.mode.toUpperCase()} MODE</span></div>
+              <div style="display:flex;gap:6px;margin-top:4px;">
+                <input id="console-mob-base-url" class="field-input tabular" value="${esc(defaultMobUrl)}" aria-label="Mobile Companion base URL" style="width:240px;" />
+                <input id="console-mob-handoff-url" class="field-input tabular" value="${esc(handoffUrl)}" readonly aria-label="Generated handoff URL" style="flex:1;" />
+                <button type="button" class="btn-std" id="btn-copy-handoff-url">Copy Link</button>
+              </div>
+              <div style="font-size:11px;color:var(--ink-muted);margin-top:4px;">Open this URL on a separate origin (e.g. Surge mobile site) to immediately stage the active ${state.mode.toUpperCase()} incident in the mobile companion without a backend.</div>
+            </div>
+            <div class="summary-card" style="font-size:12px;">
+              <div class="summary-lbl"><span>IMPORT CROSS-ORIGIN MOBILE REPLY CODE / FRAGMENT</span><span>Exercise/Live Isolated</span></div>
+              <div style="display:flex;gap:6px;margin-top:4px;">
+                <input id="console-import-reply-code" class="field-input tabular" placeholder="Paste #pa-reply=... code copied from Mobile Companion..." style="flex:1;" />
+                <button type="button" class="btn-custom-alert" id="btn-console-apply-reply-code">Ingest Mobile Reply →</button>
+              </div>
+              <div id="console-reply-import-err" role="alert" style="display:none;color:var(--crit-ink);font-size:11.5px;margin-top:4px;font-weight:700;"></div>
+            </div>
+          `,
+          footHtml: `<button type="button" class="btn-std" data-close-modal="modal-generic">Close</button>`
+        });
+        const baseInp = document.getElementById('console-mob-base-url');
+        const outInp = document.getElementById('console-mob-handoff-url');
+        baseInp.addEventListener('input', () => { outInp.value = buildMobileHandoffUrl(baseInp.value.trim()); });
+        document.getElementById('btn-copy-handoff-url').addEventListener('click', () => {
+          try { navigator.clipboard.writeText(outInp.value); } catch (_) {}
+          showToast('Copied cross-origin Mobile Handoff link.', 'ok');
+        });
+        document.getElementById('btn-console-apply-reply-code').addEventListener('click', () => {
+          const raw = document.getElementById('console-import-reply-code').value.trim();
+          const errEl = document.getElementById('console-reply-import-err');
+          const parsed = decodeSyncPayload(raw);
+          if (!parsed || parsed.source !== 'mobile' || parsed.type !== 'MOBILE_REPLY') {
+            errEl.textContent = 'Invalid Mobile Reply Code. Copy a valid #pa-reply=... code from the Mobile Companion.';
+            errEl.style.display = 'block';
+            return;
+          }
+          errEl.style.display = 'none';
+          // Force unique seq so manual paste always ingests cleanly
+          parsed.seq = 'handoff-' + Date.now();
+          handleIncomingMobileSync(parsed);
+          closeModal('modal-generic');
+        });
+      }
+
+      /* --- TIER 1 #3: AUTO-POPULATED SHIFT RELIEF / GUARDMOUNT BRIEF --- */
+      function buildShiftReliefBrief() {
+        const clocks = getNowClocks();
+        const isEx = state.mode === 'exercise';
+        const modeIncidents = getCurrentIncidents();
+        const curFpcon = getCurrentFpcon();
+        const curQrcProg = getCurrentQrcProgress();
+        const activeAssist = getActiveNeedsAssistCases().filter(c => !c.routed);
+        const faults = [];
+        if (state.simulatedFault) faults.push('Giant Voice Pole 9 (North Flightline) offline — 11/12 zones online');
+        if (state.relayHealth !== 'OK') faults.push(`Mobile Companion Relay: ${state.relayHealth}`);
+        if (state.ddilDegraded) faults.push('DDIL Local Survivability active — External WAN degraded');
+        faults.push('14 SMS carrier STOP opt-outs flagged for COR follow-up');
+
+        const openQrcSteps = [];
+        Object.keys(curQrcProg).forEach(qId => {
+          const qDef = QRCS.find(q => q.qrcId === qId);
+          if (!qDef) return;
+          const arr = curQrcProg[qId] || [];
+          const rem = [];
+          qDef.steps.forEach((st, idx) => { if (!arr[idx]) rem.push(`Step ${idx + 1}: ${st}`); });
+          if (rem.length > 0) openQrcSteps.push({ qrcId: qId, title: qDef.title, openCount: rem.length, steps: rem });
+        });
+
+        const modeLogs = state.zuluLog.filter(e => e.mode === state.mode);
+        const abortsCount = modeLogs.filter(e => e.cat === 'ABORT' || /aborted/i.test(e.text)).length;
+        const overridesCount = modeLogs.filter(e => e.countdown_override || /OVERRIDE: Countdown Bypassed/i.test(e.text)).length;
+        const nextSched = (isEx ? state.scheduledExercise : state.scheduledLive).filter(s => s.status === 'Active').slice(0, 3);
+
+        return {
+          generatedZulu: clocks.zuluFull,
+          generatedCst: clocks.cstFull,
+          mode: isEx ? 'EXERCISE' : 'LIVE',
+          exerciseName: isEx ? state.exerciseName : null,
+          outgoingWatch: state.watchTeam,
+          fpcon: curFpcon,
+          liveFpcon: state.fpconLive,
+          activeIncidents: modeIncidents.map(i => ({
+            id: i.id, priority: i.priority, title: i.title,
+            elapsed: formatMMSS(i.elapsedSec),
+            acctPct: Math.min(100, (((i.safeOn + i.safeOff) / Math.max(1, i.targets)) * 100)).toFixed(1) + '%'
+          })),
+          unroutedNeedsAssist: activeAssist.map(c => ({ id: c.id, name: c.name, unit: c.unit, loc: c.loc, note: c.note })),
+          channelFaults: faults,
+          openQrcSteps,
+          abortsCount,
+          overridesCount,
+          recentEvents: modeLogs.slice(0, 5).map(e => ({ time: normalizeZuluDtg(e.time), cat: e.cat, op: e.op, text: normalizeZuluInText(e.text) })),
+          nextScheduled: nextSched.map(s => ({ name: s.name, when: s.when, scope: s.scope }))
+        };
+      }
+
+      function buildShiftBriefExportHtml(brief, incomingTeam) {
+        return `<!DOCTYPE html>
+<!-- Copyright (c) 2026 Christopher Brown. All rights reserved. Proprietary and confidential. -->
+<html lang="en"><head><meta charset="UTF-8"/><title>Guardmount / Shift Relief Brief — Sheppard AFB 82 TRW</title>
+<style>
+  body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; color:#0F172A; margin:24px; font-size:12px; line-height:1.45; }
+  h1 { color:#00308F; font-size:18px; margin:0 0 4px 0; }
+  h2 { font-size:13px; border-bottom:2px solid #00308F; padding-bottom:3px; margin:14px 0 6px 0; }
+  .grid { display:grid; grid-template-columns:repeat(2,1fr); gap:8px; background:#F8FAFC; border:1px solid #CBD5E1; padding:10px; border-radius:6px; }
+  table { width:100%; border-collapse:collapse; margin-top:4px; font-size:11px; }
+  th, td { border:1px solid #CBD5E1; padding:4px 6px; text-align:left; }
+  th { background:#F1F5F9; }
+  @media print { body { margin:10mm; } }
+</style></head><body>
+  <h1>82d Training Wing Command Post — Guardmount / Shift Relief Brief</h1>
+  <div>Sheppard AFB, TX · AFMAN 10-207 4.2.6 · Generated ${esc(brief.generatedZulu)} (${esc(brief.generatedCst)})</div>
+  <div class="grid" style="margin-top:10px;">
+    <div><strong>Outgoing Watch:</strong> ${esc(brief.outgoingWatch)}</div>
+    <div><strong>Incoming Watch:</strong> ${esc(incomingTeam || 'Pending Assignment')}</div>
+    <div><strong>Operational Mode:</strong> ${esc(brief.mode)}${brief.exerciseName ? ' (' + esc(brief.exerciseName) + ')' : ''}</div>
+    <div><strong>Current FPCON:</strong> ${esc(brief.fpcon)} (Live FPCON: ${esc(brief.liveFpcon)})</div>
+    <div><strong>Safety Interlock Summary:</strong> ${brief.abortsCount} Aborts · ${brief.overridesCount} Countdown Overrides</div>
+    <div><strong>Unrouted Needs Assistance:</strong> ${brief.unroutedNeedsAssist.length}</div>
+  </div>
+  <h2>1. Active Incidents (${brief.activeIncidents.length})</h2>
+  ${brief.activeIncidents.length ? `<table><thead><tr><th>ID</th><th>Prio</th><th>Title</th><th>Elapsed</th><th>Accountability</th></tr></thead><tbody>${brief.activeIncidents.map(i => `<tr><td>${esc(i.id)}</td><td>${esc(i.priority)}</td><td>${esc(i.title)}</td><td>${esc(i.elapsed)}</td><td>${esc(i.acctPct)}</td></tr>`).join('')}</tbody></table>` : '<p>None active — Standby.</p>'}
+  <h2>2. Open Accountability Gaps / Unrouted Needs Assistance (${brief.unroutedNeedsAssist.length})</h2>
+  ${brief.unroutedNeedsAssist.length ? `<ul>${brief.unroutedNeedsAssist.map(c => `<li><strong>${esc(c.name)}</strong> (${esc(c.unit)} · ${esc(c.loc)}): ${esc(c.note)}</li>`).join('')}</ul>` : '<p>0 unrouted Needs Assistance cases.</p>'}
+  <h2>3. Channel Faults &amp; Supervisory Exceptions</h2>
+  <ul>${brief.channelFaults.map(f => `<li>${esc(f)}</li>`).join('')}</ul>
+  <h2>4. Open QRC Checklist Steps</h2>
+  ${brief.openQrcSteps.length ? `<ul>${brief.openQrcSteps.map(q => `<li><strong>QRC ${esc(q.qrcId)} (${esc(q.title)})</strong> — ${q.openCount} open: ${esc(q.steps.join(' | '))}</li>`).join('')}</ul>` : '<p>No open QRC steps in current mode.</p>'}
+  <h2>5. Recent Events Log Summary (Last ${brief.recentEvents.length})</h2>
+  <table><thead><tr><th>Zulu DTG</th><th>Category</th><th>Operator</th><th>Entry</th></tr></thead><tbody>${brief.recentEvents.map(e => `<tr><td>${esc(e.time)}</td><td>${esc(e.cat)}</td><td>${esc(e.op)}</td><td>${esc(e.text)}</td></tr>`).join('')}</tbody></table>
+</body></html>`;
+      }
+
+      function openShiftHandoverModal() {
+        const brief = buildShiftReliefBrief();
+        const curFpcon = brief.fpcon;
+        openGenericModal({
+          title: 'AFMAN 10-207 (4.2.6) Shift Changeover & Guardmount Relief Brief',
+          sub: `Auto-populated ${brief.mode} Watch-Floor Relief Brief · ${brief.generatedZulu} (${brief.generatedCst})`,
+          wide: true,
+          bodyHtml: `
+            <div class="shift-brief-box" id="shift-relief-brief-card" role="region" aria-label="Auto-Populated Shift Relief Brief">
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;border-bottom:1px solid var(--border);padding-bottom:6px;">
+                <div>
+                  <strong style="color:var(--cobalt-ink);">AUTO-POPULATED GUARDMOUNT / SHIFT RELIEF BRIEF (${esc(brief.mode)})</strong>
+                  <div style="font-size:11px;color:var(--ink-muted);">Outgoing: ${esc(brief.outgoingWatch)} · FPCON: <strong>${esc(curFpcon)}</strong>${brief.mode === 'EXERCISE' ? ` (Live FPCON: ${esc(brief.liveFpcon)} isolated)` : ''}</div>
+                </div>
+                <div style="display:flex;gap:5px;">
+                  <button type="button" class="rail-mini-btn" id="btn-export-shift-brief">Export Brief (.html)</button>
+                  <button type="button" class="rail-mini-btn" id="btn-print-shift-brief">Print Brief</button>
+                </div>
+              </div>
+              <div class="shift-brief-grid">
+                <div>
+                  <strong>Active Incidents (${brief.activeIncidents.length}):</strong>
+                  ${brief.activeIncidents.length
+                    ? `<ul style="margin:3px 0 0 16px;padding:0;">${brief.activeIncidents.map(i => `<li><strong>${esc(i.priority)}</strong> ${esc(i.title)} <span class="tabular">(${esc(i.elapsed)} · ${esc(i.acctPct)})</span></li>`).join('')}</ul>`
+                    : '<div style="color:var(--ok-ink);">✓ None active (Standby)</div>'}
+                </div>
+                <div>
+                  <strong>Accountability / Needs Assistance (${brief.unroutedNeedsAssist.length} unrouted):</strong>
+                  ${brief.unroutedNeedsAssist.length
+                    ? `<ul style="margin:3px 0 0 16px;padding:0;">${brief.unroutedNeedsAssist.map(c => `<li>${esc(c.name)} (${esc(c.unit)}) — ${esc(c.loc)}</li>`).join('')}</ul>`
+                    : '<div style="color:var(--ok-ink);">✓ 0 unrouted Needs Assistance cases</div>'}
+                </div>
+                <div>
+                  <strong>Channel Faults &amp; Exceptions:</strong>
+                  <ul style="margin:3px 0 0 16px;padding:0;">${brief.channelFaults.map(f => `<li>${esc(f)}</li>`).join('')}</ul>
+                </div>
+                <div>
+                  <strong>Open QRC Steps (${brief.openQrcSteps.reduce((a, b) => a + b.openCount, 0)}):</strong>
+                  ${brief.openQrcSteps.length
+                    ? `<ul style="margin:3px 0 0 16px;padding:0;">${brief.openQrcSteps.map(q => `<li>QRC ${esc(q.qrcId)}: ${q.openCount} open step(s)</li>`).join('')}</ul>`
+                    : '<div style="color:var(--ok-ink);">✓ No open QRC steps</div>'}
+                </div>
+              </div>
+              <div style="border-top:1px solid var(--border);padding-top:5px;">
+                <strong>Recent Events Log (${brief.recentEvents.length} shown · ${brief.abortsCount} Aborts · ${brief.overridesCount} Overrides):</strong>
+                <div style="max-height:76px;overflow-y:auto;margin-top:3px;display:flex;flex-direction:column;gap:2px;">
+                  ${brief.recentEvents.map(e => `<div class="tabular" style="font-size:10.5px;"><strong>${esc(e.time)}</strong> [${esc(e.cat)}] ${esc(e.text.slice(0, 110))}${e.text.length > 110 ? '…' : ''}</div>`).join('')}
+                </div>
+              </div>
+            </div>
+
+            <div style="display:flex;flex-direction:column;gap:5px;">
+              <label class="checklist-item"><input type="checkbox" class="ho-chk" checked /><span>1. Verified ${esc(brief.mode)} FPCON (${esc(curFpcon)}), active alerts (${brief.activeIncidents.length}), and inbound CAP feeds.</span></label>
+              <label class="checklist-item"><input type="checkbox" class="ho-chk" checked /><span>2. Verified Giant Voice (${state.simulatedFault ? '11/12 — Pole 9 Fault' : '12/12'}), Signage (46/46), and Desktop Agent heartbeat.</span></label>
+              <label class="checklist-item"><input type="checkbox" class="ho-chk" /><span>3. Briefed open QRC steps, 14 SMS opt-outs, unrouted Needs Assistance (${brief.unroutedNeedsAssist.length}), and Supervisor Log Review.</span></label>
+              <label class="checklist-item"><input type="checkbox" class="ho-chk" /><span>4. Verified CAC authentication for incoming 2-controller watch team.</span></label>
+            </div>
+            <div class="field-item"><label for="incoming-team">Incoming Watch Team</label><input id="incoming-team" class="field-input" value="Shift C · TSgt J. Reyes (EAC) + SrA L. Patel" /></div>
+          `,
+          footHtml: `<button type="button" class="btn-std" data-close-modal="modal-generic">Cancel</button><button type="button" class="btn-custom-alert" id="btn-complete-handover">Log Shift Handover &amp; Attach Brief (Zulu)</button>`
+        });
+        document.getElementById('btn-export-shift-brief').addEventListener('click', () => {
+          const incoming = document.getElementById('incoming-team').value.trim();
+          const html = buildShiftBriefExportHtml(brief, incoming);
+          triggerDownloadFile('sheppard-shift-relief-brief.html', html, 'text/html;charset=utf-8');
+          showToast('Exported Guardmount / Shift Relief Brief (.html).', 'ok');
+        });
+        document.getElementById('btn-print-shift-brief').addEventListener('click', () => {
+          const incoming = document.getElementById('incoming-team').value.trim();
+          const html = buildShiftBriefExportHtml(brief, incoming);
+          try {
+            const iframe = document.createElement('iframe');
+            iframe.style.position = 'fixed'; iframe.style.width = '0'; iframe.style.height = '0'; iframe.style.border = '0';
+            document.body.appendChild(iframe);
+            iframe.srcdoc = html;
+            iframe.onload = () => {
+              try { iframe.contentWindow.focus(); iframe.contentWindow.print(); } catch (_) {}
+              setTimeout(() => iframe.remove(), 1200);
+            };
+          } catch (_) {
+            triggerDownloadFile('sheppard-shift-relief-brief.html', html, 'text/html;charset=utf-8');
+          }
+          showToast('Opened Shift Relief Brief print view.', 'ok');
         });
         document.getElementById('btn-complete-handover').addEventListener('click', () => {
           if (![...document.querySelectorAll('.ho-chk')].every(c => c.checked)) { showToast('Complete all 4 handover items first.', 'warn'); return; }
@@ -7732,11 +9360,12 @@
             status: 'Awaiting CP Chief review',
             reviewedBy: null,
             reviewedAt: null,
-            remark: ''
+            remark: '',
+            reliefBrief: brief
           });
-          addZuluLog('HANDOVER', `Completed AFMAN 10-207 4.2.6 Shift Changeover. Incoming watch: ${state.watchTeam}.`);
+          addZuluLog('HANDOVER', `Completed AFMAN 10-207 4.2.6 Shift Changeover (${brief.mode} FPCON ${brief.fpcon}; ${brief.activeIncidents.length} active; ${brief.unroutedNeedsAssist.length} unrouted assist). Incoming watch: ${state.watchTeam}.`);
           persistOperationalState();
-          showToast(`Shift handover logged — ${state.watchTeam}.`, 'ok');
+          showToast(`Shift handover & relief brief attached — ${state.watchTeam}.`, 'ok');
           closeModal('modal-generic'); renderAll();
         });
       }
@@ -9342,7 +10971,8 @@
         const sOn = isUccSlice ? 682 : inc.safeOn;
         const sOff = isUccSlice ? 188 : inc.safeOff;
         const sUnack = Math.max(0, denom - sOn - sOff);
-        const scopedCases = isUccSlice ? state.needsAssistCases.filter(c => c.unit.includes(r.unit)) : state.needsAssistCases;
+        const activeCasesForMode = getActiveNeedsAssistCases();
+        const scopedCases = isUccSlice ? activeCasesForMode.filter(c => c.unit.includes(r.unit)) : activeCasesForMode;
         const unrouted = scopedCases.filter(c => !c.routed).length;
         const totalAcct = sOn + sOff;
         const pct = ((totalAcct / Math.max(1, denom)) * 100).toFixed(1);
@@ -9369,6 +10999,7 @@
               <select id="acct-gaoi-sel" class="field-select" style="width:165px;height:28px;">
                 ${['Base Perimeter', '50-Mile North Texas GAOI', '100-Mile Commuter Ring'].map(g => `<option ${state.acctGaoI === g ? 'selected' : ''}>${g}</option>`).join('')}
               </select>
+              <button type="button" class="btn-std" id="btn-mobile-sync-handoff">Mobile Sync / Handoff</button>
               <button type="button" class="btn-std" id="btn-acct-metrics">Commander Metrics (Non-PII)</button>
               ${canCurrentRoleSend() ? `<button type="button" class="btn-std" id="btn-acct-suspend">${state.acctSuspended ? 'Resume Reporting' : 'Suspend Reporting'}</button>` : ''}
               ${canCurrentRoleSend() ? `<button type="button" class="btn-std" id="btn-acct-escalate">Escalate Unacknowledged</button>` : ''}
@@ -9489,6 +11120,8 @@
         `;
 
         document.getElementById('acct-gaoi-sel').addEventListener('change', e => { state.acctGaoI = e.target.value; showToast(`GAOI updated to ${state.acctGaoI}.`, ''); VIEW_RENDERERS['accountability'](); });
+        const bSyncMob = document.getElementById('btn-mobile-sync-handoff');
+        if (bSyncMob) bSyncMob.addEventListener('click', openMobileSyncHandoffModal);
         document.getElementById('btn-acct-metrics').addEventListener('click', () => {
           openGenericModal({
             title: 'Commander Accountability Metrics (Non-PII)', sub: 'Safe for Wing briefing slides & higher-HQ summaries · Zero PII',
@@ -9673,7 +11306,12 @@
                       <td>${esc(sh.author)}</td>
                       <td><span class="pill pill-ok">Shift Changeover Completed</span></td>
                       <td><span class="pill ${sh.reviewedBy ? 'pill-ok' : 'pill-warn'}">${esc(sh.status)}${sh.reviewedBy ? ` · ${esc(sh.reviewedBy)} (${esc(normalizeZuluDtg(sh.reviewedAt))})` : ''}</span></td>
-                      <td>${sh.reviewedBy ? '<span style="font-size:11px;color:var(--ink-muted);">🔒 Locked</span>' : (canShiftReview ? `<button type="button" class="rail-mini-btn" data-shift-rev="${sh.id}">Review / Initial Log</button>` : '<span style="font-size:11px;color:var(--ink-muted);">CP Chief / SU Only</span>')}</td>
+                      <td>
+                        <div style="display:flex;gap:4px;flex-wrap:wrap;align-items:center;">
+                          ${sh.reliefBrief ? `<button type="button" class="rail-mini-btn" data-shift-brief="${esc(sh.id)}">View Brief</button>` : ''}
+                          ${sh.reviewedBy ? '<span style="font-size:11px;color:var(--ink-muted);">🔒 Locked</span>' : (canShiftReview ? `<button type="button" class="rail-mini-btn" data-shift-rev="${sh.id}">Review / Initial Log</button>` : '<span style="font-size:11px;color:var(--ink-muted);">CP Chief / SU Only</span>')}
+                        </div>
+                      </td>
                     </tr>
                   `).join('')}
                 </tbody>
@@ -9745,6 +11383,24 @@
             entry.amendments.push({ time: getNowClocks().zuluFull, op: r.name, note });
             persistOperationalState();
             closeModal('modal-generic'); VIEW_RENDERERS['events'](); showToast('Immutable amendment appended.', 'ok');
+          });
+        }));
+        el.querySelectorAll('[data-shift-brief]').forEach(b => b.addEventListener('click', () => {
+          const sh = state.shiftsList.find(x => x.id === b.getAttribute('data-shift-brief'));
+          if (!sh || !sh.reliefBrief) return;
+          const html = buildShiftBriefExportHtml(sh.reliefBrief, sh.author);
+          openGenericModal({
+            title: `Guardmount / Shift Relief Brief — ${sh.name}`,
+            sub: `Attached Snapshot · ${sh.reliefBrief.mode} · FPCON ${sh.reliefBrief.fpcon} · Generated ${sh.reliefBrief.generatedZulu}`,
+            wide: true,
+            bodyHtml: `<iframe id="shift-brief-view-frame" title="Shift Relief Brief Snapshot" style="width:100%;height:340px;border:1px solid var(--border-strong);border-radius:6px;background:#fff;"></iframe>`,
+            footHtml: `<button type="button" class="btn-std" id="btn-sb-dl">Download Brief (.html)</button><button type="button" class="btn-custom-alert" data-close-modal="modal-generic">Close</button>`
+          });
+          const fr = document.getElementById('shift-brief-view-frame');
+          if (fr) fr.srcdoc = html;
+          document.getElementById('btn-sb-dl').addEventListener('click', () => {
+            triggerDownloadFile(`sheppard-shift-brief-${sh.id}.html`, html, 'text/html;charset=utf-8');
+            showToast('Downloaded attached Shift Relief Brief.', 'ok');
           });
         }));
         el.querySelectorAll('[data-shift-rev]').forEach(b => b.addEventListener('click', () => {
@@ -10573,11 +12229,13 @@
                       const cstSent = a.sentCst || zuluToCstFull(zSent);
                       const delPct = a.targets > 0 ? ((a.delivered / a.targets) * 100).toFixed(1) : '0.0';
                       const stats = a.channelStats || buildChannelStats(a.channels, a.targets, a.delivered, a.safe);
+                      const rdsCls = classifyRecordRetention(a);
+                      const holdObj = isRecordOnLegalHold(a.id);
                       return `
-                      <tr data-hist-row-mode="${esc(a.mode)}">
+                      <tr data-hist-row-mode="${esc(a.mode)}" data-hist-id="${esc(a.id)}">
                         <td>
                           <strong>${esc(a.title)}</strong>
-                          <div class="tabular" style="font-size:10.5px;color:var(--ink-muted);">${esc(a.id)} · ${esc(a.priority)}${a.countdown_override ? ' · <span class="override-badge">[OVERRIDE: Countdown Bypassed]</span>' : ''}</div>
+                          <div class="tabular" style="font-size:10.5px;color:var(--ink-muted);">${esc(a.id)} · ${esc(a.priority)} · <span class="pill" style="font-size:10px;padding:0 5px;">${esc(rdsCls.recordClass)}: ${esc(rdsCls.retentionLabel)}</span>${holdObj ? ` <span class="rds-hold-badge">🔒 LEGAL HOLD (${esc(holdObj.caseRef)})</span>` : ''}${a.countdown_override ? ' · <span class="override-badge">[OVERRIDE: Countdown Bypassed]</span>' : ''}</div>
                           <div class="ch-stat-strip">
                             ${stats.map(cs => `<span class="ch-stat-pill">${esc(cs.ch)}: <strong>${cs.delPct}%</strong> del${cs.ackPct != null ? ` · <strong>${cs.ackPct}%</strong> ack` : ''}</span>`).join('')}
                           </div>
@@ -10647,14 +12305,16 @@
         document.getElementById('hist-mict-bundle').addEventListener('click', openMictBundleModal);
         document.getElementById('hist-export-csv').addEventListener('click', () => {
           const rowsToExport = (state.historyTab === 'all' || state.historyTab === 'sent' || state.historyTab === 'archived') ? filtered : state.historyAlerts;
-          const csv = 'ID,Title,Mode,Priority,Author,Sent_Zulu,Sent_CST,Targets,Delivered,Delivery_Rate_Pct,Ack_Safe,Ack_Rate_Pct,Needs_Assist,Unack,Countdown_Override,Outcome,Channel_Delivery_Ack_Breakdown\n' + rowsToExport.map(a => {
+          const csv = 'ID,Title,Mode,Priority,Author,Sent_Zulu,Sent_CST,Targets,Delivered,Delivery_Rate_Pct,Ack_Safe,Ack_Rate_Pct,Needs_Assist,Unack,Countdown_Override,Retention_Class,Retention_Period,Legal_Hold,Outcome,Channel_Delivery_Ack_Breakdown\n' + rowsToExport.map(a => {
             const zSent = normalizeZuluDtg(a.sent);
             const cstSent = a.sentCst || zuluToCstFull(zSent);
             const delPct = a.targets > 0 ? ((a.delivered / a.targets) * 100).toFixed(1) : '0.0';
             const ackPct = a.targets > 0 ? ((a.safe / a.targets) * 100).toFixed(1) : '0.0';
             const stats = a.channelStats || buildChannelStats(a.channels, a.targets, a.delivered, a.safe);
+            const rdsCls = classifyRecordRetention(a);
+            const holdObj = isRecordOnLegalHold(a.id);
             const chBreakdown = stats.map(cs => `${cs.ch}:${cs.delPct}%del${cs.ackPct != null ? '/' + cs.ackPct + '%ack' : ''}`).join(' | ');
-            return `"${a.id}","${a.title.replace(/"/g, '""')}","${a.mode}","${a.priority}","${a.author}","${zSent}","${cstSent}",${a.targets},${a.delivered},${delPct},${a.safe},${ackPct},${a.assist},${a.unack},${a.countdown_override ? 'true' : 'false'},"${a.outcome.replace(/"/g, '""')}","${chBreakdown}"`;
+            return `"${a.id}","${a.title.replace(/"/g, '""')}","${a.mode}","${a.priority}","${a.author}","${zSent}","${cstSent}",${a.targets},${a.delivered},${delPct},${a.safe},${ackPct},${a.assist},${a.unack},${a.countdown_override ? 'true' : 'false'},"${rdsCls.recordClass}","${rdsCls.retentionLabel}","${holdObj ? 'HOLD: ' + holdObj.caseRef : 'None'}","${a.outcome.replace(/"/g, '""')}","${chBreakdown}"`;
           }).join('\n');
           triggerDownloadFile(`sheppard-alert-history${modeFilter !== 'all' ? '-' + modeFilter.toLowerCase() : ''}.csv`, csv, 'text/csv');
           showToast(`Exported Alert History CSV (${rowsToExport.length} rows · Zulu + CST + per-channel stats).`, 'ok');
@@ -10707,9 +12367,12 @@
             `,
             footHtml: `
               <button type="button" class="btn-std" id="btn-drawer-done">Close</button>
+              ${(!getRoleObj().readOnly && getRoleObj().key !== 'ucc') ? `<button type="button" class="btn-std" id="btn-drawer-legal-hold">${isRecordOnLegalHold(a.id) ? '🔒 Release Legal Hold' : '🔒 Place Legal Hold'}</button>` : ''}
               ${a.status !== 'Archived' && canCurrentRoleSend() ? `<button type="button" class="btn-custom-alert" id="btn-drawer-closeout">Close Out Alert…</button>` : '<span class="pill pill-ok">Archived</span>'}
             `
           });
+          const lhBtn = document.getElementById('btn-drawer-legal-hold');
+          if (lhBtn) lhBtn.addEventListener('click', () => { closeDetailDrawer(); openLegalHoldModal(a.id, a.title); });
           const co = document.getElementById('btn-drawer-closeout');
           if (co) co.addEventListener('click', () => {
             closeDetailDrawer();
@@ -11058,6 +12721,7 @@
             lp.byodDefaultMode = newByod;
             lp.byodAllowUserOptIn = newOptIn;
             lp.retentionDays = newRet;
+            if (state.retentionPolicy) state.retentionPolicy.gpsPinsDays = newRet;
             lp.lastUpdatedBy = `${r.name} (${r.short})`;
             lp.lastUpdatedZulu = clocks.zuluFull;
             lp.lastUpdatedCst = clocks.cstFull;
@@ -11194,6 +12858,73 @@
               </div>
             </div>
           </div>
+
+          <!-- TIER 2 #8: CLASS-BASED AF RDS RETENTION & LEGAL HOLD ENGINE -->
+          <div class="card" id="af-rds-retention-card" style="margin-top:8px;">
+            <div class="card-head">
+              <div>
+                <h2 class="card-title">AF RDS Class-Based Records Retention &amp; Legal Hold (DAFI 90-201)</h2>
+                <span class="page-sub">Time- and class-based Air Force Records Disposition Schedules · Legal-hold locks prevent deletion, purge, or storage eviction</span>
+              </div>
+              <div style="display:flex;gap:6px;align-items:center;">
+                <span class="pill pill-cobalt">${Object.keys(state.legalHolds || {}).length} Active Legal Hold(s)</span>
+                <button type="button" class="btn-custom-alert" id="btn-save-rds-policy" ${getRoleObj().readOnly || getRoleObj().key === 'ucc' ? 'disabled' : ''}>Save AF RDS Policy</button>
+              </div>
+            </div>
+            <div class="fields-grid">
+              <div class="field-item">
+                <label for="rds-live-years">Live Life-Safety (P1) Retention (AF RDS T 10-02 R 01)</label>
+                <select id="rds-live-years" class="field-select" ${getRoleObj().readOnly || getRoleObj().key === 'ucc' ? 'disabled' : ''}>
+                  ${[3, 4, 5].map(y => `<option value="${y}" ${(state.retentionPolicy && state.retentionPolicy.liveLifeSafetyYears === y) ? 'selected' : ''}>${y} Years</option>`).join('')}
+                </select>
+              </div>
+              <div class="field-item">
+                <label for="rds-routine-years">Routine / Weekly Test Retention (AF RDS T 10-02 R 02)</label>
+                <select id="rds-routine-years" class="field-select" ${getRoleObj().readOnly || getRoleObj().key === 'ucc' ? 'disabled' : ''}>
+                  ${[1, 2, 3].map(y => `<option value="${y}" ${(state.retentionPolicy && state.retentionPolicy.routineTestYears === y) ? 'selected' : ''}>${y} Year${y === 1 ? '' : 's'}</option>`).join('')}
+                </select>
+              </div>
+              <div class="field-item">
+                <label for="rds-ex-days">Exercise AAR Retention (AF RDS T 10-02 R 04)</label>
+                <select id="rds-ex-days" class="field-select" ${getRoleObj().readOnly || getRoleObj().key === 'ucc' ? 'disabled' : ''}>
+                  ${[90, 180, 365].map(d => `<option value="${d}" ${(state.retentionPolicy && state.retentionPolicy.exerciseAarDays === d) ? 'selected' : ''}>${d} Days</option>`).join('')}
+                </select>
+              </div>
+              <div class="field-item">
+                <label for="rds-gps-days">GPS Coordinate Pins (Location Policy Sync · 7–90d)</label>
+                <select id="rds-gps-days" class="field-select" ${getRoleObj().readOnly || getRoleObj().key === 'ucc' ? 'disabled' : ''}>
+                  ${[7, 14, 30, 60, 90].map(d => `<option value="${d}" ${((state.retentionPolicy && state.retentionPolicy.gpsPinsDays) || (state.locationPolicy && state.locationPolicy.retentionDays) || 30) === d ? 'selected' : ''}>${d} Days</option>`).join('')}
+                </select>
+              </div>
+            </div>
+            <div style="font-size:11px;color:var(--ink-muted);">Last policy update: <strong>${esc((state.retentionPolicy && state.retentionPolicy.lastUpdatedBy) || 'MSgt R. Alvarez')}</strong> (${esc((state.retentionPolicy && state.retentionPolicy.lastUpdatedZulu) || '21 Dec 2026 1420Z')})</div>
+            <div class="tbl-wrap" style="margin-top:4px;">
+              <table class="data-tbl">
+                <thead><tr><th>Record ID &amp; Title</th><th>AF RDS Class</th><th>Retention Rule</th><th>Legal Hold Status</th><th>Governance Actions</th></tr></thead>
+                <tbody>
+                  ${state.historyAlerts.slice(0, 8).map(a => {
+                    const cls = classifyRecordRetention(a);
+                    const hold = isRecordOnLegalHold(a.id);
+                    const ro = getRoleObj().readOnly || getRoleObj().key === 'ucc';
+                    return `
+                      <tr data-rds-row="${esc(a.id)}">
+                        <td><strong>${esc(a.title)}</strong><div class="tabular" style="font-size:10.5px;color:var(--ink-muted);">${esc(a.id)} · ${esc(a.mode)}</div></td>
+                        <td><span class="pill">${esc(cls.recordClass)}</span></td>
+                        <td class="tabular" style="font-size:11px;">${esc(cls.retentionLabel)}</td>
+                        <td>${hold ? `<span class="rds-hold-badge">🔒 LEGAL HOLD (${esc(hold.caseRef)})</span>` : '<span class="pill pill-ok">Standard Disposition</span>'}</td>
+                        <td>
+                          <div style="display:flex;gap:4px;flex-wrap:wrap;">
+                            <button type="button" class="rail-mini-btn" data-toggle-hold="${esc(a.id)}" ${ro ? 'disabled' : ''}>${hold ? 'Release Hold' : 'Place Legal Hold'}</button>
+                            <button type="button" class="rail-mini-btn" data-attempt-purge="${esc(a.id)}" ${ro ? 'disabled' : ''}>Purge Record</button>
+                          </div>
+                        </td>
+                      </tr>
+                    `;
+                  }).join('')}
+                </tbody>
+              </table>
+            </div>
+          </div>
         `;
         document.getElementById('set-tpi-default').addEventListener('change', e => { state.tpiDefault = e.target.checked; showToast(`TPI default set to ${state.tpiDefault ? 'ON' : 'OFF'}.`, ''); });
         document.getElementById('set-asvs').addEventListener('change', e => { S.asvsL2 = e.target.checked; });
@@ -11230,6 +12961,35 @@
           });
         });
         document.getElementById('set-go-gis').addEventListener('click', () => navigateTo('gis'));
+        const saveRdsBtn = document.getElementById('btn-save-rds-policy');
+        if (saveRdsBtn) saveRdsBtn.addEventListener('click', () => {
+          const r = getRoleObj();
+          if (r.readOnly || r.key === 'ucc') return denyCapability('Modify AF RDS Retention Policy');
+          const clocks = getNowClocks();
+          const liveY = Number(document.getElementById('rds-live-years').value);
+          const routY = Number(document.getElementById('rds-routine-years').value);
+          const exD = Number(document.getElementById('rds-ex-days').value);
+          const gpsD = Number(document.getElementById('rds-gps-days').value);
+          state.retentionPolicy = {
+            liveLifeSafetyYears: liveY, routineTestYears: routY, exerciseAarDays: exD, gpsPinsDays: gpsD,
+            lastUpdatedBy: `${r.name} (${r.short})`, lastUpdatedZulu: clocks.zuluFull, lastUpdatedCst: clocks.cstFull
+          };
+          if (state.locationPolicy) state.locationPolicy.retentionDays = gpsD;
+          const detail = `Updated AF RDS Retention Policy: Live Life-Safety=${liveY}y, Routine/Test=${routY}y, Exercise AAR=${exD}d, GPS Pins=${gpsD}d.`;
+          addPermAudit('Retention Policy Updated', detail);
+          addZuluLog('Records Retention', detail);
+          persistOperationalState();
+          VIEW_RENDERERS['admin-settings']();
+          showToast('AF RDS class-based retention policy saved and audited.', 'ok');
+        });
+        el.querySelectorAll('[data-toggle-hold]').forEach(b => b.addEventListener('click', () => {
+          const id = b.getAttribute('data-toggle-hold');
+          const rec = state.historyAlerts.find(a => a.id === id);
+          openLegalHoldModal(id, rec ? rec.title : id);
+        }));
+        el.querySelectorAll('[data-attempt-purge]').forEach(b => b.addEventListener('click', () => {
+          attemptDeleteOrPurgeRecord(b.getAttribute('data-attempt-purge'));
+        }));
       };
 
       /* --- 14. ADMIN · LICENSES (Seat Pools & Entitlements — ZERO pricing / dollar figures) --- */
@@ -11532,7 +13292,8 @@
                   <tbody>
                     <tr><td><strong>Local DDIL Survivability Node</strong></td><td>Base LAN</td><td><span class="pill pill-ok">● Operational (Active)</span></td><td class="tabular">1335Z</td><td><button type="button" class="rail-mini-btn" id="mon-ping-ddil">Verify Heartbeat</button></td></tr>
                     <tr><td><strong>Cloud Relay &amp; Mobile Push</strong></td><td>External WAN</td><td><span class="pill ${state.ddilDegraded ? 'pill-warn' : 'pill-ok'}">${state.ddilDegraded ? '◆ WAN Severed (Failover)' : '● Connected (18 ms)'}</span></td><td class="tabular">1335Z</td><td><button type="button" class="rail-mini-btn" id="mon-toggle-wan">${state.ddilDegraded ? 'Reconnect WAN' : 'Simulate WAN Cut'}</button></td></tr>
-                    <tr><td><strong>Giant Voice HPSA Array (12 Zones)</strong></td><td>Base LAN</td><td><span class="pill ${state.simulatedFault ? 'pill-crit' : 'pill-ok'}">${state.simulatedFault ? '▲ 11/12 (Pole 9 Fault)' : '● 12/12 Nominal'}</span></td><td class="tabular">1334Z</td><td><button type="button" class="rail-mini-btn" id="mon-toggle-pole">${state.simulatedFault ? 'Clear Fault' : 'Simulate Pole Fault'}</button></td></tr>
+                    <tr><td><strong>Giant Voice HPSA Array (12 Zones)</strong></td><td>Base LAN</td><td><span class="pill ${state.simulatedFault ? 'pill-crit' : 'pill-ok'}">${state.simulatedFault ? '▲ 11/12 (Pole 9 Fault)' : '● 12/12 Nominal'}</span>${state.compensatedFaults && state.compensatedFaults['gv-pole9'] ? ` <span class="pill pill-ok">✓ Compensated ${esc(state.compensatedFaults['gv-pole9'].atZulu)}</span>` : ''}</td><td class="tabular">1334Z</td><td><div style="display:flex;gap:4px;flex-wrap:wrap;">${state.simulatedFault && !getRoleObj().readOnly ? '<button type="button" class="btn-compensate" style="padding:2px 7px;font-size:11px;" data-compensate-fault="gv-pole9">Compensate Sector</button>' : ''}<button type="button" class="rail-mini-btn" id="mon-toggle-pole">${state.simulatedFault ? 'Clear Fault' : 'Simulate Pole Fault'}</button></div></td></tr>
+                    <tr><td><strong>Two-Way SMS Gateway (Carrier STOP Opt-Outs)</strong></td><td>External WAN</td><td><span class="pill pill-warn">◆ 14 Recipients Opted Out (STOP)</span>${state.compensatedFaults && state.compensatedFaults['sms-stop'] ? ` <span class="pill pill-ok">✓ Compensated ${esc(state.compensatedFaults['sms-stop'].atZulu)}</span>` : ''}</td><td class="tabular">1315Z</td><td>${!getRoleObj().readOnly ? '<button type="button" class="btn-compensate" style="padding:2px 7px;font-size:11px;" data-compensate-fault="sms-stop">Resend Over Healthy Channels</button>' : '<span style="font-size:11px;color:var(--ink-muted);">Read-Only</span>'}</td></tr>
                     <tr><td><strong>IPAWS-OPEN / NWS CAP v1.2 Ingest</strong></td><td>External WAN</td><td><span class="pill pill-ok">● Polling (30s)</span></td><td class="tabular">1335Z</td><td><button type="button" class="rail-mini-btn" id="mon-test-cap">Test Ingest</button></td></tr>
                   </tbody>
                 </table>
@@ -11604,7 +13365,8 @@
         document.getElementById('mon-test-ingest').addEventListener('click', () => showToast('CAP v1.2 XML ingest verified.', 'ok'));
         document.getElementById('mon-failover').addEventListener('click', openFailoverModal);
         const tw = document.getElementById('mon-toggle-wan'); if (tw) tw.addEventListener('click', openFailoverModal);
-        const tp = document.getElementById('mon-toggle-pole'); if (tp) tp.addEventListener('click', () => { state.simulatedFault = !state.simulatedFault; renderAll(); showToast(state.simulatedFault ? 'Simulated Giant Voice Pole 9 fault (promoted to Tier 1).' : 'Pole 9 fault cleared.', state.simulatedFault ? 'warn' : 'ok'); });
+        const tp = document.getElementById('mon-toggle-pole'); if (tp) tp.addEventListener('click', () => { state.simulatedFault = !state.simulatedFault; if (!state.simulatedFault) delete state.compensatedFaults['gv-pole9']; renderAll(); showToast(state.simulatedFault ? 'Simulated Giant Voice Pole 9 fault (promoted to Tier 1).' : 'Pole 9 fault cleared.', state.simulatedFault ? 'warn' : 'ok'); });
+        el.querySelectorAll('[data-compensate-fault]').forEach(b => b.addEventListener('click', () => openCompensatingResendModal(b.getAttribute('data-compensate-fault'))));
         const tc = document.getElementById('mon-test-cap'); if (tc) tc.addEventListener('click', () => showToast('CAP v1.2 XML parser verified.', 'ok'));
         const pd = document.getElementById('mon-ping-ddil'); if (pd) pd.addEventListener('click', () => showToast('Local DDIL Node heartbeat: 2 ms RTT.', 'ok'));
         const dm = document.getElementById('mon-dl-mib'); if (dm) dm.addEventListener('click', () => { triggerDownloadFile('PING-ALERT-82TRW-MIB.txt', 'PING-ALERT-MIB DEFINITIONS ::= BEGIN\n-- Sheppard AFB 82 TRW EMNS MIB\nEND\n'); showToast('Downloaded SNMP MIB file.', 'ok'); });
@@ -12162,9 +13924,35 @@
           const g1h = document.querySelector(`[data-gate-1hr="${CSS.escape(inc.id)}"]`);
           if (g1h) g1h.textContent = `○ 1h: ${formatMMSS(Math.max(0, 3600 - inc.elapsedSec))}`;
           const bCcir = document.querySelector(`[data-log-ccir="${CSS.escape(inc.id)}"]`);
-          if (bCcir && !inc.ccirNotified) bCcir.textContent = `⏱ CCIR: ${formatMMSS(inc.ccirRemainSec)}`;
+          if (bCcir && !inc.ccirNotified) {
+            bCcir.textContent = inc.ccirRemainSec <= 0 ? '▲ CCIR: OVERDUE' : `⏱ CCIR: ${formatMMSS(inc.ccirRemainSec)}`;
+            bCcir.classList.toggle('crit', inc.ccirRemainSec <= 0);
+            bCcir.classList.toggle('warn', inc.ccirRemainSec > 0);
+          }
           const bOprep = document.querySelector(`[data-log-oprep="${CSS.escape(inc.id)}"]`);
-          if (bOprep && !inc.oprepNotified) bOprep.textContent = `⏱ OPREP-3: ${formatMMSS(inc.oprepRemainSec)}`;
+          if (bOprep && !inc.oprepNotified) {
+            bOprep.textContent = inc.oprepRemainSec <= 0 ? '▲ OPREP-3: OVERDUE' : `⏱ OPREP-3: ${formatMMSS(inc.oprepRemainSec)}`;
+            bOprep.classList.toggle('crit', inc.oprepRemainSec <= 0);
+            bOprep.classList.toggle('warn', inc.oprepRemainSec > 0 && inc.oprepRemainSec <= 300);
+          }
+          if (activeWizardContext && activeWizardContext.incidentId === inc.id) {
+            const wizCd = document.getElementById('oprep-wizard-countdown');
+            const wizBanner = document.getElementById('oprep-deadline-banner');
+            const wizLbl = document.getElementById('oprep-deadline-label');
+            const rem = activeWizardContext.kind === 'OPREP-3' ? inc.oprepRemainSec : inc.ccirRemainSec;
+            if (wizCd) wizCd.textContent = rem <= 0 ? 'OVERDUE' : formatMMSS(rem);
+            if (wizBanner && wizLbl) {
+              const st = rem <= 0 ? 'overdue' : (rem <= 300 ? 'low' : 'normal');
+              wizBanner.setAttribute('data-deadline-state', st);
+              if (st === 'overdue') {
+                wizBanner.style.borderColor = 'var(--crit-accent)'; wizBanner.style.background = 'var(--crit-bg)'; wizBanner.style.color = 'var(--crit-ink)';
+                wizLbl.textContent = `▲ ${activeWizardContext.kind} HARD DEADLINE OVERDUE`;
+              } else if (st === 'low') {
+                wizBanner.style.borderColor = 'var(--warn-accent)'; wizBanner.style.background = 'var(--warn-bg)'; wizBanner.style.color = 'var(--warn-ink)';
+                wizLbl.textContent = `⚠ ${activeWizardContext.kind} DEADLINE ESCALATION (<5 MIN REMAINING)`;
+              }
+            }
+          }
         });
         if (state.demoState === 'cap' && !state.capDismissed && state.capExpiresSec > 0) {
           state.capExpiresSec -= 1;
@@ -12366,8 +14154,34 @@
         document.getElementById('btn-sync-status').addEventListener('click', openFailoverModal);
         document.getElementById('btn-custom-alert').addEventListener('click', () => navigateTo('composer'));
 
-        // Keyboard shortcuts: "/" QRC search, "F" GIS Full-Screen Projection, "Esc" modal/projection/composer exit
+        // Keyboard shortcuts: Tab Focus-Trap inside modals/drawers, "/" QRC search, "F" GIS Full-Screen Projection, "Esc" modal/projection/composer exit
         document.addEventListener('keydown', (e) => {
+          if (e.key === 'Tab') {
+            const topDialog = getTopOpenDialog();
+            if (topDialog) {
+              const focusables = getFocusableElements(topDialog);
+              if (focusables.length === 0) { e.preventDefault(); return; }
+              const first = focusables[0];
+              const last = focusables[focusables.length - 1];
+              const active = document.activeElement;
+              if (!topDialog.contains(active)) {
+                e.preventDefault();
+                (e.shiftKey ? last : first).focus();
+                return;
+              }
+              if (e.shiftKey && active === first) {
+                e.preventDefault();
+                last.focus();
+                return;
+              }
+              if (!e.shiftKey && active === last) {
+                e.preventDefault();
+                first.focus();
+                return;
+              }
+              return;
+            }
+          }
           const tag = (e.target && e.target.tagName) ? e.target.tagName.toLowerCase() : '';
           const inField = (tag === 'input' || tag === 'textarea' || tag === 'select' || (e.target && e.target.isContentEditable));
           if (e.key === '/' && state.currentView === 'home' && !inField) {
@@ -12509,6 +14323,8 @@
       ensureInitialHashChains();
 
       setTheme('light');
+      installDialogFocusObserver();
+      initConsoleSyncBus();
       bindGlobalEvents();
       applyRoleView(state.activeRole, { skipAudit: true });
       tickClocks();
