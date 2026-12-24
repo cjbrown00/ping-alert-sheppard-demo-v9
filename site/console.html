@@ -613,6 +613,46 @@
       gap: 18px;
       flex-wrap: wrap;
     }
+    .mobile-reg-code-box {
+      margin-top: 12px;
+      padding: 10px 12px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--cobalt-border);
+      background: var(--bg-card-elev);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .mobile-reg-code-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .mobile-reg-code-display {
+      font-family: var(--font-mono);
+      font-size: 18px;
+      font-weight: 800;
+      letter-spacing: 0.03em;
+      color: var(--ink-primary);
+      line-height: 1.25;
+    }
+    .mobile-reg-code-val {
+      color: var(--cobalt-ink);
+      letter-spacing: 0.14em;
+    }
+    .mobile-reg-code-actions {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .mobile-reg-code-note {
+      font-size: 11.5px;
+      color: var(--ink-secondary);
+      line-height: 1.4;
+    }
 
     .app-shell.sidebar-collapsed .brand-text,
     .app-shell.sidebar-collapsed .nav-group-label,
@@ -3780,8 +3820,11 @@
                 </select>
               </div>
               <div class="field-item full">
-                <label>14. Two-Person Integrity (TPI) Watch Verification (OFF by default)</label>
-                <label class="chk-pill" style="width:fit-content;"><input type="checkbox" id="ef-tpi" /><span>Attach Senior Controller Co-Sign (SSgt K. Brooks · CAC Verified)</span></label>
+                <label for="ef-tpi-approver">14. Two-Person Integrity (TPI) Watch Verification (OFF by default)</label>
+                <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+                  <label class="chk-pill" style="width:fit-content;"><input type="checkbox" id="ef-tpi" /><span>Attach Senior Controller Co-Sign</span></label>
+                  <select id="ef-tpi-approver" class="field-select" style="min-width:240px;flex:1;" aria-label="TPI Approver"></select>
+                </div>
               </div>
             </div>
           </div>
@@ -4042,7 +4085,7 @@
 
   <!-- MODAL 4: INSTALL MOBILE WEB APP (SCANNABLE QR CODE) -->
   <div class="modal-backdrop" id="install-mobile-app-modal" role="dialog" aria-modal="true" aria-labelledby="install-mobile-modal-title">
-    <div class="modal-sheet" style="max-width:560px;">
+    <div class="modal-sheet" style="max-width:580px;">
       <div class="modal-head">
         <div>
           <h3 class="modal-title" id="install-mobile-modal-title">Install Mobile Web App</h3>
@@ -4055,7 +4098,7 @@
           <div class="mobile-qr-tile" id="install-mobile-qr" data-qr-url=""></div>
           <div class="mobile-qr-meta">
             <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.05em;color:var(--ink-muted);">Mobile Web App URL</div>
-            <a class="mobile-qr-url" id="install-mobile-url-link" href="https://100.28.181.231.sslip.io/mobile/" target="_blank" rel="noopener noreferrer">https://100.28.181.231.sslip.io/mobile/</a>
+            <a class="mobile-qr-url" id="install-mobile-url-link" href="https://100.28.181.231.sslip.io/mobile/?pair=A7K9P2" target="_blank" rel="noopener noreferrer">https://100.28.181.231.sslip.io/mobile/?pair=A7K9P2</a>
             <div class="mobile-qr-note" id="install-mobile-note">Scan with iPhone or Android camera → Add to Home Screen / Install App</div>
             <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:2px;">
               <button type="button" class="btn-custom-alert" id="install-mobile-copy-btn" data-autofocus-safe>Copy Link</button>
@@ -4063,9 +4106,19 @@
             </div>
           </div>
         </div>
+        <div class="mobile-reg-code-box" id="install-mobile-code-box">
+          <div class="mobile-reg-code-row">
+            <div class="mobile-reg-code-display" id="install-mobile-reg-code">Registration Code: <span class="mobile-reg-code-val" id="install-mobile-code-val">A7K9P2</span></div>
+            <div class="mobile-reg-code-actions">
+              <button type="button" class="btn-std" id="install-mobile-copy-code-btn">Copy Code</button>
+              <span class="pill pill-ok" id="install-mobile-code-copied-badge" hidden role="status" aria-live="polite">Copied</span>
+            </div>
+          </div>
+          <div class="mobile-reg-code-note" id="install-mobile-code-note">Scanning the QR fills in this code automatically. If you open /mobile/ manually, enter this code.</div>
+        </div>
       </div>
       <div class="modal-foot">
-        <a class="btn-std" id="install-mobile-open-tab" href="https://100.28.181.231.sslip.io/mobile/" target="_blank" rel="noopener noreferrer" style="text-decoration:none;">Open Mobile Web App ↗</a>
+        <a class="btn-std" id="install-mobile-open-tab" href="https://100.28.181.231.sslip.io/mobile/?pair=A7K9P2" target="_blank" rel="noopener noreferrer" style="text-decoration:none;">Open Mobile Web App ↗</a>
         <button type="button" class="btn-std" id="install-mobile-close-btn" data-close-modal="install-mobile-app-modal">Close</button>
       </div>
     </div>
@@ -4787,6 +4840,202 @@
         return out;
       }
 
+      const BRANCH_RANK_CATALOG = {
+        'U.S. Air Force': [
+          { label: 'Enlisted', ranks: ['AB', 'Amn', 'A1C', 'SrA', 'SSgt', 'TSgt', 'MSgt', 'SMSgt', 'CMSgt'] },
+          { label: 'Officer', ranks: ['2d Lt', '1st Lt', 'Capt', 'Maj', 'Lt Col', 'Col', 'Brig Gen', 'Maj Gen', 'Lt Gen', 'Gen'] }
+        ],
+        'U.S. Space Force': [
+          { label: 'Enlisted', ranks: ['Spc1', 'Spc2', 'Spc3', 'Spc4', 'Sgt', 'TSgt', 'MSgt', 'SMSgt', 'CMSgt', 'CMSSF'] },
+          { label: 'Officer', ranks: ['2d Lt', '1st Lt', 'Capt', 'Maj', 'Lt Col', 'Col', 'Brig Gen', 'Maj Gen', 'Lt Gen', 'Gen'] }
+        ],
+        'U.S. Army': [
+          { label: 'Enlisted', ranks: ['PV1', 'PV2', 'PFC', 'SPC', 'CPL', 'SGT', 'SSG', 'SFC', 'MSG', '1SG', 'SGM', 'CSM', 'SMA'] },
+          { label: 'Officer', ranks: ['2LT', '1LT', 'CPT', 'MAJ', 'LTC', 'COL', 'BG', 'MG', 'LTG', 'GEN'] },
+          { label: 'Warrant', ranks: ['WO1', 'CW2', 'CW3', 'CW4', 'CW5'] }
+        ],
+        'U.S. Navy': [
+          { label: 'Enlisted', ranks: ['SR', 'SA', 'SN', 'PO3', 'PO2', 'PO1', 'CPO', 'SCPO', 'MCPO', 'MCPON'] },
+          { label: 'Officer', ranks: ['ENS', 'LTJG', 'LT', 'LCDR', 'CDR', 'CAPT', 'RDML', 'RADM', 'VADM', 'ADM'] }
+        ],
+        'U.S. Marine Corps': [
+          { label: 'Enlisted', ranks: ['Pvt', 'PFC', 'LCpl', 'Cpl', 'Sgt', 'SSgt', 'GySgt', 'MSgt', '1stSgt', 'MGySgt', 'SgtMaj'] },
+          { label: 'Officer', ranks: ['2ndLt', '1stLt', 'Capt', 'Maj', 'LtCol', 'Col', 'BGen', 'MajGen', 'LtGen', 'Gen'] },
+          { label: 'Warrant', ranks: ['WO', 'CWO2', 'CWO3', 'CWO4', 'CWO5'] }
+        ],
+        'U.S. Coast Guard': [
+          { label: 'Enlisted', ranks: ['SR', 'SA', 'SN', 'PO3', 'PO2', 'PO1', 'CPO', 'SCPO', 'MCPO'] },
+          { label: 'Officer', ranks: ['ENS', 'LTJG', 'LT', 'LCDR', 'CDR', 'CAPT', 'RDML', 'RADM', 'VADM', 'ADM'] }
+        ],
+        'DoD Civilian': [
+          { label: 'Civilian Grade', ranks: ['GS-5', 'GS-6', 'GS-7', 'GS-8', 'GS-9', 'GS-10', 'GS-11', 'GS-12', 'GS-13', 'GS-14', 'GS-15', 'SES', 'WG'] }
+        ],
+        'Contractor': [
+          { label: 'Contractor', ranks: ['CTR / N/A'] }
+        ]
+      };
+      const BRANCH_LIST = Object.keys(BRANCH_RANK_CATALOG);
+      const ALL_KNOWN_RANKS = Array.from(new Set(
+        BRANCH_LIST.flatMap(b => BRANCH_RANK_CATALOG[b].flatMap(g => g.ranks))
+      )).sort((a, b) => b.length - a.length);
+
+      function buildBranchOptionsHtml(selectedBranch) {
+        const cur = BRANCH_RANK_CATALOG[selectedBranch] ? selectedBranch : 'U.S. Air Force';
+        return BRANCH_LIST.map(b => `<option value="${esc(b)}" ${b === cur ? 'selected' : ''}>${esc(b)}</option>`).join('');
+      }
+
+      function buildRankOptionsHtml(branch, selectedRank) {
+        const groups = BRANCH_RANK_CATALOG[branch] || BRANCH_RANK_CATALOG['U.S. Air Force'];
+        const flat = groups.flatMap(g => g.ranks);
+        const target = flat.includes(selectedRank) ? selectedRank : flat[0];
+        if (groups.length === 1 && (branch === 'DoD Civilian' || branch === 'Contractor')) {
+          return groups[0].ranks.map(rk => `<option value="${esc(rk)}" ${rk === target ? 'selected' : ''}>${esc(rk)}</option>`).join('');
+        }
+        return groups.map(g => `<optgroup label="${esc(g.label)}">${g.ranks.map(rk => `<option value="${esc(rk)}" ${rk === target ? 'selected' : ''}>${esc(rk)}</option>`).join('')}</optgroup>`).join('');
+      }
+
+      function formatPersonDisplayName(branch, rank, fullName) {
+        const fn = String(fullName || '').trim();
+        const rk = String(rank || '').trim();
+        if (!fn) return '';
+        if (branch === 'Contractor' || !rk || rk === 'CTR / N/A') return fn;
+        return `${rk} ${fn}`;
+      }
+
+      function inferPersonIdentity(rec) {
+        const branch = (rec && rec.branch && BRANCH_RANK_CATALOG[rec.branch]) ? rec.branch : 'U.S. Air Force';
+        if (rec && rec.fullName && String(rec.fullName).trim()) {
+          const defaultRank = (BRANCH_RANK_CATALOG[branch][0].ranks)[0];
+          return { branch, rank: rec.rank || defaultRank, fullName: String(rec.fullName).trim() };
+        }
+        const raw = String((rec && rec.name) || '').trim();
+        for (const rk of ALL_KNOWN_RANKS) {
+          if (raw === rk || raw.startsWith(rk + ' ')) {
+            const rest = raw.slice(rk.length).trim();
+            let inferredBranch = branch;
+            if (!rec || !rec.branch) {
+              if (/^(GS-|SES|WG)/.test(rk)) inferredBranch = 'DoD Civilian';
+              else if (rk === 'CTR / N/A') inferredBranch = 'Contractor';
+              else if (/^Spc[1-4]|CMSSF/.test(rk)) inferredBranch = 'U.S. Space Force';
+            }
+            return { branch: inferredBranch, rank: rk, fullName: rest || raw };
+          }
+        }
+        const fallbackRank = (rec && rec.rank && ALL_KNOWN_RANKS.includes(rec.rank)) ? rec.rank : BRANCH_RANK_CATALOG[branch][0].ranks[0];
+        return { branch, rank: fallbackRank, fullName: raw };
+      }
+
+      function validateOptionalPhone(rawPhone) {
+        const trimmed = String(rawPhone || '').trim();
+        if (!trimmed) return { valid: true, value: '' };
+        const digits = trimmed.replace(/\D/g, '');
+        if (digits.length < 7 || digits.length > 15) {
+          return { valid: false, error: 'Phone number must contain 7 to 15 digits (or leave blank).' };
+        }
+        return { valid: true, value: trimmed };
+      }
+
+      function deduplicateDirUsers(list) {
+        if (!Array.isArray(list)) return [];
+        const seenIds = new Set();
+        const seenEmails = new Set();
+        const seenNameUnit = new Set();
+        const out = [];
+        list.forEach(raw => {
+          if (!raw || typeof raw !== 'object') return;
+          const id = String(raw.id || '').trim();
+          const email = String(raw.email || raw.contact || '').trim().toLowerCase();
+          const nameUnit = `${String(raw.name || '').trim().toLowerCase()}|${String(raw.unit || '').trim().toLowerCase()}`;
+          if (id && seenIds.has(id)) return;
+          if (email && email !== 'user@us.af.mil' && seenEmails.has(email)) return;
+          if (nameUnit !== '|' && seenNameUnit.has(nameUnit)) return;
+          if (id) seenIds.add(id);
+          if (email && email !== 'user@us.af.mil') seenEmails.add(email);
+          if (nameUnit !== '|') seenNameUnit.add(nameUnit);
+          const ident = inferPersonIdentity(raw);
+          out.push(Object.assign({}, raw, {
+            branch: ident.branch,
+            rank: ident.rank,
+            fullName: ident.fullName,
+            email: raw.email || raw.contact || '',
+            contact: raw.email || raw.contact || '',
+            phone: raw.phone || ''
+          }));
+        });
+        return out;
+      }
+
+      const OPERATOR_ROLE_TIERS = [
+        'Emergency Actions Controller',
+        'Command Post Controller',
+        'Senior Controller / TPI Approver',
+        'Command Post Chief',
+        'Super User',
+        'System Administrator',
+        'Emergency Manager',
+        'EOC / CAT',
+        'UCC / Commander',
+        'Wing Commander (82 TRW/CC)',
+        'IG / Auditor',
+        'MAJCOM Read-Only Auditor',
+        'User (Recipient)'
+      ];
+
+      function buildDefaultOperators() {
+        const seedContact = {
+          eac:       { email: 'a.morgan@us.af.mil',  phone: '+1 (940) 555-0104', tpi: true },
+          su:        { email: 't.mercer@us.af.mil',  phone: '+1 (940) 555-0101', tpi: true },
+          cpc:       { email: 'r.alvarez@us.af.mil', phone: '+1 (940) 555-0112', tpi: true },
+          eoc:       { email: 'e.chen@us.af.mil',    phone: '+1 (940) 555-0188', tpi: false },
+          ucc:       { email: 'j.vance@us.af.mil',   phone: '+1 (940) 555-0219', tpi: false },
+          wgcc:      { email: 'r.holloway@us.af.mil',phone: '+1 (940) 555-0100', tpi: false },
+          ig:        { email: 'm.grant@us.af.mil',   phone: '+1 (940) 555-0195', tpi: false },
+          recipient: { email: 'd.ramirez@us.af.mil', phone: '+1 (940) 555-0341', tpi: false }
+        };
+        return Object.values(ROLES).map(r => {
+          const ident = inferPersonIdentity({ name: r.name, branch: 'U.S. Air Force' });
+          const sc = seedContact[r.key] || { email: 'operator@us.af.mil', phone: '', tpi: false };
+          return {
+            id: 'op-' + r.key,
+            roleKey: r.key,
+            name: r.name,
+            branch: ident.branch,
+            rank: ident.rank,
+            fullName: ident.fullName,
+            unit: r.unit,
+            email: sc.email,
+            phone: sc.phone,
+            cac: r.cac,
+            role: r.role,
+            tpiQualified: sc.tpi,
+            status: 'Active'
+          };
+        });
+      }
+
+      function getTpiQualifiedOperators() {
+        const list = Array.isArray(state.operators) ? state.operators : [];
+        return list.filter(o => o && o.status === 'Active' && o.tpiQualified);
+      }
+
+      function syncOperatorDropdowns() {
+        const tpiSel = document.getElementById('ef-tpi-approver');
+        if (tpiSel) {
+          const prev = tpiSel.value;
+          const tpiOps = getTpiQualifiedOperators();
+          const opts = tpiOps.length
+            ? tpiOps.map(o => `<option value="${esc(o.id)}">${esc(o.name)} (${esc(o.role)} · ${esc(o.cac || 'CAC Verified')})</option>`).join('')
+            : '<option value="">No active TPI-qualified operators</option>';
+          tpiSel.innerHTML = opts;
+          if (prev && [...tpiSel.options].some(o => o.value === prev)) tpiSel.value = prev;
+        }
+      }
+
+      function canEditPermissionsAndOperators() {
+        const r = getRoleObj();
+        return r.key === 'eac' || r.key === 'su' || r.key === 'cpc';
+      }
+
       const ROLES = {
         eac:       { key: 'eac',       name: 'TSgt A. Morgan',  initials: 'AM', role: 'Emergency Actions Controller', short: 'EAC',      unit: '82 TRW CP', cac: 'EDIPI-820104', canSend: true,  canAdmin: false, canFpcon: true,  unitScoped: false, readOnly: false },
         su:        { key: 'su',        name: 'SMSgt T. Mercer', initials: 'TM', role: 'Super User',                   short: 'Super User',unit: '82 TRW CP', cac: 'EDIPI-820001', canSend: true,  canAdmin: true,  canFpcon: true,  unitScoped: false, readOnly: false },
@@ -5170,46 +5419,14 @@
         composerGvApplied: false,    // true after "Apply suggested wording" (Giant Voice only)
         voicePlaying: false,
         voiceProgress: 0,
-        voiceTone: 'Attention Signal',
+        voiceTone: 'Standard Chime',
         voiceLexicon: [
           { term: 'AFPAAS', spoken: 'Air Force Personnel Accountability and Assessment System' },
           { term: 'ENJJPT', spoken: 'Euro NATO Joint Jet Pilot Training' },
           { term: 'FPCON', spoken: 'Force Protection Condition' },
           { term: 'Bldg 420', spoken: 'Building Four Twenty' }
         ],
-        composer: {
-          priority: 'P1',
-          headline: 'Flightline Lightning Within 5 NM — Ramp Hold',
-          copyTab: 'duty',
-          autoPreface: true,
-          excludeDeployed: true,
-          includeDependents: true,
-          includeFamiliesInDrill: false,
-          effectiveTime: '2026-12-23T14:00',
-          dutyBody: 'For Sheppard AFB. Lightning detected within 5 nautical miles of Runway 15L/33R. Suspend all outdoor flightline, ramp, and munitions operations immediately and move indoors until All Clear.',
-          smsBody: 'SHEPPARD AFB: Lightning within 5 NM. Suspend outdoor flightline/ramp ops immediately. Shelter indoors until All Clear.',
-          giantVoiceScript: '',
-          groups: ['80 FTW Flightline & ENJJPT', '82 TRW Wing Operations'],
-          individuals: ['Col R. Holloway (82 TRW/CC)'],
-          langs: ['EN', 'ES'],
-          devices: ['Desktop Agents', 'Mobile App', 'Base VoIP', 'Digital Signage', 'Giant Voice PA'],
-          channels: ['Giant Voice', 'Digital Signage', 'On-Screen Notification', 'Base VoIP', 'Mobile Push', 'Two-Way SMS'],
-          popupPreset: 'Auto — Live Composer Content',
-          responseMode: 'accountability',
-          responses: 'Safe On Base / Safe Off Base / Needs Assistance',
-          customPopupResponses: ['I Am Safe', 'Need Assistance'],
-          playSound: true,
-          alertSound: 'urgent-tone',
-          soundManuallyChosen: false,
-          soundTone: 'Attention Signal',
-          overrideDnd: false,
-          tpi: false,
-          timingOpen: false,
-          dispatchTiming: 'now',
-          scheduleTime: '2026-12-23T16:00',
-          expiration: 'Until All Clear Issued',
-          signageRevert: '1 h'
-        },
+        composer: createBlankComposerState(),
 
         /* Templates (Full composer-field baselines + DEF-009 status + Dynamic Fill-In Tokens) */
         templates: [
@@ -5618,25 +5835,35 @@
         adLastSync: '23 Dec 1330Z',
         deersLastSync: '23 Dec 1315Z',
         dirUsers: [
-          { id: 'u1', name: 'TSgt A. Morgan', rank: 'TSgt', unit: '82 TRW CP', bldg: 'Bldg 400', source: 'AD + CAC', ownership: 'GFE', locTrack: 'Managed (ON)', role: 'Emergency Actions Controller', contact: 'a.morgan@us.af.mil', smsStop: false, tdy: false, status: 'Active' },
-          { id: 'u2', name: 'SMSgt T. Mercer', rank: 'SMSgt', unit: '82 TRW CP', bldg: 'Bldg 400', source: 'AD + CAC', ownership: 'GFE', locTrack: 'Managed (ON)', role: 'Super User', contact: 't.mercer@us.af.mil', smsStop: false, tdy: false, status: 'Active' },
-          { id: 'u3', name: 'MSgt R. Alvarez', rank: 'MSgt', unit: '82 TRW CP', bldg: 'Bldg 400', source: 'AD + CAC', ownership: 'GFE', locTrack: 'Managed (ON)', role: 'Command Post Chief', contact: 'r.alvarez@us.af.mil', smsStop: false, tdy: false, status: 'Active' },
-          { id: 'u4', name: 'Maj E. Chen', rank: 'Maj', unit: '82 TRW EOC', bldg: 'Bldg 420', source: 'AD + CAC', ownership: 'GFE', locTrack: 'Managed (ON)', role: 'EOC / CAT', contact: 'e.chen@us.af.mil', smsStop: false, tdy: false, status: 'Active' },
-          { id: 'u5', name: 'Capt J. Vance', rank: 'Capt', unit: '362 TRS', bldg: 'Bldg 1020', source: 'AD + CAC', ownership: 'BYOD', locTrack: 'Opt-In (ON)', role: 'UCC / Commander', contact: 'j.vance@us.af.mil', smsStop: false, tdy: false, status: 'Active' },
-          { id: 'u6', name: 'Lt Col M. Grant', rank: 'Lt Col', unit: '82 TRW/IG', bldg: 'Bldg 400', source: 'AD + CAC', ownership: 'GFE', locTrack: 'Managed (ON)', role: 'IG / Auditor', contact: 'm.grant@us.af.mil', smsStop: false, tdy: false, status: 'Active' },
-          { id: 'u7', name: 'A1C D. Ramirez', rank: 'A1C', unit: '362 TRS', bldg: 'Dorm 412', source: 'AD + DEERS', ownership: 'BYOD', locTrack: 'User Off', role: 'User (Recipient)', contact: 'd.ramirez@us.af.mil', smsStop: false, tdy: false, status: 'Active' },
-          { id: 'u8', name: 'Capt M. Weber (GAF)', rank: 'Capt', unit: '80 FTW / ENJJPT', bldg: 'Bldg 2300', source: 'NATO Roster', ownership: 'BYOD', locTrack: 'Opt-In (ON)', role: 'User (Recipient)', contact: 'm.weber@enjjpt.mil', smsStop: true, tdy: false, status: 'Active' },
-          { id: 'u9', name: 'TSgt B. Hollis', rank: 'TSgt', unit: '82 CES', bldg: 'Bldg 1600', source: 'AD + MilPDS', ownership: 'GFE', locTrack: 'Managed (ON)', role: 'User (Recipient)', contact: 'b.hollis@us.af.mil', smsStop: false, tdy: true, status: 'TDY' }
+          { id: 'u1', name: 'TSgt A. Morgan', branch: 'U.S. Air Force', rank: 'TSgt', fullName: 'A. Morgan', unit: '82 TRW CP', bldg: 'Bldg 400', source: 'AD + CAC', ownership: 'GFE', locTrack: 'Managed (ON)', role: 'Emergency Actions Controller', email: 'a.morgan@us.af.mil', contact: 'a.morgan@us.af.mil', phone: '+1 (940) 555-0104', smsStop: false, tdy: false, status: 'Active' },
+          { id: 'u2', name: 'SMSgt T. Mercer', branch: 'U.S. Air Force', rank: 'SMSgt', fullName: 'T. Mercer', unit: '82 TRW CP', bldg: 'Bldg 400', source: 'AD + CAC', ownership: 'GFE', locTrack: 'Managed (ON)', role: 'Super User', email: 't.mercer@us.af.mil', contact: 't.mercer@us.af.mil', phone: '+1 (940) 555-0101', smsStop: false, tdy: false, status: 'Active' },
+          { id: 'u3', name: 'MSgt R. Alvarez', branch: 'U.S. Air Force', rank: 'MSgt', fullName: 'R. Alvarez', unit: '82 TRW CP', bldg: 'Bldg 400', source: 'AD + CAC', ownership: 'GFE', locTrack: 'Managed (ON)', role: 'Command Post Chief', email: 'r.alvarez@us.af.mil', contact: 'r.alvarez@us.af.mil', phone: '+1 (940) 555-0112', smsStop: false, tdy: false, status: 'Active' },
+          { id: 'u4', name: 'Maj E. Chen', branch: 'U.S. Air Force', rank: 'Maj', fullName: 'E. Chen', unit: '82 TRW EOC', bldg: 'Bldg 420', source: 'AD + CAC', ownership: 'GFE', locTrack: 'Managed (ON)', role: 'EOC / CAT', email: 'e.chen@us.af.mil', contact: 'e.chen@us.af.mil', phone: '+1 (940) 555-0188', smsStop: false, tdy: false, status: 'Active' },
+          { id: 'u5', name: 'Capt J. Vance', branch: 'U.S. Air Force', rank: 'Capt', fullName: 'J. Vance', unit: '362 TRS', bldg: 'Bldg 1020', source: 'AD + CAC', ownership: 'BYOD', locTrack: 'Opt-In (ON)', role: 'UCC / Commander', email: 'j.vance@us.af.mil', contact: 'j.vance@us.af.mil', phone: '+1 (940) 555-0219', smsStop: false, tdy: false, status: 'Active' },
+          { id: 'u6', name: 'Lt Col M. Grant', branch: 'U.S. Air Force', rank: 'Lt Col', fullName: 'M. Grant', unit: '82 TRW/IG', bldg: 'Bldg 400', source: 'AD + CAC', ownership: 'GFE', locTrack: 'Managed (ON)', role: 'IG / Auditor', email: 'm.grant@us.af.mil', contact: 'm.grant@us.af.mil', phone: '+1 (940) 555-0195', smsStop: false, tdy: false, status: 'Active' },
+          { id: 'u7', name: 'A1C D. Ramirez', branch: 'U.S. Air Force', rank: 'A1C', fullName: 'D. Ramirez', unit: '362 TRS', bldg: 'Dorm 412', source: 'AD + DEERS', ownership: 'BYOD', locTrack: 'User Off', role: 'User (Recipient)', email: 'd.ramirez@us.af.mil', contact: 'd.ramirez@us.af.mil', phone: '+1 (940) 555-0341', smsStop: false, tdy: false, status: 'Active' },
+          { id: 'u8', name: 'Capt M. Weber (GAF)', branch: 'U.S. Air Force', rank: 'Capt', fullName: 'M. Weber (GAF)', unit: '80 FTW / ENJJPT', bldg: 'Bldg 2300', source: 'NATO Roster', ownership: 'BYOD', locTrack: 'Opt-In (ON)', role: 'User (Recipient)', email: 'm.weber@enjjpt.mil', contact: 'm.weber@enjjpt.mil', phone: '+1 (940) 555-0408', smsStop: true, tdy: false, status: 'Active' },
+          { id: 'u9', name: 'TSgt B. Hollis', branch: 'U.S. Air Force', rank: 'TSgt', fullName: 'B. Hollis', unit: '82 CES', bldg: 'Bldg 1600', source: 'AD + MilPDS', ownership: 'GFE', locTrack: 'Managed (ON)', role: 'User (Recipient)', email: 'b.hollis@us.af.mil', contact: 'b.hollis@us.af.mil', phone: '+1 (940) 555-0419', smsStop: false, tdy: true, status: 'TDY' }
         ],
         dirGroups: [
-          { id: 'G-1', name: '82 TRW Wing All Personnel', owner: 'WING', type: 'Assigned', members: 5022, source: 'Active Directory' },
-          { id: 'G-2', name: '80 FTW Flightline & ENJJPT', owner: '80 FTW', type: 'Assigned', members: 1420, source: 'AD + NATO Sync' },
-          { id: 'G-3', name: '362 TRS Tech Training Students', owner: '362 TRS', type: 'Assigned', members: 1098, source: 'Active Directory' },
-          { id: 'G-4', name: 'Crisis Action Team (CAT) & EOC', owner: 'WING', type: 'Assigned', members: 380, source: 'Command Post' },
-          { id: 'G-5', name: 'DEERS Families & 20-Mi Ring', owner: 'WING', type: 'Opt-In', members: 832, source: 'DEERS / MilPDS' }
+          { id: 'G-1', name: '82 TRW Wing All Personnel', description: 'Installation-wide 82d Training Wing active duty, civilian, and assigned personnel.', owner: 'WING', type: 'Assigned', members: 5022, source: 'Active Directory', memberIds: ['u1', 'u2', 'u3', 'u4', 'u5', 'u6', 'u7', 'u8', 'u9'] },
+          { id: 'G-2', name: '80 FTW Flightline & ENJJPT', description: '80th Flying Training Wing aircrew, maintenance, and NATO ENJJPT personnel.', owner: '80 FTW', type: 'Assigned', members: 1420, source: 'AD + NATO Sync', memberIds: ['u8'] },
+          { id: 'G-3', name: '362 TRS Tech Training Students', description: '362d Training Squadron instructors, leadership, and technical training dorms.', owner: '362 TRS', type: 'Assigned', members: 1098, source: 'Active Directory', memberIds: ['u5', 'u7'] },
+          { id: 'G-4', name: 'Crisis Action Team (CAT) & EOC', description: '82 TRW Emergency Operations Center and Crisis Action Team battle staff.', owner: 'WING', type: 'Assigned', members: 380, source: 'Command Post', memberIds: ['u1', 'u2', 'u3', 'u4'] },
+          { id: 'G-5', name: 'DEERS Families & 20-Mi Ring', description: 'Opt-in DEERS dependents and off-base family ring within 20 miles of Sheppard AFB.', owner: 'WING', type: 'Opt-In', members: 832, source: 'DEERS / MilPDS', memberIds: ['u7', 'u9'] }
         ],
 
         /* Admin subtabs & settings */
+        operators: [
+          { id: 'op-eac',       roleKey: 'eac',       name: 'TSgt A. Morgan',  branch: 'U.S. Air Force', rank: 'TSgt',   fullName: 'A. Morgan',  unit: '82 TRW CP',  email: 'a.morgan@us.af.mil',   phone: '+1 (940) 555-0104', cac: 'EDIPI-820104', role: 'Emergency Actions Controller', tpiQualified: true,  status: 'Active' },
+          { id: 'op-su',        roleKey: 'su',        name: 'SMSgt T. Mercer', branch: 'U.S. Air Force', rank: 'SMSgt',  fullName: 'T. Mercer',  unit: '82 TRW CP',  email: 't.mercer@us.af.mil',   phone: '+1 (940) 555-0101', cac: 'EDIPI-820001', role: 'Super User',                   tpiQualified: true,  status: 'Active' },
+          { id: 'op-cpc',       roleKey: 'cpc',       name: 'MSgt R. Alvarez', branch: 'U.S. Air Force', rank: 'MSgt',   fullName: 'R. Alvarez', unit: '82 TRW CP',  email: 'r.alvarez@us.af.mil',  phone: '+1 (940) 555-0112', cac: 'EDIPI-820012', role: 'Command Post Chief',           tpiQualified: true,  status: 'Active' },
+          { id: 'op-eoc',       roleKey: 'eoc',       name: 'Maj E. Chen',     branch: 'U.S. Air Force', rank: 'Maj',    fullName: 'E. Chen',    unit: '82 TRW EOC', email: 'e.chen@us.af.mil',     phone: '+1 (940) 555-0188', cac: 'EDIPI-820188', role: 'EOC / CAT',                    tpiQualified: false, status: 'Active' },
+          { id: 'op-ucc',       roleKey: 'ucc',       name: 'Capt J. Vance',   branch: 'U.S. Air Force', rank: 'Capt',   fullName: 'J. Vance',   unit: '362 TRS',    email: 'j.vance@us.af.mil',    phone: '+1 (940) 555-0219', cac: 'EDIPI-820219', role: 'UCC / Commander',              tpiQualified: false, status: 'Active' },
+          { id: 'op-wgcc',      roleKey: 'wgcc',      name: 'Col R. Holloway', branch: 'U.S. Air Force', rank: 'Col',    fullName: 'R. Holloway',unit: '82 TRW',     email: 'r.holloway@us.af.mil', phone: '+1 (940) 555-0100', cac: 'EDIPI-820000', role: 'Wing Commander (82 TRW/CC)',   tpiQualified: false, status: 'Active' },
+          { id: 'op-ig',        roleKey: 'ig',        name: 'Lt Col M. Grant', branch: 'U.S. Air Force', rank: 'Lt Col', fullName: 'M. Grant',   unit: '82 TRW/IG',  email: 'm.grant@us.af.mil',    phone: '+1 (940) 555-0195', cac: 'EDIPI-820095', role: 'IG / Auditor',                 tpiQualified: false, status: 'Active' },
+          { id: 'op-recipient', roleKey: 'recipient', name: 'A1C D. Ramirez',  branch: 'U.S. Air Force', rank: 'A1C',    fullName: 'D. Ramirez', unit: '362 TRS',    email: 'd.ramirez@us.af.mil',  phone: '+1 (940) 555-0341', cac: 'EDIPI-820341', role: 'User (Recipient)',             tpiQualified: false, status: 'Active' }
+        ],
         permTab: 'users',
         monTab: 'incident',
         monLogs: [
@@ -5690,7 +5917,7 @@
 
         dirPage: 1,
         dirPageSize: 25,
-        dirTotalRecords: 5022,
+        dirTotalRecords: 9,
         dirGroupTypeFilter: 'all',
         monLogLevel: 'all',
         monShowMetaCol: true,
@@ -5993,7 +6220,7 @@
         'permAudit', 'loginAudit', 'locationPolicy',
         'templates', 'popups', 'drafts', 'scheduledLive', 'scheduledExercise', 'qrcs',
         'needsAssistCases', 'unitRollup', 'rosterSample', 'mfrcCases', 'acctRetryCount', 'acctSuspended', 'acctGaoI',
-        'dirUsers', 'dirGroups', 'dirTotalRecords', 'adLastSync', 'deersLastSync',
+        'dirUsers', 'dirGroups', 'dirTotalRecords', 'adLastSync', 'deersLastSync', 'operators',
         'eocSendGranted', 'uccViewAll', 'settings', 'profile', 'gis',
         'monLogs', 'monDiagnostics', 'apiCountries', 'apiSavedCountries', 'apiSavedAt', 'instSavedAt', 'confSavedAt', 'voiceLexicon',
         'capQueue', 'capDismissed'
@@ -6080,6 +6307,13 @@
             QRCS.splice(0, QRCS.length, ...parsed.qrcs);
           }
           state.qrcs = QRCS;
+          if (Array.isArray(state.dirUsers)) {
+            state.dirUsers = deduplicateDirUsers(state.dirUsers);
+            state.dirTotalRecords = state.dirUsers.length;
+          }
+          if (!Array.isArray(state.operators) || state.operators.length === 0) {
+            state.operators = buildDefaultOperators();
+          }
           if (!state.settings || typeof state.settings !== 'object') state.settings = {};
           if (state.settings.telemetryUrl === undefined) state.settings.telemetryUrl = '';
           if (state.settings.gisKeyCleared === undefined) state.settings.gisKeyCleared = false;
@@ -6163,6 +6397,7 @@
         state.storageFailed = false;
         state.hashChainVerifyResult = null;
         state.activeRole = 'eac';
+        resetComposerToBlank();
         const fpSel = document.getElementById('fpcon-select');
         if (fpSel) { fpSel.value = state.fpconLive; fpSel.setAttribute('data-fpcon', state.fpconLive); }
         applyRoleView('eac', { skipAudit: true });
@@ -7957,9 +8192,9 @@
         t1.querySelectorAll('[data-cap-edit]').forEach(b => b.addEventListener('click', () => {
           const cap = state.capQueue.find(x => x.id === b.getAttribute('data-cap-edit'));
           const wx = QRCS.find(q => q.qrcId === (cap ? cap.qrcId : '500-01')) || QRCS[1];
-          state.composer.headline = cap ? cap.headline : 'NWS Tornado Warning — Sheppard AFB';
+          applyQrcToComposer(wx);
+          if (cap && cap.headline) state.composer.headline = cap.headline;
           state.composer.priority = 'P1';
-          state.composer.dutyBody = wx.message; state.composer.giantVoiceScript = ''; state.composerPrevGv = null; state.composerGvApplied = false;
           state.composerDirty = true;
           navigateTo('composer');
         }));
@@ -8035,7 +8270,7 @@
             const qrc = QRCS.find(x => x.id === b.getAttribute('data-launch-id'));
             if (!qrc) return;
             if (isEocDraftOnly) {
-              state.composer.headline = qrc.title; state.composer.priority = qrc.priority; state.composer.dutyBody = qrc.message; state.composer.giantVoiceScript = qrc.gvScript || ''; state.composerPrevGv = null; state.composerGvApplied = false;
+              applyQrcToComposer(qrc);
               state.composerDirty = true;
               showToast(`Loaded QRC ${qrc.qrcId} as EOC draft (CP Send Grant required to transmit).`, 'warn');
               navigateTo('composer');
@@ -8046,7 +8281,7 @@
         }
 
         const bAddSch = document.getElementById('btn-home-add-sched');
-        if (bAddSch) bAddSch.addEventListener('click', () => { state.composer.timingOpen = true; state.composer.dispatchTiming = 'scheduled'; navigateTo('composer'); });
+        if (bAddSch) bAddSch.addEventListener('click', () => { resetComposerToBlank(); state.composer.timingOpen = true; state.composer.dispatchTiming = 'scheduled'; navigateTo('composer'); });
         const bAllSch = document.getElementById('btn-home-all-sched');
         if (bAllSch) bAllSch.addEventListener('click', () => navigateTo('scheduled'));
         t4.querySelectorAll('[data-home-sched]').forEach(b => b.addEventListener('click', () => navigateTo('scheduled')));
@@ -8222,6 +8457,7 @@
         document.getElementById('ef-duration').value = L.duration;
         document.getElementById('ef-tpi').checked = L.tpi;
         document.getElementById('launch-tpi-quick').checked = L.tpi;
+        syncOperatorDropdowns();
         document.getElementById('launch-override-toggle').checked = L.override;
 
         const chGrid = document.getElementById('ef-channels-grid');
@@ -8731,6 +8967,36 @@
             id: newId, qrcId: qrcNum, priority: L.priority, title: resolvedTitle,
             message: resolvedMessage, timestampZulu: clocks.zulu, exerciseName: state.exerciseName
           }, isEx);
+        }
+        if (typeof broadcastToDesktopReceivers === 'function' && resolvedTitle.trim() && resolvedMessage.trim() && count > 0 && Array.isArray(L.channels) && L.channels.length > 0) {
+          const isComposerLaunch = !!(L.baseQrc && L.baseQrc.id === 'composer');
+          const matchedPreset = isComposerLaunch && L.baseQrc.popupPreset
+            ? state.popups.find(p => p.title === L.baseQrc.popupPreset)
+            : null;
+          const mappedDisplay = matchedPreset
+            ? mapDesktopDisplayMode(matchedPreset.placement, L.priority)
+            : mapDesktopDisplayMode(L.popupStyle, L.priority);
+          const desktopResps = (isComposerLaunch && Array.isArray(L.baseQrc.customPopupResponses) && L.baseQrc.customPopupResponses.length)
+            ? L.baseQrc.customPopupResponses.slice()
+            : (matchedPreset && Array.isArray(matchedPreset.responses) && matchedPreset.responses.length
+                ? matchedPreset.responses.slice()
+                : (L.priority === 'P1' ? ['I Am Safe', 'Need Assistance', 'Acknowledge'] : ['Acknowledge']));
+          broadcastToDesktopReceivers({
+            id: newId,
+            title: resolvedTitle,
+            body: resolvedMessage,
+            priority: L.priority === 'P1' ? 'P1' : (L.priority === 'P3' || L.priority === 'P4' ? 'P3' : 'P2'),
+            displayMode: mappedDisplay,
+            soundTone: L.alertSound || 'urgent-tone',
+            responses: desktopResps,
+            zuluTime: clocks.zuluFull,
+            mode: isEx ? 'exercise' : 'real-world',
+            sender: `${getRoleObj().name} (${getRoleObj().role})`,
+            source: isComposerLaunch ? 'Alert Composer' : 'QRC Launch'
+          });
+        }
+        if (L.baseQrc && L.baseQrc.id === 'composer') {
+          resetComposerToBlank();
         }
         sendDemoTelemetry('qrc_launch', { qrcId: qrcNum, priority: L.priority, alertMode, channels: L.channels.length });
         announceAssertive(`${alertMode} ${L.priority} broadcast transmitted: ${resolvedTitle}${countdownOverride ? '. Countdown override logged.' : '.'}`);
@@ -9912,6 +10178,13 @@
           if (typeof broadcastConsoleSync === 'function') {
             broadcastConsoleSync('CONSOLE_ALL_CLEAR', { id: closedId, title: inc.title, timestampZulu: clocks.zulu }, curMode === 'exercise');
           }
+          if (typeof broadcastClearToDesktopReceivers === 'function') {
+            broadcastClearToDesktopReceivers({
+              clearedAlertId: closedId,
+              by: `${getRoleObj().name} (${getRoleObj().role})`,
+              at: clocks.zuluFull
+            });
+          }
           showToast(`ALL CLEAR transmitted for ${closedId}.`, 'ok');
           closeModal('modal-generic'); renderAll();
         });
@@ -10374,9 +10647,115 @@
       /* --- TIER 2 #9: CONSOLE ↔ MOBILE LIVE DEMO SYNC (BroadcastChannel + localStorage Fallback + Cross-Origin Handoff) --- */
       const SYNC_CHANNEL_NAME = 'ping-alert-sheppard-sync-v1';
       const SYNC_LS_KEY = 'ping-alert-sync-bus-v1';
+      const DESKTOP_CHANNEL_NAME = 'ping-alert-desktop-v1';
+      const DESKTOP_LS_MSG_KEY = 'ping-alert-desktop-v1-msg';
       const consoleSyncNodeId = 'console-' + Math.random().toString(36).slice(2, 9);
       let syncBroadcastChannel = null;
+      let desktopBroadcastChannel = null;
       const seenSyncSeqs = new Set();
+
+      function getDesktopApiCode() {
+        try {
+          const c = window.sessionStorage.getItem('sheppard_eval_code');
+          if (c && c.trim()) return c.trim();
+        } catch (_) {}
+        return 'LeMay';
+      }
+
+      function mapDesktopDisplayMode(placementOrStyle, priority) {
+        const s = String(placementOrStyle || '').toLowerCase();
+        if (s.includes('ticker') || s.includes('bottom')) return 'ticker';
+        if (s.includes('fullscreen') || s.includes('full-screen') || s.includes('takeover')) return 'takeover';
+        if (s.includes('top-right') || s.includes('center') || s.includes('toast') || s.includes('modal') || s.includes('popup') || s.includes('banner')) return 'popup';
+        return String(priority || '').toUpperCase().startsWith('P1') || String(priority || '').startsWith('1') ? 'takeover' : 'popup';
+      }
+
+      function ensureDesktopChannel() {
+        if (!desktopBroadcastChannel && typeof window.BroadcastChannel !== 'undefined') {
+          try { desktopBroadcastChannel = new BroadcastChannel(DESKTOP_CHANNEL_NAME); } catch (_) {}
+        }
+        return desktopBroadcastChannel;
+      }
+
+      function postDesktopLocalEnvelope(envelope) {
+        const msg = Object.assign({
+          nonce: 'c-' + Date.now() + '-' + Math.random().toString(36).slice(2, 8),
+          timestamp: Date.now()
+        }, envelope);
+        const ch = ensureDesktopChannel();
+        if (ch) {
+          try { ch.postMessage(msg); } catch (_) {}
+        }
+        try {
+          window.localStorage.setItem(DESKTOP_LS_MSG_KEY, JSON.stringify(msg));
+        } catch (_) {}
+        return msg;
+      }
+
+      function broadcastToDesktopReceivers(payload) {
+        if (!payload || typeof payload !== 'object') return;
+        if (!String(payload.title || '').trim() || !String(payload.body || '').trim()) return;
+        postDesktopLocalEnvelope({ type: 'alert', alert: payload });
+        try {
+          const url = '/api/alerts/broadcast?code=' + encodeURIComponent(getDesktopApiCode());
+          fetch(url, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+            body: JSON.stringify(payload)
+          }).catch(() => {});
+        } catch (_) {}
+      }
+
+      function broadcastClearToDesktopReceivers(info) {
+        const details = info || {};
+        postDesktopLocalEnvelope({
+          type: 'clear',
+          action: 'clear',
+          clearedAlertId: details.clearedAlertId || '',
+          by: details.by || `${getRoleObj().name} (${getRoleObj().role})`,
+          at: details.at || getNowClocks().zuluFull
+        });
+        try {
+          const url = '/api/alerts/broadcast?code=' + encodeURIComponent(getDesktopApiCode());
+          fetch(url, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+            body: JSON.stringify({ action: 'clear' })
+          }).catch(() => {});
+        } catch (_) {}
+      }
+
+      function refreshDesktopReceiverStatus() {
+        const el = document.getElementById('desktop-receiver-status');
+        if (!el) return;
+        try {
+          fetch('/api/alerts/recent?code=' + encodeURIComponent(getDesktopApiCode()), {
+            cache: 'no-store',
+            headers: { Accept: 'application/json' }
+          })
+            .then(res => {
+              if (!res || !res.ok) return null;
+              const ct = (res.headers.get('content-type') || '').toLowerCase();
+              if (!ct.includes('application/json')) return null;
+              return res.json().catch(() => null);
+            })
+            .then(data => {
+              const target = document.getElementById('desktop-receiver-status');
+              if (!target) return;
+              if (data && data.ok && typeof data.connectedClients === 'number') {
+                target.textContent = `Workstation screens connected: ${data.connectedClients}`;
+              } else {
+                target.textContent = 'Local tab sync';
+              }
+            })
+            .catch(() => {
+              const target = document.getElementById('desktop-receiver-status');
+              if (target) target.textContent = 'Local tab sync';
+            });
+        } catch (_) {
+          el.textContent = 'Local tab sync';
+        }
+      }
 
       function encodeSyncPayload(obj) {
         try {
@@ -10900,7 +11279,8 @@
         const clocks = getNowClocks();
         const activeScope = state.mode === 'exercise' ? 'exercise' : 'live';
         const isExScope = activeScope === 'exercise';
-        const controllerOptions = ['TSgt A. Morgan', 'SSgt K. Brooks', 'SSgt D. Morales', 'MSgt R. Alvarez', 'SMSgt T. Mercer'];
+        const activeOpNames = (Array.isArray(state.operators) ? state.operators : []).filter(o => o && o.status === 'Active').map(o => o.name);
+        const controllerOptions = Array.from(new Set(['TSgt A. Morgan', 'SSgt K. Brooks', 'SSgt D. Morales', 'MSgt R. Alvarez', 'SMSgt T. Mercer'].concat(activeOpNames)));
         const defaultCtrl = controllerOptions.includes(r.name) ? r.name : 'TSgt A. Morgan';
         const supOptions = [
           { val: 'MSgt R. Alvarez · CP Supt', name: 'MSgt R. Alvarez', label: 'MSgt R. Alvarez · CP Supt (EDIPI-820012)' },
@@ -12260,7 +12640,32 @@
         if (overlay) overlay.classList.remove('open');
       }
 
-      function triggerLiveDesktopPopup(pop) {
+      function buildPopupDesktopPayload(pop, sourceLabel) {
+        const clocks = getNowClocks();
+        const sevStr = String((pop && pop.severity) || '2');
+        const prio = sevStr.startsWith('1') ? 'P1' : (sevStr.startsWith('3') || sevStr.startsWith('4') ? 'P3' : 'P2');
+        const defs = normalizeFieldDefs(pop || {});
+        const hl = substituteTokensPlain((pop && pop.headline) || 'SHEPPARD AFB NOTIFICATION', {}, defs, { forSend: true });
+        const bd = substituteTokensPlain((pop && pop.body) || '', {}, defs, { forSend: true });
+        return {
+          id: 'POP-LIVE-' + Date.now() + '-' + Math.floor(10 + Math.random() * 89),
+          title: hl,
+          body: bd,
+          priority: prio,
+          displayMode: mapDesktopDisplayMode(pop && pop.placement, prio),
+          soundTone: state.mode === 'exercise' ? 'exercise-drill' : resolvePopupSoundId(pop || {}),
+          responses: (pop && Array.isArray(pop.responses) && pop.responses.length) ? pop.responses.slice() : ['Acknowledge'],
+          zuluTime: clocks.zuluFull,
+          mode: state.mode === 'exercise' ? 'exercise' : 'real-world',
+          sender: `${getRoleObj().name} (${getRoleObj().role})`,
+          source: sourceLabel || 'On-Screen Notification Builder'
+        };
+      }
+
+      function triggerLiveDesktopPopup(pop, opts) {
+        if (!opts || opts.broadcast !== false) {
+          broadcastToDesktopReceivers(buildPopupDesktopPayload(pop, (opts && opts.source) || 'On-Screen Notification Builder'));
+        }
         const overlay = document.getElementById('desktop-popup-overlay');
         const slot = document.getElementById('desktop-popup-overlay-slot');
         const popSoundOn = !!pop.sound;
@@ -12312,14 +12717,193 @@
       const VIEW_RENDERERS = {};
 
       /* --- 2. NEW ALERT COMPOSER (A3 Cancel/Back + C-01..C-34 Complete Parity) --- */
+      let pendingComposerDiscardMode = 'exit-home';
+
+      function createBlankComposerState() {
+        return {
+          priority: 'P3',
+          headline: '',
+          copyTab: 'duty',
+          autoPreface: false,
+          excludeDeployed: false,
+          includeDependents: false,
+          includeFamiliesInDrill: false,
+          effectiveTime: '',
+          dutyBody: '',
+          smsBody: '',
+          giantVoiceScript: '',
+          groups: [],
+          individuals: [],
+          langs: ['EN'],
+          devices: [],
+          channels: [],
+          popupPreset: '',
+          responseMode: '',
+          responses: '',
+          customPopupResponses: [],
+          playSound: false,
+          alertSound: 'standard-chime',
+          soundManuallyChosen: false,
+          soundTone: 'Standard Chime',
+          overrideDnd: false,
+          tpi: false,
+          timingOpen: false,
+          dispatchTiming: 'now',
+          scheduleTime: '',
+          expiration: 'Until All Clear Issued',
+          signageRevert: '1 h',
+          selectedTemplateVal: '',
+          sourceQrcId: '',
+          fieldDefs: [],
+          fieldValues: {}
+        };
+      }
+
+      function resetComposerToBlank() {
+        stopAlertSound();
+        state.composer = createBlankComposerState();
+        state.composerDirty = false;
+        state.composerPrevGv = null;
+        state.composerGvApplied = false;
+        state.voicePlaying = false;
+        state.voiceProgress = 0;
+        state.voiceTone = 'Standard Chime';
+      }
+
+      function deriveDevicesFromChannels(channels) {
+        const chs = Array.isArray(channels) ? channels : [];
+        const devs = new Set();
+        if (chs.includes('On-Screen Notification') || chs.includes('External Email')) devs.add('Desktop Agents');
+        if (chs.includes('Mobile Push') || chs.includes('Two-Way SMS')) devs.add('Mobile App');
+        if (chs.includes('Base VoIP')) devs.add('Base VoIP');
+        if (chs.includes('Digital Signage')) devs.add('Digital Signage');
+        if (chs.includes('Giant Voice')) devs.add('Giant Voice PA');
+        return ALL_DEVICES.filter(d => devs.has(d));
+      }
+
+      function deriveGroupsFromQrc(q) {
+        const sc = String((q && (q.scope || q.title)) || '').toLowerCase();
+        const available = (state.dirGroups || []).map(g => g.name);
+        const pick = (name) => available.find(a => a === name) || name;
+        if (/flightline|aircraft|80 ftw/.test(sc)) return [pick('80 FTW Flightline & ENJJPT')];
+        if (/cat|eoc|battle staff/.test(sc)) return [pick('Crisis Action Team (CAT) & EOC')];
+        if (/tornado|weather|20-mile|family/.test(sc)) return [pick('82 TRW Wing All Personnel'), pick('DEERS Families & 20-Mi Ring')];
+        return [pick('82 TRW Wing All Personnel')];
+      }
+
+      function applyTemplateToComposer(t) {
+        if (!t) return;
+        const isEx = state.mode === 'exercise';
+        const C = createBlankComposerState();
+        C.selectedTemplateVal = 'tpl:' + t.id;
+        C.sourceQrcId = t.qrcId || '';
+        C.headline = t.subject || t.name || '';
+        C.priority = t.priority || 'P2';
+        C.autoPreface = t.autoPreface !== undefined ? !!t.autoPreface : true;
+        C.excludeDeployed = t.excludeDeployed !== undefined ? !!t.excludeDeployed : false;
+        C.includeDependents = t.includeDependents !== undefined ? !!t.includeDependents : false;
+        C.dutyBody = t.dutyBody || '';
+        C.smsBody = t.smsBody || '';
+        C.giantVoiceScript = getTplGvScript(t);
+        C.groups = Array.isArray(t.groups) && t.groups.length ? t.groups.slice() : ['82 TRW Wing All Personnel'];
+        C.individuals = Array.isArray(t.individuals) ? t.individuals.slice() : [];
+        C.channels = Array.isArray(t.channelsList) && t.channelsList.length ? t.channelsList.slice() : ALL_CHANNELS.slice();
+        C.devices = deriveDevicesFromChannels(C.channels);
+        C.langs = Array.isArray(t.langsList) && t.langsList.length ? t.langsList.slice() : ['EN'];
+        C.responseMode = t.responseMode || 'ack';
+        C.responses = t.responses || (C.responseMode === 'ack' ? 'Acknowledge Only' : 'Safe On Base / Safe Off Base / Needs Assistance');
+        C.customPopupResponses = C.responseMode === 'accountability' ? ['I Am Safe', 'Need Assistance'] : ['Acknowledge'];
+        C.popupPreset = 'Auto — Live Composer Content';
+        C.playSound = t.popupSound !== undefined ? !!t.popupSound : (C.priority === 'P1' || C.priority === 'P2');
+        C.alertSound = isEx
+          ? 'exercise-drill'
+          : ((t.alertSound && getSoundById(t.alertSound)) ? t.alertSound : getDefaultAlertSound({ qrcId: t.qrcId, name: t.name, priority: C.priority, isExercise: false }));
+        C.soundManuallyChosen = false;
+        C.overrideDnd = !!t.overrideDnd;
+        C.tpi = !!t.tpi;
+        C.dispatchTiming = t.timing || 'now';
+        C.expiration = t.expiration || 'Until All Clear Issued';
+        C.signageRevert = t.signageRevert || '1 h';
+        C.fieldDefs = normalizeFieldDefs(t, C.headline, C.dutyBody, C.smsBody, C.giantVoiceScript);
+        C.fieldValues = {};
+        state.composer = C;
+        state.composerPrevGv = null;
+        state.composerGvApplied = false;
+        state.composerDirty = false;
+      }
+
+      function applyQrcToComposer(q) {
+        if (!q) return;
+        const isEx = state.mode === 'exercise';
+        const C = createBlankComposerState();
+        C.selectedTemplateVal = 'qrc:' + q.id;
+        C.sourceQrcId = q.qrcId || '';
+        C.headline = q.subject || q.title || '';
+        C.priority = q.priority || 'P1';
+        C.autoPreface = true;
+        C.excludeDeployed = true;
+        C.includeDependents = /family|20-mi|all|installation/i.test(q.scope || '');
+        C.dutyBody = q.message || '';
+        C.smsBody = q.smsBody || (q.message || '').slice(0, 160);
+        C.giantVoiceScript = q.gvScript || '';
+        C.groups = deriveGroupsFromQrc(q);
+        C.individuals = [];
+        C.channels = Array.isArray(q.channels) ? q.channels.slice() : [];
+        C.devices = deriveDevicesFromChannels(C.channels);
+        C.langs = Array.isArray(q.langs) && q.langs.length ? q.langs.slice() : ['EN'];
+        C.responseMode = C.priority === 'P1' ? 'accountability' : 'ack';
+        C.responses = C.responseMode === 'accountability' ? 'Safe On Base / Safe Off Base / Needs Assistance' : 'Acknowledge Only';
+        C.customPopupResponses = C.responseMode === 'accountability' ? ['I Am Safe', 'Need Assistance'] : ['Acknowledge'];
+        C.popupPreset = 'Auto — Live Composer Content';
+        C.playSound = C.priority === 'P1' || C.priority === 'P2';
+        C.alertSound = isEx
+          ? 'exercise-drill'
+          : (q.defaultSound || getDefaultAlertSound({ id: q.id, qrcId: q.qrcId, title: q.title, priority: C.priority, isExercise: false }));
+        C.soundManuallyChosen = false;
+        C.fieldDefs = normalizeFieldDefs(q, C.headline, C.dutyBody, C.smsBody, C.giantVoiceScript);
+        C.fieldValues = {};
+        state.composer = C;
+        state.composerPrevGv = null;
+        state.composerGvApplied = false;
+        state.composerDirty = false;
+      }
+
+      function openComposerDiscardModal(mode) {
+        pendingComposerDiscardMode = mode === 'new-alert' ? 'new-alert' : 'exit-home';
+        const isNew = pendingComposerDiscardMode === 'new-alert';
+        const titleEl = document.getElementById('discard-modal-title');
+        const bodyEl = document.querySelector('#modal-composer-discard .modal-body');
+        const saveBtn = document.getElementById('btn-discard-save');
+        const discBtn = document.getElementById('btn-discard-confirm');
+        if (titleEl) titleEl.textContent = isNew ? 'Start a new blank alert?' : 'Discard this alert?';
+        if (bodyEl) {
+          bodyEl.textContent = isNew
+            ? 'Choose whether to continue editing, save your current draft before opening a blank alert, or discard unsaved edits and start blank.'
+            : 'Choose whether to continue editing, save your work to Drafts before returning to Command Home, or discard unsaved edits.';
+        }
+        if (saveBtn) saveBtn.textContent = isNew ? 'Save Draft & New Alert' : 'Save Draft & Exit';
+        if (discBtn) discBtn.textContent = isNew ? 'Discard & New Alert' : 'Discard';
+        document.getElementById('modal-composer-discard').classList.add('open');
+        setTimeout(() => { const k = document.getElementById('btn-discard-keep'); if (k) k.focus(); }, 30);
+      }
+
+      function startNewAlert() {
+        stopAlertSound();
+        if (state.composerDirty) {
+          openComposerDiscardModal('new-alert');
+          return;
+        }
+        resetComposerToBlank();
+        navigateTo('composer');
+      }
+
       function attemptExitComposer() {
         stopAlertSound();
         if (!state.composerDirty) {
           navigateTo('home');
           return;
         }
-        document.getElementById('modal-composer-discard').classList.add('open');
-        setTimeout(() => { const k = document.getElementById('btn-discard-keep'); if (k) k.focus(); }, 30);
+        openComposerDiscardModal('exit-home');
       }
 
       function computeVoiceSpokenText(raw) {
@@ -12523,13 +13107,16 @@
         const hasDigits = /\d/.test(gvEffective);
         const smsLen = C.smsBody.length;
         const spokenTxt = computeVoiceSpokenText(gvEffective);
-        const voiceSec = Math.max(4, Math.round(spokenTxt.length / 13));
+        const voiceSec = spokenTxt.trim() ? Math.max(4, Math.round(spokenTxt.length / 13)) : 0;
         const isLongVoice = voiceSec > 25;
         const mismatches = scanInstallationMismatches(`${C.headline} ${C.dutyBody} ${C.smsBody}`);
         const hasPreface = /for sheppard afb/i.test(C.dutyBody);
         const hasAction = /(shelter|lock|evacuate|suspend|move indoors|report|avoid)/i.test(C.dutyBody);
         const hasLocation = /(bldg|building|runway|flightline|gate|sheppard|wichita)/i.test(C.dutyBody);
         const hasTimeframe = /(immediately|until all clear|minutes|hours|cst|zulu)/i.test(C.dutyBody);
+        const targetZoneLabel = C.groups.length
+          ? C.groups.join(' + ')
+          : (indDelta > 0 ? `${indDelta} individual${indDelta === 1 ? '' : 's'}` : 'None selected');
 
         el.innerHTML = `
           <div class="page-header">
@@ -12542,15 +13129,18 @@
             </div>
             <div class="page-actions">
               <select id="comp-load-tpl" class="field-select" style="width:190px;height:30px;">
-                <option value="">Use Template (optional)…</option>
-                ${state.templates.map(t => `<option value="tpl:${t.id}">${esc(t.name)}</option>`).join('')}
-                ${QRCS.slice(0, 6).map(q => `<option value="qrc:${q.id}">QRC ${q.qrcId} · ${esc(q.title)}</option>`).join('')}
+                <option value="" ${!C.selectedTemplateVal ? 'selected' : ''}>Use Template (optional)…</option>
+                ${state.templates.map(t => `<option value="tpl:${t.id}" ${C.selectedTemplateVal === 'tpl:' + t.id ? 'selected' : ''}>${esc(t.name)}</option>`).join('')}
+                ${QRCS.slice(0, 6).map(q => `<option value="qrc:${q.id}" ${C.selectedTemplateVal === 'qrc:' + q.id ? 'selected' : ''}>QRC ${q.qrcId} · ${esc(q.title)}</option>`).join('')}
               </select>
               <button type="button" class="btn-std" id="comp-load-afpaas">Load AFPAAS Message</button>
               <button type="button" class="btn-std" id="comp-go-gis">Target on Map</button>
+              <button type="button" class="btn-std" id="comp-btn-clear">Clear Form</button>
               <button type="button" class="btn-std" id="comp-btn-cancel-header">Cancel</button>
             </div>
           </div>
+
+          <div id="comp-validation-error" class="summary-card" role="alert" style="display:none;border-color:var(--crit-accent);background:var(--crit-bg);color:var(--crit-ink);font-size:12px;"></div>
 
           ${mismatches.length > 0 ? `
             <div class="summary-card" style="border-color:var(--warn-accent);background:var(--warn-bg);color:var(--warn-ink);flex-direction:row;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;">
@@ -12576,11 +13166,11 @@
                 <div class="fields-grid">
                   <div class="field-item">
                     <label for="comp-headline">Subject / Headline</label>
-                    <input id="comp-headline" class="field-input" value="${esc(C.headline)}" />
+                    <input id="comp-headline" class="field-input" value="${esc(C.headline)}" placeholder="Enter alert subject / headline..." />
                   </div>
                   <div class="field-item">
                     <label for="comp-eff-dt">Effective Date / Time (Sheppard Local)</label>
-                    <input id="comp-eff-dt" class="field-input tabular" type="datetime-local" value="${esc(C.effectiveTime || '2026-12-23T14:00')}" />
+                    <input id="comp-eff-dt" class="field-input tabular" type="datetime-local" value="${esc(C.effectiveTime || '')}" />
                   </div>
                 </div>
                 <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
@@ -12598,7 +13188,7 @@
                 <div id="comp-event-fields-wrap"></div>
 
                 ${C.copyTab === 'duty' ? `
-                  <textarea id="comp-duty-body" class="field-textarea" style="min-height:70px;">${esc(C.dutyBody)}</textarea>
+                  <textarea id="comp-duty-body" class="field-textarea" style="min-height:70px;" placeholder="Enter alert message body...">${esc(C.dutyBody)}</textarea>
                   <div style="display:flex;gap:5px;flex-wrap:wrap;font-size:11px;">
                     <span class="pill ${hasPreface ? 'pill-ok' : 'pill-warn'}">${hasPreface ? '✓' : '○'} For Sheppard AFB.</span>
                     <span class="pill ${hasAction ? 'pill-ok' : 'pill-warn'}">${hasAction ? '✓' : '○'} Protective Action</span>
@@ -12615,7 +13205,7 @@
                   </div>
                   <div class="gv-script-box" id="comp-gv-box" ${showGvField ? '' : 'hidden'}>
                     <label for="comp-gv-script">Giant Voice Script (PA Override)</label>
-                    <textarea id="comp-gv-script" class="field-textarea" aria-describedby="comp-gv-applied">${esc(gvEffective)}</textarea>
+                    <textarea id="comp-gv-script" class="field-textarea" aria-describedby="comp-gv-applied" placeholder="Optional Giant Voice outdoor PA script...">${esc(gvEffective)}</textarea>
                     <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:11px;color:var(--ink-muted);">
                       <span>Spoken only on the Giant Voice outdoor PA. Edit freely — the main alert body is not changed.</span>
                       <span class="gv-applied-note" id="comp-gv-applied" ${state.composerGvApplied ? '' : 'hidden'}>✓ Applied to Giant Voice only — other channels keep the full message.</span>
@@ -12632,10 +13222,10 @@
                         <input type="range" id="comp-voice-scrub" min="0" max="100" value="${state.voiceProgress}" style="width:90px;" aria-label="Voice preview scrubber" />
                       </div>
                       <span class="tabular" style="font-size:11px;color:${isLongVoice ? 'var(--warn-ink)' : 'var(--ink-secondary)'};font-weight:600;">
-                        Voice: ${spokenTxt.length} characters · about ${voiceSec} seconds ${isLongVoice ? '· ⚠ Long voice message' : ''}
+                        Voice: ${spokenTxt.length} characters · ${voiceSec ? `about ${voiceSec} seconds` : '0 seconds'} ${isLongVoice ? '· ⚠ Long voice message' : ''}
                       </span>
                     </div>
-                    <div id="comp-voice-spoken" style="font-size:11px;color:var(--ink-secondary);"><strong>Spoken text:</strong> ${esc(spokenTxt)}</div>
+                    <div id="comp-voice-spoken" style="font-size:11px;color:var(--ink-secondary);"><strong>Spoken text:</strong> ${spokenTxt.trim() ? esc(spokenTxt) : '—'}</div>
                     ${canLexicon ? `
                       <div style="display:flex;gap:5px;align-items:center;flex-wrap:wrap;padding-top:4px;border-top:1px solid var(--border);">
                         <strong style="font-size:11px;">Pronunciation Lexicon:</strong>
@@ -12646,7 +13236,7 @@
                     ` : ''}
                   </div>
                 ` : `
-                  <textarea id="comp-sms-body" class="field-textarea" maxlength="160" style="min-height:70px;">${esc(C.smsBody)}</textarea>
+                  <textarea id="comp-sms-body" class="field-textarea" maxlength="160" style="min-height:70px;" placeholder="Enter condensed SMS message (max 160 chars)...">${esc(C.smsBody)}</textarea>
                   <div style="font-size:11px;color:var(--ink-muted);">Public-releasable carrier SMS copy (${smsLen}/160 chars). Never include FOUO/CUI operational details.</div>
                 `}
               </div>
@@ -12656,7 +13246,7 @@
                 <div class="field-item">
                   <label>Target Groups</label>
                   <div class="chk-grid">
-                    ${['82 TRW Wing All Personnel', '80 FTW Flightline & ENJJPT', '82 TRW Wing Operations', '362 TRS Student Dorms', 'CAT / EOC Battle Staff'].map(g => `
+                    ${state.dirGroups.map(g => g.name).map(g => `
                       <label class="chk-pill"><input type="checkbox" data-comp-grp="${esc(g)}" ${C.groups.includes(g) ? 'checked' : ''} /><span>${esc(g)}</span></label>
                     `).join('')}
                   </div>
@@ -12672,13 +13262,13 @@
                   <div class="field-item">
                     <label>Alert Languages (C-19)</label>
                     <div class="chk-grid">
-                      ${ALL_LANGS.map(l => `<label class="chk-pill"><input type="checkbox" data-comp-lang="${l}" ${(C.langs || ['EN']).includes(l) ? 'checked' : ''} /><span>${l} (${LANG_LABELS[l].split(' ')[0]})</span></label>`).join('')}
+                      ${ALL_LANGS.map(l => `<label class="chk-pill"><input type="checkbox" data-comp-lang="${l}" ${(Array.isArray(C.langs) ? C.langs : ['EN']).includes(l) ? 'checked' : ''} /><span>${l} (${LANG_LABELS[l].split(' ')[0]})</span></label>`).join('')}
                     </div>
                   </div>
                   <div class="field-item">
                     <label>Target Devices (C-20)</label>
                     <div class="chk-grid">
-                      ${ALL_DEVICES.map(d => `<label class="chk-pill"><input type="checkbox" data-comp-dev="${esc(d)}" ${(C.devices || ALL_DEVICES).includes(d) ? 'checked' : ''} /><span>${esc(d)}</span></label>`).join('')}
+                      ${ALL_DEVICES.map(d => `<label class="chk-pill"><input type="checkbox" data-comp-dev="${esc(d)}" ${(Array.isArray(C.devices) ? C.devices : []).includes(d) ? 'checked' : ''} /><span>${esc(d)}</span></label>`).join('')}
                     </div>
                   </div>
                 </div>
@@ -12695,6 +13285,7 @@
                   <div class="field-item">
                     <label for="comp-resp-mode">Response Requested (C-05)</label>
                     <select id="comp-resp-mode" class="field-select">
+                      <option value="" ${!C.responseMode ? 'selected' : ''}>None / Select response type…</option>
                       <option value="accountability" ${C.responseMode === 'accountability' ? 'selected' : ''}>Personnel Accountability (Safe / Need Assistance)</option>
                       <option value="ack" ${C.responseMode === 'ack' ? 'selected' : ''}>Acknowledge only</option>
                     </select>
@@ -12703,6 +13294,7 @@
                     <label for="comp-popup-sel">On-Screen Notification</label>
                     <div style="display:flex;gap:5px;">
                       <select id="comp-popup-sel" class="field-select">
+                        <option value="" ${!C.popupPreset ? 'selected' : ''}>None selected…</option>
                         <option value="Auto — Live Composer Content" ${C.popupPreset === 'Auto — Live Composer Content' ? 'selected' : ''}>Auto — Live Composer Content</option>
                         ${state.popups.map(p => `<option ${C.popupPreset === p.title ? 'selected' : ''}>${esc(p.title)}</option>`).join('')}
                       </select>
@@ -12711,10 +13303,12 @@
                   </div>
                 </div>
 
-                <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-                  <strong style="font-size:11px;">Pop-up Responses (1–4):</strong>
-                  ${(C.customPopupResponses || ['I Am Safe', 'Need Assistance']).map((opt, idx) => `<span class="pill">${esc(opt)} ${(C.customPopupResponses || []).length > 1 ? `<button type="button" data-rm-popresp="${idx}" style="margin-left:3px;">×</button>` : ''}</span>`).join('')}
-                  ${(C.customPopupResponses || []).length < 4 ? '<button type="button" class="rail-mini-btn" id="comp-add-popresp">+ Add Response Option</button>' : ''}
+                <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;" id="comp-popresp-row">
+                  <strong style="font-size:11px;">Pop-up Responses (0–4):</strong>
+                  ${(Array.isArray(C.customPopupResponses) ? C.customPopupResponses : []).length === 0
+                    ? '<span style="font-size:11px;color:var(--ink-muted);">None added</span>'
+                    : C.customPopupResponses.map((opt, idx) => `<span class="pill" data-popresp-pill>${esc(opt)} <button type="button" data-rm-popresp="${idx}" aria-label="Remove response option" style="margin-left:3px;">×</button></span>`).join('')}
+                  ${(Array.isArray(C.customPopupResponses) ? C.customPopupResponses : []).length < 4 ? '<button type="button" class="rail-mini-btn" id="comp-add-popresp">+ Add Response Option</button>' : ''}
                 </div>
 
                 <!-- Alert Sound Library + Live Preview + Custom Audio Upload (>3s) -->
@@ -12783,10 +13377,10 @@
                   <div class="who-row"><span>Off-Base Families (DEERS)</span><strong class="tabular">${depDelta}</strong></div>
                   <div class="who-row"><span>Individual Recipients</span><strong class="tabular">${indDelta}</strong></div>
                   <div class="who-row"><span>Known Deployed Excluded</span><strong class="tabular">${depExcl}</strong></div>
-                  <div class="who-row"><span>Target Zone</span><strong>${esc(C.groups[0] || 'Custom')}</strong></div>
+                  <div class="who-row"><span>Target Zone</span><strong>${esc(targetZoneLabel)}</strong></div>
                   <div class="who-row"><span>Active Channels</span><strong>${C.channels.length} / 7</strong></div>
-                  <div class="who-row"><span>On-Screen Notification</span><strong>${esc(C.popupPreset.slice(0, 20))}</strong></div>
-                  <div class="who-row"><span>Alert Sound</span><strong id="comp-summary-sound">${esc(getSoundDisplayName(C.alertSound, true))}</strong></div>
+                  <div class="who-row"><span>On-Screen Notification</span><strong>${esc((C.popupPreset || 'None').slice(0, 20))}</strong></div>
+                  <div class="who-row"><span>Alert Sound</span><strong id="comp-summary-sound">${C.playSound ? esc(getSoundDisplayName(C.alertSound, true)) : 'Off'}</strong></div>
                   <div class="who-row"><span>PA &amp; Signage</span><strong>${isEx ? 'Blocked (Exercise)' : (C.channels.includes('Giant Voice') ? 'Armed' : 'Off')}</strong></div>
                   <div class="who-row"><span>Signage Auto-Revert</span><strong>${esc(C.signageRevert)}</strong></div>
                 </div>
@@ -12817,8 +13411,9 @@
           </div>
         `;
 
-        // A3 Cancel & Back handlers
+        // A3 Cancel, Clear & Back handlers
         document.getElementById('comp-btn-back-home').addEventListener('click', attemptExitComposer);
+        document.getElementById('comp-btn-clear').addEventListener('click', startNewAlert);
         document.getElementById('comp-btn-cancel-header').addEventListener('click', attemptExitComposer);
         document.getElementById('comp-btn-cancel-footer').addEventListener('click', attemptExitComposer);
 
@@ -12834,44 +13429,32 @@
         });
         const ovMm = document.getElementById('comp-override-mismatch');
         if (ovMm) ovMm.addEventListener('click', () => openMismatchOverrideModal(mismatches, () => {
+          if (!validateComposerForSend()) return;
+          const resolvedBody = (C.dutyBody || '').trim() ? C.dutyBody : C.smsBody;
           openLaunchSheet({
-            id: 'composer', qrcId: '500-01', series: '500', priority: C.priority,
-            title: C.headline || 'Custom Alert', scope: C.groups.join(' + ') || 'Custom Audience',
-            geofence: 'Selected Sheppard Sector', targets: totalTargets || 1420,
-            breakdown: `${C.groups.length} groups`, channels: C.channels.length ? C.channels : ['On-Screen Notification'],
-            langs: C.langs || ['EN'], alertSound: C.alertSound, qrcNote: 'Override authorized by SU/CP Chief', message: C.dutyBody, gvScript: C.giantVoiceScript || C.dutyBody
+            id: 'composer', qrcId: C.sourceQrcId || '500-01', series: '500', priority: C.priority,
+            title: C.headline.trim(), subject: C.headline.trim(), scope: targetZoneLabel,
+            geofence: 'Selected Sheppard Sector', targets: totalTargets,
+            breakdown: `${C.groups.length} groups`, channels: C.channels.slice(),
+            langs: C.langs && C.langs.length ? C.langs.slice() : ['EN'], alertSound: C.alertSound, qrcNote: 'Override authorized by SU/CP Chief', message: resolvedBody, gvScript: C.giantVoiceScript || resolvedBody
           }, false);
         }));
 
         // Template / QRC loader with M-35 draft overwrite guard
         document.getElementById('comp-load-tpl').addEventListener('change', (e) => {
-          const val = e.target.value; if (!val) return;
+          const val = e.target.value;
+          if (!val) {
+            startNewAlert();
+            return;
+          }
           const applyLoad = () => {
             if (val.startsWith('tpl:')) {
               const t = state.templates.find(x => x.id === val.slice(4));
-              if (t) {
-                C.headline = t.subject || t.name; C.priority = t.priority; C.dutyBody = t.dutyBody || C.dutyBody;
-                C.giantVoiceScript = getTplGvScript(t); state.composerPrevGv = null; state.composerGvApplied = false;
-                C.smsBody = t.smsBody || C.smsBody; C.channels = (t.channelsList || ALL_CHANNELS).slice();
-                C.langs = (t.langsList || ['EN']).slice();
-                C.fieldDefs = normalizeFieldDefs(t, C.headline, C.dutyBody, C.smsBody, C.giantVoiceScript);
-                C.fieldValues = {};
-                C.alertSound = isEx ? 'exercise-drill' : ((t.alertSound && getSoundById(t.alertSound)) ? t.alertSound : getDefaultAlertSound({ qrcId: t.qrcId, name: t.name, priority: t.priority, isExercise: false }));
-                C.soundManuallyChosen = false;
-              }
+              if (t) applyTemplateToComposer(t);
             } else {
               const q = QRCS.find(x => x.id === val.slice(4));
-              if (q) {
-                C.headline = q.subject || q.title; C.priority = q.priority; C.dutyBody = q.message; C.smsBody = q.smsBody || q.message.slice(0, 160);
-                C.channels = q.channels.slice(); C.langs = q.langs.slice();
-                C.giantVoiceScript = q.gvScript || ''; state.composerPrevGv = null; state.composerGvApplied = false;
-                C.fieldDefs = normalizeFieldDefs(q, C.headline, C.dutyBody, C.smsBody, C.giantVoiceScript);
-                C.fieldValues = {};
-                C.alertSound = isEx ? 'exercise-drill' : (q.defaultSound || getDefaultAlertSound({ id: q.id, qrcId: q.qrcId, title: q.title, priority: q.priority, isExercise: false }));
-                C.soundManuallyChosen = false;
-              }
+              if (q) applyQrcToComposer(q);
             }
-            state.composerDirty = true;
             VIEW_RENDERERS['composer']();
             showToast('Loaded template into Composer.', 'ok');
           };
@@ -12879,8 +13462,9 @@
             openGenericModal({
               title: 'Replace Unsaved Draft?', sub: 'Loading a template overwrites current composer fields.', compact: true,
               bodyHtml: '<div style="font-size:12px;">Your unsaved edits in the composer will be replaced.</div>',
-              footHtml: '<button type="button" class="btn-std" data-close-modal="modal-generic">Keep Current</button><button type="button" class="btn-custom-alert" id="btn-ov-draft-yes">Replace</button>'
+              footHtml: '<button type="button" class="btn-std" id="btn-ov-draft-keep" data-close-modal="modal-generic">Keep Current</button><button type="button" class="btn-custom-alert" id="btn-ov-draft-yes">Replace</button>'
             });
+            document.getElementById('btn-ov-draft-keep').addEventListener('click', () => { e.target.value = C.selectedTemplateVal || ''; });
             document.getElementById('btn-ov-draft-yes').addEventListener('click', () => { closeModal('modal-generic'); applyLoad(); });
           } else applyLoad();
         });
@@ -12889,8 +13473,13 @@
           C.headline = 'Sheppard AFB Personnel Accountability (AFPAAS) Directed';
           C.priority = 'P2';
           C.responseMode = 'accountability';
+          C.responses = 'Safe On Base / Safe Off Base / Needs Assistance';
+          C.customPopupResponses = ['I Am Safe', 'Need Assistance'];
           C.dutyBody = 'For Sheppard AFB. Wing Commander has directed Personnel Accountability. Report your safety and duty status immediately via Ping Alert or AFPAAS.';
           C.giantVoiceScript = ''; state.composerPrevGv = null; state.composerGvApplied = false;
+          if (!C.groups.length) C.groups = ['82 TRW Wing All Personnel'];
+          if (!C.channels.length) C.channels = ['On-Screen Notification', 'Mobile Push', 'Two-Way SMS', 'External Email'];
+          if (!C.devices.length) C.devices = deriveDevicesFromChannels(C.channels);
           state.composerDirty = true;
           VIEW_RENDERERS['composer']();
         });
@@ -12985,9 +13574,10 @@
         });
 
         document.getElementById('comp-browse-people').addEventListener('click', () => {
+          state.dirUsers = deduplicateDirUsers(state.dirUsers);
           openGenericModal({
             title: 'Browse Individual Recipients', sub: 'Search Sheppard AFB AD / DEERS directory',
-            bodyHtml: `<div style="display:flex;flex-direction:column;gap:5px;max-height:240px;overflow-y:auto;">${state.dirUsers.map(u => `<label class="chk-pill"><input type="checkbox" class="bp-chk" value="${esc(u.name + ' (' + u.unit + ')')}" ${(C.individuals || []).includes(u.name + ' (' + u.unit + ')') ? 'checked' : ''} /><span><strong>${esc(u.name)}</strong> · ${esc(u.unit)}</span></label>`).join('')}</div>`,
+            bodyHtml: `<div style="display:flex;flex-direction:column;gap:5px;max-height:240px;overflow-y:auto;">${state.dirUsers.map(u => `<label class="chk-pill"><input type="checkbox" class="bp-chk" value="${esc(u.name + ' (' + u.unit + ')')}" ${(C.individuals || []).includes(u.name + ' (' + u.unit + ')') ? 'checked' : ''} /><span><strong>${esc(u.name)}</strong> · ${esc(u.unit)}${u.phone ? ' · ' + esc(u.phone) : ''}</span></label>`).join('')}</div>`,
             footHtml: '<button type="button" class="btn-std" data-close-modal="modal-generic">Cancel</button><button type="button" class="btn-custom-alert" id="bp-apply">Apply Selection</button>'
           });
           document.getElementById('bp-apply').addEventListener('click', () => {
@@ -13000,13 +13590,13 @@
         el.querySelectorAll('[data-comp-lang]').forEach(inp => inp.addEventListener('change', () => { C.langs = [...el.querySelectorAll('[data-comp-lang]:checked')].map(i => i.getAttribute('data-comp-lang')); state.composerDirty = true; }));
         el.querySelectorAll('[data-comp-dev]').forEach(inp => inp.addEventListener('change', () => { C.devices = [...el.querySelectorAll('[data-comp-dev]:checked')].map(i => i.getAttribute('data-comp-dev')); state.composerDirty = true; }));
         el.querySelectorAll('[data-comp-ch]').forEach(inp => inp.addEventListener('change', () => { C.channels = [...el.querySelectorAll('[data-comp-ch]:checked')].map(i => i.getAttribute('data-comp-ch')); state.composerDirty = true; VIEW_RENDERERS['composer'](); }));
-        document.getElementById('comp-resp-mode').addEventListener('change', e => { C.responseMode = e.target.value; C.responses = e.target.value === 'ack' ? 'Acknowledge Only' : 'Safe On Base / Safe Off Base / Needs Assistance'; state.composerDirty = true; });
+        document.getElementById('comp-resp-mode').addEventListener('change', e => { C.responseMode = e.target.value; C.responses = e.target.value === 'ack' ? 'Acknowledge Only' : (e.target.value === 'accountability' ? 'Safe On Base / Safe Off Base / Needs Assistance' : ''); state.composerDirty = true; });
         document.getElementById('comp-popup-sel').addEventListener('change', e => { C.popupPreset = e.target.value; state.composerDirty = true; });
         document.getElementById('comp-manage-popups').addEventListener('click', () => navigateTo('popups'));
         const addPopR = document.getElementById('comp-add-popresp');
-        if (addPopR) addPopR.addEventListener('click', () => { C.customPopupResponses.push('Option ' + (C.customPopupResponses.length + 1)); state.composerDirty = true; VIEW_RENDERERS['composer'](); });
-        el.querySelectorAll('[data-rm-popresp]').forEach(b => b.addEventListener('click', () => { C.customPopupResponses.splice(Number(b.getAttribute('data-rm-popresp')), 1); VIEW_RENDERERS['composer'](); }));
-        document.getElementById('comp-play-sound').addEventListener('change', e => { C.playSound = e.target.checked; state.composerDirty = true; });
+        if (addPopR) addPopR.addEventListener('click', () => { if (!Array.isArray(C.customPopupResponses)) C.customPopupResponses = []; C.customPopupResponses.push('Option ' + (C.customPopupResponses.length + 1)); state.composerDirty = true; VIEW_RENDERERS['composer'](); });
+        el.querySelectorAll('[data-rm-popresp]').forEach(b => b.addEventListener('click', () => { if (Array.isArray(C.customPopupResponses)) C.customPopupResponses.splice(Number(b.getAttribute('data-rm-popresp')), 1); state.composerDirty = true; VIEW_RENDERERS['composer'](); }));
+        document.getElementById('comp-play-sound').addEventListener('change', e => { C.playSound = e.target.checked; state.composerDirty = true; const sumSnd = document.getElementById('comp-summary-sound'); if (sumSnd) sumSnd.textContent = C.playSound ? getSoundDisplayName(C.alertSound, true) : 'Off'; });
         const compSoundSel = document.getElementById('comp-alert-sound');
         if (compSoundSel) {
           compSoundSel.value = C.alertSound;
@@ -13165,9 +13755,50 @@
         const subDraft = document.getElementById('comp-submit-draft');
         if (subDraft) subDraft.addEventListener('click', () => { saveDraftHandler(); navigateTo('drafts'); });
 
+        const validateComposerForSend = () => {
+          const errors = [];
+          const errBanner = document.getElementById('comp-validation-error');
+          const hlEl = document.getElementById('comp-headline');
+          const dutyEl = document.getElementById('comp-duty-body');
+          const smsEl = document.getElementById('comp-sms-body');
+          [hlEl, dutyEl, smsEl].forEach(x => { if (x) { x.classList.remove('field-invalid'); x.removeAttribute('aria-invalid'); } });
+
+          let firstInvalidEl = null;
+          if (!String(C.headline || '').trim()) {
+            errors.push('Subject / Headline is required.');
+            if (hlEl) { hlEl.classList.add('field-invalid'); hlEl.setAttribute('aria-invalid', 'true'); firstInvalidEl = firstInvalidEl || hlEl; }
+          }
+          if (!String(C.dutyBody || '').trim() && !String(C.smsBody || '').trim()) {
+            errors.push('Alert message body is required.');
+            const bodyTarget = dutyEl || smsEl;
+            if (bodyTarget) { bodyTarget.classList.add('field-invalid'); bodyTarget.setAttribute('aria-invalid', 'true'); firstInvalidEl = firstInvalidEl || bodyTarget; }
+          }
+          const hasRecipients = (Array.isArray(C.groups) && C.groups.length > 0) || (Array.isArray(C.individuals) && C.individuals.length > 0);
+          if (!hasRecipients) {
+            errors.push('Select at least one recipient group or individual.');
+          }
+          const hasChannels = Array.isArray(C.channels) && C.channels.length > 0;
+          if (!hasChannels) {
+            errors.push('Select at least one delivery channel.');
+          }
+
+          if (errors.length > 0) {
+            if (errBanner) {
+              errBanner.style.display = 'block';
+              errBanner.innerHTML = `<strong>Cannot stage alert — fix the following before sending:</strong><ul style="margin:4px 0 0 18px;padding:0;">${errors.map(msg => `<li>${esc(msg)}</li>`).join('')}</ul>`;
+              try { errBanner.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } catch (_) {}
+            }
+            if (firstInvalidEl) { try { firstInvalidEl.focus(); } catch (_) {} }
+            showToast(errors[0], 'warn');
+            return false;
+          }
+          if (errBanner) { errBanner.style.display = 'none'; errBanner.innerHTML = ''; }
+          return validateComposerFields();
+        };
+
         const stageSched = document.getElementById('comp-stage-sched');
         if (stageSched) stageSched.addEventListener('click', () => {
-          if (!validateComposerFields()) return;
+          if (!validateComposerForSend()) return;
           const clocks = getNowClocks();
           const item = { id: 'SCH-' + Date.now(), name: substituteTokensPlain(C.headline, C.fieldValues, compFieldDefs, { forSend: true }), mode: isEx ? 'EXERCISE' : 'LIVE', badge: isEx ? 'EX ⬡' : (C.dispatchTiming === 'recurring' ? 'LIVE ↻' : 'LIVE'), recurrence: C.dispatchTiming === 'recurring' ? 'Weekly (Thu 1400Z)' : 'One-Time', when: `${clocks.zuluFull} · ${clocks.local}`, scope: `${totalTargets.toLocaleString()} targets`, channels: `${C.channels.length} ch`, by: r.name, status: 'Active', targets: totalTargets };
           if (isEx) state.scheduledExercise.unshift(item); else state.scheduledLive.unshift(item);
@@ -13180,15 +13811,22 @@
 
         const stageLaunch = document.getElementById('comp-stage-launch');
         if (stageLaunch) stageLaunch.addEventListener('click', () => {
-          if (!validateComposerFields()) return;
+          if (!validateComposerForSend()) return;
+          const resolvedBody = (C.dutyBody || '').trim() ? C.dutyBody : C.smsBody;
           openLaunchSheet({
-            id: 'composer', qrcId: '500-01', series: '500', priority: C.priority,
-            title: C.headline || 'Custom Alert', subject: C.headline || 'Custom Alert', scope: C.groups.join(' + ') || 'Custom Audience',
-            geofence: 'Selected Sheppard Sector', targets: totalTargets || 1420,
-            breakdown: `${C.groups.length} groups · ${C.includeDependents ? 'DEERS included' : 'Duty only'}`,
-            channels: C.channels.length ? C.channels : ['On-Screen Notification'], langs: C.langs && C.langs.length ? C.langs : ['EN'],
+            id: 'composer', qrcId: C.sourceQrcId || '500-01', series: '500', priority: C.priority,
+            title: C.headline.trim(), subject: C.headline.trim(), scope: targetZoneLabel,
+            geofence: 'Selected Sheppard Sector', targets: totalTargets,
+            breakdown: `${C.groups.length} group${C.groups.length === 1 ? '' : 's'}${indDelta ? ` · ${indDelta} individual${indDelta === 1 ? '' : 's'}` : ''} · ${C.includeDependents ? 'DEERS included' : 'Duty only'}`,
+            channels: C.channels.slice(), langs: C.langs && C.langs.length ? C.langs.slice() : ['EN'],
             alertSound: C.alertSound,
-            qrcNote: 'Staged from New Alert Composer', message: C.dutyBody, smsBody: C.smsBody, gvScript: C.giantVoiceScript || C.dutyBody,
+            popupPreset: C.popupPreset,
+            customPopupResponses: C.responseMode === 'ack'
+              ? ['Acknowledge']
+              : (Array.isArray(C.customPopupResponses) && C.customPopupResponses.length
+                  ? C.customPopupResponses.slice()
+                  : (C.responseMode === 'accountability' ? ['I Am Safe', 'Need Assistance'] : ['Acknowledge'])),
+            qrcNote: 'Staged from New Alert Composer', message: resolvedBody, smsBody: C.smsBody, gvScript: C.giantVoiceScript || resolvedBody,
             fieldDefs: compFieldDefs, requiredFields: compFieldDefs.filter(f => f.required).map(f => f.name),
             _prefillValues: { ...C.fieldValues }
           }, false);
@@ -13293,19 +13931,7 @@
         el.querySelectorAll('[data-tpl-comp]').forEach(b => b.addEventListener('click', () => {
           const t = state.templates.find(x => x.id === b.getAttribute('data-tpl-comp'));
           if (!t) return;
-          state.composer.headline = t.subject || t.name; state.composer.priority = t.priority;
-          if (t.dutyBody) state.composer.dutyBody = t.dutyBody;
-          state.composer.giantVoiceScript = getTplGvScript(t); state.composerPrevGv = null; state.composerGvApplied = false;
-          if (t.smsBody) state.composer.smsBody = t.smsBody;
-          state.composer.fieldDefs = normalizeFieldDefs(t, t.subject || t.name, t.dutyBody, t.smsBody, getTplGvScript(t));
-          state.composer.fieldValues = {};
-          if (t.channelsList) state.composer.channels = t.channelsList.slice();
-          if (t.langsList) state.composer.langs = t.langsList.slice();
-          state.composer.alertSound = state.mode === 'exercise'
-            ? 'exercise-drill'
-            : ((t.alertSound && getSoundById(t.alertSound)) ? t.alertSound : getDefaultAlertSound({ qrcId: t.qrcId, name: t.name, priority: t.priority, isExercise: false }));
-          state.composer.soundManuallyChosen = false;
-          state.composerDirty = true;
+          applyTemplateToComposer(t);
           navigateTo('composer');
         }));
         el.querySelectorAll('[data-tpl-edit]').forEach(b => b.addEventListener('click', () => {
@@ -13371,11 +13997,18 @@
 
         el.innerHTML = `
           <div class="page-header">
-            <div class="page-title-block"><h1 class="page-title">On-Screen Notification Builder</h1><span class="page-sub">7 standard baselines · Side-by-side live preview · Zero auto-dismiss · Strict severity stacking · 6 built-in alert sounds + custom uploads</span></div>
-            <div class="page-actions">
+            <div class="page-title-block">
+              <h1 class="page-title">On-Screen Notification Builder</h1>
+              <span class="page-sub">7 standard baselines · Side-by-side live preview · Zero auto-dismiss · Strict severity stacking · <span id="desktop-receiver-status" class="tabular">Local tab sync</span></span>
+            </div>
+            <div class="page-actions" style="flex-wrap:wrap;">
+              <button type="button" class="btn-std" id="btn-open-desktop-receiver">Open Live Workstation Screen (/desktop/)</button>
+              <button type="button" class="btn-std" id="btn-copy-desktop-link">Copy /desktop/ Link</button>
+              <span id="desktop-link-copied-confirm" class="pill pill-ok" style="display:none;" role="status" aria-live="polite"></span>
               <button type="button" class="btn-std" id="btn-pop-rec-prev">Recipient Preview</button>
               <button type="button" class="btn-std" id="btn-pop-test-live">Preview On-Screen Notification</button>
-              <button type="button" class="btn-custom-alert" id="btn-pop-new">+ New Pop-Up Template</button>
+              <button type="button" class="btn-custom-alert" id="btn-pop-send-workstations">Send to Workstation Screens</button>
+              <button type="button" class="btn-std" id="btn-pop-new">+ New Pop-Up Template</button>
             </div>
           </div>
 
@@ -13567,6 +14200,42 @@
           VIEW_RENDERERS['popups']();
           showToast(`Saved On-Screen Notification "${pop.title}" — title, headline, body and alert sound updated.`, 'ok');
         });
+        document.getElementById('btn-open-desktop-receiver').addEventListener('click', () => {
+          window.open('./desktop/', '_blank', 'noopener');
+        });
+        document.getElementById('btn-copy-desktop-link').addEventListener('click', () => {
+          const desktopUrl = new URL('desktop/', window.location.href).href;
+          const confirmEl = document.getElementById('desktop-link-copied-confirm');
+          const fallbackCopy = () => {
+            try {
+              const ta = document.createElement('textarea');
+              ta.value = desktopUrl;
+              ta.style.position = 'fixed';
+              ta.style.opacity = '0';
+              document.body.appendChild(ta);
+              ta.select();
+              document.execCommand('copy');
+              document.body.removeChild(ta);
+            } catch (_) {}
+          };
+          if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+            navigator.clipboard.writeText(desktopUrl).catch(fallbackCopy);
+          } else {
+            fallbackCopy();
+          }
+          if (confirmEl) {
+            confirmEl.textContent = `Copied: ${desktopUrl}`;
+            confirmEl.style.display = 'inline-flex';
+          }
+          showToast(`Copied Workstation Receiver link: ${desktopUrl}`, 'ok');
+        });
+        document.getElementById('btn-pop-send-workstations').addEventListener('click', () => {
+          const payload = buildPopupDesktopPayload(pop, 'On-Screen Notification Builder');
+          broadcastToDesktopReceivers(payload);
+          addZuluLog('On-Screen Notification', `Broadcasted "${payload.title}" (${payload.displayMode}) to Workstation Receivers.`);
+          showToast(`Sent "${payload.title}" to connected Workstation Screens.`, 'ok');
+        });
+        refreshDesktopReceiverStatus();
         document.getElementById('btn-pop-test-live').addEventListener('click', () => triggerLiveDesktopPopup(pop));
         document.getElementById('btn-pop-rec-prev').addEventListener('click', () => openRecipientPreviewModal({ headline: pop.headline, body: pop.body, sms: pop.body.slice(0, 155), soundId: pop.sound ? resolvePopupSoundId(pop) : null }));
         document.getElementById('btn-pop-reset-prev').addEventListener('click', () => { VIEW_RENDERERS['popups'](); showToast('Workstation preview reset.', ''); });
@@ -15874,7 +16543,7 @@
           </div>
         `;
         document.getElementById('draft-search-inp').addEventListener('input', e => { state.draftSearch = e.target.value; VIEW_RENDERERS['drafts'](); });
-        const bn = document.getElementById('btn-draft-new'); if (bn) bn.addEventListener('click', () => navigateTo('composer'));
+        const bn = document.getElementById('btn-draft-new'); if (bn) bn.addEventListener('click', () => startNewAlert());
         el.querySelectorAll('[data-dr-open]').forEach(b => b.addEventListener('click', () => {
           const d = state.drafts.find(x => x.id === b.getAttribute('data-dr-open'));
           if (d) { state.composer.headline = d.title; state.composer.priority = d.priority; state.composer.dutyBody = d.msg; state.composer.giantVoiceScript = ''; state.composerPrevGv = null; state.composerGvApplied = false; state.composerDirty = true; navigateTo('composer'); }
@@ -16178,7 +16847,7 @@
         `;
         document.getElementById('sched-search').addEventListener('input', e => { state.schedSearch = e.target.value; VIEW_RENDERERS['scheduled'](); });
         const bn = document.getElementById('sched-btn-new');
-        if (bn) bn.addEventListener('click', () => { state.composer.timingOpen = true; state.composer.dispatchTiming = 'scheduled'; navigateTo('composer'); });
+        if (bn) bn.addEventListener('click', () => { resetComposerToBlank(); state.composer.timingOpen = true; state.composer.dispatchTiming = 'scheduled'; navigateTo('composer'); });
         el.querySelectorAll('[data-sf-st]').forEach(b => b.addEventListener('click', () => { state.schedFilterStatus = b.getAttribute('data-sf-st'); VIEW_RENDERERS['scheduled'](); }));
         const cf = document.getElementById('btn-sched-clear-flt');
         if (cf) cf.addEventListener('click', () => { state.schedFilterMode = 'all'; state.schedFilterStatus = 'all'; state.schedSearch = ''; VIEW_RENDERERS['scheduled'](); });
@@ -16228,26 +16897,31 @@
         }));
       };
 
-      /* --- 12. USERS, UNITS & ENDPOINTS (DEF-003 Group Ownership · DEF-007 New Group · DEF-022 Dynamic Count · 5,000 Pagination) --- */
+      /* --- 12. USERS, UNITS & ENDPOINTS (DEF-003 Group Ownership · DEF-007 New Group · DEF-022 Dynamic Count) --- */
       VIEW_RENDERERS['directory'] = function () {
         const el = document.getElementById('view-directory');
         const r = getRoleObj();
         const isUcc = r.key === 'ucc';
+        state.dirUsers = deduplicateDirUsers(state.dirUsers);
+        state.dirTotalRecords = state.dirUsers.length;
         const usersList = state.dirUsers.filter(u => {
           if (r.unitScoped && !state.uccViewAll && !u.unit.includes(r.unit)) return false;
           if (state.dirDevFilter !== 'all' && u.ownership !== state.dirDevFilter) return false;
           if (state.dirHideTdy && u.tdy) return false;
-          if (state.dirSearch && !`${u.name} ${u.unit} ${u.role} ${u.contact}`.toLowerCase().includes(state.dirSearch.toLowerCase())) return false;
+          if (state.dirSearch && !`${u.name} ${u.branch || ''} ${u.unit} ${u.role} ${u.email || u.contact || ''} ${u.phone || ''}`.toLowerCase().includes(state.dirSearch.toLowerCase())) return false;
           return true;
         });
-        const totalDirCount = (r.unitScoped && !state.uccViewAll) ? 1098 : state.dirTotalRecords;
-        const totalPages = Math.ceil(totalDirCount / state.dirPageSize);
-        const pageStart = (state.dirPage - 1) * state.dirPageSize + 1;
-        const pageEnd = Math.min(totalDirCount, state.dirPage * state.dirPageSize);
+        const totalDirCount = usersList.length;
+        const totalPages = Math.max(1, Math.ceil(totalDirCount / state.dirPageSize));
+        if (state.dirPage > totalPages) state.dirPage = totalPages;
+        if (state.dirPage < 1) state.dirPage = 1;
+        const pageStart = totalDirCount === 0 ? 0 : (state.dirPage - 1) * state.dirPageSize + 1;
+        const pageEnd = totalDirCount === 0 ? 0 : Math.min(totalDirCount, state.dirPage * state.dirPageSize);
+        const pageUsers = usersList.slice((state.dirPage - 1) * state.dirPageSize, state.dirPage * state.dirPageSize);
 
         const groupsList = state.dirGroups.filter(g => {
           if (state.dirGroupTypeFilter !== 'all' && g.type !== state.dirGroupTypeFilter) return false;
-          if (state.dirSearch && !`${g.name} ${g.owner} ${g.source}`.toLowerCase().includes(state.dirSearch.toLowerCase())) return false;
+          if (state.dirSearch && !`${g.name} ${g.description || ''} ${g.owner} ${g.source}`.toLowerCase().includes(state.dirSearch.toLowerCase())) return false;
           return true;
         });
 
@@ -16258,6 +16932,7 @@
               <span class="page-sub">Active Directory · OK (${esc(state.adLastSync)}) · DEERS / MilPDS · OK (${esc(state.deersLastSync)})</span>
             </div>
             <div class="page-actions">
+              <button type="button" class="btn-std" id="btn-dir-manage-operators">Manage Operators (RBAC)</button>
               ${!r.readOnly ? '<button type="button" class="btn-std" id="btn-dir-add-user">+ Add Recipient</button>' : ''}
               <button type="button" class="btn-custom-alert" id="btn-dir-sync">Sync Authoritative Sources</button>
             </div>
@@ -16273,26 +16948,37 @@
                 <input id="dir-search-inp" class="search-input" style="width:210px;padding-left:10px;" placeholder="Search name, unit, role..." value="${esc(state.dirSearch)}" />
                 ${[['all', 'All Devices'], ['GFE', 'GFE · MDM Verified'], ['BYOD', 'BYOD']].map(([d, lbl]) => `<button type="button" class="chip-btn ${state.dirDevFilter === d ? 'active' : ''}" data-dir-dev="${d}">${lbl}</button>`).join('')}
                 <label class="chk-pill"><input type="checkbox" id="dir-hide-tdy" ${state.dirHideTdy ? 'checked' : ''} /><span>Hide TDY / deployed</span></label>
-                <span class="tabular" style="margin-left:auto;font-size:11.5px;color:var(--ink-muted);">Showing ${pageStart}–${pageEnd} of ${totalDirCount.toLocaleString()} records (Page ${state.dirPage}/${totalPages})</span>
+                <span class="tabular" id="dir-record-counter" style="margin-left:auto;font-size:11.5px;color:var(--ink-muted);">Showing ${pageStart}–${pageEnd} of ${totalDirCount.toLocaleString()} records (Page ${state.dirPage}/${totalPages})</span>
               </div>
               <div class="tbl-wrap">
-                <table class="data-tbl">
-                  <thead><tr><th>Name / Source</th><th>Unit / Duty Location &amp; Multi-Org</th><th>Device Ownership</th><th>Location Tracking</th><th>Contact &amp; Status</th></tr></thead>
+                <table class="data-tbl" id="dir-users-table">
+                  <thead><tr><th>Name / Source</th><th>Unit / Duty Location &amp; Multi-Org</th><th>Device Ownership</th><th>Location Tracking</th><th>Contact &amp; Status</th>${!r.readOnly ? '<th>Actions</th>' : ''}</tr></thead>
                   <tbody>
-                    ${usersList.map((u, idx) => `
-                      <tr>
-                        <td><strong>${esc(u.name)}</strong><div style="font-size:10.5px;color:var(--ink-muted);">${esc(u.source)} · ${esc(u.role)}</div></td>
-                        <td>${esc(u.unit)} · ${esc(u.bldg)} <span class="pill" style="margin-left:4px;">Primary</span>${idx === 3 ? '<span class="pill pill-cobalt" style="margin-left:3px;">Attached: CAT</span>' : ''}</td>
+                    ${pageUsers.length ? pageUsers.map((u, idx) => {
+                      const canEditRow = !r.readOnly && (!r.unitScoped || state.uccViewAll || u.unit.includes(r.unit));
+                      return `
+                      <tr data-dir-user-row="${esc(u.id)}">
+                        <td>
+                          <strong>${esc(u.name)}</strong>
+                          ${u.temporary ? '<span class="pill pill-warn" style="margin-left:4px;">Temporary · Overwritten by AD Sync</span>' : (u.adOverride ? '<span class="pill pill-warn" style="margin-left:4px;">Temporary Override</span>' : '')}
+                          <div style="font-size:10.5px;color:var(--ink-muted);">${esc(u.branch || 'U.S. Air Force')} · ${esc(u.source)} · ${esc(u.role)}</div>
+                        </td>
+                        <td>${esc(u.unit)} · ${esc(u.bldg)} <span class="pill" style="margin-left:4px;">Primary</span>${idx === 3 && state.dirPage === 1 ? '<span class="pill pill-cobalt" style="margin-left:3px;">Attached: CAT</span>' : ''}</td>
                         <td><span class="pill ${u.ownership === 'GFE' ? 'pill-cobalt' : ''}">${esc(u.ownership)}</span></td>
                         <td>${esc(u.locTrack)}</td>
-                        <td>${esc(u.contact)} ${u.smsStop ? '<span class="pill pill-warn">SMS STOP</span>' : ''} ${u.tdy ? '<span class="pill pill-cobalt">TDY/Deployed</span>' : ''}</td>
+                        <td>
+                          <div>${esc(u.email || u.contact)} ${u.smsStop ? '<span class="pill pill-warn">SMS STOP</span>' : ''} ${u.tdy ? '<span class="pill pill-cobalt">TDY/Deployed</span>' : ''}</div>
+                          ${u.phone ? `<div class="tabular" style="font-size:11px;color:var(--ink-secondary);margin-top:2px;">${esc(u.phone)}</div>` : ''}
+                        </td>
+                        ${!r.readOnly ? `<td>${canEditRow ? `<button type="button" class="rail-mini-btn" data-dir-edit-user="${esc(u.id)}">Edit</button>` : '<span class="pill">Read-Only</span>'}</td>` : ''}
                       </tr>
-                    `).join('')}
+                    `;
+                    }).join('') : `<tr><td colspan="${!r.readOnly ? 6 : 5}" style="text-align:center;color:var(--ink-muted);padding:16px;">No directory records match the current filters.</td></tr>`}
                   </tbody>
                 </table>
               </div>
               <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12px;">
-                <span style="color:var(--ink-muted);">Paginated for 5,000+ Sheppard AFB personnel records.</span>
+                <span style="color:var(--ink-muted);">Showing deduplicated Sheppard AFB directory records (${state.dirPageSize} per page).</span>
                 <div style="display:flex;gap:5px;">
                   <button type="button" class="rail-mini-btn" id="dir-prev-pg" ${state.dirPage <= 1 ? 'disabled title="Already on first page"' : ''}>← Prev</button>
                   <button type="button" class="rail-mini-btn" id="dir-next-pg" ${state.dirPage >= totalPages ? 'disabled title="Already on last page"' : ''}>Next →</button>
@@ -16309,25 +16995,26 @@
                 ${!r.readOnly ? '<button type="button" class="btn-custom-alert" id="btn-dir-new-grp">+ New Group</button>' : ''}
               </div>
               <div class="tbl-wrap">
-                <table class="data-tbl">
-                  <thead><tr><th>Group Name</th><th>Owner</th><th>Type</th><th>Members</th><th>Source</th><th>Action</th></tr></thead>
+                <table class="data-tbl" id="dir-groups-table">
+                  <thead><tr><th>Group Name &amp; Scope</th><th>Owner</th><th>Type</th><th>Members</th><th>Source</th><th>Action</th></tr></thead>
                   <tbody>
                     ${groupsList.map(g => {
                       const ownerNorm = g.owner || 'WING';
                       const isOwnUnit = isUcc && ownerNorm === r.unit;
                       const isWingReadOnly = isUcc && !isOwnUnit;
+                      const grpDesc = g.description || `${ownerNorm} · ${g.source}`;
                       return `
-                        <tr>
-                          <td><strong>${esc(g.name)}</strong></td>
+                        <tr data-dir-grp-row="${esc(g.id)}">
+                          <td><strong>${esc(g.name)}</strong><div style="font-size:10.5px;color:var(--ink-muted);">${esc(grpDesc)}</div></td>
                           <td>${isOwnUnit ? '<span class="pill pill-cobalt">Your Unit (' + esc(ownerNorm) + ')</span>' : (isWingReadOnly ? '<span class="pill">🔒 Wing Group · View Only</span>' : `<span class="pill">${esc(ownerNorm)}</span>`)}</td>
                           <td><span class="pill">${esc(g.type)}</span></td>
                           <td class="tabular">${g.members.toLocaleString()}</td>
                           <td>${esc(g.source)}</td>
                           <td>
-                            <div style="display:flex;gap:5px;">
+                            <div style="display:flex;gap:5px;flex-wrap:wrap;">
                               ${isWingReadOnly || r.readOnly
                                 ? `<button type="button" class="rail-mini-btn" data-grp-view="${g.id}">View Members</button>`
-                                : `<button type="button" class="rail-mini-btn" data-grp-mgr="${g.id}">Manage Members</button>${canCurrentRoleSend() ? `<button type="button" class="rail-mini-btn" data-grp-alert="${g.id}">Alert Group</button>` : ''}`}
+                                : `<button type="button" class="rail-mini-btn" data-grp-edit="${g.id}">Edit</button><button type="button" class="rail-mini-btn" data-grp-mgr="${g.id}">Manage Members</button>${canCurrentRoleSend() ? `<button type="button" class="rail-mini-btn" data-grp-alert="${g.id}">Alert Group</button>` : ''}`}
                             </div>
                           </td>
                         </tr>
@@ -16410,12 +17097,32 @@
           </div>
         `;
 
+        const bManageOps = document.getElementById('btn-dir-manage-operators');
+        if (bManageOps) bManageOps.addEventListener('click', () => { state.permTab = 'users'; navigateTo('admin-permissions'); });
+
         document.getElementById('btn-dir-sync').addEventListener('click', () => {
           const clocks = getNowClocks();
           state.adLastSync = clocks.zuluFull; state.deersLastSync = clocks.zuluFull;
-          addZuluLog('Base Status', 'Executed authoritative Active Directory + DEERS/MilPDS roster sync (5,022 duty, 832 dependents).');
+          const tempUsers = state.dirUsers.filter(u => !!u.temporary);
+          const removedIds = new Set(tempUsers.map(u => u.id));
+          const removedCount = tempUsers.length;
+          if (removedCount > 0) {
+            state.dirUsers = state.dirUsers.filter(u => !u.temporary);
+            state.dirGroups.forEach(g => {
+              if (Array.isArray(g.memberIds)) {
+                const before = g.memberIds.length;
+                g.memberIds = g.memberIds.filter(id => !removedIds.has(id));
+                const diff = before - g.memberIds.length;
+                if (diff > 0) g.members = Math.max(0, (g.members || 0) - diff);
+              }
+            });
+          }
+          state.dirUsers = deduplicateDirUsers(state.dirUsers);
+          state.dirTotalRecords = state.dirUsers.length;
+          addZuluLog('Base Status', `Executed authoritative Active Directory + DEERS/MilPDS roster sync (${state.dirUsers.length} unique records; ${removedCount} temporary manual record(s) reconciled and overwritten by Active Directory).`);
           persistOperationalState();
-          VIEW_RENDERERS['directory'](); showToast('Authoritative AD + DEERS/MilPDS sync completed.', 'ok');
+          VIEW_RENDERERS['directory']();
+          showToast(`Authoritative AD + DEERS/MilPDS sync completed. ${removedCount} temporary manual record(s) overwritten by Active Directory.`, 'ok');
         });
         const bSaveLocPol = document.getElementById('btn-save-loc-policy');
         if (bSaveLocPol) {
@@ -16452,28 +17159,193 @@
             showToast('Location Policy saved and appended to Permissions Audit trail.', 'ok');
           });
         }
-        const bAddU = document.getElementById('btn-dir-add-user');
-        if (bAddU) bAddU.addEventListener('click', () => {
+        const openRecipientModal = (existingUser) => {
+          const isEdit = !!existingUser;
+          const ident = isEdit
+            ? inferPersonIdentity(existingUser)
+            : { branch: 'U.S. Air Force', rank: 'SSgt', fullName: '' };
+          const curUnit = isEdit ? (existingUser.unit || '362 TRS') : (r.unitScoped ? r.unit : '362 TRS');
+          const curEmail = isEdit ? (existingUser.email || existingUser.contact || '') : '';
+          const curPhone = isEdit ? (existingUser.phone || '') : '';
+          const modalSub = !isEdit || existingUser.temporary
+            ? 'Temporary manual record — automatically overwritten on next Active Directory authoritative sync.'
+            : 'Manual edits to AD-synced users are temporary overrides — overwritten on the next Active Directory authoritative sync.';
+
           openGenericModal({
-            title: 'Add Recipient', sub: 'Manual supplement record (tagged Pending AD Sync)', compact: true,
-            bodyHtml: `<div class="field-item"><label for="nu-name">Full Name &amp; Rank</label><input id="nu-name" class="field-input" placeholder="e.g., SSgt M. Carter" /></div><div class="field-item"><label for="nu-unit">Unit</label><input id="nu-unit" class="field-input" value="${r.unitScoped ? esc(r.unit) : '362 TRS'}" ${r.unitScoped ? 'readonly' : ''} /></div><div class="field-item"><label for="nu-email">Email</label><input id="nu-email" class="field-input" placeholder="m.carter@us.af.mil" /></div>`,
-            footHtml: '<button type="button" class="btn-std" data-close-modal="modal-generic">Cancel</button><button type="button" class="btn-custom-alert" id="btn-nu-save">Add Recipient</button>'
+            title: isEdit ? 'Edit Recipient' : 'Add Recipient',
+            sub: modalSub,
+            bodyHtml: `
+              <div id="nu-error" class="event-field-error-banner" role="alert" style="display:none;margin-bottom:6px;"></div>
+              <div class="fields-grid">
+                <div class="field-item">
+                  <label for="nu-branch">Branch / Personnel Type</label>
+                  <select id="nu-branch" class="field-select">${buildBranchOptionsHtml(ident.branch)}</select>
+                </div>
+                <div class="field-item">
+                  <label for="nu-rank">Rank / Grade</label>
+                  <select id="nu-rank" class="field-select">${buildRankOptionsHtml(ident.branch, ident.rank)}</select>
+                </div>
+                <div class="field-item">
+                  <label for="nu-fullname">Full Name *</label>
+                  <input id="nu-fullname" class="field-input" placeholder="e.g., M. Carter" value="${esc(ident.fullName)}" />
+                </div>
+                <div class="field-item">
+                  <label for="nu-unit">Unit</label>
+                  <input id="nu-unit" class="field-input" value="${esc(curUnit)}" ${r.unitScoped ? 'readonly' : ''} />
+                </div>
+                <div class="field-item">
+                  <label for="nu-email">Email</label>
+                  <input id="nu-email" type="email" class="field-input" placeholder="m.carter@us.af.mil" value="${esc(curEmail)}" />
+                </div>
+                <div class="field-item">
+                  <label for="nu-phone">Phone Number</label>
+                  <input id="nu-phone" type="tel" class="field-input" placeholder="+1 (940) 555-0142" value="${esc(curPhone)}" />
+                  <span style="font-size:10.5px;color:var(--ink-muted);">For SMS &amp; Voice alerts</span>
+                </div>
+              </div>
+              <div class="field-item" style="margin-top:8px;">
+                <label>Assigned Groups</label>
+                <div style="display:flex;flex-direction:column;gap:4px;max-height:140px;overflow-y:auto;padding:4px 0;">
+                  ${state.dirGroups.map(g => {
+                    const isWingRO = isUcc && (g.owner || 'WING') !== r.unit;
+                    const checked = isEdit && Array.isArray(g.memberIds) && g.memberIds.includes(existingUser.id);
+                    return `<label class="chk-pill"><input type="checkbox" class="nu-grp-chk" value="${esc(g.id)}" ${checked ? 'checked' : ''} ${isWingRO ? 'disabled' : ''} /><span><strong>${esc(g.name)}</strong> · ${esc(g.owner || 'WING')}</span></label>`;
+                  }).join('')}
+                </div>
+              </div>
+            `,
+            footHtml: `<button type="button" class="btn-std" data-close-modal="modal-generic">Cancel</button><button type="button" class="btn-custom-alert" id="btn-nu-save">${isEdit ? 'Save Changes' : 'Add Recipient'}</button>`
           });
+
+          const branchSel = document.getElementById('nu-branch');
+          const rankSel = document.getElementById('nu-rank');
+          if (branchSel && rankSel) {
+            branchSel.addEventListener('change', () => {
+              rankSel.innerHTML = buildRankOptionsHtml(branchSel.value, '');
+            });
+          }
+
           document.getElementById('btn-nu-save').addEventListener('click', () => {
-            const nm = document.getElementById('nu-name').value.trim(); if (!nm) { showToast('Name is required.', 'warn'); return; }
-            state.dirUsers.unshift({ id: 'u-' + Date.now(), name: nm, rank: nm.split(' ')[0], unit: document.getElementById('nu-unit').value, bldg: 'Bldg 420', source: 'Manual Entry', ownership: 'BYOD', locTrack: 'User Off', role: 'User (Recipient)', contact: document.getElementById('nu-email').value.trim() || 'user@us.af.mil', smsStop: false, tdy: false, status: 'Active' });
-            state.dirTotalRecords += 1;
-            persistOperationalState();
-            closeModal('modal-generic'); VIEW_RENDERERS['directory'](); showToast(`Added recipient ${nm}.`, 'ok');
+            const errBox = document.getElementById('nu-error');
+            const showErr = (msg) => {
+              if (errBox) { errBox.textContent = msg; errBox.style.display = 'block'; }
+              showToast(msg, 'warn');
+            };
+            const fullName = document.getElementById('nu-fullname').value.trim();
+            if (!fullName) {
+              showErr('Full Name is required.');
+              document.getElementById('nu-fullname').focus();
+              return;
+            }
+            const phoneCheck = validateOptionalPhone(document.getElementById('nu-phone').value);
+            if (!phoneCheck.valid) {
+              showErr(phoneCheck.error);
+              document.getElementById('nu-phone').focus();
+              return;
+            }
+            const branch = branchSel.value;
+            const rank = rankSel.value;
+            const unit = document.getElementById('nu-unit').value.trim() || (r.unitScoped ? r.unit : '362 TRS');
+            const email = document.getElementById('nu-email').value.trim() || 'user@us.af.mil';
+            const phone = phoneCheck.value;
+            const displayName = formatPersonDisplayName(branch, rank, fullName);
+            const selectedGrpIds = new Set([...document.querySelectorAll('#modal-generic .nu-grp-chk:checked')].map(cb => cb.value));
+
+            if (isEdit) {
+              const oldComposerLabel = `${existingUser.name} (${existingUser.unit})`;
+              existingUser.branch = branch;
+              existingUser.rank = rank;
+              existingUser.fullName = fullName;
+              existingUser.name = displayName;
+              existingUser.unit = unit;
+              existingUser.email = email;
+              existingUser.contact = email;
+              existingUser.phone = phone;
+              if (!existingUser.temporary) existingUser.adOverride = true;
+
+              const newComposerLabel = `${existingUser.name} (${existingUser.unit})`;
+              if (Array.isArray(state.composer.individuals)) {
+                state.composer.individuals = state.composer.individuals.map(x => x === oldComposerLabel ? newComposerLabel : x);
+              }
+
+              state.dirGroups.forEach(g => {
+                const isWingRO = isUcc && (g.owner || 'WING') !== r.unit;
+                if (isWingRO) return;
+                if (!Array.isArray(g.memberIds)) g.memberIds = [];
+                const had = g.memberIds.includes(existingUser.id);
+                const wants = selectedGrpIds.has(g.id);
+                if (wants && !had) {
+                  g.memberIds.push(existingUser.id);
+                  g.members = (g.members || 0) + 1;
+                } else if (!wants && had) {
+                  g.memberIds = g.memberIds.filter(id => id !== existingUser.id);
+                  g.members = Math.max(0, (g.members || 0) - 1);
+                }
+              });
+
+              addZuluLog('Directory', `Updated recipient ${displayName} (${unit})${existingUser.temporary ? ' [Temporary]' : ' [Temporary AD Override]'}.`);
+              state.dirUsers = deduplicateDirUsers(state.dirUsers);
+              state.dirTotalRecords = state.dirUsers.length;
+              persistOperationalState();
+              closeModal('modal-generic');
+              VIEW_RENDERERS['directory']();
+              showToast(`Saved changes for ${displayName}.`, 'ok');
+            } else {
+              const newId = 'u-' + Date.now();
+              const newRec = {
+                id: newId,
+                name: displayName,
+                branch,
+                rank,
+                fullName,
+                unit,
+                bldg: 'Bldg 420',
+                source: 'Manual Entry',
+                ownership: 'BYOD',
+                locTrack: 'User Off',
+                role: 'User (Recipient)',
+                email,
+                contact: email,
+                phone,
+                smsStop: false,
+                tdy: false,
+                status: 'Active',
+                temporary: true
+              };
+              state.dirUsers.unshift(newRec);
+              state.dirGroups.forEach(g => {
+                if (selectedGrpIds.has(g.id)) {
+                  if (!Array.isArray(g.memberIds)) g.memberIds = [];
+                  if (!g.memberIds.includes(newId)) {
+                    g.memberIds.push(newId);
+                    g.members = (g.members || 0) + 1;
+                  }
+                }
+              });
+              state.dirUsers = deduplicateDirUsers(state.dirUsers);
+              state.dirTotalRecords = state.dirUsers.length;
+              addZuluLog('Directory', `Added temporary recipient ${displayName} (${branch} · ${unit}) — overwritten on next AD sync.`);
+              persistOperationalState();
+              closeModal('modal-generic');
+              VIEW_RENDERERS['directory']();
+              showToast(`Added temporary recipient ${displayName}.`, 'ok');
+            }
           });
-        });
+        };
+
+        const bAddU = document.getElementById('btn-dir-add-user');
+        if (bAddU) bAddU.addEventListener('click', () => openRecipientModal(null));
+        el.querySelectorAll('[data-dir-edit-user]').forEach(b => b.addEventListener('click', () => {
+          const u = state.dirUsers.find(x => x.id === b.getAttribute('data-dir-edit-user'));
+          if (u) openRecipientModal(u);
+        }));
 
         el.querySelectorAll('[data-dir-tab]').forEach(b => b.addEventListener('click', () => { state.dirTab = b.getAttribute('data-dir-tab'); VIEW_RENDERERS['directory'](); }));
         const ds = document.getElementById('dir-search-inp'); if (ds) ds.addEventListener('input', e => { state.dirSearch = e.target.value; state.dirPage = 1; VIEW_RENDERERS['directory'](); });
         const gs = document.getElementById('dir-grp-search'); if (gs) gs.addEventListener('input', e => { state.dirSearch = e.target.value; VIEW_RENDERERS['directory'](); });
-        el.querySelectorAll('[data-dir-dev]').forEach(b => b.addEventListener('click', () => { state.dirDevFilter = b.getAttribute('data-dir-dev'); VIEW_RENDERERS['directory'](); }));
+        el.querySelectorAll('[data-dir-dev]').forEach(b => b.addEventListener('click', () => { state.dirDevFilter = b.getAttribute('data-dir-dev'); state.dirPage = 1; VIEW_RENDERERS['directory'](); }));
         el.querySelectorAll('[data-grp-type]').forEach(b => b.addEventListener('click', () => { state.dirGroupTypeFilter = b.getAttribute('data-grp-type'); VIEW_RENDERERS['directory'](); }));
-        const dt = document.getElementById('dir-hide-tdy'); if (dt) dt.addEventListener('change', e => { state.dirHideTdy = e.target.checked; VIEW_RENDERERS['directory'](); });
+        const dt = document.getElementById('dir-hide-tdy'); if (dt) dt.addEventListener('change', e => { state.dirHideTdy = e.target.checked; state.dirPage = 1; VIEW_RENDERERS['directory'](); });
         const prevP = document.getElementById('dir-prev-pg'); if (prevP) prevP.addEventListener('click', () => { state.dirPage = Math.max(1, state.dirPage - 1); VIEW_RENDERERS['directory'](); });
         const nextP = document.getElementById('dir-next-pg'); if (nextP) nextP.addEventListener('click', () => { state.dirPage = Math.min(totalPages, state.dirPage + 1); VIEW_RENDERERS['directory'](); });
 
@@ -16481,18 +17353,109 @@
         if (bNewGrp) bNewGrp.addEventListener('click', () => {
           openGenericModal({
             title: 'New Distribution Group', sub: isUcc ? `Unit ownership locked to ${r.unit}` : 'Persisted to Sheppard AFB directory', compact: true,
-            bodyHtml: `<div class="field-item"><label for="ng-name">Group Name *</label><input id="ng-name" class="field-input" placeholder="e.g., 362 TRS Night Shift Instructors" /></div><div class="field-item"><label for="ng-type">Group Type</label><select id="ng-type" class="field-select"><option value="Assigned">Assigned</option><option value="Opt-In">Opt-In</option></select></div><div class="field-item"><label for="ng-owner">Owner</label><input id="ng-owner" class="field-input" value="${isUcc ? esc(r.unit) : 'WING'}" ${isUcc ? 'readonly' : ''} /></div>`,
+            bodyHtml: `<div class="field-item"><label for="ng-name">Group Name *</label><input id="ng-name" class="field-input" placeholder="e.g., 362 TRS Night Shift Instructors" /></div><div class="field-item"><label for="ng-desc">Description / Scope</label><input id="ng-desc" class="field-input" placeholder="e.g., Night shift personnel and duty officers" /></div><div class="field-item"><label for="ng-type">Group Type</label><select id="ng-type" class="field-select"><option value="Assigned">Assigned</option><option value="Opt-In">Opt-In</option></select></div><div class="field-item"><label for="ng-owner">Owner</label><input id="ng-owner" class="field-input" value="${isUcc ? esc(r.unit) : 'WING'}" ${isUcc ? 'readonly' : ''} /></div>`,
             footHtml: '<button type="button" class="btn-std" data-close-modal="modal-generic">Cancel</button><button type="button" class="btn-custom-alert" id="btn-ng-save">Create Group</button>'
           });
           document.getElementById('btn-ng-save').addEventListener('click', () => {
             const nm = document.getElementById('ng-name').value.trim();
             if (!nm) { showToast('Group Name is required.', 'warn'); return; }
-            const newGrp = { id: 'G-' + Date.now(), name: nm, owner: isUcc ? r.unit : (document.getElementById('ng-owner').value.trim() || 'WING'), type: document.getElementById('ng-type').value, members: 12, source: isUcc ? r.unit : 'Command Post' };
+            const desc = document.getElementById('ng-desc').value.trim() || `${isUcc ? r.unit : 'Command Post'} distribution group`;
+            const newGrp = { id: 'G-' + Date.now(), name: nm, description: desc, owner: isUcc ? r.unit : (document.getElementById('ng-owner').value.trim() || 'WING'), type: document.getElementById('ng-type').value, members: 0, memberIds: [], source: isUcc ? r.unit : 'Command Post' };
             state.dirGroups.unshift(newGrp);
             persistOperationalState();
-            closeModal('modal-generic'); VIEW_RENDERERS['directory'](); showToast(`Created group "${nm}" — click Manage Members to add people.`, 'ok');
+            closeModal('modal-generic'); VIEW_RENDERERS['directory'](); showToast(`Created group "${nm}" — click Edit or Manage Members to add people.`, 'ok');
           });
         });
+
+        const openEditGroupModal = (g) => {
+          if (!Array.isArray(g.memberIds)) {
+            g.memberIds = state.dirUsers.map(u => u.id);
+          }
+          if (typeof g.extraRosterCount !== 'number') {
+            g.extraRosterCount = Math.max(0, (g.members || 0) - g.memberIds.length);
+          }
+          const isAdManaged = /active directory|\bAD\b|DEERS|MilPDS/i.test(g.source || '');
+          const grpDesc = g.description || `${g.owner || 'WING'} · ${g.source || 'Command Post'}`;
+
+          openGenericModal({
+            title: 'Edit Group',
+            sub: isAdManaged
+              ? 'AD-managed group — manual changes are temporary overrides until the next Active Directory authoritative sync.'
+              : `Owner: ${g.owner || 'WING'} · Persisted to Sheppard AFB directory`,
+            bodyHtml: `
+              <div id="eg-error" class="event-field-error-banner" role="alert" style="display:none;margin-bottom:6px;"></div>
+              <div class="field-item">
+                <label for="eg-name">Group Name *</label>
+                <input id="eg-name" class="field-input" value="${esc(g.name)}" />
+              </div>
+              <div class="field-item">
+                <label for="eg-desc">Description / Scope</label>
+                <textarea id="eg-desc" class="field-textarea" style="min-height:56px;">${esc(grpDesc)}</textarea>
+              </div>
+              <div class="field-item">
+                <label for="eg-member-search">Assigned Members</label>
+                <input id="eg-member-search" class="field-input" placeholder="Search recipients by name or unit..." style="margin-bottom:6px;" />
+                <div id="eg-members-list" style="display:flex;flex-direction:column;gap:4px;max-height:190px;overflow-y:auto;">
+                  ${state.dirUsers.map(u => `
+                    <label class="chk-pill eg-member-row" data-eg-search="${esc((u.name + ' ' + u.unit).toLowerCase())}">
+                      <input type="checkbox" class="eg-member-chk" value="${esc(u.id)}" ${g.memberIds.includes(u.id) ? 'checked' : ''} />
+                      <span><strong>${esc(u.name)}</strong> · ${esc(u.unit)}</span>
+                    </label>
+                  `).join('')}
+                </div>
+              </div>
+            `,
+            footHtml: '<button type="button" class="btn-std" data-close-modal="modal-generic">Cancel</button><button type="button" class="btn-custom-alert" id="btn-eg-save">Save Changes</button>'
+          });
+
+          const searchInp = document.getElementById('eg-member-search');
+          if (searchInp) {
+            searchInp.addEventListener('input', () => {
+              const q = searchInp.value.trim().toLowerCase();
+              document.querySelectorAll('#eg-members-list .eg-member-row').forEach(row => {
+                const hay = row.getAttribute('data-eg-search') || '';
+                row.style.display = (!q || hay.includes(q)) ? '' : 'none';
+              });
+            });
+          }
+
+          document.getElementById('btn-eg-save').addEventListener('click', () => {
+            const errBox = document.getElementById('eg-error');
+            const newName = document.getElementById('eg-name').value.trim();
+            if (!newName) {
+              if (errBox) { errBox.textContent = 'Group Name is required.'; errBox.style.display = 'block'; }
+              showToast('Group Name is required.', 'warn');
+              document.getElementById('eg-name').focus();
+              return;
+            }
+            const oldName = g.name;
+            const newDesc = document.getElementById('eg-desc').value.trim() || `${g.owner || 'WING'} · ${g.source || 'Command Post'}`;
+            const selectedIds = [...document.querySelectorAll('#modal-generic .eg-member-chk:checked')].map(cb => cb.value);
+            g.name = newName;
+            g.description = newDesc;
+            g.memberIds = selectedIds;
+            g.members = g.extraRosterCount + selectedIds.length;
+
+            if (oldName !== newName) {
+              if (Array.isArray(state.composer.groups)) {
+                state.composer.groups = state.composer.groups.map(gn => gn === oldName ? newName : gn);
+              }
+              if (Array.isArray(state.templates)) {
+                state.templates.forEach(t => {
+                  if (Array.isArray(t.groups)) {
+                    t.groups = t.groups.map(gn => gn === oldName ? newName : gn);
+                  }
+                });
+              }
+            }
+
+            addZuluLog('Directory', `Updated group "${newName}" (${g.members.toLocaleString()} members).`);
+            persistOperationalState();
+            closeModal('modal-generic');
+            VIEW_RENDERERS['directory']();
+            showToast(`Saved group "${newName}" (${g.members.toLocaleString()} members).`, 'ok');
+          });
+        };
 
         const openGrpMembersModal = (g, readOnlyMode) => {
           if (!Array.isArray(g.memberIds)) {
@@ -16521,6 +17484,7 @@
             showToast(`Saved members for "${g.name}" (${g.members.toLocaleString()} total).`, 'ok');
           });
         };
+        el.querySelectorAll('[data-grp-edit]').forEach(b => b.addEventListener('click', () => { const g = state.dirGroups.find(x => x.id === b.getAttribute('data-grp-edit')); if (g) openEditGroupModal(g); }));
         el.querySelectorAll('[data-grp-view]').forEach(b => b.addEventListener('click', () => { const g = state.dirGroups.find(x => x.id === b.getAttribute('data-grp-view')); if (g) openGrpMembersModal(g, true); }));
         el.querySelectorAll('[data-grp-mgr]').forEach(b => b.addEventListener('click', () => { const g = state.dirGroups.find(x => x.id === b.getAttribute('data-grp-mgr')); if (g) openGrpMembersModal(g, false); }));
         el.querySelectorAll('[data-grp-alert]').forEach(b => b.addEventListener('click', () => { const g = state.dirGroups.find(x => x.id === b.getAttribute('data-grp-alert')); if (g) { state.composer.groups = [g.name]; state.composer.headline = `Group Notification — ${g.name}`; state.composerDirty = true; navigateTo('composer'); } }));
@@ -16538,6 +17502,7 @@
           <div class="page-header">
             <div class="page-title-block"><h1 class="page-title">System Settings &amp; Watch-Floor Guardrails</h1><span class="page-sub">Alert retention sliders, ASVS L2 session policies, Core Competencies, Platform Switches, TPI default &amp; GIS Key</span></div>
             <div class="page-actions">
+              <button type="button" class="btn-std" id="btn-settings-manage-operators">Manage Operators (RBAC)</button>
               <button type="button" class="btn-std" id="set-reset-seed">Reset Demo to Seed</button>
               <button type="button" class="btn-std" id="set-sim-storage">${state.storageFailed ? 'Restore Storage Save' : 'Test Storage Failure Banner'}</button>
               <button type="button" class="btn-std" id="set-rotate-key">Rotate Master Crypto Key</button>
@@ -16708,6 +17673,7 @@
           VIEW_RENDERERS['admin-settings']();
           showToast('Cleared API key — keyless offline fallback active.', '');
         });
+        document.getElementById('btn-settings-manage-operators').addEventListener('click', () => { state.permTab = 'users'; navigateTo('admin-permissions'); });
         document.getElementById('set-reset-seed').addEventListener('click', openResetDemoModal);
         document.getElementById('set-sim-storage').addEventListener('click', () => { state.storageFailed = !state.storageFailed; renderAll(); showToast(state.storageFailed ? 'Simulated storage failure banner.' : 'All changes saved.', state.storageFailed ? 'crit' : 'ok'); });
         document.getElementById('set-save').addEventListener('click', () => {
@@ -16813,11 +17779,16 @@
         `;
       };
 
-      /* --- 15. ADMIN · PERMISSIONS (CAC-Bound 7-Role RBAC · M-30..M-33 Modals) --- */
+      /* --- 15. ADMIN · PERMISSIONS (CAC-Bound 8-Role RBAC · Operators Add/Edit · M-30..M-33 Modals) --- */
       VIEW_RENDERERS['admin-permissions'] = function () {
         const el = document.getElementById('view-admin-permissions');
         const curR = getRoleObj();
-        const canEditPerms = canManageTemplatesAndQrcs();
+        if (!Array.isArray(state.operators) || state.operators.length === 0) {
+          state.operators = buildDefaultOperators();
+        }
+        const canEditPerms = canEditPermissionsAndOperators();
+        const isStrictReadOnly = !canEditPerms;
+        syncOperatorDropdowns();
         const matrix = [
           ['Live alerting', 'Full', 'Full', 'Full', 'Own unit drafts', 'CP Grant', 'None (View)', 'None', 'None'],
           ['Exercise alerting', 'Full', 'Full', 'Full', 'Blocked (base-wide)', 'Assigned', 'None (View)', 'None', 'None'],
@@ -16834,8 +17805,10 @@
         el.innerHTML = `
           <div class="page-header">
             <div class="page-title-block"><h1 class="page-title">CAC-Bound Permissions &amp; Access Governance</h1><span class="page-sub">8-Role DoD RBAC (incl. 82 TRW/CC Read-Only) · Super User Lockout Guardrail (≥2 Active Super Users) · SHA-256 Audit Chain</span></div>
-            <div class="page-actions">
+            <div class="page-actions" style="flex-wrap:wrap;">
               <span class="pill pill-ok">Super Users: 2</span>
+              <button type="button" class="btn-custom-alert" id="btn-perm-add-operator">+ Add Operator</button>
+              <button type="button" class="btn-std" id="btn-perm-edit-header">Edit Permissions</button>
               ${canEditPerms ? '<button type="button" class="btn-std" id="perm-gfe-override">GFE Tracking Override</button>' : ''}
               <button type="button" class="btn-std" id="perm-verify-hash">Verify Hash Chain Integrity</button>
               <button type="button" class="btn-std" id="perm-mict-bundle">MICT Inspection Bundle</button>
@@ -16845,32 +17818,47 @@
 
           <div class="card">
             <div class="subtabs">
-              ${[['users', 'Operators & Users'], ['matrix', '8-Role Matrix'], ['audit', 'Audit (' + state.permAudit.length + ')'], ['login', 'Login Audit'], ['mon', 'Monitoring Recipients']].map(([k, lbl]) => `<button type="button" class="subtab-btn ${state.permTab === k ? 'active' : ''}" data-perm-tab="${k}">${lbl}</button>`).join('')}
+              ${[['users', `Operators & Users (${state.operators.length})`], ['matrix', '8-Role Matrix'], ['audit', 'Audit (' + state.permAudit.length + ')'], ['login', 'Login Audit'], ['mon', 'Monitoring Recipients']].map(([k, lbl]) => `<button type="button" class="subtab-btn ${state.permTab === k ? 'active' : ''}" data-perm-tab="${k}">${lbl}</button>`).join('')}
             </div>
 
             ${state.permTab === 'users' ? `
               <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
                 <label class="chk-pill"><input type="checkbox" id="perm-eoc-grant" ${state.eocSendGranted ? 'checked' : ''} ${canEditPerms ? '' : 'disabled'} /><span>Grant EOC / CAT (Maj E. Chen) Direct Send Authority</span></label>
                 <label class="chk-pill"><input type="checkbox" id="perm-ucc-all" ${state.uccViewAll ? 'checked' : ''} ${canEditPerms ? '' : 'disabled'} /><span>Grant UCC / Commander (Capt J. Vance) View-All Units</span></label>
+                ${isStrictReadOnly ? '<span class="pill pill-warn">Read-Only Role Active · Edit opens read-only view</span>' : ''}
               </div>
               <div class="tbl-wrap">
-                <table class="data-tbl">
-                  <thead><tr><th>Operator (CAC)</th><th>Role</th><th>Unit Scope</th><th>Status</th><th>Actions</th></tr></thead>
+                <table class="data-tbl" id="operators-table">
+                  <thead><tr><th>Operator (Rank &amp; Name)</th><th>Branch</th><th>Unit / Flight</th><th>Contact (Email / Phone)</th><th>Console Role / RBAC Tier</th><th>TPI</th><th>Status</th><th>Actions</th></tr></thead>
                   <tbody>
-                    ${Object.values(ROLES).map(r => `
-                      <tr>
-                        <td><strong>${esc(r.name)}</strong> <span class="tabular" style="font-size:10.5px;color:var(--ink-muted);">(${esc(r.cac)})</span></td>
-                        <td><span class="pill ${r.key === state.activeRole ? 'pill-cobalt' : ''}">${esc(r.role)}</span></td>
-                        <td>${esc(r.unit)}${r.key === 'eoc' ? (state.eocSendGranted ? ' · Send Granted' : ' · Draft-Only') : (r.key === 'wgcc' ? ' · Wing-Wide Read-Only' : '')}</td>
-                        <td><span class="pill pill-ok">CAC Verified</span></td>
+                    ${state.operators.map(op => {
+                      const roleMeta = op.roleKey && ROLES[op.roleKey] ? ROLES[op.roleKey] : null;
+                      const isActiveRoleRow = !!(op.roleKey && op.roleKey === state.activeRole);
+                      return `
+                      <tr data-operator-row="${esc(op.id)}">
                         <td>
-                          <div style="display:flex;gap:4px;">
-                            ${canEditPerms ? `<button type="button" class="rail-mini-btn" data-perm-edit="${r.key}">Edit</button>` : ''}
-                            <button type="button" class="rail-mini-btn" data-perm-preview="${r.key}">${r.key === state.activeRole ? 'Active' : 'View Permissions As'}</button>
+                          <strong>${esc(op.name)}</strong>
+                          ${op.cac ? `<div class="tabular" style="font-size:10.5px;color:var(--ink-muted);">${esc(op.cac)}</div>` : ''}
+                        </td>
+                        <td>${esc(op.branch || 'U.S. Air Force')}</td>
+                        <td>${esc(op.unit || '82 TRW CP')}${op.roleKey === 'eoc' ? (state.eocSendGranted ? ' · Send Granted' : ' · Draft-Only') : (op.roleKey === 'wgcc' ? ' · Wing-Wide Read-Only' : '')}</td>
+                        <td>
+                          <div>${esc(op.email || '—')}</div>
+                          ${op.phone ? `<div class="tabular" style="font-size:11px;color:var(--ink-secondary);">${esc(op.phone)}</div>` : ''}
+                        </td>
+                        <td><span class="pill ${isActiveRoleRow ? 'pill-cobalt' : ''}">${esc(op.role)}</span></td>
+                        <td>${op.tpiQualified ? '<span class="pill pill-cobalt">TPI Qualified</span>' : '<span class="pill">Standard</span>'}</td>
+                        <td><span class="pill ${op.status === 'Active' ? 'pill-ok' : 'pill-warn'}">${esc(op.status || 'Active')}</span></td>
+                        <td>
+                          <div style="display:flex;gap:4px;flex-wrap:wrap;">
+                            <button type="button" class="rail-mini-btn" data-op-edit="${esc(op.id)}">Edit</button>
+                            <button type="button" class="rail-mini-btn" data-perm-edit="${esc(op.roleKey || op.id)}">Permissions</button>
+                            ${roleMeta ? `<button type="button" class="rail-mini-btn" data-perm-preview="${esc(op.roleKey)}">${isActiveRoleRow ? 'Active' : 'View Permissions As'}</button>` : ''}
                           </div>
                         </td>
                       </tr>
-                    `).join('')}
+                    `;
+                    }).join('')}
                   </tbody>
                 </table>
               </div>
@@ -16950,6 +17938,244 @@
           triggerDownloadFile('sheppard-rbac-audit.csv', csv, 'text/csv');
           showToast('Exported SHA-256 CAC Permission Audit CSV (Zulu + CST).', 'ok');
         });
+
+        const openOperatorModal = (existingOp) => {
+          const isEdit = !!existingOp;
+          const ident = isEdit ? inferPersonIdentity(existingOp) : { branch: 'U.S. Air Force', rank: 'TSgt', fullName: '' };
+          const curRole = isEdit ? (existingOp.role || OPERATOR_ROLE_TIERS[0]) : OPERATOR_ROLE_TIERS[0];
+          const roleOptions = OPERATOR_ROLE_TIERS.includes(curRole) ? OPERATOR_ROLE_TIERS : [curRole].concat(OPERATOR_ROLE_TIERS);
+          const roBanner = isStrictReadOnly
+            ? `<div class="event-field-error-banner" role="status" style="margin-bottom:8px;">Read-Only Role (${esc(curR.role)}): Viewing operator record in read-only mode. Switch to an authorized Command Post / Administrator role to save changes.</div>`
+            : '';
+
+          openGenericModal({
+            title: isEdit ? 'Edit Operator' : 'Add Operator',
+            sub: 'Identity and contact fields are temporary until the next Active Directory authoritative sync; Ping Alert RBAC role and TPI permissions persist.',
+            bodyHtml: `
+              ${roBanner}
+              <div id="op-error" class="event-field-error-banner" role="alert" style="display:none;margin-bottom:6px;"></div>
+              <div class="fields-grid">
+                <div class="field-item">
+                  <label for="op-branch">Branch / Personnel Type</label>
+                  <select id="op-branch" class="field-select" ${isStrictReadOnly ? 'disabled' : ''}>${buildBranchOptionsHtml(ident.branch)}</select>
+                </div>
+                <div class="field-item">
+                  <label for="op-rank">Rank / Grade</label>
+                  <select id="op-rank" class="field-select" ${isStrictReadOnly ? 'disabled' : ''}>${buildRankOptionsHtml(ident.branch, ident.rank)}</select>
+                </div>
+                <div class="field-item">
+                  <label for="op-fullname">Full Name *</label>
+                  <input id="op-fullname" class="field-input" placeholder="e.g., K. Brooks" value="${esc(ident.fullName)}" ${isStrictReadOnly ? 'readonly' : ''} />
+                </div>
+                <div class="field-item">
+                  <label for="op-unit">Unit / Flight</label>
+                  <input id="op-unit" class="field-input" placeholder="e.g., 82 TRW CP" value="${esc(isEdit ? (existingOp.unit || '') : '82 TRW CP')}" ${isStrictReadOnly ? 'readonly' : ''} />
+                </div>
+                <div class="field-item">
+                  <label for="op-email">Email</label>
+                  <input id="op-email" type="email" class="field-input" placeholder="k.brooks@us.af.mil" value="${esc(isEdit ? (existingOp.email || '') : '')}" ${isStrictReadOnly ? 'readonly' : ''} />
+                </div>
+                <div class="field-item">
+                  <label for="op-phone">Phone Number</label>
+                  <input id="op-phone" type="tel" class="field-input" placeholder="+1 (940) 555-0142" value="${esc(isEdit ? (existingOp.phone || '') : '')}" ${isStrictReadOnly ? 'readonly' : ''} />
+                </div>
+                <div class="field-item">
+                  <label for="op-role">Console Role / RBAC Tier *</label>
+                  <select id="op-role" class="field-select" ${isStrictReadOnly ? 'disabled' : ''}>
+                    ${roleOptions.map(rt => `<option value="${esc(rt)}" ${rt === curRole ? 'selected' : ''}>${esc(rt)}</option>`).join('')}
+                  </select>
+                </div>
+                <div class="field-item">
+                  <label for="op-status">Status</label>
+                  <select id="op-status" class="field-select" ${isStrictReadOnly ? 'disabled' : ''}>
+                    <option value="Active" ${(!isEdit || existingOp.status !== 'Inactive') ? 'selected' : ''}>Active</option>
+                    <option value="Inactive" ${(isEdit && existingOp.status === 'Inactive') ? 'selected' : ''}>Inactive</option>
+                  </select>
+                </div>
+              </div>
+              <div style="margin-top:8px;">
+                <label class="chk-pill" style="width:fit-content;">
+                  <input type="checkbox" id="op-tpi" ${(isEdit && existingOp.tpiQualified) ? 'checked' : ''} ${isStrictReadOnly ? 'disabled' : ''} />
+                  <span>Two-Person Integrity (TPI) Qualified</span>
+                </label>
+              </div>
+            `,
+            footHtml: isStrictReadOnly
+              ? '<button type="button" class="btn-std" data-close-modal="modal-generic">Close</button>'
+              : `<button type="button" class="btn-std" data-close-modal="modal-generic">Cancel</button><button type="button" class="btn-custom-alert" id="btn-op-save">${isEdit ? 'Save Changes' : 'Add Operator'}</button>`
+          });
+
+          const bSel = document.getElementById('op-branch');
+          const rkSel = document.getElementById('op-rank');
+          if (bSel && rkSel) {
+            bSel.addEventListener('change', () => {
+              rkSel.innerHTML = buildRankOptionsHtml(bSel.value, '');
+            });
+          }
+
+          const saveBtn = document.getElementById('btn-op-save');
+          if (saveBtn) saveBtn.addEventListener('click', () => {
+            if (!canEditPermissionsAndOperators()) return denyCapability(isEdit ? 'Edit Operator' : 'Add Operator');
+            const errBox = document.getElementById('op-error');
+            const showErr = (msg) => {
+              if (errBox) { errBox.textContent = msg; errBox.style.display = 'block'; }
+              showToast(msg, 'warn');
+            };
+            const fullName = document.getElementById('op-fullname').value.trim();
+            if (!fullName) {
+              showErr('Full Name is required.');
+              document.getElementById('op-fullname').focus();
+              return;
+            }
+            const roleVal = document.getElementById('op-role').value.trim();
+            if (!roleVal) {
+              showErr('Console Role / RBAC Tier is required.');
+              return;
+            }
+            const phoneCheck = validateOptionalPhone(document.getElementById('op-phone').value);
+            if (!phoneCheck.valid) {
+              showErr(phoneCheck.error);
+              document.getElementById('op-phone').focus();
+              return;
+            }
+            const branch = bSel.value;
+            const rank = rkSel.value;
+            const displayName = formatPersonDisplayName(branch, rank, fullName);
+            const unit = document.getElementById('op-unit').value.trim() || '82 TRW CP';
+            const email = document.getElementById('op-email').value.trim();
+            const phone = phoneCheck.value;
+            const tpiQualified = !!document.getElementById('op-tpi').checked;
+            const status = document.getElementById('op-status').value;
+
+            if (isEdit) {
+              existingOp.branch = branch;
+              existingOp.rank = rank;
+              existingOp.fullName = fullName;
+              existingOp.name = displayName;
+              existingOp.unit = unit;
+              existingOp.email = email;
+              existingOp.phone = phone;
+              existingOp.role = roleVal;
+              existingOp.tpiQualified = tpiQualified;
+              existingOp.status = status;
+              if (existingOp.roleKey && ROLES[existingOp.roleKey]) {
+                ROLES[existingOp.roleKey].name = displayName;
+                ROLES[existingOp.roleKey].unit = unit;
+                ROLES[existingOp.roleKey].role = roleVal;
+              }
+              addPermAudit('Operator Updated', `Updated operator ${displayName} (${branch} · ${unit} · Role: ${roleVal} · TPI: ${tpiQualified ? 'Yes' : 'No'} · Status: ${status}).`);
+              addZuluLog('RBAC', `Updated operator ${displayName} (${roleVal}).`);
+              persistOperationalState();
+              syncOperatorDropdowns();
+              closeModal('modal-generic');
+              VIEW_RENDERERS['admin-permissions']();
+              showToast(`Updated operator ${displayName}.`, 'ok');
+            } else {
+              const newOp = {
+                id: 'op-' + Date.now(),
+                roleKey: null,
+                name: displayName,
+                branch,
+                rank,
+                fullName,
+                unit,
+                email,
+                phone,
+                cac: 'EDIPI-' + Math.floor(820400 + Math.random() * 599),
+                role: roleVal,
+                tpiQualified,
+                status
+              };
+              state.operators.unshift(newOp);
+              addPermAudit('Operator Added', `Added operator ${displayName} (${branch} · ${unit} · Role: ${roleVal} · TPI: ${tpiQualified ? 'Yes' : 'No'} · Status: ${status}).`);
+              addZuluLog('RBAC', `Added operator ${displayName} (${roleVal}).`);
+              persistOperationalState();
+              syncOperatorDropdowns();
+              closeModal('modal-generic');
+              VIEW_RENDERERS['admin-permissions']();
+              showToast(`Added operator ${displayName}.`, 'ok');
+            }
+          });
+        };
+
+        const openEditPermissionsModal = (targetKeyOrId) => {
+          const op = state.operators.find(o => o.roleKey === targetKeyOrId || o.id === targetKeyOrId) || state.operators[0];
+          const tgt = (op && op.roleKey && ROLES[op.roleKey]) ? ROLES[op.roleKey] : (ROLES[targetKeyOrId] || ROLES[state.activeRole] || ROLES.eac);
+          const displayName = op ? op.name : tgt.name;
+          const displayCac = op ? op.cac : tgt.cac;
+          const displayUnit = op ? op.unit : tgt.unit;
+          const roBanner = isStrictReadOnly
+            ? `<div class="event-field-error-banner" role="status" style="margin-bottom:8px;">Read-Only Role (${esc(curR.role)}): Viewing permissions in read-only mode.</div>`
+            : '';
+
+          openGenericModal({
+            title: `Edit Permissions — ${displayName}`,
+            sub: `CAC ${displayCac || 'Verified'} · ${displayUnit}`,
+            bodyHtml: `
+              ${roBanner}
+              <div class="field-item"><label for="pe-role">Assigned Role</label><select id="pe-role" class="field-select" ${isStrictReadOnly ? 'disabled' : ''}>${Object.values(ROLES).map(ro => `<option value="${ro.key}" ${ro.key === tgt.key ? 'selected' : ''}>${esc(ro.role)}</option>`).join('')}</select></div>
+              <label class="chk-pill"><input type="checkbox" id="pe-eoc-send" ${state.eocSendGranted ? 'checked' : ''} ${isStrictReadOnly ? 'disabled' : ''} /><span>EOC / CAT Send Grant</span></label>
+              <label class="chk-pill"><input type="checkbox" id="pe-ucc-all" ${state.uccViewAll ? 'checked' : ''} ${isStrictReadOnly ? 'disabled' : ''} /><span>View All Units Grant</span></label>
+              <label class="chk-pill"><input type="checkbox" id="pe-tpi-qual" ${(op && op.tpiQualified) ? 'checked' : ''} ${isStrictReadOnly ? 'disabled' : ''} /><span>Two-Person Integrity (TPI) Qualified</span></label>
+              ${!isStrictReadOnly ? `
+              <div style="border-top:1px solid var(--border);padding-top:8px;margin-top:4px;display:flex;justify-content:space-between;align-items:center;">
+                <span style="font-size:11.5px;color:var(--crit-ink);">Single-user session termination</span>
+                <button type="button" class="btn-all-clear" id="btn-open-term-user">Terminate user's access</button>
+              </div>` : ''}
+            `,
+            footHtml: isStrictReadOnly
+              ? '<button type="button" class="btn-std" data-close-modal="modal-generic">Close</button>'
+              : '<button type="button" class="btn-std" data-close-modal="modal-generic">Cancel</button><button type="button" class="btn-custom-alert" id="btn-pe-save">Save Role</button>'
+          });
+
+          const peSave = document.getElementById('btn-pe-save');
+          if (peSave) peSave.addEventListener('click', () => {
+            if (!canEditPermissionsAndOperators()) return denyCapability('Edit Permissions');
+            const newRoleKey = document.getElementById('pe-role').value;
+            if (newRoleKey === 'su' && tgt.key !== 'su') {
+              if (curR.key !== 'su') { denyCapability('Promote Super User'); return; }
+              openGenericModal({
+                title: `Promote ${displayName} to Super User? (M-31)`, sub: 'Only Super Users may grant Super User access', compact: true, headClass: 'live-p2',
+                bodyHtml: `<div style="font-size:12px;">Confirm granting full installation Super User authority to <strong>${esc(displayName)}</strong> (${esc(displayCac)}).</div>`,
+                footHtml: '<button type="button" class="btn-std" data-close-modal="modal-generic">Cancel</button><button type="button" class="btn-correction" id="btn-su-ok">Confirm Promotion</button>'
+              });
+              document.getElementById('btn-su-ok').addEventListener('click', () => {
+                addPermAudit('Super User Promotion', `Promoted ${displayName} (${displayCac}).`);
+                closeModal('modal-generic'); VIEW_RENDERERS['admin-permissions'](); showToast(`Super User promotion logged for ${displayName}.`, 'ok');
+              });
+              return;
+            }
+            state.eocSendGranted = document.getElementById('pe-eoc-send').checked;
+            state.uccViewAll = document.getElementById('pe-ucc-all').checked;
+            if (op) {
+              op.tpiQualified = document.getElementById('pe-tpi-qual').checked;
+              if (ROLES[newRoleKey]) op.role = ROLES[newRoleKey].role;
+            }
+            addPermAudit('Role Permissions Edited', `Updated permissions for ${displayName} (${displayCac}).`);
+            persistOperationalState();
+            syncOperatorDropdowns();
+            closeModal('modal-generic'); VIEW_RENDERERS['admin-permissions'](); showToast(`Updated permissions for ${displayName}.`, 'ok');
+          });
+          const termBtn = document.getElementById('btn-open-term-user');
+          if (termBtn) termBtn.addEventListener('click', () => {
+            openGenericModal({
+              title: `Terminate access for ${displayName}?`, sub: 'Single User Only · Ends active sessions immediately', compact: true, headClass: 'live-p1',
+              bodyHtml: `<div class="field-item"><label for="tu-reason">Reason for Termination (Required)</label><input id="tu-reason" class="field-input" placeholder="e.g., PCS departure / revoked clearance" /></div><div class="field-item"><label for="tu-type">Type <code>${esc(displayName)}</code> to confirm</label><input id="tu-type" class="field-input" placeholder="${esc(displayName)}" /></div>`,
+              footHtml: '<button type="button" class="btn-std" data-close-modal="modal-generic">Cancel</button><button type="button" class="btn-all-clear" id="btn-tu-confirm">Terminate Access</button>'
+            });
+            document.getElementById('btn-tu-confirm').addEventListener('click', () => {
+              const reason = document.getElementById('tu-reason').value.trim();
+              const typed = document.getElementById('tu-type').value.trim();
+              if (!reason || typed !== displayName) { showToast(`Enter reason and type "${displayName}" exactly.`, 'warn'); return; }
+              addPermAudit('Access Terminated', `Terminated ${displayName} (${displayCac}) — Reason: ${reason}`);
+              closeModal('modal-generic'); VIEW_RENDERERS['admin-permissions'](); showToast(`Terminated active sessions for ${displayName}.`, 'crit');
+            });
+          });
+        };
+
+        document.getElementById('btn-perm-add-operator').addEventListener('click', () => openOperatorModal(null));
+        document.getElementById('btn-perm-edit-header').addEventListener('click', () => openEditPermissionsModal(state.activeRole));
+
         const gfeBtn = document.getElementById('perm-gfe-override');
         if (gfeBtn) gfeBtn.addEventListener('click', () => {
           openGenericModal({
@@ -16963,58 +18189,15 @@
             closeModal('modal-generic'); VIEW_RENDERERS['admin-permissions'](); showToast('Audited GFE tracking override recorded.', 'ok');
           });
         });
-        el.querySelectorAll('[data-perm-edit]').forEach(b => b.addEventListener('click', () => {
-          const tgt = ROLES[b.getAttribute('data-perm-edit')]; if (!tgt) return;
-          openGenericModal({
-            title: `Edit Permissions — ${tgt.name}`, sub: `CAC ${tgt.cac} · ${tgt.unit}`,
-            bodyHtml: `
-              <div class="field-item"><label for="pe-role">Assigned Role</label><select id="pe-role" class="field-select">${Object.values(ROLES).map(ro => `<option value="${ro.key}" ${ro.key === tgt.key ? 'selected' : ''}>${esc(ro.role)}</option>`).join('')}</select></div>
-              <label class="chk-pill"><input type="checkbox" id="pe-eoc-send" ${state.eocSendGranted ? 'checked' : ''} /><span>EOC / CAT Send Grant</span></label>
-              <label class="chk-pill"><input type="checkbox" id="pe-ucc-all" ${state.uccViewAll ? 'checked' : ''} /><span>View All Units Grant</span></label>
-              <div style="border-top:1px solid var(--border);padding-top:8px;margin-top:4px;display:flex;justify-content:space-between;align-items:center;">
-                <span style="font-size:11.5px;color:var(--crit-ink);">Single-user session termination</span>
-                <button type="button" class="btn-all-clear" id="btn-open-term-user">Terminate user's access</button>
-              </div>
-            `,
-            footHtml: '<button type="button" class="btn-std" data-close-modal="modal-generic">Cancel</button><button type="button" class="btn-custom-alert" id="btn-pe-save">Save Role</button>'
-          });
-          document.getElementById('btn-pe-save').addEventListener('click', () => {
-            const newRole = document.getElementById('pe-role').value;
-            if (newRole === 'su' && tgt.key !== 'su') {
-              // M-31 Super User promotion confirmation
-              if (curR.key !== 'su') { denyCapability('Promote Super User'); return; }
-              openGenericModal({
-                title: `Promote ${tgt.name} to Super User? (M-31)`, sub: 'Only Super Users may grant Super User access', compact: true, headClass: 'live-p2',
-                bodyHtml: `<div style="font-size:12px;">Confirm granting full installation Super User authority to <strong>${esc(tgt.name)}</strong> (${esc(tgt.cac)}).</div>`,
-                footHtml: '<button type="button" class="btn-std" data-close-modal="modal-generic">Cancel</button><button type="button" class="btn-correction" id="btn-su-ok">Confirm Promotion</button>'
-              });
-              document.getElementById('btn-su-ok').addEventListener('click', () => {
-                addPermAudit('Super User Promotion', `Promoted ${tgt.name} (${tgt.cac}).`);
-                closeModal('modal-generic'); VIEW_RENDERERS['admin-permissions'](); showToast(`Super User promotion logged for ${tgt.name}.`, 'ok');
-              });
-              return;
-            }
-            state.eocSendGranted = document.getElementById('pe-eoc-send').checked;
-            state.uccViewAll = document.getElementById('pe-ucc-all').checked;
-            addPermAudit('Role Permissions Edited', `Updated permissions for ${tgt.name} (${tgt.cac}).`);
-            closeModal('modal-generic'); VIEW_RENDERERS['admin-permissions'](); showToast(`Updated permissions for ${tgt.name}.`, 'ok');
-          });
-          document.getElementById('btn-open-term-user').addEventListener('click', () => {
-            // M-32 Terminate user access (DEF-020: reason + typed username)
-            openGenericModal({
-              title: `Terminate access for ${tgt.name}?`, sub: 'Single User Only · Ends active sessions immediately', compact: true, headClass: 'live-p1',
-              bodyHtml: `<div class="field-item"><label for="tu-reason">Reason for Termination (Required)</label><input id="tu-reason" class="field-input" placeholder="e.g., PCS departure / revoked clearance" /></div><div class="field-item"><label for="tu-type">Type <code>${esc(tgt.name)}</code> to confirm</label><input id="tu-type" class="field-input" placeholder="${esc(tgt.name)}" /></div>`,
-              footHtml: '<button type="button" class="btn-std" data-close-modal="modal-generic">Cancel</button><button type="button" class="btn-all-clear" id="btn-tu-confirm">Terminate Access</button>'
-            });
-            document.getElementById('btn-tu-confirm').addEventListener('click', () => {
-              const reason = document.getElementById('tu-reason').value.trim();
-              const typed = document.getElementById('tu-type').value.trim();
-              if (!reason || typed !== tgt.name) { showToast(`Enter reason and type "${tgt.name}" exactly.`, 'warn'); return; }
-              addPermAudit('Access Terminated', `Terminated ${tgt.name} (${tgt.cac}) — Reason: ${reason}`);
-              closeModal('modal-generic'); VIEW_RENDERERS['admin-permissions'](); showToast(`Terminated active sessions for ${tgt.name}.`, 'crit');
-            });
-          });
+
+        el.querySelectorAll('[data-op-edit]').forEach(b => b.addEventListener('click', () => {
+          const op = state.operators.find(x => x.id === b.getAttribute('data-op-edit'));
+          if (op) openOperatorModal(op);
         }));
+        el.querySelectorAll('[data-perm-edit]').forEach(b => b.addEventListener('click', () => {
+          openEditPermissionsModal(b.getAttribute('data-perm-edit'));
+        }));
+
         const eocChk = document.getElementById('perm-eoc-grant');
         if (eocChk) eocChk.addEventListener('change', e => {
           if (!canEditPerms) return denyCapability('Modify EOC Send Grant');
@@ -17429,6 +18612,7 @@
 
       const MOBILE_APP_FALLBACK_URL = 'https://100.28.181.231.sslip.io/mobile/';
       const MOBILE_APP_SCAN_NOTE = 'Scan with iPhone or Android camera → Add to Home Screen / Install App';
+      const MOBILE_APP_CODE_NOTE = 'Scanning the QR fills in this code automatically. If you open /mobile/ manually, enter this code.';
 
       function getMobileAppUrl() {
         try {
@@ -17443,6 +18627,17 @@
           }
         } catch (_) {}
         return MOBILE_APP_FALLBACK_URL;
+      }
+
+      function getMobilePairCode() {
+        const raw = state && state.profile && state.profile.pairCode
+          ? String(state.profile.pairCode).trim().toUpperCase()
+          : '';
+        return raw || 'A7K9P2';
+      }
+
+      function getMobilePairingUrl() {
+        return getMobileAppUrl() + '?pair=' + encodeURIComponent(getMobilePairCode());
       }
 
       function buildMobileQrSvg(url, pxSize) {
@@ -17484,34 +18679,44 @@
       }
 
       function renderInstallMobileModalQr() {
-        const mobileUrl = getMobileAppUrl();
+        const pairCode = getMobilePairCode();
+        const pairingUrl = getMobilePairingUrl();
         const qrEl = document.getElementById('install-mobile-qr');
         if (qrEl) {
-          qrEl.setAttribute('data-qr-url', mobileUrl);
-          qrEl.innerHTML = buildMobileQrSvg(mobileUrl, 204);
+          qrEl.setAttribute('data-qr-url', pairingUrl);
+          qrEl.innerHTML = buildMobileQrSvg(pairingUrl, 204);
         }
         const linkEl = document.getElementById('install-mobile-url-link');
         if (linkEl) {
-          linkEl.href = mobileUrl;
-          linkEl.textContent = mobileUrl;
+          linkEl.href = pairingUrl;
+          linkEl.textContent = pairingUrl;
         }
         const openTabEl = document.getElementById('install-mobile-open-tab');
         if (openTabEl) {
-          openTabEl.href = mobileUrl;
+          openTabEl.href = pairingUrl;
+        }
+        const codeValEl = document.getElementById('install-mobile-code-val');
+        if (codeValEl) {
+          codeValEl.textContent = pairCode;
         }
       }
 
       function renderProfileMobileQr() {
-        const mobileUrl = getMobileAppUrl();
+        const pairCode = getMobilePairCode();
+        const pairingUrl = getMobilePairingUrl();
         const qrEl = document.getElementById('prof-mobile-qr');
         if (qrEl) {
-          qrEl.setAttribute('data-qr-url', mobileUrl);
-          qrEl.innerHTML = buildMobileQrSvg(mobileUrl, 196);
+          qrEl.setAttribute('data-qr-url', pairingUrl);
+          qrEl.innerHTML = buildMobileQrSvg(pairingUrl, 196);
         }
         const linkEl = document.getElementById('prof-mobile-url-link');
         if (linkEl) {
-          linkEl.href = mobileUrl;
-          linkEl.textContent = mobileUrl;
+          linkEl.href = pairingUrl;
+          linkEl.textContent = pairingUrl;
+        }
+        const codeValEl = document.getElementById('prof-mobile-code-val');
+        if (codeValEl) {
+          codeValEl.textContent = pairCode;
         }
       }
 
@@ -17522,6 +18727,8 @@
         renderInstallMobileModalQr();
         const badge = document.getElementById('install-mobile-copied-badge');
         if (badge) badge.hidden = true;
+        const codeBadge = document.getElementById('install-mobile-code-copied-badge');
+        if (codeBadge) codeBadge.hidden = true;
         const m = document.getElementById('install-mobile-app-modal');
         if (m) {
           m.classList.add('open');
@@ -17537,7 +18744,8 @@
         const inc = getCurrentIncident() || P.simTestPush;
         const isEx = state.mode === 'exercise';
         const isAcctAlert = P.simAlertType === 'accountability';
-        const mobileUrl = getMobileAppUrl();
+        const pairCode = getMobilePairCode();
+        const mobileUrl = getMobilePairingUrl();
 
         el.innerHTML = `
           <div class="page-header">
@@ -17611,7 +18819,6 @@
                       </div>
                       <div class="mobile-qr-note" id="prof-mobile-note">${esc(MOBILE_APP_SCAN_NOTE)}</div>
                       <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:12px;">
-                        <strong>Code:</strong> <span class="tabular" style="font-size:14px;font-weight:800;color:var(--cobalt-ink);">${esc(P.pairCode)}</span>
                         <button type="button" class="rail-mini-btn" id="prof-copy-link">Copy Link</button>
                         <button type="button" class="rail-mini-btn" id="prof-replay-setup">Replay Setup (W-01–W-03)</button>
                         ${P.lastCopiedLink ? `<span class="pill pill-ok" id="prof-copied-badge">Copied</span>` : ''}
@@ -17626,6 +18833,16 @@
                         <button type="button" class="chip-btn ${P.simAlertType === 'standard' ? 'active' : ''}" data-sim-atype="standard">Std Alert</button>
                       </div>
                     </div>
+                  </div>
+                  <div class="mobile-reg-code-box" id="prof-mobile-code-box">
+                    <div class="mobile-reg-code-row">
+                      <div class="mobile-reg-code-display" id="prof-mobile-reg-code">Registration Code: <span class="mobile-reg-code-val" id="prof-mobile-code-val">${esc(pairCode)}</span></div>
+                      <div class="mobile-reg-code-actions">
+                        <button type="button" class="rail-mini-btn" id="prof-mobile-copy-code-btn">Copy Code</button>
+                        <span class="pill pill-ok" id="prof-mobile-code-copied-badge" ${P.lastCopiedCode ? '' : 'hidden'} role="status" aria-live="polite">Copied</span>
+                      </div>
+                    </div>
+                    <div class="mobile-reg-code-note" id="prof-mobile-code-note">${esc(MOBILE_APP_CODE_NOTE)}</div>
                   </div>
                 ` : `
                   <div class="summary-card" style="font-size:12px;">
@@ -17916,9 +19133,16 @@
             footHtml: '<button type="button" class="btn-std" data-close-modal="modal-generic">Cancel</button><button type="button" class="btn-custom-alert" id="btn-regen-yes">Regenerate Code</button>'
           });
           document.getElementById('btn-regen-yes').addEventListener('click', () => {
-            P.pairCode = Math.random().toString(36).substring(2, 8).toUpperCase();
+            const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+            let nextCode = '';
+            for (let i = 0; i < 6; i += 1) {
+              nextCode += alphabet[Math.floor(Math.random() * alphabet.length)];
+            }
+            P.pairCode = nextCode;
             P.lastCopiedLink = null;
+            P.lastCopiedCode = null;
             persistOperationalState();
+            renderInstallMobileModalQr();
             closeModal('modal-generic'); VIEW_RENDERERS['profile'](); showToast(`Generated new pairing code: ${P.pairCode}`, 'ok');
           });
         });
@@ -17930,12 +19154,22 @@
         el.querySelectorAll('[data-prof-tab]').forEach(b => b.addEventListener('click', () => { P.profileTab = b.getAttribute('data-prof-tab'); VIEW_RENDERERS['profile'](); }));
         const bCopyL = document.getElementById('prof-copy-link');
         if (bCopyL) bCopyL.addEventListener('click', async () => {
-          const targetUrl = getMobileAppUrl();
+          const targetUrl = getMobilePairingUrl();
           await copyTextWithFallback(targetUrl);
           P.lastCopiedLink = targetUrl;
           persistOperationalState();
           VIEW_RENDERERS['profile']();
           showToast(`Copied mobile web app link (${targetUrl}).`, 'ok');
+        });
+        const bCopyCode = document.getElementById('prof-mobile-copy-code-btn');
+        if (bCopyCode) bCopyCode.addEventListener('click', async () => {
+          const code = getMobilePairCode();
+          await copyTextWithFallback(code);
+          P.lastCopiedCode = code;
+          const badge = document.getElementById('prof-mobile-code-copied-badge');
+          if (badge) badge.hidden = false;
+          persistOperationalState();
+          showToast(`Copied registration code (${code}).`, 'ok');
         });
         const bReplay = document.getElementById('prof-replay-setup'); if (bReplay) bReplay.addEventListener('click', () => { P.simSetupStep = 1; VIEW_RENDERERS['profile'](); });
         el.querySelectorAll('[data-sim-role]').forEach(b => b.addEventListener('click', () => { P.simRole = b.getAttribute('data-sim-role'); VIEW_RENDERERS['profile'](); }));
@@ -18061,7 +19295,11 @@
         });
 
         document.querySelectorAll('.nav-item[data-view]').forEach(btn => {
-          btn.addEventListener('click', () => navigateTo(btn.getAttribute('data-view')));
+          btn.addEventListener('click', () => {
+            const viewId = btn.getAttribute('data-view');
+            if (viewId === 'composer') startNewAlert();
+            else navigateTo(viewId);
+          });
         });
         document.getElementById('btn-open-profile').addEventListener('click', () => navigateTo('profile'));
         document.getElementById('btn-mobile-quick').addEventListener('click', () => navigateTo('profile'));
@@ -18072,11 +19310,21 @@
         const btnInstallCopy = document.getElementById('install-mobile-copy-btn');
         if (btnInstallCopy) {
           btnInstallCopy.addEventListener('click', async () => {
-            const targetUrl = getMobileAppUrl();
+            const targetUrl = getMobilePairingUrl();
             await copyTextWithFallback(targetUrl);
             const badge = document.getElementById('install-mobile-copied-badge');
             if (badge) badge.hidden = false;
             showToast(`Copied mobile web app link (${targetUrl}).`, 'ok');
+          });
+        }
+        const btnInstallCopyCode = document.getElementById('install-mobile-copy-code-btn');
+        if (btnInstallCopyCode) {
+          btnInstallCopyCode.addEventListener('click', async () => {
+            const code = getMobilePairCode();
+            await copyTextWithFallback(code);
+            const badge = document.getElementById('install-mobile-code-copied-badge');
+            if (badge) badge.hidden = false;
+            showToast(`Copied registration code (${code}).`, 'ok');
           });
         }
         document.getElementById('btn-header-tour').addEventListener('click', () => openTourModal(0));
@@ -18249,21 +19497,37 @@
         // A3: Composer Discard Modal controls
         document.getElementById('btn-discard-keep').addEventListener('click', () => closeModal('modal-composer-discard'));
         document.getElementById('btn-discard-save').addEventListener('click', () => {
+          const isNew = pendingComposerDiscardMode === 'new-alert';
+          const C = state.composer;
+          const baseT = C.groups.length === 0 ? 0 : (C.groups.includes('82 TRW Wing All Personnel') ? 5022 : C.groups.length * 1120);
+          const draftTargets = Math.max(0, baseT + (C.includeDependents ? 318 : 0) + (C.individuals || []).length + (C.excludeDeployed ? -46 : 0));
           state.drafts.unshift({
-            id: 'DR-' + Date.now(), title: state.composer.headline || 'Untitled Alert Draft', mode: state.mode === 'exercise' ? 'EXERCISE' : 'LIVE',
-            source: 'Composer', author: getRoleObj().name, targets: 2480, created: getNowClocks().zuluFull, priority: state.composer.priority, msg: state.composer.dutyBody
+            id: 'DR-' + Date.now(), title: C.headline || 'Untitled Alert Draft', mode: state.mode === 'exercise' ? 'EXERCISE' : 'LIVE',
+            source: 'Composer', author: getRoleObj().name, targets: draftTargets, created: getNowClocks().zuluFull, priority: C.priority, msg: C.dutyBody
           });
-          state.composerDirty = false;
+          resetComposerToBlank();
           persistOperationalState();
+          updateSidebarBadges();
           closeModal('modal-composer-discard');
-          navigateTo('home');
-          showToast('Saved Draft & returned to Command Home.', 'ok');
+          if (isNew) {
+            navigateTo('composer');
+            showToast('Saved Draft & opened a new blank alert.', 'ok');
+          } else {
+            navigateTo('home');
+            showToast('Saved Draft & returned to Command Home.', 'ok');
+          }
         });
         document.getElementById('btn-discard-confirm').addEventListener('click', () => {
-          state.composerDirty = false;
+          const isNew = pendingComposerDiscardMode === 'new-alert';
+          resetComposerToBlank();
           closeModal('modal-composer-discard');
-          navigateTo('home');
-          showToast('Discarded unsaved alert edits.', '');
+          if (isNew) {
+            navigateTo('composer');
+            showToast('Discarded unsaved edits — opened a new blank alert.', '');
+          } else {
+            navigateTo('home');
+            showToast('Discarded unsaved alert edits.', '');
+          }
         });
 
         // M-03: Emergency Override confirmation modal
@@ -18279,7 +19543,7 @@
         document.getElementById('btn-mode-live').addEventListener('click', () => openModeSwitchModal('live'));
         document.getElementById('btn-mode-exercise').addEventListener('click', () => openModeSwitchModal('exercise'));
         document.getElementById('btn-sync-status').addEventListener('click', openFailoverModal);
-        document.getElementById('btn-custom-alert').addEventListener('click', () => navigateTo('composer'));
+        document.getElementById('btn-custom-alert').addEventListener('click', () => startNewAlert());
 
         // Keyboard shortcuts: Tab Focus-Trap inside modals/drawers, "/" QRC search, "F" GIS Full-Screen Projection, "Esc" modal/projection/composer exit
         document.addEventListener('keydown', (e) => {

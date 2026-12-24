@@ -6,7 +6,7 @@
  */
 
 /* Ping Alert Recipient PWA Service Worker */
-const CACHE_NAME = 'ping-alert-mobile-v10-1';
+const CACHE_NAME = 'ping-alert-mobile-v10-2';
 const APP_SHELL = [
   './',
   './index.html',
@@ -62,18 +62,19 @@ self.addEventListener('fetch', event => {
   const acceptHeader = req.headers.get('accept') || '';
   const isNavigation = req.mode === 'navigate' || acceptHeader.includes('text/html');
   if (isNavigation) {
+    const cleanNavKey = new URL(url.pathname, self.location.origin).href;
     event.respondWith(
       fetch(req)
         .then(res => {
           if (res && res.ok && res.type === 'basic') {
             const clone = res.clone();
-            caches.open(CACHE_NAME).then(cache => cache.put(req, clone)).catch(() => {});
+            caches.open(CACHE_NAME).then(cache => cache.put(cleanNavKey, clone)).catch(() => {});
           }
           return res;
         })
         .catch(() =>
           caches.match(req, { ignoreSearch: true })
-            .then(cached => cached || caches.match('./index.html') || caches.match('./'))
+            .then(cached => cached || caches.match('./index.html', { ignoreSearch: true }) || caches.match('./', { ignoreSearch: true }))
         )
     );
     return;
@@ -81,7 +82,7 @@ self.addEventListener('fetch', event => {
 
   // Cache-first (with background stale-while-revalidate) for static assets
   event.respondWith(
-    caches.match(req).then(cached => {
+    caches.match(req, { ignoreSearch: true }).then(cached => {
       const networkFetch = fetch(req)
         .then(res => {
           if (res && res.ok && res.type === 'basic') {

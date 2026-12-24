@@ -38,8 +38,10 @@ from playwright.sync_api import sync_playwright
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SITE_DIR = os.path.join(ROOT, "site")
 SHOTS_DIR = os.path.join(os.path.dirname(ROOT), "qr-shots")
-FALLBACK_URL = "https://100.28.181.231.sslip.io/mobile/"
+DEFAULT_PAIR_CODE = "A7K9P2"
+FALLBACK_URL = f"https://100.28.181.231.sslip.io/mobile/?pair={DEFAULT_PAIR_CODE}"
 EXPECTED_NOTE = "Scan with iPhone or Android camera → Add to Home Screen / Install App"
+EXPECTED_CODE_NOTE = "Scanning the QR fills in this code automatically. If you open /mobile/ manually, enter this code."
 
 RESULTS = []
 DECODE_METHOD_USED = None
@@ -380,7 +382,7 @@ def verify_static_prerequisites():
 def verify_viewport_theme_matrix(browser, base_url):
     os.makedirs(SHOTS_DIR, exist_ok=True)
     parsed = urlparse(base_url)
-    expected_mobile_url = f"{parsed.scheme}://{parsed.netloc}/mobile/"
+    expected_mobile_url = f"{parsed.scheme}://{parsed.netloc}/mobile/?pair={DEFAULT_PAIR_CODE}"
 
     for vp in [{"width": 1366, "height": 768}, {"width": 1024, "height": 768}]:
         w, h = vp["width"], vp["height"]
@@ -454,11 +456,20 @@ def verify_viewport_theme_matrix(browser, base_url):
                 "#install-mobile-qr",
                 "#install-mobile-url-link",
                 "#install-mobile-note",
-                ["#install-mobile-url-link", "#install-mobile-note", "#install-mobile-copy-btn", "#install-mobile-open-tab", "#install-mobile-close-btn"],
+                [
+                    "#install-mobile-url-link",
+                    "#install-mobile-note",
+                    "#install-mobile-copy-btn",
+                    "#install-mobile-code-box",
+                    "#install-mobile-copy-code-btn",
+                    "#install-mobile-open-tab",
+                    "#install-mobile-close-btn",
+                ],
             )
             m_svg_ok = (
                 m_qr["exists"]
                 and m_qr["dataQrUrl"] == expected_mobile_url
+                and m_qr["dataQrUrl"].endswith(f"/mobile/?pair={DEFAULT_PAIR_CODE}")
                 and m_qr["tileBg"] == "rgb(255, 255, 255)"
                 and m_qr["shapeRendering"] == "crispEdges"
                 and 180 <= m_qr["svgWidth"] <= 220
@@ -490,11 +501,58 @@ def verify_viewport_theme_matrix(browser, base_url):
                 f"href={m_qr['linkHref']} note={m_qr['noteText']!r} overlaps={m_qr['overlapHits']} overflow={m_qr['overflowX']}",
             )
 
+            # Registration Code display, monospace styling, auto-fill note, and Copy Code button in modal
+            m_code_info = page.evaluate("""() => {
+              const reg = document.getElementById('install-mobile-reg-code');
+              const note = document.getElementById('install-mobile-code-note');
+              const box = document.getElementById('install-mobile-code-box');
+              const qr = document.getElementById('install-mobile-qr');
+              const openTab = document.getElementById('install-mobile-open-tab');
+              const cs = reg ? getComputedStyle(reg) : null;
+              return {
+                regText: reg ? reg.innerText.trim() : '',
+                fontFamily: cs ? cs.fontFamily : '',
+                fontSize: cs ? parseFloat(cs.fontSize) : 0,
+                noteText: note ? note.innerText.trim() : '',
+                belowQr: Boolean(box && qr && box.getBoundingClientRect().top >= qr.getBoundingClientRect().bottom - 1),
+                openTabHref: openTab ? openTab.getAttribute('href') : ''
+              };
+            }""")
+            m_code_ok = (
+                m_code_info["regText"] == f"Registration Code: {DEFAULT_PAIR_CODE}"
+                and any(tok in m_code_info["fontFamily"].lower() for tok in ("mono", "menlo", "consolas"))
+                and m_code_info["fontSize"] >= 16
+                and m_code_info["noteText"] == EXPECTED_CODE_NOTE
+                and m_code_info["belowQr"]
+                and m_code_info["openTabHref"] == expected_mobile_url
+            )
+            record(
+                f"[{w}x{h} {theme}] Modal displays prominent 'Registration Code: {DEFAULT_PAIR_CODE}' directly under QR + note",
+                m_code_ok,
+                str(m_code_info),
+            )
+
             # Copy Link button inside modal
             page.click("#install-mobile-copy-btn")
             page.wait_for_timeout(150)
             copied_vis = page.locator("#install-mobile-copied-badge").is_visible()
-            record(f"[{w}x{h} {theme}] Modal Copy Link shows visible 'Copied' confirmation", copied_vis)
+            copied_link_clip = page.evaluate("async () => { try { return await navigator.clipboard.readText(); } catch (_) { return ''; } }")
+            record(
+                f"[{w}x{h} {theme}] Modal Copy Link copies pairing URL and shows visible 'Copied' confirmation",
+                copied_vis and copied_link_clip == expected_mobile_url,
+                f"vis={copied_vis} clip={copied_link_clip!r}",
+            )
+
+            # Copy Code button inside modal
+            page.click("#install-mobile-copy-code-btn")
+            page.wait_for_timeout(150)
+            code_copied_vis = page.locator("#install-mobile-code-copied-badge").is_visible()
+            copied_code_clip = page.evaluate("async () => { try { return await navigator.clipboard.readText(); } catch (_) { return ''; } }")
+            record(
+                f"[{w}x{h} {theme}] Modal Copy Code copies '{DEFAULT_PAIR_CODE}' and shows visible 'Copied' confirmation",
+                code_copied_vis and copied_code_clip == DEFAULT_PAIR_CODE,
+                f"vis={code_copied_vis} clip={copied_code_clip!r}",
+            )
 
             # Save modal screenshot
             modal_shot = os.path.join(SHOTS_DIR, f"modal-{w}x{h}-{theme}.png")
@@ -535,11 +593,19 @@ def verify_viewport_theme_matrix(browser, base_url):
                 "#prof-mobile-qr",
                 "#prof-mobile-url-link",
                 "#prof-mobile-note",
-                ["#prof-mobile-url-link", "#prof-mobile-note", "#prof-copy-link", "#prof-replay-setup"],
+                [
+                    "#prof-mobile-url-link",
+                    "#prof-mobile-note",
+                    "#prof-copy-link",
+                    "#prof-replay-setup",
+                    "#prof-mobile-code-box",
+                    "#prof-mobile-copy-code-btn",
+                ],
             )
             p_svg_ok = (
                 p_qr["exists"]
                 and p_qr["dataQrUrl"] == expected_mobile_url
+                and p_qr["dataQrUrl"].endswith(f"/mobile/?pair={DEFAULT_PAIR_CODE}")
                 and p_qr["tileBg"] == "rgb(255, 255, 255)"
                 and p_qr["shapeRendering"] == "crispEdges"
                 and 180 <= p_qr["svgWidth"] <= 220
@@ -571,11 +637,55 @@ def verify_viewport_theme_matrix(browser, base_url):
                 f"href={p_qr['linkHref']} note={p_qr['noteText']!r} overlaps={p_qr['overlapHits']} overflow={p_qr['overflowX']}",
             )
 
+            # Registration Code display, monospace styling, auto-fill note in Profile
+            p_code_info = page.evaluate("""() => {
+              const reg = document.getElementById('prof-mobile-reg-code');
+              const note = document.getElementById('prof-mobile-code-note');
+              const box = document.getElementById('prof-mobile-code-box');
+              const qr = document.getElementById('prof-mobile-qr');
+              const cs = reg ? getComputedStyle(reg) : null;
+              return {
+                regText: reg ? reg.innerText.trim() : '',
+                fontFamily: cs ? cs.fontFamily : '',
+                fontSize: cs ? parseFloat(cs.fontSize) : 0,
+                noteText: note ? note.innerText.trim() : '',
+                belowQr: Boolean(box && qr && box.getBoundingClientRect().top >= qr.getBoundingClientRect().bottom - 1)
+              };
+            }""")
+            p_code_ok = (
+                p_code_info["regText"] == f"Registration Code: {DEFAULT_PAIR_CODE}"
+                and any(tok in p_code_info["fontFamily"].lower() for tok in ("mono", "menlo", "consolas"))
+                and p_code_info["fontSize"] >= 16
+                and p_code_info["noteText"] == EXPECTED_CODE_NOTE
+                and p_code_info["belowQr"]
+            )
+            record(
+                f"[{w}x{h} {theme}] Profile displays prominent 'Registration Code: {DEFAULT_PAIR_CODE}' directly under QR + note",
+                p_code_ok,
+                str(p_code_info),
+            )
+
             # Profile Copy Link button
             page.click("#prof-copy-link")
             page.wait_for_timeout(150)
             p_copied = page.locator("#prof-copied-badge").is_visible()
-            record(f"[{w}x{h} {theme}] Profile Copy Link shows visible 'Copied' confirmation", p_copied)
+            p_link_clip = page.evaluate("async () => { try { return await navigator.clipboard.readText(); } catch (_) { return ''; } }")
+            record(
+                f"[{w}x{h} {theme}] Profile Copy Link copies pairing URL and shows visible 'Copied' confirmation",
+                p_copied and p_link_clip == expected_mobile_url,
+                f"vis={p_copied} clip={p_link_clip!r}",
+            )
+
+            # Profile Copy Code button
+            page.click("#prof-mobile-copy-code-btn")
+            page.wait_for_timeout(150)
+            p_code_copied = page.locator("#prof-mobile-code-copied-badge").is_visible()
+            p_code_clip = page.evaluate("async () => { try { return await navigator.clipboard.readText(); } catch (_) { return ''; } }")
+            record(
+                f"[{w}x{h} {theme}] Profile Copy Code copies '{DEFAULT_PAIR_CODE}' and shows visible 'Copied' confirmation",
+                p_code_copied and p_code_clip == DEFAULT_PAIR_CODE,
+                f"vis={p_code_copied} clip={p_code_clip!r}",
+            )
 
             # Verify GFE/BYOD location policy preserved in simulator
             page.click('button[data-sim-tab="profile"]')
@@ -613,14 +723,14 @@ def verify_subpath_and_file_fallback(browser, base_url):
         p_sub = ctx_sub.new_page()
         errs_sub = attach_error_collectors(p_sub)
         sub_console = f"{parsed.scheme}://{parsed.netloc}/sheppard-sub/console.html"
-        expected_sub_mobile = f"{parsed.scheme}://{parsed.netloc}/sheppard-sub/mobile/"
+        expected_sub_mobile = f"{parsed.scheme}://{parsed.netloc}/sheppard-sub/mobile/?pair={DEFAULT_PAIR_CODE}"
         p_sub.goto(sub_console, wait_until="networkidle")
         p_sub.click("#btn-install-mobile-app")
         p_sub.wait_for_selector("#install-mobile-app-modal.open", state="visible")
         sub_url = p_sub.locator("#install-mobile-qr").get_attribute("data-qr-url")
         sub_href = p_sub.locator("#install-mobile-url-link").get_attribute("href")
         record(
-            "Subpath deployment derives <origin>/sheppard-sub/mobile/ dynamically",
+            f"Subpath deployment derives <origin>/sheppard-sub/mobile/?pair={DEFAULT_PAIR_CODE} dynamically",
             sub_url == expected_sub_mobile and sub_href == expected_sub_mobile and len(errs_sub) == 0,
             f"data-qr-url={sub_url} href={sub_href} errs={errs_sub}",
         )
@@ -666,6 +776,107 @@ def verify_subpath_and_file_fallback(browser, base_url):
     ctx_f.close()
 
 
+def verify_mobile_url_pairing(browser, base_url):
+    parsed = urlparse(base_url)
+    mobile_base = f"{parsed.scheme}://{parsed.netloc}/mobile/"
+
+    for theme in ["light", "dark"]:
+        ctx = browser.new_context(viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True)
+        ctx.add_init_script(f"try {{ window.localStorage.setItem('ping_alert_mob_theme', '{theme}'); }} catch (_) {{}}")
+        page = ctx.new_page()
+        errs = attach_error_collectors(page)
+
+        # 1. Plain /mobile/ shows pairing screen + subtle demo hint
+        page.goto(mobile_base, wait_until="networkidle")
+        plain_info = page.evaluate("""() => ({
+          theme: document.documentElement.getAttribute('data-theme'),
+          pairVisible: !document.getElementById('mob-pair-view')?.classList.contains('hidden'),
+          hintText: document.getElementById('mob-demo-code-hint')?.innerText.trim() || '',
+          inputVal: document.getElementById('mob-code-input')?.value || '',
+          overflowX: document.documentElement.scrollWidth - window.innerWidth,
+          hasOldBrand: document.body.innerText.toLowerCase().includes('desktop alert')
+        })""")
+        record(
+            f"[mobile {theme}] Plain /mobile/ shows demo hint 'Demo registration code: {DEFAULT_PAIR_CODE}', 0 overflow",
+            plain_info["theme"] == theme
+            and plain_info["pairVisible"]
+            and plain_info["hintText"] == f"Demo registration code: {DEFAULT_PAIR_CODE}"
+            and plain_info["inputVal"] == ""
+            and plain_info["overflowX"] <= 0
+            and not plain_info["hasOldBrand"],
+            str(plain_info),
+        )
+
+        # 2. Auto-pair query variants: ?pair=A7K9P2, ?pair=a7k9p2, ?code=A7K9P2
+        for qs in [f"?pair={DEFAULT_PAIR_CODE}", f"?pair={DEFAULT_PAIR_CODE.lower()}", f"?code={DEFAULT_PAIR_CODE}"]:
+            page.goto(mobile_base + qs, wait_until="networkidle")
+            page.wait_for_timeout(150)
+            st = page.evaluate("""() => ({
+              inputVal: document.getElementById('mob-code-input')?.value || '',
+              pairHidden: Boolean(document.getElementById('mob-pair-view')?.classList.contains('hidden')),
+              roleVisible: !document.getElementById('mob-onboard-role-view')?.classList.contains('hidden'),
+              errVisible: !document.getElementById('mob-pair-err')?.classList.contains('hidden'),
+              overflowX: document.documentElement.scrollWidth - window.innerWidth
+            })""")
+            record(
+                f"[mobile {theme}] /mobile/{qs} pre-fills #mob-code-input='{DEFAULT_PAIR_CODE}' and auto-pairs into onboarding",
+                st["inputVal"] == DEFAULT_PAIR_CODE
+                and st["pairHidden"]
+                and st["roleVisible"]
+                and not st["errVisible"]
+                and st["overflowX"] <= 0,
+                str(st),
+            )
+
+        # 3. Continue onboarding from auto-paired session to reach connected view
+        page.click("#mob-onboard-role-continue")
+        page.click("#mob-onboard-btn-continue")
+        conn_code = page.locator("#mob-idle-code").inner_text().strip()
+        conn_vis = page.locator("#mob-connected-view").is_visible()
+        record(
+            f"[mobile {theme}] Auto-paired session completes onboarding into Connected view with code {DEFAULT_PAIR_CODE}",
+            conn_vis and conn_code == DEFAULT_PAIR_CODE,
+            f"connected={conn_vis} idleCode={conn_code!r}",
+        )
+
+        # 4. ?code=LeMay does NOT pair (reserved access gate code)
+        page.goto(mobile_base + "?code=LeMay", wait_until="networkidle")
+        page.wait_for_timeout(120)
+        lemay_st = page.evaluate("""() => ({
+          inputVal: document.getElementById('mob-code-input')?.value || '',
+          pairVisible: !document.getElementById('mob-pair-view')?.classList.contains('hidden'),
+          errHidden: Boolean(document.getElementById('mob-pair-err')?.classList.contains('hidden'))
+        })""")
+        record(
+            f"[mobile {theme}] /mobile/?code=LeMay stays on pairing screen without treating access code as pairing code",
+            lemay_st["inputVal"] == "" and lemay_st["pairVisible"] and lemay_st["errHidden"],
+            str(lemay_st),
+        )
+
+        # 5. Service Worker offline navigation with ?pair=A7K9P2 still loads and auto-pairs
+        if theme == "light":
+            page.goto(mobile_base, wait_until="networkidle")
+            page.evaluate("() => navigator.serviceWorker && navigator.serviceWorker.ready")
+            page.reload(wait_until="networkidle")
+            ctx.set_offline(True)
+            page.goto(mobile_base + f"?pair={DEFAULT_PAIR_CODE}", wait_until="domcontentloaded")
+            page.wait_for_timeout(300)
+            off_st = page.evaluate("""() => ({
+              inputVal: document.getElementById('mob-code-input')?.value || '',
+              pairHidden: Boolean(document.getElementById('mob-pair-view')?.classList.contains('hidden')),
+              roleVisible: !document.getElementById('mob-onboard-role-view')?.classList.contains('hidden')
+            })""")
+            ctx.set_offline(False)
+            record(
+                f"[mobile {theme}] Offline SW navigation to /mobile/?pair={DEFAULT_PAIR_CODE} loads shell and auto-pairs",
+                off_st["inputVal"] == DEFAULT_PAIR_CODE and off_st["pairHidden"] and off_st["roleVisible"],
+                str(off_st),
+            )
+
+        record(f"[mobile {theme}] Zero console/page errors across URL pairing flows", len(errs) == 0, "; ".join(errs))
+        ctx.close()
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("base_url", nargs="?", default=None, help="Optional base origin URL (e.g. http://127.0.0.1:8080)")
@@ -685,6 +896,7 @@ def main():
             browser = p.chromium.launch(headless=True)
             verify_viewport_theme_matrix(browser, base_url)
             verify_subpath_and_file_fallback(browser, base_url)
+            verify_mobile_url_pairing(browser, base_url)
             browser.close()
     finally:
         if srv:

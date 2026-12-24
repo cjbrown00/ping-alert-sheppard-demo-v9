@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<!-- Copyright (c) 2026 Christopher Brown. All rights reserved. Proprietary and confidential. -->
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#00308F" />
+  <title>Ping Alert — Sheppard AFB Workstation Receiver</title>
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="apple-touch-icon" sizes="180x180" href="../mobile/icons/apple-touch-icon-180.png" />
+  <link rel="icon" type="image/png" sizes="192x192" href="../mobile/icons/icon-192.png" />
+  <script>
+    (function () {
+      try {
+        var t = window.localStorage.getItem('msi-eval-theme');
+        if (t === 'dark' || t === 'light') {
+          document.documentElement.setAttribute('data-theme', t);
+        }
+      } catch (e) { /* keep daylight light default */ }
+    })();
+  </script>
+  <link rel="stylesheet" href="./desktop.css" />
+</head>
+<body>
+  <!-- ACCESS GATE (Shown until unlocked via sessionStorage or access code) -->
+  <main id="gate-screen" class="gate-screen" aria-labelledby="gate-heading">
+    <div class="gate-card">
+      <div class="gate-brand">
+        <div class="shield-badge" aria-hidden="true">
+          <svg viewBox="0 0 36 40" width="28" height="32" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M18 2L33 8V19.5C33 28.8 26.6 35.6 18 38.5C9.4 35.6 3 28.8 3 19.5V8L18 2Z" fill="#00308F" stroke="#38BDF8" stroke-width="2"/>
+            <path d="M18 10L25 26H21.2L19.8 22.4H16.2L14.8 26H11L18 10ZM18 15.1L16.9 19.4H19.1L18 15.1Z" fill="#FFFFFF"/>
+          </svg>
+        </div>
+        <div>
+          <div class="gate-eyebrow">PING ALERT · SHEPPARD AFB (82 TRW)</div>
+          <h1 id="gate-heading" class="gate-title">Workstation Receiver Access</h1>
+        </div>
+      </div>
+
+      <p class="gate-sub">
+        Motorola Solutions evaluation environment. Enter the evaluation access code to connect this NIPRNet workstation screen to the Sheppard AFB Command Post.
+      </p>
+
+      <form id="gate-form" class="gate-form" novalidate>
+        <div class="field-group">
+          <label for="gate-code-input" class="field-label">Evaluation Access Code</label>
+          <div class="input-with-btn">
+            <input
+              id="gate-code-input"
+              class="text-input"
+              type="password"
+              autocomplete="off"
+              autocapitalize="none"
+              spellcheck="false"
+              placeholder="Enter access code"
+              required
+            />
+            <button
+              type="button"
+              id="gate-toggle-vis"
+              class="btn-secondary btn-compact"
+              aria-pressed="false"
+              aria-label="Show access code"
+            >Show</button>
+          </div>
+        </div>
+
+        <div id="gate-error" class="inline-alert inline-alert-crit" role="alert" hidden></div>
+
+        <button type="submit" id="gate-submit" class="btn-primary btn-full">
+          Unlock Workstation Receiver
+        </button>
+      </form>
+
+      <div class="gate-foot">
+        <span>Unlocking here also unlocks the Command Post Console in this tab session.</span>
+        <button type="button" id="gate-theme-toggle" class="btn-ghost btn-compact">Watch-Floor Dark</button>
+      </div>
+    </div>
+  </main>
+
+  <!-- MAIN RECEIVER APPLICATION (Hidden until unlocked) -->
+  <div id="receiver-app" class="receiver-app" hidden>
+    <header class="app-header">
+      <div class="header-left">
+        <div class="shield-badge" aria-hidden="true">
+          <svg viewBox="0 0 36 40" width="26" height="30" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M18 2L33 8V19.5C33 28.8 26.6 35.6 18 38.5C9.4 35.6 3 28.8 3 19.5V8L18 2Z" fill="#00308F" stroke="#38BDF8" stroke-width="2"/>
+            <path d="M18 10L25 26H21.2L19.8 22.4H16.2L14.8 26H11L18 10ZM18 15.1L16.9 19.4H19.1L18 15.1Z" fill="#FFFFFF"/>
+          </svg>
+        </div>
+        <div class="brand-titles">
+          <div class="brand-line">Ping Alert · Sheppard AFB (82 TRW)</div>
+          <div class="brand-sub">Workstation Receiver</div>
+        </div>
+      </div>
+
+      <div class="header-right">
+        <div class="zulu-chip tabular" id="zulu-clock" aria-label="Current Zulu time">--:--:--Z</div>
+        <button type="button" id="btn-theme-toggle" class="btn-secondary" aria-pressed="false">
+          <span id="theme-toggle-label">Watch-Floor Dark</span>
+        </button>
+      </div>
+    </header>
+
+    <main class="main-container">
+      <!-- ALL CLEAR BANNER (Shown when console transmits All Clear) -->
+      <section id="all-clear-banner" class="all-clear-banner" role="status" aria-live="polite" hidden>
+        <div class="all-clear-body">
+          <span class="all-clear-tag">ALL CLEAR</span>
+          <div>
+            <strong id="all-clear-title">ALL CLEAR — Stand Down</strong>
+            <div id="all-clear-meta" class="all-clear-meta"></div>
+          </div>
+        </div>
+        <button type="button" id="btn-dismiss-all-clear" class="btn-secondary btn-compact">Dismiss</button>
+      </section>
+
+      <!-- STANDBY STATUS CARD -->
+      <section class="card standby-card" aria-labelledby="standby-heading">
+        <div class="standby-top">
+          <div>
+            <div class="status-eyebrow">82d Training Wing · On-Screen Notification Agent</div>
+            <h1 id="standby-heading" class="standby-title">NIPRNet Workstation Receiver — Standing By</h1>
+          </div>
+          <div class="conn-cluster">
+            <span id="conn-pill" class="conn-pill conn-reconnecting" role="status">
+              <span class="conn-dot" aria-hidden="true"></span>
+              <span id="conn-pill-text">Reconnecting…</span>
+            </span>
+            <span class="conn-count tabular" id="conn-count">Connected workstations: 1 (this browser)</span>
+          </div>
+        </div>
+
+        <div class="wkstn-bar">
+          <div class="wkstn-id-block">
+            <span class="wkstn-label">Workstation ID:</span>
+            <code id="wkstn-id-display" class="wkstn-badge tabular">NIPR-WKSTN-82TRW-04</code>
+            <button type="button" id="btn-edit-id" class="btn-secondary btn-compact">Edit</button>
+            <button type="button" id="btn-new-id" class="btn-secondary btn-compact">New ID</button>
+          </div>
+          <div id="wkstn-id-editor" class="wkstn-editor" hidden>
+            <label for="wkstn-id-input" class="sr-only">Workstation ID</label>
+            <input id="wkstn-id-input" class="text-input input-compact tabular" type="text" maxlength="36" placeholder="NIPR-WKSTN-82TRW-04" />
+            <button type="button" id="btn-save-id" class="btn-primary btn-compact">Save</button>
+            <button type="button" id="btn-cancel-id" class="btn-secondary btn-compact">Cancel</button>
+          </div>
+          <div id="wkstn-id-feedback" class="inline-note" role="status" aria-live="polite"></div>
+        </div>
+
+        <div id="active-state-strip" class="active-state-strip">
+          <span id="active-state-text">Monitoring live Command Post channel for P1 Takeovers, Pop-Ups, and Bottom Tickers.</span>
+        </div>
+      </section>
+
+      <!-- CONTROLS GRID -->
+      <section class="controls-grid" aria-label="Workstation receiver controls">
+        <!-- OS Notifications & Desktop Install -->
+        <div class="card control-card">
+          <div class="card-head">
+            <h2 class="card-title">System Notifications &amp; App Install</h2>
+            <span id="notif-state-badge" class="pill">Not Enabled</span>
+          </div>
+          <div class="control-actions">
+            <button type="button" id="btn-enable-notifs" class="btn-primary">Enable OS Notifications</button>
+            <button type="button" id="btn-install-app" class="btn-secondary">
+              <span id="install-btn-label">Install Desktop App</span>
+            </button>
+            <span id="install-state-badge" class="pill" hidden>Installed</span>
+          </div>
+          <div id="notif-inline-notice" class="inline-notice" role="status" aria-live="polite" hidden></div>
+        </div>
+
+        <!-- Audio Alerts -->
+        <div class="card control-card">
+          <div class="card-head">
+            <h2 class="card-title">Audio Alerts (Web Audio Synthesizer)</h2>
+            <span id="audio-state-badge" class="pill pill-ok">Enabled</span>
+          </div>
+          <div class="audio-controls-row">
+            <label class="toggle-pill" for="chk-audio-alerts">
+              <input type="checkbox" id="chk-audio-alerts" checked />
+              <span id="audio-toggle-text">Audio Alerts: ON</span>
+            </label>
+            <label for="sel-sound-tone" class="sr-only">Alert Tone</label>
+            <select id="sel-sound-tone" class="select-input">
+              <option value="p1-klaxon">P1 Klaxon</option>
+              <option value="tornado-siren">Tornado Siren</option>
+              <option value="urgent-tone">Urgent Tone</option>
+              <option value="chime">Chime</option>
+            </select>
+            <button type="button" id="btn-test-sound" class="btn-secondary btn-compact">Test Sound</button>
+            <button type="button" id="btn-stop-sound" class="btn-ghost btn-compact">Stop</button>
+          </div>
+          <div id="audio-status" class="inline-note" role="status" aria-live="polite">Synthesizes tones locally with zero external audio files.</div>
+        </div>
+
+        <!-- Local Display Mode Tests & Clear -->
+        <div class="card control-card control-card-wide">
+          <div class="card-head">
+            <h2 class="card-title">On-Screen Notification Tests &amp; Active Screen Control</h2>
+            <span class="pill">Local Preview Only</span>
+          </div>
+          <div class="control-actions">
+            <button type="button" id="btn-test-takeover" class="btn-danger-outline">Test Full-Screen Takeover</button>
+            <button type="button" id="btn-test-popup" class="btn-warn-outline">Test Top-Right Pop-Up</button>
+            <button type="button" id="btn-test-ticker" class="btn-cobalt-outline">Test Bottom Ticker</button>
+            <button type="button" id="btn-clear-active" class="btn-secondary">Clear Active Alert</button>
+          </div>
+          <div id="test-control-status" class="inline-note" role="status" aria-live="polite">
+            Test alerts render locally on this workstation only. Clear Active Alert dismisses only this screen.
+          </div>
+        </div>
+      </section>
+
+      <!-- RECENT RECEIVED ALERTS LOG -->
+      <section class="card log-card" aria-labelledby="log-heading">
+        <div class="card-head">
+          <div>
+            <h2 id="log-heading" class="card-title">Recent Received Alerts</h2>
+            <div class="card-sub">Chronological Zulu log of Command Post broadcasts, local tab syncs, and workstation tests</div>
+          </div>
+          <div class="card-head-actions">
+            <span id="log-count-pill" class="pill tabular">0 entries</span>
+            <button type="button" id="btn-clear-log" class="btn-secondary btn-compact">Clear Log</button>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table class="log-table" aria-label="Recent received alerts">
+            <thead>
+              <tr>
+                <th>Time (Zulu)</th>
+                <th>Priority</th>
+                <th>Display Mode</th>
+                <th>Title</th>
+                <th>Source</th>
+                <th>Acknowledgement Status</th>
+              </tr>
+            </thead>
+            <tbody id="alert-log-body">
+              <tr>
+                <td colspan="6" class="empty-row">No alerts received yet. Standing by for Sheppard AFB Command Post transmissions.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- INSTALL DESKTOP APP INSTRUCTIONS DIALOG -->
+  <div id="install-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="install-modal-title" hidden>
+    <div class="modal-dialog">
+      <div class="modal-head">
+        <div>
+          <h2 id="install-modal-title" class="modal-title">Install Ping Alert Workstation Receiver</h2>
+          <div class="modal-sub">Run as a dedicated standalone window on your NIPRNet desktop</div>
+        </div>
+        <button type="button" id="btn-close-install-modal" class="btn-ghost btn-compact" aria-label="Close dialog">✕</button>
+      </div>
+      <div class="modal-body">
+        <p id="install-modal-lead" class="modal-lead">
+          Your browser can install this receiver as a standalone desktop app window with its own taskbar or dock icon:
+        </p>
+        <div class="install-steps">
+          <div class="install-step">
+            <strong>Google Chrome / Microsoft Edge (Desktop)</strong>
+            <p>Open the browser menu (⋮ or ⋯) &gt; <em>Cast, save, and share</em> (or <em>Apps</em>) &gt; <em>Install page as app…</em>, then confirm <strong>Install</strong>.</p>
+          </div>
+          <div class="install-step">
+            <strong>Apple Safari (macOS)</strong>
+            <p>From the menu bar, choose <em>File</em> &gt; <em>Add to Dock…</em> and confirm <strong>Add</strong>.</p>
+          </div>
+        </div>
+      </div>
+      <div class="modal-foot">
+        <button type="button" id="btn-install-modal-done" class="btn-primary">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- DISPLAY MODE 1: FULL-SCREEN PRIORITY TAKEOVER -->
+  <div
+    id="takeover-overlay"
+    class="takeover-overlay"
+    role="alertdialog"
+    aria-modal="true"
+    aria-live="assertive"
+    aria-labelledby="takeover-title"
+    aria-describedby="takeover-body"
+    hidden
+  >
+    <div class="takeover-shell" id="takeover-shell">
+      <div id="takeover-exercise-banner" class="exercise-banner" hidden>
+        EXERCISE EXERCISE EXERCISE — DRILL / SIMULATION ONLY — NOT A REAL-WORLD EMERGENCY
+      </div>
+      <div id="takeover-header" class="takeover-header sev-p1">
+        <div class="takeover-brand">▲ PING ALERT · SHEPPARD AFB (82 TRW)</div>
+        <div class="takeover-badges">
+          <span id="takeover-test-badge" class="alert-badge-light" hidden>TEST</span>
+          <span id="takeover-priority-badge" class="alert-badge-light">P1 · LIFE SAFETY</span>
+        </div>
+      </div>
+      <div class="takeover-content">
+        <h2 id="takeover-title" class="takeover-title"></h2>
+        <p id="takeover-body" class="takeover-body"></p>
+        <div class="alert-meta-row tabular">
+          <span id="takeover-zulu"></span>
+          <span id="takeover-sender"></span>
+          <span id="takeover-source"></span>
+        </div>
+
+        <div id="takeover-sound-hint" class="sound-hint-bar" hidden>
+          <span id="takeover-sound-hint-text">Browser paused alert audio before user interaction.</span>
+          <button type="button" id="btn-takeover-play-sound" class="btn-secondary btn-compact">Enable &amp; Play Sound</button>
+        </div>
+
+        <div class="response-section">
+          <div class="response-label">Required Action — Select Your Status:</div>
+          <div id="takeover-responses" class="response-buttons"></div>
+        </div>
+
+        <div id="takeover-ack-status" class="ack-status-box" role="status" aria-live="polite" hidden></div>
+        <div id="takeover-ack-counts" class="ack-counts-bar tabular" hidden></div>
+
+        <div class="takeover-footer">
+          <span class="non-dismiss-note">Non-auto-dismissing workstation alert · Acknowledge to enable dismissal</span>
+          <button type="button" id="btn-takeover-dismiss" class="btn-secondary" hidden>Dismiss Alert</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- DISPLAY MODE 2: TOP-RIGHT POP-UP CARD -->
+  <aside
+    id="popup-card"
+    class="popup-card"
+    role="alertdialog"
+    aria-live="assertive"
+    aria-labelledby="popup-title"
+    aria-describedby="popup-body"
+    hidden
+  >
+    <div id="popup-exercise-banner" class="exercise-banner exercise-banner-sm" hidden>
+      EXERCISE EXERCISE EXERCISE
+    </div>
+    <div id="popup-header" class="popup-header sev-p2">
+      <span>▲ PING ALERT · SHEPPARD AFB</span>
+      <span class="popup-header-right">
+        <span id="popup-test-badge" class="alert-badge-light" hidden>TEST</span>
+        <span id="popup-priority-badge" class="alert-badge-light">P2</span>
+      </span>
+    </div>
+    <div class="popup-content">
+      <h2 id="popup-title" class="popup-title"></h2>
+      <p id="popup-body" class="popup-body"></p>
+      <div class="alert-meta-row tabular">
+        <span id="popup-zulu"></span>
+        <span id="popup-sender"></span>
+      </div>
+      <div id="popup-sound-hint" class="sound-hint-bar" hidden>
+        <span>Sound blocked until click.</span>
+        <button type="button" id="btn-popup-play-sound" class="btn-secondary btn-compact">Enable Sound</button>
+      </div>
+      <div id="popup-responses" class="response-buttons"></div>
+      <div id="popup-ack-status" class="ack-status-box" role="status" aria-live="polite" hidden></div>
+      <div id="popup-ack-counts" class="ack-counts-bar tabular" hidden></div>
+      <div class="popup-footer">
+        <button type="button" id="btn-popup-dismiss" class="btn-secondary btn-compact" hidden>Dismiss</button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- DISPLAY MODE 3: BOTTOM TICKER -->
+  <div
+    id="ticker-bar"
+    class="ticker-bar sev-p3"
+    role="alert"
+    aria-live="assertive"
+    hidden
+  >
+    <div class="ticker-main">
+      <span id="ticker-exercise-tag" class="ticker-ex-tag" hidden>EXERCISE</span>
+      <span id="ticker-test-badge" class="alert-badge-light" hidden>TEST</span>
+      <span id="ticker-priority-badge" class="alert-badge-light">P3</span>
+      <strong id="ticker-title" class="ticker-title"></strong>
+      <span id="ticker-body" class="ticker-body"></span>
+      <span id="ticker-zulu" class="ticker-zulu tabular"></span>
+    </div>
+    <div class="ticker-actions">
+      <div id="ticker-responses" class="ticker-response-buttons"></div>
+      <span id="ticker-ack-status" class="ticker-ack-status" role="status" aria-live="polite" hidden></span>
+      <span id="ticker-ack-counts" class="ticker-ack-counts tabular" hidden></span>
+      <button type="button" id="btn-ticker-dismiss" class="btn-ticker-dismiss" hidden>Dismiss</button>
+    </div>
+  </div>
+
+  <script src="./desktop.js"></script>
+</body>
+</html>

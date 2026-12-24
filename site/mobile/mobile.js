@@ -14,8 +14,21 @@
   'use strict';
 
   var CODE_REGEX = /^[A-HJ-NP-Z2-9]{6}$/;
+  var DEMO_PAIR_CODE = 'A7K9P2';
+  var ACCESS_GATE_CODE = 'LEMAY';
   var IS_FILE = window.location.protocol === 'file:';
   var PARAMS = new URLSearchParams(window.location.search || '');
+
+  function getQueryParamCI(key) {
+    var target = String(key || '').toLowerCase();
+    var found = null;
+    PARAMS.forEach(function (val, k) {
+      if (found === null && String(k || '').toLowerCase() === target) {
+        found = val;
+      }
+    });
+    return found;
+  }
   var IS_SIM = PARAMS.get('sim') === '1';
   var FORCE_ONBOARD = PARAMS.get('onboard') === '1';
   var PARAM_ROLE = String(PARAMS.get('role') || '').toLowerCase() === 'family' ? 'family' : 'base';
@@ -1376,6 +1389,7 @@
 
   function detectRelay() {
     if (IS_FILE || IS_SIM) return Promise.resolve(false);
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) return Promise.resolve(false);
     var controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
     var timer = controller ? setTimeout(function () { controller.abort(); }, 1500) : null;
     return fetch('./', { method: 'HEAD', cache: 'no-store', signal: controller ? controller.signal : undefined })
@@ -1484,6 +1498,14 @@
       })
         .then(function (res) {
           if (res.status === 404) {
+            if (code === DEMO_PAIR_CODE) {
+              state.relayAvailable = false;
+              setBadge('Local Mode', 'mob-status-local');
+              sendRoleJoin();
+              updateOnboardingPushUI();
+              checkPushSupport();
+              return null;
+            }
             showPairError('Session ' + code + ' not found or expired.');
             leaveSession(true);
             return null;
@@ -2072,12 +2094,24 @@
   registerServiceWorker();
   renderRoleUI();
   renderDevicePolicyUI();
-  var initialCode = normalizeCode(PARAMS.get('pair'));
+  var rawPairParam = getQueryParamCI('pair');
+  var rawCodeParam = getQueryParamCI('code');
+  var initialCode = '';
+  var initialFromPair = false;
+  if (rawPairParam !== null && String(rawPairParam).trim() !== '') {
+    initialCode = normalizeCode(rawPairParam);
+    initialFromPair = true;
+  } else if (rawCodeParam !== null && String(rawCodeParam).trim() !== '') {
+    var candidateCode = normalizeCode(rawCodeParam);
+    if (candidateCode !== ACCESS_GATE_CODE && isValidCode(candidateCode)) {
+      initialCode = candidateCode;
+    }
+  }
   if (initialCode) {
     el.codeInput.value = initialCode;
     if (isValidCode(initialCode)) {
       joinSession(initialCode);
-    } else {
+    } else if (initialFromPair) {
       showPairError('Pairing link code is invalid. Enter a valid 6-character code.');
     }
   } else if (DEMO_ALERT) {
