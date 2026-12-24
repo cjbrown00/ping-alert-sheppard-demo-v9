@@ -1387,20 +1387,6 @@
             <!-- Interactive Sign-In Form -->
             <form id="eval-signin-form" class="signin-form" novalidate>
               <div class="form-field">
-                <label class="field-label" for="evaluator-role">Evaluator View</label>
-                <div class="select-wrapper">
-                  <select id="evaluator-role" name="evaluatorRole" class="select-input">
-                    <option value="USAF Command Post Evaluator" selected>USAF Command Post Evaluator</option>
-                    <option value="Base Emergency Manager">Base Emergency Manager</option>
-                    <option value="Wing Communications / Cyber Evaluator">Wing Communications / Cyber Evaluator</option>
-                  </select>
-                  <svg class="select-chevron-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                    <path d="M4 6l4 4 4-4"></path>
-                  </svg>
-                </div>
-              </div>
-
-              <div class="form-field">
                 <label class="field-label" for="access-code">Evaluator Access Code</label>
                 <div class="password-wrapper">
                   <input
@@ -1480,8 +1466,8 @@
 
               <dl class="success-details">
                 <div class="success-row">
-                  <dt>Evaluator View</dt>
-                  <dd id="summary-role">USAF Command Post Evaluator</dd>
+                  <dt>Evaluator</dt>
+                  <dd id="summary-role">Air Force EMNS RFI Evaluator</dd>
                 </div>
                 <div class="success-row">
                   <dt>Guided Product Tour</dt>
@@ -1615,7 +1601,9 @@
       function setAuthenticating(isBusy) {
         submitBtn.disabled = isBusy;
         submitBtn.setAttribute('aria-busy', isBusy ? 'true' : 'false');
-        roleSelect.disabled = isBusy;
+        if (roleSelect) {
+          roleSelect.disabled = isBusy;
+        }
         codeInput.disabled = isBusy;
         toggleVisBtn.disabled = isBusy;
         launchTourCheckbox.disabled = isBusy;
@@ -1636,7 +1624,7 @@
       }
 
       function showSuccessState() {
-        var chosenRole = roleSelect.value;
+        var chosenRole = (roleSelect && roleSelect.value) ? roleSelect.value : 'Air Force EMNS RFI Evaluator';
         var autoTour = launchTourCheckbox.checked;
         var currentTheme = getCurrentTheme();
 
