@@ -14042,22 +14042,65 @@
         const el = document.getElementById('view-templates');
         const canGov = canAuthorTemplatesAndQrcs();
         const canSend = canCurrentRoleSend();
+        const logTpls = getLogTemplates();
+        if (state.tplSection !== 'log') state.tplSection = 'alert';
+        const isLogSec = state.tplSection === 'log';
         const q = state.tplSearch.toLowerCase();
         const list = state.templates.filter(t => (state.tplFilter === 'all' || t.priority === state.tplFilter || (state.tplFilter === 'blocked' && t.status === 'Imported · Needs review')) && (!q || `${t.name} ${t.scope} ${t.author} ${t.status}`.toLowerCase().includes(q)));
+        const logList = logTpls.filter(t => !q || `${t.label} ${t.cat} ${t.text}`.toLowerCase().includes(q));
 
         el.innerHTML = `
           <div class="page-header">
             <div class="page-title-block">
-              <h1 class="page-title">Alert Templates</h1>
-              <span class="page-sub">Pre-approved Sheppard AFB baselines · Full-field Create/Edit &amp; Import Scanner (EAC / Super User / CP Chief authoring)</span>
+              <h1 class="page-title">${isLogSec ? 'Log Templates' : 'Alert Templates'}</h1>
+              <span class="page-sub">${isLogSec ? 'Command Post 24-Hr Zulu Events Log templates · Boilerplate text with required [Fill-In] fields before logging' : 'Pre-approved Sheppard AFB alert baselines · Full-field Create/Edit &amp; Import Scanner (EAC / Super User / CP Chief authoring)'}</span>
             </div>
             <div class="page-actions">
-              <input id="tpl-search-inp" class="search-input" style="width:190px;padding-left:10px;" placeholder="Filter templates..." value="${esc(state.tplSearch)}" />
-              ${canGov ? '<button type="button" class="btn-std" id="btn-tpl-import">Import Templates</button>' : ''}
-              <button type="button" class="btn-std" id="btn-tpl-export">Export All Templates</button>
-              ${canGov ? '<button type="button" class="btn-custom-alert" id="btn-tpl-new">+ New Template</button>' : ''}
+              <input id="tpl-search-inp" class="search-input" style="width:190px;padding-left:10px;" placeholder="Filter ${isLogSec ? 'log' : 'alert'} templates..." value="${esc(state.tplSearch)}" />
+              ${!isLogSec && canGov ? '<button type="button" class="btn-std" id="btn-tpl-import">Import Templates</button>' : ''}
+              ${!isLogSec ? '<button type="button" class="btn-std" id="btn-tpl-export">Export Alert Templates</button>' : '<button type="button" class="btn-std" id="btn-log-tpl-export">Export Log Templates</button>'}
+              ${!isLogSec && canGov ? '<button type="button" class="btn-custom-alert" id="btn-tpl-new">+ New Alert Template</button>' : ''}
+              ${isLogSec && canGov ? '<button type="button" class="btn-custom-alert" id="btn-log-tpl-new">+ New Log Template</button>' : ''}
             </div>
           </div>
+          <div class="subtabs" style="margin-bottom:10px;">
+            <button type="button" class="subtab-btn ${!isLogSec ? 'active' : ''}" id="tab-tpl-section-alert" data-tpl-section="alert">Alert Templates (${state.templates.length})</button>
+            <button type="button" class="subtab-btn ${isLogSec ? 'active' : ''}" id="tab-tpl-section-log" data-tpl-section="log">Log Templates (${logTpls.length})</button>
+          </div>
+          ${isLogSec ? `
+          <div class="card">
+            <div style="font-size:12px;color:var(--ink-secondary);margin-bottom:8px;">Use <code>[Field Name]</code> placeholders inside boilerplate text to designate incident-specific fields that must be filled in before appending to the 24-Hr Zulu Events Log.</div>
+            <div class="tbl-wrap">
+              <table class="data-tbl">
+                <thead><tr><th style="width:210px;">Log Template Name</th><th style="width:130px;">Category</th><th>Boilerplate Text &amp; Required Fill-In Fields</th><th style="width:210px;">Actions</th></tr></thead>
+                <tbody>
+                  ${logList.map(lt => {
+                    const toks = extractLogTemplateTokens(lt.text);
+                    return `
+                      <tr data-log-tpl-row="${esc(lt.id)}">
+                        <td><strong>${esc(lt.label)}</strong></td>
+                        <td><span class="pill">${esc(lt.cat)}</span></td>
+                        <td>
+                          <div style="font-size:12px;line-height:1.4;">${esc(lt.text)}</div>
+                          <div style="display:flex;gap:4px;flex-wrap:wrap;margin-top:4px;">
+                            ${toks.length ? toks.map(tk => `<span class="pill pill-warn" style="font-size:10.5px;">Fill-In: ${esc(tk)}</span>`).join('') : '<span class="pill" style="font-size:10.5px;">Boilerplate Only</span>'}
+                          </div>
+                        </td>
+                        <td>
+                          <div style="display:flex;gap:4px;flex-wrap:wrap;">
+                            <button type="button" class="rail-mini-btn" data-log-tpl-use="${esc(lt.id)}">Use in Zulu Log</button>
+                            ${canGov ? `<button type="button" class="rail-mini-btn" data-log-tpl-edit="${esc(lt.id)}" style="font-weight:700;border-color:var(--cobalt);color:var(--cobalt-ink);">✎ Edit</button>` : ''}
+                            ${canGov ? `<button type="button" class="rail-mini-btn" data-log-tpl-del="${esc(lt.id)}" style="color:var(--crit-ink);">Delete</button>` : ''}
+                          </div>
+                        </td>
+                      </tr>
+                    `;
+                  }).join('') || '<tr><td colspan="4" style="text-align:center;color:var(--ink-muted);padding:16px;">No log templates match this filter.</td></tr>'}
+                </tbody>
+              </table>
+            </div>
+          </div>
+          ` : `
           <div class="card">
             <div class="series-chips">
               ${[['all', `All (${state.templates.length})`], ['P1', 'P1'], ['P2', 'P2'], ['P3', 'P3'], ['blocked', `Needs Review (${state.templates.filter(x => x.status === 'Imported · Needs review').length})`]].map(([f, lbl]) => `<button type="button" class="chip-btn ${state.tplFilter === f ? 'active' : ''}" data-tpl-flt="${f}">${lbl}</button>`).join('')}
@@ -14100,17 +14143,109 @@
               </table>
             </div>
           </div>
+          `}
         `;
+        el.querySelectorAll('[data-tpl-section]').forEach(b => b.addEventListener('click', () => {
+          state.tplSection = b.getAttribute('data-tpl-section');
+          VIEW_RENDERERS['templates']();
+        }));
         document.getElementById('tpl-search-inp').addEventListener('input', e => { state.tplSearch = e.target.value; VIEW_RENDERERS['templates'](); });
         el.querySelectorAll('[data-tpl-flt]').forEach(b => b.addEventListener('click', () => { state.tplFilter = b.getAttribute('data-tpl-flt'); VIEW_RENDERERS['templates'](); }));
         const impBtn = document.getElementById('btn-tpl-import');
         if (impBtn) impBtn.addEventListener('click', openImportTemplatesModal);
-        document.getElementById('btn-tpl-export').addEventListener('click', () => {
+        const expAlertBtn = document.getElementById('btn-tpl-export');
+        if (expAlertBtn) expAlertBtn.addEventListener('click', () => {
           triggerDownloadFile('sheppard-ping-alert-templates.json', JSON.stringify(state.templates, null, 2), 'application/json');
-          showToast(`Exported ${state.templates.length} Sheppard AFB templates as JSON.`, 'ok');
+          showToast(`Exported ${state.templates.length} Alert Templates as JSON.`, 'ok');
+        });
+        const expLogBtn = document.getElementById('btn-log-tpl-export');
+        if (expLogBtn) expLogBtn.addEventListener('click', () => {
+          triggerDownloadFile('sheppard-ping-alert-log-templates.json', JSON.stringify(getLogTemplates(), null, 2), 'application/json');
+          showToast(`Exported ${getLogTemplates().length} Log Templates as JSON.`, 'ok');
         });
         const newBtn = document.getElementById('btn-tpl-new');
         if (newBtn) newBtn.addEventListener('click', () => openTemplateEditorModal(null));
+
+        const openLogTemplateModal = (existing) => {
+          const isEdit = !!existing;
+          const curLabel = isEdit ? existing.label : '';
+          const curCat = isEdit ? existing.cat : 'Notification';
+          const curText = isEdit ? existing.text : '';
+          openGenericModal({
+            title: isEdit ? `Edit Log Template — ${existing.label}` : 'New Command Post Log Template',
+            sub: 'Use [Field Name] placeholders for required incident-specific fill-ins (same pattern as QRC checklists)',
+            bodyHtml: `
+              <div id="ltpl-err" class="event-field-error-banner" role="alert" style="display:none;margin-bottom:8px;"></div>
+              <div class="fields-grid">
+                <div class="field-item">
+                  <label for="ltpl-name">Template Name *</label>
+                  <input id="ltpl-name" class="field-input" placeholder="e.g., Runway Barrier Engagement" value="${esc(curLabel)}" />
+                </div>
+                <div class="field-item">
+                  <label for="ltpl-cat">Log Category *</label>
+                  <select id="ltpl-cat" class="field-select">
+                    ${['FPCON', 'Notification', 'EMNS Test', 'Weather', 'Shift Changeover', 'Base Status', 'Manual'].map(c => `<option value="${esc(c)}" ${c === curCat ? 'selected' : ''}>${esc(c)}</option>`).join('')}
+                  </select>
+                </div>
+              </div>
+              <div class="field-item" style="margin-top:8px;">
+                <label for="ltpl-text">Boilerplate Language &amp; [Required Fill-In] Placeholders *</label>
+                <textarea id="ltpl-text" class="field-textarea" style="min-height:84px;" placeholder="e.g., Aircraft [Callsign / Tail #] engaged [Runway / Barrier] at Sheppard AFB; [Emergency Response Unit] on scene.">${esc(curText)}</textarea>
+                <div id="ltpl-tokens-preview" style="display:flex;gap:4px;flex-wrap:wrap;margin-top:4px;"></div>
+              </div>
+            `,
+            footHtml: `<button type="button" class="btn-std" data-close-modal="modal-generic">Cancel</button><button type="button" class="btn-custom-alert" id="btn-ltpl-save">${isEdit ? 'Save Log Template' : 'Create Log Template'}</button>`
+          });
+          const txtEl = document.getElementById('ltpl-text');
+          const prevEl = document.getElementById('ltpl-tokens-preview');
+          const updatePrev = () => {
+            const toks = extractLogTemplateTokens(txtEl.value);
+            prevEl.innerHTML = toks.length
+              ? toks.map(tk => `<span class="pill pill-warn" style="font-size:10.5px;">Required Fill-In: ${esc(tk)}</span>`).join('')
+              : '<span style="font-size:11px;color:var(--ink-muted);">Tip: Wrap incident-specific details in [Brackets] so controllers must fill them in before logging.</span>';
+          };
+          updatePrev();
+          txtEl.addEventListener('input', updatePrev);
+          document.getElementById('btn-ltpl-save').addEventListener('click', () => {
+            const name = document.getElementById('ltpl-name').value.trim();
+            const cat = document.getElementById('ltpl-cat').value.trim() || 'Manual';
+            const text = txtEl.value.trim();
+            const err = document.getElementById('ltpl-err');
+            if (!name || !text) {
+              if (err) { err.textContent = 'Template Name and Boilerplate Text are required.'; err.style.display = 'block'; }
+              return;
+            }
+            const arr = getLogTemplates();
+            if (isEdit) {
+              existing.label = name; existing.cat = cat; existing.text = text;
+            } else {
+              arr.push({ id: 'ltpl-' + Date.now(), label: name, cat, text });
+            }
+            persistOperationalState();
+            closeModal('modal-generic');
+            VIEW_RENDERERS['templates']();
+            showToast(`${isEdit ? 'Updated' : 'Created'} Log Template "${name}".`, 'ok');
+          });
+        };
+        const newLogBtn = document.getElementById('btn-log-tpl-new');
+        if (newLogBtn) newLogBtn.addEventListener('click', () => openLogTemplateModal(null));
+        el.querySelectorAll('[data-log-tpl-edit]').forEach(b => b.addEventListener('click', () => {
+          const lt = getLogTemplates().find(x => x.id === b.getAttribute('data-log-tpl-edit'));
+          if (lt) openLogTemplateModal(lt);
+        }));
+        el.querySelectorAll('[data-log-tpl-del]').forEach(b => b.addEventListener('click', () => {
+          const id = b.getAttribute('data-log-tpl-del');
+          const arr = getLogTemplates();
+          const target = arr.find(x => x.id === id);
+          state.logTemplates = arr.filter(x => x.id !== id);
+          persistOperationalState();
+          VIEW_RENDERERS['templates']();
+          if (target) showToast(`Deleted Log Template "${target.label}".`, 'info');
+        }));
+        el.querySelectorAll('[data-log-tpl-use]').forEach(b => b.addEventListener('click', () => {
+          state.pendingLogTemplateId = b.getAttribute('data-log-tpl-use');
+          navigateTo('events');
+        }));
 
         el.querySelectorAll('[data-tpl-stage]').forEach(b => b.addEventListener('click', () => {
           const t = state.templates.find(x => x.id === b.getAttribute('data-tpl-stage'));
@@ -14703,14 +14838,38 @@
         'Base Status', 'QRC Steps', 'Accountability', 'Controller Entry', 'Amendments',
         'Shift Changeover', 'Log Review', 'EMNS Test', 'EXERCISE'
       ];
-      const CP_LOG_TEMPLATES = [
-        { label: 'FPCON Posture Verified', cat: 'FPCON', text: 'Verified installation FPCON posture across all 46 digital signage displays and entry gates.' },
-        { label: 'CCIR / AFWSC Report Logged', cat: 'Notification', text: 'Transmitted initial CCIR notification to Air Force Service Watch Cell (AFWSC) within reporting timeline.' },
-        { label: 'OPREP-3 Voice Report Logged', cat: 'Notification', text: 'Completed OPREP-3 initial voice notification to MAJCOM Command Center.' },
-        { label: 'Weekly EMNS Supervisory Test', cat: 'EMNS Test', text: 'Verified weekly DoDI 6055.17 EMNS Giant Voice (12/12) and Digital Signage (46/46) supervisory return.' },
-        { label: 'Weather Watch / Flightline Hold', cat: 'Weather', text: 'Coordinated with 82 OSS Weather Flight on lightning within 5 NM; flightline ramp hold tracked.' },
-        { label: 'Shift Changeover Brief Complete', cat: 'Shift Changeover', text: 'Completed 2-controller watch relief briefing and verified CAC credentials.' }
+      const DEFAULT_LOG_TEMPLATES = [
+        { id: 'ltpl-fpcon', label: 'FPCON Posture Verified', cat: 'FPCON', text: 'Verified installation FPCON [FPCON Level] posture across all 46 digital signage displays and [Entry Gates / Perimeter Areas].' },
+        { id: 'ltpl-ccir', label: 'CCIR / AFWSC Report Logged', cat: 'Notification', text: 'Transmitted initial CCIR notification ([CCIR Category / Event]) to Air Force Service Watch Cell (AFWSC) via [Notification Method] — acknowledged by [AFWSC Duty Officer].' },
+        { id: 'ltpl-oprep3', label: 'OPREP-3 Voice Report Logged', cat: 'Notification', text: 'Completed OPREP-3 [Report Flag / Event #] initial voice notification to [MAJCOM Command Center / POC] regarding [Brief Incident Summary].' },
+        { id: 'ltpl-emns', label: 'Weekly EMNS Supervisory Test', cat: 'EMNS Test', text: 'Verified weekly DoDI 6055.17 EMNS supervisory test — Giant Voice ([GV Return Count]) and Digital Signage ([Signage Return Count]); discrepancies: [Discrepancies or None].' },
+        { id: 'ltpl-wx', label: 'Weather Watch / Flightline Hold', cat: 'Weather', text: 'Coordinated with 82 OSS Weather Flight on [Weather Condition / Distance]; [Affected Area / Ramp Status] tracked until [Estimated Expiration].' },
+        { id: 'ltpl-shift', label: 'Shift Changeover Brief Complete', cat: 'Shift Changeover', text: 'Completed 2-controller watch relief briefing ([Offgoing Controller] → [Oncoming Controller]), verified CAC credentials, and reviewed [Open Items or None].' }
       ];
+      function getLogTemplates() {
+        if (!Array.isArray(state.logTemplates) || state.logTemplates.length === 0) {
+          state.logTemplates = DEFAULT_LOG_TEMPLATES.map(t => ({ ...t }));
+        }
+        return state.logTemplates;
+      }
+      function extractLogTemplateTokens(text) {
+        const seen = new Set();
+        const out = [];
+        const re = /\[([^\[\]]+)\]/g;
+        let m;
+        while ((m = re.exec(text || '')) !== null) {
+          const tok = m[1].trim();
+          if (tok && !seen.has(tok)) { seen.add(tok); out.push(tok); }
+        }
+        return out;
+      }
+      function renderLogTemplateText(text, values) {
+        return (text || '').replace(/\[([^\[\]]+)\]/g, (full, raw) => {
+          const key = raw.trim();
+          const val = values && typeof values[key] === 'string' ? values[key].trim() : '';
+          return val ? val : full;
+        });
+      }
 
       VIEW_RENDERERS['events'] = function () {
         const el = document.getElementById('view-events');
@@ -14815,16 +14974,21 @@
             ` : `
               ${!r.readOnly ? `
                 <div style="display:flex;flex-direction:column;gap:8px;padding:10px;border:1px solid var(--border);border-radius:6px;background:var(--bg-subtle, #f8fafc);">
-                  <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
-                    <select id="ev-tpl-sel" class="field-select" style="width:auto;min-width:270px;max-width:340px;height:30px;" aria-label="Fill from Command Post template">
-                      <option value="">Fill from Command Post Template…</option>
-                      ${CP_LOG_TEMPLATES.map((t, i) => `<option value="${i}">${esc(t.label)} (${esc(t.cat)})</option>`).join('')}
-                    </select>
-                    <span style="font-size:11px;font-weight:600;color:var(--ink-muted);">Quick Fill:</span>
-                    ${['FPCON Verified', 'CCIR Notified', 'OPREP-3 Sent', 'Weather Hold', 'EMNS Test'].map(chip => `<button type="button" class="rail-mini-btn" data-ev-chip="${chip}">${chip}</button>`).join('')}
+                  <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:space-between;">
+                    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+                      <select id="ev-tpl-sel" class="field-select" style="width:auto;min-width:270px;max-width:340px;height:30px;" aria-label="Fill from Log Template">
+                        <option value="">Fill from Log Template…</option>
+                        ${getLogTemplates().map(t => `<option value="${esc(t.id)}">${esc(t.label)} (${esc(t.cat)})</option>`).join('')}
+                      </select>
+                      <span style="font-size:11px;font-weight:600;color:var(--ink-muted);">Quick Fill:</span>
+                      ${['FPCON Verified', 'CCIR Notified', 'OPREP-3 Sent', 'Weather Hold', 'EMNS Test'].map(chip => `<button type="button" class="rail-mini-btn" data-ev-chip="${chip}">${chip}</button>`).join('')}
+                    </div>
+                    <button type="button" class="rail-mini-btn" id="btn-ev-manage-log-tpls">Manage Log Templates →</button>
                   </div>
+                  <div id="ev-tpl-fields-box" style="display:none;padding:8px 10px;border-radius:6px;border:1px solid var(--cobalt-border, #93c5fd);background:var(--bg-card, #fff);"></div>
+                  <div id="ev-tpl-err" class="event-field-error-banner" role="alert" style="display:none;"></div>
                   <div style="display:flex;gap:6px;align-items:center;">
-                    <input id="ev-new-text" class="field-input" style="flex:1;" placeholder="Select a template/quick-fill above or type a chronological Zulu event entry (Enter to log)..." />
+                    <input id="ev-new-text" class="field-input" style="flex:1;" placeholder="Select a Log Template above or type a chronological Zulu event entry (Enter to log)..." />
                     <button type="button" class="btn-std" id="ev-clear-btn" style="display:none;">Clear</button>
                     <button type="button" class="btn-custom-alert" id="ev-add-btn">Add Zulu Entry</button>
                   </div>
@@ -14944,50 +15108,132 @@
         const addBtn = document.getElementById('ev-add-btn');
         const clearBtn = document.getElementById('ev-clear-btn');
         const tplSel = document.getElementById('ev-tpl-sel');
+        const fieldsBox = document.getElementById('ev-tpl-fields-box');
+        const errBox = document.getElementById('ev-tpl-err');
+        const manageLogTplBtn = document.getElementById('btn-ev-manage-log-tpls');
+        if (manageLogTplBtn) manageLogTplBtn.addEventListener('click', () => { state.tplSection = 'log'; navigateTo('templates'); });
+
         let pendingCat = 'Manual';
+        let activeLogTpl = null;
+        let activeLogFieldVals = {};
+
+        const showEvErr = (msg) => {
+          if (!errBox) return;
+          if (!msg) { errBox.style.display = 'none'; errBox.textContent = ''; return; }
+          errBox.textContent = msg;
+          errBox.style.display = 'block';
+        };
         const syncClearVisibility = () => {
           if (!clearBtn) return;
           const hasDraft = (inp && inp.value.trim().length > 0) || (tplSel && tplSel.value !== '');
           clearBtn.style.display = hasDraft ? '' : 'none';
         };
+        const renderActiveLogTplFields = () => {
+          if (!fieldsBox) return;
+          showEvErr('');
+          if (!activeLogTpl) {
+            fieldsBox.style.display = 'none';
+            fieldsBox.innerHTML = '';
+            return;
+          }
+          const toks = extractLogTemplateTokens(activeLogTpl.text);
+          if (toks.length === 0) {
+            fieldsBox.style.display = 'none';
+            fieldsBox.innerHTML = '';
+            if (inp) inp.value = activeLogTpl.text;
+            return;
+          }
+          fieldsBox.style.display = 'block';
+          fieldsBox.innerHTML = `
+            <div style="font-size:11.5px;font-weight:700;color:var(--cobalt-ink);margin-bottom:6px;">
+              Template Required Fill-In Fields — <span style="font-weight:500;color:var(--ink-secondary);">Boilerplate stays intact; complete every field below before logging:</span>
+            </div>
+            <div class="fields-grid" style="grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:6px;">
+              ${toks.map((tk, i) => `
+                <div class="field-item">
+                  <label for="ev-tpl-tok-${i}">${esc(tk)} *</label>
+                  <input id="ev-tpl-tok-${i}" class="field-input" data-ev-tpl-tok="${esc(tk)}" placeholder="Enter ${esc(tk)}..." value="${esc(activeLogFieldVals[tk] || '')}" />
+                </div>
+              `).join('')}
+            </div>
+          `;
+          if (inp) inp.value = renderLogTemplateText(activeLogTpl.text, activeLogFieldVals);
+          fieldsBox.querySelectorAll('[data-ev-tpl-tok]').forEach(fInp => {
+            fInp.addEventListener('input', () => {
+              activeLogFieldVals[fInp.getAttribute('data-ev-tpl-tok')] = fInp.value;
+              if (inp && activeLogTpl) inp.value = renderLogTemplateText(activeLogTpl.text, activeLogFieldVals);
+              showEvErr('');
+              syncClearVisibility();
+            });
+            fInp.addEventListener('keydown', e => { if (e.key === 'Enter') submitCurrentDraft(); });
+          });
+          const firstField = fieldsBox.querySelector('[data-ev-tpl-tok]');
+          if (firstField) firstField.focus();
+        };
+        const selectLogTemplateById = (id) => {
+          if (!id) {
+            activeLogTpl = null;
+            activeLogFieldVals = {};
+            pendingCat = 'Manual';
+            renderActiveLogTplFields();
+            syncClearVisibility();
+            return;
+          }
+          const t = getLogTemplates().find(x => x.id === id);
+          if (!t) return;
+          activeLogTpl = t;
+          activeLogFieldVals = {};
+          pendingCat = t.cat || 'Manual';
+          if (tplSel) tplSel.value = t.id;
+          renderActiveLogTplFields();
+          syncClearVisibility();
+        };
         const submitCurrentDraft = () => {
           if (!inp) return;
-          addEntry(inp.value, pendingCat);
+          const textVal = inp.value.trim();
+          const remaining = extractLogTemplateTokens(textVal);
+          if (remaining.length > 0) {
+            showEvErr(`Complete required template fill-in field(s) before logging: ${remaining.join(', ')}.`);
+            if (fieldsBox) {
+              const firstMissing = [...fieldsBox.querySelectorAll('[data-ev-tpl-tok]')].find(x => !x.value.trim());
+              if (firstMissing) firstMissing.focus();
+            }
+            return;
+          }
+          showEvErr('');
+          addEntry(textVal, pendingCat);
         };
         if (addBtn && inp) {
           addBtn.addEventListener('click', submitCurrentDraft);
           inp.addEventListener('keydown', e => { if (e.key === 'Enter') submitCurrentDraft(); });
-          inp.addEventListener('input', syncClearVisibility);
+          inp.addEventListener('input', () => { showEvErr(''); syncClearVisibility(); });
         }
         if (tplSel) {
-          tplSel.addEventListener('change', () => {
-            const idx = tplSel.value;
-            if (idx === '') { pendingCat = 'Manual'; syncClearVisibility(); return; }
-            const t = CP_LOG_TEMPLATES[Number(idx)];
-            if (t && inp) {
-              inp.value = t.text;
-              pendingCat = t.cat || 'Manual';
-              inp.focus();
-            }
-            syncClearVisibility();
-          });
+          tplSel.addEventListener('change', () => selectLogTemplateById(tplSel.value));
         }
         if (clearBtn) {
           clearBtn.addEventListener('click', () => {
             if (inp) inp.value = '';
             if (tplSel) tplSel.value = '';
-            pendingCat = 'Manual';
-            syncClearVisibility();
+            selectLogTemplateById('');
             if (inp) inp.focus();
           });
         }
         el.querySelectorAll('[data-ev-chip]').forEach(b => b.addEventListener('click', () => {
           const c = b.getAttribute('data-ev-chip');
+          activeLogTpl = null;
+          activeLogFieldVals = {};
           if (tplSel) tplSel.value = '';
+          renderActiveLogTplFields();
           pendingCat = c.includes('FPCON') ? 'FPCON' : (c.includes('Weather') ? 'Weather' : (c.includes('EMNS') ? 'EMNS' : 'Manual'));
           if (inp) { inp.value = `${c} — Verified with 82 TRW watch team.`; inp.focus(); }
           syncClearVisibility();
         }));
+        if (state.pendingLogTemplateId) {
+          const pid = state.pendingLogTemplateId;
+          state.pendingLogTemplateId = null;
+          selectLogTemplateById(pid);
+        }
         el.querySelectorAll('[data-ev-amend]').forEach(b => b.addEventListener('click', () => {
           const entry = state.zuluLog.find(x => x.id === b.getAttribute('data-ev-amend'));
           if (!entry) return;
