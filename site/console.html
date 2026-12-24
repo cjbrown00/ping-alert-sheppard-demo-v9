@@ -8096,13 +8096,29 @@
           const scopeSafeOn = (r.unitScoped && !state.uccViewAll) ? Math.min(682, alertObj.safeOn) : alertObj.safeOn;
           const scopeSafeOff = (r.unitScoped && !state.uccViewAll) ? Math.min(188, alertObj.safeOff) : alertObj.safeOff;
           const scopeUnack = Math.max(0, scopeDenom - scopeSafeOn - scopeSafeOff);
+          const alertedPctNum = Math.min(100, Math.max(0, Number(alertObj.reachPct != null ? alertObj.reachPct : 0)));
           const acctTot = scopeSafeOn + scopeSafeOff;
-          const acctPct = Math.min(100, ((acctTot / Math.max(1, scopeDenom)) * 100)).toFixed(1);
+          const rawRespPctNum = (acctTot / Math.max(1, scopeDenom)) * 100;
+          const respPctNum = Math.min(alertedPctNum, rawRespPctNum);
+          const alertedPct = alertedPctNum.toFixed(1);
+          const acctPct = respPctNum.toFixed(1);
           const qrcObj = QRCS.find(q => q.qrcId === alertObj.qrcId) || QRCS[1];
           const stepsArr = curQrcProgress[alertObj.qrcId] || qrcObj.steps.map((_, i) => i < 2);
           const doneCount = stepsArr.filter(Boolean).length;
-          const tenMinLeft = Math.max(0, 600 - alertObj.elapsedSec);
-          const oneHrLeft = Math.max(0, 3600 - alertObj.elapsedSec);
+          const autoTermTotal = Number(alertObj.autoTerminateSec || 0);
+          const autoTermLeft = autoTermTotal > 0 ? Math.max(0, autoTermTotal - alertObj.elapsedSec) : null;
+          const fmtCountdown = (sec) => {
+            const sInt = Math.max(0, Math.floor(sec));
+            const h = Math.floor(sInt / 3600);
+            const m = Math.floor((sInt % 3600) / 60);
+            const rSec = sInt % 60;
+            return h > 0
+              ? `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(rSec).padStart(2, '0')}`
+              : `${String(m).padStart(2, '0')}:${String(rSec).padStart(2, '0')}`;
+          };
+          const termPillHtml = autoTermTotal > 0
+            ? `<span class="gate-chip ${autoTermLeft <= 300 ? 'warn' : ''} tabular" data-gate-terminate="${esc(alertObj.id)}">${autoTermLeft <= 0 ? '✓ Auto-Terminated' : `⏱ Terminates: ${fmtCountdown(autoTermLeft)}`}</span>`
+            : `<span class="gate-chip tabular" data-gate-terminate="${esc(alertObj.id)}">No Auto-Terminate</span>`;
           const isCcir = !!alertObj.ccirNotified;
           const isOprep = !!alertObj.oprepNotified;
           const ccirCls = isCcir ? 'met' : (alertObj.ccirRemainSec <= 0 ? 'crit' : (alertObj.ccirRemainSec <= 300 ? 'warn' : 'warn'));
@@ -8149,13 +8165,17 @@
                   ${alertObj.override ? '<span class="override-tag">Emergency Override ON</span>' : ''}
                   ${alertObj.countdown_override ? '<span class="override-badge">[OVERRIDE: Countdown Bypassed]</span>' : ''}
                 </div>
-                <div style="display:flex;gap:5px;flex-wrap:wrap;">
-                  <button type="button" class="gate-chip clickable" data-open-inc-qrc="${esc(alertObj.qrcId)}">◆ QRC ${esc(alertObj.qrcId)}: <strong class="tabular">${doneCount}/${qrcObj.steps.length}</strong></button>
-                  <span class="gate-chip met tabular">✓ 2m: ${formatMMSS(alertObj.warnMetSec)}</span>
-                  <span class="gate-chip ${alertObj.reachPct >= 90 ? 'met' : 'warn'} tabular" data-gate-10min="${esc(alertObj.id)}">● 10m: ${alertObj.reachPct.toFixed(1)}% (${formatMMSS(tenMinLeft)})</span>
-                  <span class="gate-chip tabular" data-gate-1hr="${esc(alertObj.id)}">○ 1h: ${formatMMSS(oneHrLeft)}</span>
-                  <button type="button" class="gate-chip clickable ${ccirCls} tabular" data-log-ccir="${esc(alertObj.id)}">${ccirTxt}</button>
-                  <button type="button" class="gate-chip clickable ${oprepCls} tabular" data-log-oprep="${esc(alertObj.id)}">${oprepTxt}</button>
+                <div style="display:flex;align-items:center;gap:18px;flex-wrap:wrap;">
+                  <div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;" data-pill-group="cp-actions">
+                    <button type="button" class="gate-chip clickable" data-open-inc-qrc="${esc(alertObj.qrcId)}">◆ QRC ${esc(alertObj.qrcId)}: <strong class="tabular">${doneCount}/${qrcObj.steps.length}</strong></button>
+                    <button type="button" class="gate-chip clickable ${ccirCls} tabular" data-log-ccir="${esc(alertObj.id)}">${ccirTxt}</button>
+                    <button type="button" class="gate-chip clickable ${oprepCls} tabular" data-log-oprep="${esc(alertObj.id)}">${oprepTxt}</button>
+                  </div>
+                  <div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;" data-pill-group="metrics-time">
+                    <span class="gate-chip ${alertedPctNum >= 90 ? 'met' : 'warn'} tabular" data-gate-alerted="${esc(alertObj.id)}">Alerted: ${alertedPct}%</span>
+                    <span class="gate-chip tabular" data-gate-responses="${esc(alertObj.id)}">Responses: ${acctPct}%</span>
+                    ${termPillHtml}
+                  </div>
                 </div>
               </div>
               ${overrideReasonHtml}
@@ -9094,6 +9114,10 @@
         const safeOn = Math.round(count * 0.42);
         const safeOff = Math.round(count * 0.14);
         const unack = Math.max(0, count - safeOn - safeOff);
+        const durStr = String(L.duration || '');
+        const autoTerminateSec = /30\s*min/i.test(durStr) ? 30 * 60
+          : (/60\s*min/i.test(durStr) ? 60 * 60
+          : (/4\s*hour/i.test(durStr) ? 4 * 3600 : null));
         const newInc = {
           id: newId, qrcId: qrcNum, priority: L.priority, title: resolvedTitle,
           initiatedZulu: clocks.zuluFull, initiatedCst: clocks.cstFull, operator: getRoleObj().name, targets: count,
@@ -9101,6 +9125,7 @@
           countdown_override: countdownOverride,
           overrideReason: null, overrideReasonAt: null,
           elapsedSec: 4, warnMetSec: 48, reachPct: 91.4, respondersPct: 100,
+          autoTerminateSec,
           safeOn, safeOff, unack,
           ccirRemainSec: 15 * 60, oprepRemainSec: 25 * 60,
           ccirNotified: false, oprepNotified: false, copyOpen: false,
@@ -20157,10 +20182,14 @@
           if (!inc.oprepNotified && inc.oprepRemainSec > 0) inc.oprepRemainSec -= 1;
           const elEl = document.querySelector(`[data-inc-elapsed="${CSS.escape(inc.id)}"]`);
           if (elEl) elEl.textContent = formatMMSS(inc.elapsedSec);
-          const g10 = document.querySelector(`[data-gate-10min="${CSS.escape(inc.id)}"]`);
-          if (g10) g10.textContent = `● 10m: ${inc.reachPct.toFixed(1)}% (${formatMMSS(Math.max(0, 600 - inc.elapsedSec))})`;
-          const g1h = document.querySelector(`[data-gate-1hr="${CSS.escape(inc.id)}"]`);
-          if (g1h) g1h.textContent = `○ 1h: ${formatMMSS(Math.max(0, 3600 - inc.elapsedSec))}`;
+          const gTerm = document.querySelector(`[data-gate-terminate="${CSS.escape(inc.id)}"]`);
+          if (gTerm && Number(inc.autoTerminateSec || 0) > 0) {
+            const remTerm = Math.max(0, Number(inc.autoTerminateSec) - inc.elapsedSec);
+            const hT = Math.floor(remTerm / 3600), mT = Math.floor((remTerm % 3600) / 60), sT = remTerm % 60;
+            const fmtT = hT > 0 ? `${String(hT).padStart(2, '0')}:${String(mT).padStart(2, '0')}:${String(sT).padStart(2, '0')}` : `${String(mT).padStart(2, '0')}:${String(sT).padStart(2, '0')}`;
+            gTerm.textContent = remTerm <= 0 ? '✓ Auto-Terminated' : `⏱ Terminates: ${fmtT}`;
+            gTerm.classList.toggle('warn', remTerm > 0 && remTerm <= 300);
+          }
           const bCcir = document.querySelector(`[data-log-ccir="${CSS.escape(inc.id)}"]`);
           if (bCcir && !inc.ccirNotified) {
             bCcir.textContent = inc.ccirRemainSec <= 0 ? '▲ CCIR: OVERDUE' : `⏱ CCIR: ${formatMMSS(inc.ccirRemainSec)}`;
