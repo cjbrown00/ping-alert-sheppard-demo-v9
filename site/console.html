@@ -3596,8 +3596,8 @@
         <!-- 1. COMMAND HOME (C2: 5-Tier Operational Priority Hierarchy, CH-01–CH-66) -->
         <section class="view-section active" id="view-home" aria-label="Command Home">
           <div id="home-incident-state" class="zone1-wrap"></div>
+          <section class="home-tier" id="home-tier-active" role="region" aria-label="Active Live Alerts" aria-live="assertive"></section>
           <section class="home-tier" id="home-tier-issues" role="region" aria-label="Issues Requiring Immediate Attention" aria-live="assertive"></section>
-          <section class="home-tier" id="home-tier-active" role="region" aria-label="Active Alerts"></section>
           <section class="home-tier" id="home-tier-qrc" role="region" aria-label="Launch a QRC Alert"></section>
           <section class="home-tier" id="home-tier-scheduled" role="region" aria-label="Scheduled Alerts"></section>
           <section class="home-tier" id="home-tier-health" role="region" aria-label="System Health"></section>
@@ -7740,7 +7740,7 @@
                 <span class="sev-pill ${isEx ? 'sev-pill-ex' : 'sev-pill-crit'}">${isEx ? '⬡ EXERCISE' : '▲ LIVE'} ${esc(inc.priority)}</span>
                 <strong>${esc(inc.title)}</strong>
                 ${incs.length > 1 ? `<span class="pill ${isEx ? 'pill-ex' : 'pill-crit'}">+${incs.length - 1} concurrent active</span>` : ''}
-                <span class="tabular" style="font-size:11px;">(${esc(inc.id)}) · Elapsed ${formatMMSS(inc.elapsedSec)} · ${inc.targets.toLocaleString()} recipients</span>
+                <span class="tabular" style="font-size:11px;">(${esc(inc.id)}) · Elapsed ${formatMMSS(inc.elapsedSec)} · ${inc.targets.toLocaleString()} ${inc.targets === 1 ? 'recipient' : 'recipients'}</span>
                 ${inc.override ? '<span class="override-tag">Emergency Override ON</span>' : ''}
                 ${inc.countdown_override ? '<span class="override-badge">[OVERRIDE: Countdown Bypassed]</span>' : ''}
               </div>
@@ -8144,7 +8144,7 @@
                   <span class="sev-pill ${rowIsEx ? 'sev-pill-ex' : 'sev-pill-crit'}">${rowIsEx ? '⬡ EXERCISE' : '▲ LIVE'} ${esc(alertObj.priority)}</span>
                   <span class="inc-headline">${rowIsEx && !alertObj.title.startsWith('EXERCISE') ? 'EXERCISE — ' : ''}${esc(alertObj.title)}</span>
                   <span class="inc-id tabular">(${esc(alertObj.id)})</span>
-                  <span class="tabular" style="font-size:11.5px;color:var(--ink-secondary);">Elapsed <strong data-inc-elapsed="${esc(alertObj.id)}">${formatMMSS(alertObj.elapsedSec)}</strong> · ${esc(normalizeZuluDtg(alertObj.initiatedZulu))} · ${scopeDenom.toLocaleString()} recipients</span>
+                  <span class="tabular" style="font-size:11.5px;color:var(--ink-secondary);">Elapsed <strong data-inc-elapsed="${esc(alertObj.id)}">${formatMMSS(alertObj.elapsedSec)}</strong> · ${esc(normalizeZuluDtg(alertObj.initiatedZulu))} · ${scopeDenom.toLocaleString()} ${scopeDenom === 1 ? 'recipient' : 'recipients'}</span>
                   ${r.unitScoped ? `<span class="pill pill-cobalt">${state.uccViewAll ? 'Base-wide view · granted by Command Post' : 'Unit scope: ' + esc(r.unit)}</span>` : ''}
                   ${alertObj.override ? '<span class="override-tag">Emergency Override ON</span>' : ''}
                   ${alertObj.countdown_override ? '<span class="override-badge">[OVERRIDE: Countdown Bypassed]</span>' : ''}
@@ -8187,7 +8187,7 @@
         if (activeTotalCount === 0) {
           t2.innerHTML = `
             <div class="home-quiet-line" data-active-incident-count="0">
-              <span><strong>${isEx ? 'Active EXERCISE Alerts' : 'Active Alerts'}</strong> · ✓ No Active ${isEx ? 'Exercise ' : ''}Alerts · Last closed: ${esc(state.lastClosedId)}</span>
+              <span><strong>${isEx ? 'Active EXERCISE Alerts' : 'Active Live Alerts'}</strong> · ✓ No Active ${isEx ? 'Exercise ' : 'Live '}Alerts · Last closed: ${esc(state.lastClosedId)}</span>
               <span class="tabular" style="font-size:11px;color:var(--ink-muted);" id="active-incident-count">0 active</span>
             </div>
           `;
