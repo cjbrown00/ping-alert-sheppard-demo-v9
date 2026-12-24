@@ -14429,6 +14429,17 @@
                 <span class="sound-status-live" id="pop-sound-status" data-sound-status-for="pop-sound-preview" role="status"></span>
                 <div id="pop-sound-error" class="sound-inline-error" role="alert"></div>
               </div>
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:8px 10px;border:1px solid var(--border);border-radius:6px;background:var(--bg-subtle, #f8fafc);">
+                <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                  <label class="chk-pill" style="min-height:26px;padding:2px 8px;font-size:11.5px;"><input type="checkbox" id="pop-inp-autodismiss" ${pop.autoDismiss ? 'checked' : ''} /><span>Enable Auto-Dismiss</span></label>
+                  <span style="font-size:11px;color:var(--ink-muted);">Off by default — stays on screen until acknowledged unless enabled</span>
+                </div>
+                <div id="pop-autodismiss-sec-wrap" style="display:${pop.autoDismiss ? 'flex' : 'none'};align-items:center;gap:6px;">
+                  <label for="pop-inp-autodismiss-sec" style="font-size:11px;font-weight:700;color:var(--ink-secondary);">Dismiss after</label>
+                  <input id="pop-inp-autodismiss-sec" type="number" min="5" max="600" step="5" class="field-input tabular" style="width:74px;padding:3px 6px;" value="${Number(pop.autoDismissSec) > 0 ? Number(pop.autoDismissSec) : 30}" />
+                  <span style="font-size:11px;color:var(--ink-muted);">sec</span>
+                </div>
+              </div>
               <div style="display:flex;justify-content:flex-end;">
                 <button type="button" class="btn-custom-alert" id="btn-pop-save">Save Changes</button>
               </div>
@@ -14439,7 +14450,7 @@
                 <div class="card-head">
                   <h2 class="card-title">Live Interactive On-Screen Preview</h2>
                   <div style="display:flex;gap:5px;align-items:center;">
-                    <span class="pill">No Auto-Dismiss</span>
+                    <span class="pill ${pop.autoDismiss ? 'pill-warn' : ''}" id="pop-autodismiss-pill">${pop.autoDismiss ? `Auto-Dismiss: ${Number(pop.autoDismissSec) > 0 ? Number(pop.autoDismissSec) : 30}s` : 'No Auto-Dismiss'}</span>
                     <button type="button" class="rail-mini-btn" id="btn-pop-reset-prev">Reset Preview</button>
                   </div>
                 </div>
@@ -14471,6 +14482,24 @@
           </div>
         `;
 
+        const adChk = document.getElementById('pop-inp-autodismiss');
+        const adSec = document.getElementById('pop-inp-autodismiss-sec');
+        const adWrap = document.getElementById('pop-autodismiss-sec-wrap');
+        const adPill = document.getElementById('pop-autodismiss-pill');
+        const syncAutoDismissUi = () => {
+          const on = !!(adChk && adChk.checked);
+          const sec = Math.max(5, Math.min(600, parseInt(adSec ? adSec.value : '30', 10) || 30));
+          pop.autoDismiss = on;
+          pop.autoDismissSec = sec;
+          if (adWrap) adWrap.style.display = on ? 'flex' : 'none';
+          if (adPill) {
+            adPill.textContent = on ? `Auto-Dismiss: ${sec}s` : 'No Auto-Dismiss';
+            adPill.className = `pill ${on ? 'pill-warn' : ''}`;
+          }
+          persistOperationalState();
+        };
+        if (adChk) adChk.addEventListener('change', syncAutoDismissUi);
+        if (adSec) adSec.addEventListener('input', syncAutoDismissUi);
         el.querySelectorAll('[data-sel-pop]').forEach(b => b.addEventListener('click', () => { stopAlertSound(); state.selectedPopupId = b.getAttribute('data-sel-pop'); VIEW_RENDERERS['popups'](); }));
         el.querySelectorAll('[data-pop-color]').forEach(b => b.addEventListener('click', () => { pop.color = b.getAttribute('data-pop-color'); VIEW_RENDERERS['popups'](); }));
         el.querySelectorAll('[data-pop-pos]').forEach(b => b.addEventListener('click', () => { pop.placement = b.getAttribute('data-pop-pos'); VIEW_RENDERERS['popups'](); }));
