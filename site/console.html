@@ -1708,7 +1708,21 @@
     .btn-close-modal:hover { color: var(--ink-primary); border-color: var(--border-strong); }
 
     .modal-body { padding: 14px 16px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; }
-    .modal-foot { padding: 11px 16px; border-top: 1px solid var(--border); background: var(--bg-card-elev); display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+    .modal-foot { padding: 11px 16px; border-top: 1px solid var(--border); background: var(--bg-card-elev); display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; min-width: 0; }
+    #generic-modal-foot .btn-custom-alert,
+    #generic-modal-foot .btn-std,
+    #btn-submit-oprep {
+      min-width: 0;
+      max-width: 100%;
+      height: auto;
+      min-height: 32px;
+      padding: 6px 12px;
+      white-space: normal;
+      flex-shrink: 1;
+      text-align: center;
+      justify-content: center;
+      line-height: 1.25;
+    }
 
     .summary-card { background: var(--bg-subtle); border: 1px solid var(--border); border-radius: var(--radius-md); padding: 9px 11px; display: flex; flex-direction: column; gap: 5px; }
     .summary-lbl { font-size: 10px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-muted); display: flex; align-items: center; justify-content: space-between; }
@@ -1751,6 +1765,13 @@
     .chk-grid { display: flex; flex-wrap: wrap; gap: 6px; }
     .chk-pill { display: inline-flex; align-items: center; gap: 5px; min-height: 26px; padding: 2px 8px; border-radius: 5px; border: 1px solid var(--border); background: var(--bg-card); font-size: 11.5px; cursor: pointer; }
     .chk-pill:hover { border-color: var(--cobalt); }
+    .conf-rec-label-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; min-width: 0; }
+    .conf-rec-count { display: inline-flex; align-items: center; gap: 4px; padding: 2px 9px; border-radius: 999px; font-size: 11px; font-weight: 700; background: var(--cobalt-soft); color: var(--cobalt-ink); border: 1px solid var(--cobalt-border); max-width: 100%; white-space: normal; }
+    .conf-rec-helper { font-size: 11px; color: var(--ink-muted); line-height: 1.35; }
+    .chk-grid.conf-rec-grid { min-width: 0; max-width: 100%; }
+    .chk-grid.conf-rec-grid .chk-pill { min-width: 0; max-width: 100%; white-space: normal; line-height: 1.3; padding: 4px 10px; flex: 0 1 auto; }
+    .chk-grid.conf-rec-grid .chk-pill input { flex-shrink: 0; }
+    .chk-grid.conf-rec-grid .chk-pill span { min-width: 0; overflow-wrap: anywhere; }
 
     /* Hold-to-Transmit 1.5s Button */
     .echo-banner { padding: 8px 10px; border-radius: 6px; font-size: 12px; font-weight: 700; border: 1px solid var(--crit-accent); background: var(--crit-bg); color: var(--crit-ink); }
@@ -1816,15 +1837,15 @@
     .checklist-item.done { border-color: var(--ok-border); background: var(--ok-bg-soft); }
     .checklist-item input { margin-top: 2px; }
 
-    /* Toast Notification (anchored bottom-right above Shift Dock so it never overlaps top-right primary controls) */
-    .toast-region { position: fixed; bottom: 54px; right: 16px; top: auto; z-index: 1250; display: flex; flex-direction: column-reverse; gap: 6px; max-width: 400px; pointer-events: none; }
-    .toast { background: var(--bg-card-elev); border: 1px solid var(--border-strong); border-left: 4px solid var(--cobalt); color: var(--ink-primary); padding: 9px 12px; border-radius: 7px; box-shadow: var(--shadow-modal); font-size: 12px; display: flex; align-items: center; justify-content: space-between; gap: 10px; pointer-events: auto; }
+    /* Toast Notification (anchored top-right below 56px topbar so it never overlaps QRC cards or modal footers) */
+    .toast-region { position: fixed; top: 62px; right: 16px; bottom: auto; z-index: 1250; display: flex; flex-direction: column; gap: 6px; max-width: min(340px, calc(100vw - 32px)); pointer-events: none; }
+    .toast { background: var(--bg-card-elev); border: 1px solid var(--border-strong); border-left: 4px solid var(--cobalt); color: var(--ink-primary); padding: 9px 12px; border-radius: 7px; box-shadow: var(--shadow-modal); font-size: 12px; display: flex; align-items: center; justify-content: space-between; gap: 10px; pointer-events: auto; max-width: 100%; }
     .toast.crit { border-left-color: var(--crit-accent); }
     .toast.warn { border-left-color: var(--warn-accent); }
     .toast.ok { border-left-color: var(--ok-dot); }
     .toast.ex { border-left-color: var(--ex-accent); }
     .toast-undo { min-height: 24px; padding: 0 8px; border-radius: 5px; border: 1px solid var(--cobalt); background: var(--cobalt-soft); color: var(--cobalt-ink); font-size: 11px; font-weight: 700; flex-shrink: 0; }
-    .toast-dismiss { min-width: 24px; min-height: 24px; border-radius: 4px; color: var(--ink-muted); font-weight: 700; }
+    .toast-dismiss { min-width: 24px; min-height: 24px; border-radius: 4px; color: var(--ink-muted); font-weight: 700; flex-shrink: 0; }
     .toast-dismiss:hover { color: var(--ink-primary); background: var(--bg-subtle); }
 
     /* =========================================================================
@@ -3412,7 +3433,7 @@
             <span class="hold-fill" id="hold-fill"></span>
             <span class="hold-label" id="hold-label">HOLD 1.5s TO TRANSMIT</span>
           </button>
-          <button type="button" class="btn-p2-transmit" id="btn-p2-transmit" style="display:none;flex:1;" disabled>Confirm &amp; Launch</button>
+          <button type="button" class="btn-p2-transmit" id="btn-p2-transmit" style="display:none;flex:1;" disabled title="Check the verification box above to enable launch">Confirm &amp; Launch</button>
           <button type="button" class="btn-ex-transmit" id="btn-ex-transmit" style="display:none;flex:1;">Launch EXERCISE</button>
         </div>
         <span id="hold-hint" style="font-size:11px;color:var(--ink-muted);width:100%;text-align:right;"></span>
@@ -4929,6 +4950,7 @@
         dirGroupTypeFilter: 'all',
         monLogLevel: 'all',
         monShowMetaCol: true,
+        monDiagnostics: {},
         permAuditFilter: 'all',
         apiCountries: [
           { country: 'United States', code: '+1', smsW: 1, landW: 2, mobW: 2, allow: true, pref: true },
@@ -4938,6 +4960,10 @@
           { country: 'Italy (ENJJPT)', code: '+39', smsW: 2, landW: 3, mobW: 4, allow: true, pref: false },
           { country: 'United Kingdom (ENJJPT)', code: '+44', smsW: 2, landW: 3, mobW: 3, allow: true, pref: false }
         ],
+        apiSavedCountries: null,
+        apiSavedAt: null,
+        instSavedAt: null,
+        confSavedAt: null,
 
         /* Profile & Live Mobile PWA Companion Simulator (W-01 – W-16) */
         profile: {
@@ -5205,6 +5231,7 @@
         'needsAssistCases', 'unitRollup', 'rosterSample', 'mfrcCases', 'acctRetryCount', 'acctSuspended', 'acctGaoI',
         'dirUsers', 'dirGroups', 'dirTotalRecords', 'adLastSync', 'deersLastSync',
         'eocSendGranted', 'uccViewAll', 'settings', 'profile',
+        'monLogs', 'monDiagnostics', 'apiCountries', 'apiSavedCountries', 'apiSavedAt', 'instSavedAt', 'confSavedAt', 'voiceLexicon',
         'capQueue', 'capDismissed'
       ];
 
@@ -5279,6 +5306,8 @@
           if (state.locationPolicy && state.retentionPolicy) {
             state.retentionPolicy.gpsPinsDays = state.locationPolicy.retentionDays || state.retentionPolicy.gpsPinsDays || 30;
           }
+          if (!state.monDiagnostics || typeof state.monDiagnostics !== 'object') state.monDiagnostics = {};
+          if (!Array.isArray(state.apiSavedCountries)) state.apiSavedCountries = JSON.parse(JSON.stringify(state.apiCountries));
           return true;
         } catch (_) {
           return false;
@@ -7589,7 +7618,7 @@
               <span>I confirm re-alerting already accounted personnel</span>
             </label>
           `,
-          footHtml: `<button type="button" class="btn-std" data-close-modal="modal-generic">Cancel</button><button type="button" class="btn-custom-alert" id="btn-fu-send" ${atRetryCap ? 'disabled' : ''}>Send Follow-Up</button>`
+          footHtml: `<button type="button" class="btn-std" data-close-modal="modal-generic">Cancel</button><button type="button" class="btn-custom-alert" id="btn-fu-send" ${atRetryCap ? 'disabled title="Follow-up limit reached (3/3)"' : ''}>Send Follow-Up</button>`
         });
         const chk = document.getElementById('fu-nonresp-only');
         const allWrap = document.getElementById('fu-all-confirm-wrap');
@@ -8195,7 +8224,7 @@
           const acceptedCount = importPreviewItems.filter(x => x.selected && x.scoreStatus !== 'Blocked').length;
           document.getElementById('import-tpl-foot').innerHTML = `
             <button type="button" class="btn-std" data-close-modal="modal-import-templates">Cancel</button>
-            <button type="button" class="btn-custom-alert" id="btn-import-commit" ${acceptedCount === 0 ? 'disabled' : ''}>Import ${acceptedCount} Accepted Template${acceptedCount === 1 ? '' : 's'}</button>
+            <button type="button" class="btn-custom-alert" id="btn-import-commit" ${acceptedCount === 0 ? 'disabled title="Load or select at least one non-blocked template to import"' : ''}>Import ${acceptedCount} Accepted Template${acceptedCount === 1 ? '' : 's'}</button>
           `;
 
           const loadParsed = (arr) => {
@@ -8460,7 +8489,7 @@
         openGenericModal({
           title: 'Issue All Clear — Stand Down', sub: `${inc.id} · ${state.mode === 'exercise' ? 'EXERCISE' : 'LIVE OPS'}`, compact: true, headClass: state.mode === 'exercise' ? 'exercise' : 'live-p1',
           bodyHtml: `<div class="summary-card" style="font-size:12px;"><div><strong>${esc(inc.title)}</strong></div><div>All ${inc.channelsCount} active channels will transmit ALL CLEAR for <strong>${esc(inc.id)}</strong> only.${remainingOther > 0 ? ` <strong>${remainingOther} other concurrent active incident(s) will remain active.</strong>` : ''} Accountability stays open per DAFI 36-3802.</div></div><label class="chk-pill" style="width:100%;"><input type="checkbox" id="allclear-confirm-chk" /><span>WG/CC or Incident Commander authorized ALL CLEAR</span></label>`,
-          footHtml: `<button type="button" class="btn-std" data-close-modal="modal-generic">Keep Active</button><button type="button" class="btn-all-clear" id="btn-confirm-allclear" disabled style="opacity:0.5;">Transmit ALL CLEAR</button>`
+          footHtml: `<button type="button" class="btn-std" data-close-modal="modal-generic">Keep Active</button><button type="button" class="btn-all-clear" id="btn-confirm-allclear" disabled title="Check authorization confirmation above to transmit All Clear" style="opacity:0.5;">Transmit ALL CLEAR</button>`
         });
         const chk = document.getElementById('allclear-confirm-chk'), btn = document.getElementById('btn-confirm-allclear');
         chk.addEventListener('change', () => { btn.disabled = !chk.checked; btn.style.opacity = chk.checked ? '1' : '0.5'; });
@@ -9414,16 +9443,420 @@
         });
       }
 
+      function buildZuluLogReportData(modeLabel, selectedIncidentId) {
+        const clocks = getNowClocks();
+        const r = getRoleObj();
+        const modeConfigs = {
+          'Current 24-Hr Zulu Day (Live Ops)': {
+            slug: 'live-ops-24hr',
+            scopeMode: 'live',
+            subtitle: 'AFMAN 10-207 4.2.4.3 — Current 24-Hour Zulu Day Chronological Live Operations Log',
+            badge: 'LIVE OPS'
+          },
+          'Active Shift Handover Packet': {
+            slug: 'shift-handover-packet',
+            scopeMode: state.mode,
+            subtitle: 'AFMAN 10-207 4.2.6 — Active Watch-Floor Shift Handover & Relief Packet',
+            badge: state.mode === 'exercise' ? 'EXERCISE SANDBOX' : 'LIVE OPS'
+          },
+          'Incident-Specific After-Action Extract': {
+            slug: 'incident-after-action',
+            scopeMode: state.mode,
+            subtitle: 'AFMAN 10-207 — Incident-Specific After-Action Chronological Log Extract',
+            badge: state.mode === 'exercise' ? 'EXERCISE SANDBOX' : 'LIVE OPS'
+          },
+          'Exercise Sandbox Evaluation Log': {
+            slug: 'exercise-sandbox-eval',
+            scopeMode: 'exercise',
+            subtitle: 'AFMAN 10-207 — Isolated Exercise Sandbox Evaluation & Inject Log (0 Live Crossover)',
+            badge: 'EXERCISE SANDBOX'
+          }
+        };
+        const cfg = modeConfigs[modeLabel] || modeConfigs['Current 24-Hr Zulu Day (Live Ops)'];
+        let entries = [];
+        let brief = null;
+        let selectedIncident = null;
+        let scopeNote = '';
+
+        if (cfg.slug === 'live-ops-24hr') {
+          entries = state.zuluLog.filter(e => e.mode === 'live');
+          scopeNote = `Strict Live Ops 24-Hr Zulu Day scope (${entries.length} Live entries; Exercise entries excluded).`;
+        } else if (cfg.slug === 'shift-handover-packet') {
+          brief = buildShiftReliefBrief();
+          entries = state.zuluLog.filter(e => e.mode === state.mode);
+          scopeNote = `Active ${brief.mode} watch handover packet (${entries.length} entries; ${brief.activeIncidents.length} active incidents; ${brief.unroutedNeedsAssist.length} unrouted Needs Assistance).`;
+        } else if (cfg.slug === 'incident-after-action') {
+          const modeIncidents = getCurrentIncidents();
+          const allIncCandidates = [
+            ...modeIncidents.map(i => ({ ...i, _source: 'active', _mode: state.mode })),
+            ...state.historyAlerts.map(a => ({ ...a, _source: 'history', _mode: a.mode === 'EXERCISE' ? 'exercise' : 'live' }))
+          ];
+          selectedIncident = allIncCandidates.find(x => x.id === selectedIncidentId)
+            || modeIncidents[0]
+            || state.historyAlerts.find(a => (a.mode === 'EXERCISE' ? 'exercise' : 'live') === state.mode)
+            || state.historyAlerts[0]
+            || null;
+          const incMode = selectedIncident
+            ? (selectedIncident._mode || (selectedIncident.mode === 'EXERCISE' ? 'exercise' : 'live'))
+            : state.mode;
+          cfg.scopeMode = incMode;
+          cfg.badge = incMode === 'exercise' ? 'EXERCISE SANDBOX' : 'LIVE OPS';
+          const modeEntries = state.zuluLog.filter(e => e.mode === incMode);
+          if (selectedIncident) {
+            const titleTokens = String(selectedIncident.title || '').toLowerCase().split(/[^a-z0-9]+/).filter(w => w.length >= 4);
+            const qrcId = String(selectedIncident.qrcId || '').toLowerCase();
+            const directMatches = modeEntries.filter(e => {
+              const hay = `${e.id || ''} ${e.cat || ''} ${e.text || ''}`.toLowerCase();
+              if (selectedIncident.id && hay.includes(selectedIncident.id.toLowerCase())) return true;
+              if (qrcId && hay.includes(qrcId)) return true;
+              if (titleTokens.some(tok => hay.includes(tok))) return true;
+              return ['Scenario Launch', 'Notification', 'All Clear', 'Accountability', 'QRC Steps', 'ABORT', 'CORRECTION', 'Channel Failover'].includes(e.cat);
+            });
+            entries = directMatches;
+            scopeNote = `Filtered to ${incMode.toUpperCase()} entries linked to incident ${selectedIncident.id} ("${selectedIncident.title}") — ${entries.length} matching entries (strictly isolated from ${incMode === 'exercise' ? 'Live' : 'Exercise'} logs).`;
+          } else {
+            entries = modeEntries;
+            scopeNote = `No specific incident selected; showing ${entries.length} ${incMode.toUpperCase()} log entries.`;
+          }
+        } else {
+          entries = state.zuluLog.filter(e => e.mode === 'exercise');
+          scopeNote = `Strict Exercise Sandbox Evaluation scope (${entries.length} Exercise entries only — Live entries strictly excluded).`;
+        }
+
+        const catCounts = {};
+        entries.forEach(e => { catCounts[e.cat] = (catCounts[e.cat] || 0) + 1; });
+
+        return {
+          modeLabel,
+          slug: cfg.slug,
+          subtitle: cfg.subtitle,
+          scopeMode: cfg.scopeMode,
+          badge: cfg.badge,
+          generatedZulu: clocks.zuluFull,
+          generatedCst: clocks.cstFull,
+          operatorName: r.name,
+          operatorRole: r.role,
+          watchTeam: state.watchTeam,
+          reviewedBy: state.logReviewedBy || 'Pending Independent Review',
+          fpcon: cfg.scopeMode === 'exercise' ? state.fpconExercise : state.fpconLive,
+          exerciseName: state.exerciseName,
+          exerciseLogTag: state.exerciseLogTag,
+          brief,
+          selectedIncident,
+          scopeNote,
+          entries,
+          catCounts,
+          abortsCount: entries.filter(e => e.cat === 'ABORT' || /aborted/i.test(e.text)).length,
+          overridesCount: entries.filter(e => e.countdown_override || /OVERRIDE: Countdown Bypassed/i.test(e.text)).length
+        };
+      }
+
+      function buildZuluLogReportHtml(rep) {
+        const isEx = rep.scopeMode === 'exercise';
+        const accent = isEx ? '#6D28D9' : '#00308F';
+        const catSummary = Object.entries(rep.catCounts).map(([k, v]) => `${esc(k)}: ${v}`).join(' · ') || 'None';
+        let modeSpecificHtml = '';
+
+        if (rep.slug === 'shift-handover-packet' && rep.brief) {
+          const b = rep.brief;
+          modeSpecificHtml = `
+            <h2>1. Active Shift Handover &amp; Guardmount Relief Summary</h2>
+            <div class="meta">
+              <div><strong>Outgoing Watch:</strong> ${esc(b.outgoingWatch)}</div>
+              <div><strong>Incoming Watch:</strong> ${esc(state.shiftsList[0] ? state.shiftsList[0].author : 'Shift C Relief Team')}</div>
+              <div><strong>Active Incidents:</strong> ${b.activeIncidents.length}</div>
+              <div><strong>Unrouted Needs Assistance:</strong> ${b.unroutedNeedsAssist.length}</div>
+              <div><strong>Open QRC Steps:</strong> ${b.openQrcSteps.reduce((acc, q) => acc + q.openCount, 0)}</div>
+              <div><strong>Aborts / Overrides:</strong> ${b.abortsCount} / ${b.overridesCount}</div>
+            </div>
+            <h3>Channel Faults &amp; Supervisory Exceptions</h3>
+            <ul>${b.channelFaults.map(f => `<li>${esc(f)}</li>`).join('')}</ul>
+            <h3>Recent Shift Changeover History</h3>
+            <table><thead><tr><th>Shift</th><th>Watch Team</th><th>Status</th><th>Reviewer</th></tr></thead><tbody>
+              ${state.shiftsList.map(sh => `<tr><td>${esc(normalizeZuluInText(sh.name))}</td><td>${esc(sh.author)}</td><td>${esc(sh.status)}</td><td>${esc(sh.reviewedBy || 'Pending')}</td></tr>`).join('')}
+            </tbody></table>
+          `;
+        } else if (rep.slug === 'incident-after-action' && rep.selectedIncident) {
+          const inc = rep.selectedIncident;
+          const acctDone = (inc.safeOn != null && inc.safeOff != null) ? (inc.safeOn + inc.safeOff) : (inc.safe || 0);
+          modeSpecificHtml = `
+            <h2>1. Selected Incident After-Action Summary</h2>
+            <div class="meta">
+              <div><strong>Incident ID:</strong> ${esc(inc.id)}</div>
+              <div><strong>Title:</strong> ${esc(inc.title)}</div>
+              <div><strong>Priority / Mode:</strong> ${esc(inc.priority || 'P1')} · ${esc(rep.badge)}</div>
+              <div><strong>Started / Sent:</strong> ${esc(inc.startedZulu || inc.sent || rep.generatedZulu)}</div>
+              <div><strong>Targeted / Accounted:</strong> ${(inc.targets || 0).toLocaleString()} / ${acctDone.toLocaleString()}</div>
+              <div><strong>OPREP-3 / CCIR Status:</strong> ${inc.oprepNotified ? 'OPREP-3 Submitted' : 'OPREP-3 Pending'} · ${inc.ccirNotified ? 'CCIR Submitted' : 'CCIR Pending'}</div>
+            </div>
+          `;
+        } else if (rep.slug === 'exercise-sandbox-eval') {
+          const exHist = state.historyAlerts.filter(a => a.mode === 'EXERCISE');
+          modeSpecificHtml = `
+            <h2>1. Exercise Sandbox Evaluation Posture</h2>
+            <div class="meta">
+              <div><strong>Exercise Name:</strong> ${esc(rep.exerciseName)}</div>
+              <div><strong>Exercise Log Tag:</strong> ${esc(rep.exerciseLogTag)}</div>
+              <div><strong>Sandbox FPCON:</strong> ${esc(rep.fpcon)} (Isolated)</div>
+              <div><strong>Scheduled Exercise Injects:</strong> ${state.scheduledExercise.length}</div>
+              <div><strong>Historical Exercise Drills:</strong> ${exHist.length}</div>
+              <div><strong>Live Ops Crossover:</strong> 0 (Hardware PA &amp; Public SMS Blocked)</div>
+            </div>
+          `;
+        }
+
+        return `<!DOCTYPE html>
+<!-- Copyright (c) 2026 Christopher Brown. All rights reserved. Proprietary and confidential. -->
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>AFMAN 10-207 — ${esc(rep.modeLabel)} — Sheppard AFB 82 TRW</title>
+<style>
+  body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; color: #111827; background: #ffffff; margin: 22px; line-height: 1.45; font-size: 12px; }
+  .toolbar { display: flex; justify-content: space-between; align-items: center; gap: 10px; background: #F8FAFC; border: 1px solid #CBD5E1; border-radius: 6px; padding: 8px 12px; margin-bottom: 14px; }
+  .btn-print { background: ${accent}; color: #ffffff; border: 0; border-radius: 5px; padding: 7px 14px; font-weight: 700; font-size: 12px; cursor: pointer; }
+  .header { display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 3px solid ${accent}; padding-bottom: 10px; gap: 14px; }
+  h1 { font-size: 18px; margin: 0 0 3px 0; color: ${accent}; }
+  h2 { font-size: 13.5px; margin: 16px 0 6px 0; padding-bottom: 3px; border-bottom: 2px solid ${accent}; color: #0F172A; page-break-after: avoid; }
+  h3 { font-size: 12px; margin: 10px 0 4px 0; color: #1E293B; }
+  .meta { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; background: #F8FAFC; border: 1px solid #CBD5E1; border-radius: 6px; padding: 10px; margin: 10px 0; }
+  .kpi-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 10px 0; }
+  .kpi { border: 1px solid #CBD5E1; border-radius: 6px; padding: 8px; background: #FFFFFF; }
+  .kpi .lbl { font-size: 10px; text-transform: uppercase; color: #475569; font-weight: 700; }
+  .kpi .val { font-size: 15px; font-weight: 800; color: #0F172A; margin-top: 2px; }
+  .badge { display: inline-block; padding: 2px 7px; border-radius: 4px; font-size: 10px; font-weight: 700; border: 1px solid #CBD5E1; }
+  .b-ex { background: #F5F3FF; color: #5B21B6; border-color: #7C3AED; }
+  .b-live { background: #EFF6FF; color: #1E3A8A; border-color: #2563EB; }
+  .b-ovr { background: #FFFBEB; color: #92400E; border-color: #D97706; }
+  table { width: 100%; border-collapse: collapse; margin: 6px 0 12px 0; font-size: 11px; }
+  th, td { border: 1px solid #CBD5E1; padding: 5px 7px; text-align: left; vertical-align: top; }
+  th { background: #F1F5F9; font-weight: 700; }
+  .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 10.5px; }
+  .footer-sign { margin-top: 16px; border-top: 1px solid #CBD5E1; padding-top: 8px; display: flex; justify-content: space-between; font-size: 11px; color: #475569; }
+  @media print { body { margin: 10mm; } .no-print { display: none !important; } table { page-break-inside: auto; } tr { page-break-inside: avoid; } }
+</style>
+</head>
+<body>
+  <div class="toolbar no-print">
+    <div><strong>AFMAN 10-207 Printable Report</strong> · ${esc(rep.modeLabel)} (${rep.entries.length} entries)</div>
+    <button type="button" class="btn-print" id="report-print-btn" onclick="window.print()">Print / Save as PDF</button>
+  </div>
+
+  <div class="header">
+    <div>
+      <h1>82d Training Wing Command Post — ${esc(rep.modeLabel)}</h1>
+      <div style="color:#475569;">Sheppard AFB, TX (82 TRW / 80 FTW) · ${esc(rep.subtitle)}</div>
+      <div style="margin-top:5px;"><span class="badge ${isEx ? 'b-ex' : 'b-live'}">${esc(rep.badge)}</span> <span style="font-size:11px;color:#475569;">${esc(rep.scopeNote)}</span></div>
+    </div>
+    <div style="text-align:right;" class="mono">
+      <div><strong>Generated (Zulu):</strong> ${esc(rep.generatedZulu)}</div>
+      <div><strong>Generated (Local CST):</strong> ${esc(rep.generatedCst)}</div>
+      <div><strong>Operator:</strong> ${esc(rep.operatorName)} (${esc(rep.operatorRole)})</div>
+    </div>
+  </div>
+
+  <div class="meta">
+    <div><strong>Watch Team:</strong> ${esc(rep.watchTeam)}</div>
+    <div><strong>Supervisor Review:</strong> ${esc(rep.reviewedBy)}</div>
+    <div><strong>Posture (FPCON):</strong> ${esc(rep.fpcon)}</div>
+  </div>
+
+  <div class="kpi-row">
+    <div class="kpi"><div class="lbl">Report Entries</div><div class="val">${rep.entries.length}</div></div>
+    <div class="kpi"><div class="lbl">Mode Scope</div><div class="val">${esc(rep.badge)}</div></div>
+    <div class="kpi"><div class="lbl">Logged Aborts</div><div class="val">${rep.abortsCount}</div></div>
+    <div class="kpi"><div class="lbl">Countdown Overrides</div><div class="val">${rep.overridesCount}</div></div>
+  </div>
+
+  ${modeSpecificHtml}
+
+  <h2>${modeSpecificHtml ? '2.' : '1.'} Chronological AFMAN 10-207 Zulu Log Entries (${rep.entries.length})</h2>
+  <div style="font-size:11px;color:#475569;margin-bottom:4px;"><strong>Category Counts:</strong> ${catSummary}</div>
+  <table>
+    <thead>
+      <tr>
+        <th style="width:130px;">Zulu DTG</th>
+        <th style="width:130px;">Local CST</th>
+        <th style="width:105px;">Category</th>
+        <th style="width:115px;">Operator</th>
+        <th>Chronological Entry &amp; Amendments</th>
+        <th style="width:115px;">SHA-256 Hash</th>
+      </tr>
+    </thead>
+    <tbody>
+      ${rep.entries.map(e => {
+        const zTime = normalizeZuluDtg(e.time);
+        const cstTime = e.cst || zuluToCstFull(zTime);
+        const amends = (e.amendments || []).map(a => `<div style="margin-top:3px;font-size:10px;color:#92400E;"><strong>Amendment (${esc(normalizeZuluDtg(a.time))} · ${esc(a.op)}):</strong> ${esc(normalizeZuluInText(a.note))}</div>`).join('');
+        return `<tr>
+          <td class="mono">${esc(zTime)}</td>
+          <td class="mono">${esc(cstTime)}</td>
+          <td>${esc(e.cat)}</td>
+          <td>${esc(e.op)}</td>
+          <td>${esc(normalizeZuluInText(e.text))}${e.countdown_override ? ' <span class="badge b-ovr">OVERRIDE</span>' : ''}${amends}</td>
+          <td class="mono">${e.entry_hash ? esc(e.entry_hash.slice(0, 14)) + '…' : '—'}</td>
+        </tr>`;
+      }).join('') || '<tr><td colspan="6" style="text-align:center;color:#64748B;">No Zulu log entries recorded for this mode.</td></tr>'}
+    </tbody>
+  </table>
+
+  <div class="footer-sign">
+    <div>AFMAN 10-207 Watch-Floor Log Certification · Sheppard AFB 82 TRW Command Post</div>
+    <div>Generated ${esc(rep.generatedZulu)} · ${rep.entries.length} Entries</div>
+  </div>
+</body>
+</html>`;
+      }
+
+      function buildZuluLogCsv(rep) {
+        const incId = rep.selectedIncident ? rep.selectedIncident.id : '';
+        const header = 'Report_Mode,Incident_Context,ID,Zulu_DTG,Local_CST,Operational_Mode,Category,Operator,Countdown_Override,Entry,Prev_Hash,Entry_Hash';
+        const rows = rep.entries.map(e => {
+          const zTime = normalizeZuluDtg(e.time);
+          const cstTime = e.cst || zuluToCstFull(zTime);
+          return [
+            `"${rep.modeLabel.replace(/"/g, '""')}"`,
+            `"${incId.replace(/"/g, '""')}"`,
+            `"${e.id || ''}"`,
+            `"${zTime}"`,
+            `"${cstTime}"`,
+            `"${e.mode}"`,
+            `"${e.cat}"`,
+            `"${e.op}"`,
+            e.countdown_override ? 'true' : 'false',
+            `"${normalizeZuluInText(e.text).replace(/"/g, '""')}"`,
+            `"${e.prev_hash || ''}"`,
+            `"${e.entry_hash || ''}"`
+          ].join(',');
+        });
+        return [header, ...rows].join('\n');
+      }
+
       function openPrintZuluLogModal() {
-        const list = state.zuluLog.filter(e => e.mode === state.mode);
+        const defaultMode = state.mode === 'exercise' ? 'Exercise Sandbox Evaluation Log' : 'Current 24-Hr Zulu Day (Live Ops)';
+        const modeIncidents = getCurrentIncidents();
+        const incOptions = [
+          ...modeIncidents.map(i => ({ id: i.id, label: `[ACTIVE ${state.mode.toUpperCase()}] ${i.id} — ${i.title}` })),
+          ...state.historyAlerts.map(a => ({ id: a.id, label: `[${a.mode}] ${a.id} — ${a.title}` }))
+        ];
+        const defaultIncId = (modeIncidents[0] && modeIncidents[0].id)
+          || (state.historyAlerts.find(a => (a.mode === 'EXERCISE' ? 'exercise' : 'live') === state.mode) || state.historyAlerts[0] || {}).id
+          || '';
+
         openGenericModal({
           title: 'Print / Export 24-Hour Zulu Shift Log (AFMAN 10-207)', sub: `Sheppard AFB 82 TRW · ${state.mode.toUpperCase()} Mode`,
-          bodyHtml: `<div class="field-item"><label for="print-mode-sel">Export Format (4 AFMAN 10-207 Modes)</label><select id="print-mode-sel" class="field-select"><option>Current 24-Hr Zulu Day (Live Ops)</option><option>Active Shift Handover Packet</option><option>Incident-Specific After-Action Extract</option><option>Exercise Sandbox Evaluation Log</option></select></div><div style="display:flex;flex-direction:column;gap:5px;max-height:220px;overflow-y:auto;">${list.map(e => `<div class="summary-card" style="padding:6px 8px;"><div class="who-row" style="font-size:11px;"><span class="tabular" style="font-weight:700;color:var(--cobalt-ink);">${esc(normalizeZuluDtg(e.time))} · ${esc(e.cat)}</span><span style="color:var(--ink-muted);">${esc(e.op)}</span></div><div style="font-size:11.5px;">${esc(normalizeZuluInText(e.text))}</div></div>`).join('')}</div>`,
-          footHtml: `<button type="button" class="btn-std" data-close-modal="modal-generic">Close</button><button type="button" class="btn-custom-alert" id="btn-trigger-print">Generate Printable Zulu Log</button>`
+          bodyHtml: `
+            <div class="field-item">
+              <label for="print-mode-sel">Export Format (4 AFMAN 10-207 Modes)</label>
+              <select id="print-mode-sel" class="field-select">
+                <option${defaultMode === 'Current 24-Hr Zulu Day (Live Ops)' ? ' selected' : ''}>Current 24-Hr Zulu Day (Live Ops)</option>
+                <option>Active Shift Handover Packet</option>
+                <option>Incident-Specific After-Action Extract</option>
+                <option${defaultMode === 'Exercise Sandbox Evaluation Log' ? ' selected' : ''}>Exercise Sandbox Evaluation Log</option>
+              </select>
+            </div>
+            <div class="field-item" id="print-incident-wrap">
+              <label for="print-incident-sel">Incident Context (for Incident-Specific After-Action Extract)</label>
+              <select id="print-incident-sel" class="field-select">
+                ${incOptions.map(o => `<option value="${esc(o.id)}" ${o.id === defaultIncId ? 'selected' : ''}>${esc(o.label)}</option>`).join('') || '<option value="">No incidents recorded</option>'}
+              </select>
+            </div>
+            <div id="print-mode-scope-note" style="font-size:11.5px;color:var(--ink-secondary);"></div>
+            <div id="print-preview-list" style="display:flex;flex-direction:column;gap:5px;max-height:200px;overflow-y:auto;"></div>
+          `,
+          footHtml: `<button type="button" class="btn-std" data-close-modal="modal-generic">Close</button><button type="button" class="btn-std" id="btn-trigger-print-csv">Download (.csv)</button><button type="button" class="btn-custom-alert" id="btn-trigger-print">Generate Printable Zulu Log</button>`
         });
+
+        const modeSel = document.getElementById('print-mode-sel');
+        const incSel = document.getElementById('print-incident-sel');
+        const incWrap = document.getElementById('print-incident-wrap');
+        const noteEl = document.getElementById('print-mode-scope-note');
+        const listEl = document.getElementById('print-preview-list');
+
+        const refreshSelectionPreview = () => {
+          const rep = buildZuluLogReportData(modeSel.value, incSel ? incSel.value : '');
+          if (incWrap) incWrap.style.opacity = rep.slug === 'incident-after-action' ? '1' : '0.72';
+          if (noteEl) noteEl.textContent = `${rep.scopeNote}`;
+          if (listEl) {
+            listEl.innerHTML = rep.entries.map(e => `<div class="summary-card" style="padding:6px 8px;"><div class="who-row" style="font-size:11px;"><span class="tabular" style="font-weight:700;color:var(--cobalt-ink);">${esc(normalizeZuluDtg(e.time))} · ${esc(e.cat)}</span><span style="color:var(--ink-muted);">${esc(e.op)}</span></div><div style="font-size:11.5px;">${esc(normalizeZuluInText(e.text))}</div></div>`).join('') || '<div class="summary-card" style="font-size:12px;color:var(--ink-muted);">No entries in this mode filter.</div>';
+          }
+        };
+        modeSel.addEventListener('change', refreshSelectionPreview);
+        if (incSel) incSel.addEventListener('change', refreshSelectionPreview);
+        refreshSelectionPreview();
+
+        document.getElementById('btn-trigger-print-csv').addEventListener('click', () => {
+          const rep = buildZuluLogReportData(modeSel.value, incSel ? incSel.value : '');
+          const csv = buildZuluLogCsv(rep);
+          const csvName = `sheppard-zulu-log-${rep.slug}.csv`;
+          triggerDownloadFile(csvName, csv, 'text/csv;charset=utf-8');
+          addPermAudit('Zulu Log CSV Exported', `Exported ${rep.modeLabel} CSV (${csvName}, ${rep.entries.length} entries).`);
+          showToast(`Downloaded ${csvName} (${rep.entries.length} entries).`, 'ok');
+        });
+
         document.getElementById('btn-trigger-print').addEventListener('click', () => {
-          showToast(`Generated ${document.getElementById('print-mode-sel').value}.`, 'ok');
-          closeModal('modal-generic');
+          const rep = buildZuluLogReportData(modeSel.value, incSel ? incSel.value : '');
+          const html = buildZuluLogReportHtml(rep);
+          const csv = buildZuluLogCsv(rep);
+          const htmlName = `sheppard-zulu-log-${rep.slug}.html`;
+          const csvName = `sheppard-zulu-log-${rep.slug}.csv`;
+
+          // (a) Download real printable .html file
+          triggerDownloadFile(htmlName, html, 'text/html;charset=utf-8');
+
+          // Log generation without breaking SHA-256 hash chains or mixing Exercise/Live logs
+          if (!getRoleObj().readOnly) {
+            addZuluLog('Log Review', `Generated AFMAN 10-207 printable report: ${rep.modeLabel} (${rep.entries.length} entries · ${htmlName}).`, { forceMode: rep.scopeMode });
+          }
+          addPermAudit('Zulu Log Report Generated', `Generated ${rep.modeLabel} (${htmlName}, ${rep.entries.length} entries).`);
+
+          // (b) Open clean printable preview modal with working Print / Save as PDF, Download (.html), and Download (.csv)
+          openGenericModal({
+            title: `AFMAN 10-207 Printable Report — ${rep.modeLabel}`,
+            sub: `Sheppard AFB 82 TRW · ${rep.badge} · ${rep.entries.length} entries · Generated ${rep.generatedZulu} (${rep.generatedCst})`,
+            wide: true,
+            headClass: rep.scopeMode === 'exercise' ? 'exercise' : '',
+            bodyHtml: `
+              <div class="summary-card" style="font-size:12px;">
+                <div class="who-row">
+                  <strong>✓ Downloaded ${esc(htmlName)}</strong>
+                  <span class="tabular">${rep.entries.length} chronological entries · Operator: ${esc(rep.operatorName)}</span>
+                </div>
+                <div style="font-size:11px;color:var(--ink-muted);margin-top:2px;">${esc(rep.scopeNote)}</div>
+              </div>
+              <iframe id="zulu-print-preview-frame" title="AFMAN 10-207 Printable Zulu Log Preview" style="width:100%;height:380px;border:1px solid var(--border-strong);border-radius:6px;background:#ffffff;"></iframe>
+            `,
+            footHtml: `
+              <button type="button" class="btn-std" data-close-modal="modal-generic">Close</button>
+              <button type="button" class="btn-std" id="btn-zulu-download-csv">Download (.csv)</button>
+              <button type="button" class="btn-std" id="btn-zulu-download-html">Download (.html)</button>
+              <button type="button" class="btn-custom-alert" id="btn-zulu-print-pdf">Print / Save as PDF</button>
+            `
+          });
+          const frame = document.getElementById('zulu-print-preview-frame');
+          if (frame) frame.srcdoc = html;
+          document.getElementById('btn-zulu-download-csv').addEventListener('click', () => {
+            triggerDownloadFile(csvName, csv, 'text/csv;charset=utf-8');
+            showToast(`Downloaded ${csvName}.`, 'ok');
+          });
+          document.getElementById('btn-zulu-download-html').addEventListener('click', () => {
+            triggerDownloadFile(htmlName, html, 'text/html;charset=utf-8');
+            showToast(`Downloaded ${htmlName}.`, 'ok');
+          });
+          document.getElementById('btn-zulu-print-pdf').addEventListener('click', () => {
+            try {
+              if (frame && frame.contentWindow) {
+                frame.contentWindow.focus();
+                frame.contentWindow.print();
+              } else {
+                window.print();
+              }
+            } catch (_) {
+              triggerDownloadFile(htmlName, html, 'text/html;charset=utf-8');
+            }
+            showToast(`Opened Print / Save as PDF view for ${rep.modeLabel}.`, 'ok');
+          });
+          showToast(`Generated ${rep.modeLabel} (${htmlName}).`, 'ok');
         });
       }
 
@@ -10301,7 +10734,7 @@
                   <button type="button" class="btn-std" id="comp-btn-cancel-footer" style="justify-content:center;">Cancel</button>
                 </div>
                 ${C.dispatchTiming !== 'now' ? `
-                  <button type="button" class="btn-custom-alert" id="comp-stage-sched" ${mismatches.length ? 'disabled' : ''} style="width:100%;justify-content:center;height:38px;">Schedule Alert Run →</button>
+                  <button type="button" class="btn-custom-alert" id="comp-stage-sched" ${mismatches.length ? 'disabled title="Resolve installation mismatches first"' : ''} style="width:100%;justify-content:center;height:38px;">Schedule Alert Run →</button>
                 ` : (!canSend ? `
                   <button type="button" class="btn-std" id="comp-submit-draft" style="width:100%;justify-content:center;height:38px;">Submit Draft to Command Post</button>
                 ` : `
@@ -11988,7 +12421,7 @@
               </div>
               <span class="gis-dock-div" aria-hidden="true"></span>
               <div class="gis-dock-sec">
-                <button type="button" class="btn-std" id="gis-dock-undo" ${G.polyPts.length === 0 ? 'disabled' : ''}>Undo</button>
+                <button type="button" class="btn-std" id="gis-dock-undo" ${G.polyPts.length === 0 ? 'disabled title="No polygon vertices to undo"' : ''}>Undo</button>
                 <button type="button" class="btn-std" id="gis-dock-clear" style="margin-right:6px;">Clear</button>
                 <button type="button" class="btn-std" id="gis-target-alert">Use in New Alert</button>
                 <button type="button" class="btn-std" id="gis-btn-save-zone">Save Zone</button>
@@ -12576,8 +13009,8 @@
               <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12px;">
                 <span style="color:var(--ink-muted);">Paginated for 5,000+ Sheppard AFB personnel records.</span>
                 <div style="display:flex;gap:5px;">
-                  <button type="button" class="rail-mini-btn" id="dir-prev-pg" ${state.dirPage <= 1 ? 'disabled' : ''}>← Prev</button>
-                  <button type="button" class="rail-mini-btn" id="dir-next-pg" ${state.dirPage >= totalPages ? 'disabled' : ''}>Next →</button>
+                  <button type="button" class="rail-mini-btn" id="dir-prev-pg" ${state.dirPage <= 1 ? 'disabled title="Already on first page"' : ''}>← Prev</button>
+                  <button type="button" class="rail-mini-btn" id="dir-next-pg" ${state.dirPage >= totalPages ? 'disabled title="Already on last page"' : ''}>Next →</button>
                 </div>
               </div>
             ` : ''}
@@ -12777,14 +13210,31 @@
         });
 
         const openGrpMembersModal = (g, readOnlyMode) => {
+          if (!Array.isArray(g.memberIds)) {
+            g.memberIds = state.dirUsers.map(u => u.id);
+          }
+          if (typeof g.extraRosterCount !== 'number') {
+            g.extraRosterCount = Math.max(0, (g.members || 0) - g.memberIds.length);
+          }
           openGenericModal({
             title: `${readOnlyMode ? 'View' : 'Manage'} Group Members — ${g.name}`,
             sub: `Owner: ${g.owner} · ${g.members.toLocaleString()} members ${readOnlyMode ? '· Read-Only (Wing Group)' : ''}`,
-            bodyHtml: `<div style="display:flex;flex-direction:column;gap:5px;max-height:240px;overflow-y:auto;">${state.dirUsers.map(u => `<label class="chk-pill"><input type="checkbox" checked ${readOnlyMode ? 'disabled' : ''} /><span><strong>${esc(u.name)}</strong> · ${esc(u.unit)}</span></label>`).join('')}</div>`,
+            bodyHtml: `<div style="display:flex;flex-direction:column;gap:5px;max-height:240px;overflow-y:auto;">${state.dirUsers.map(u => `<label class="chk-pill"><input type="checkbox" class="gm-member-chk" value="${esc(u.id)}" ${g.memberIds.includes(u.id) ? 'checked' : ''} ${readOnlyMode ? 'disabled' : ''} /><span><strong>${esc(u.name)}</strong> · ${esc(u.unit)}</span></label>`).join('')}</div>`,
             footHtml: readOnlyMode ? '<button type="button" class="btn-std" data-close-modal="modal-generic">Close</button>' : '<button type="button" class="btn-std" data-close-modal="modal-generic">Cancel</button><button type="button" class="btn-custom-alert" id="btn-gm-save">Save Members</button>'
           });
           const sv = document.getElementById('btn-gm-save');
-          if (sv) sv.addEventListener('click', () => { closeModal('modal-generic'); showToast(`Updated members for "${g.name}".`, 'ok'); });
+          if (sv) sv.addEventListener('click', () => {
+            const selectedIds = [...document.querySelectorAll('#modal-generic .gm-member-chk:checked')].map(cb => cb.value);
+            g.memberIds = selectedIds;
+            g.members = g.extraRosterCount + selectedIds.length;
+            if (!getRoleObj().readOnly) {
+              addZuluLog('Base Status', `Updated membership for group "${g.name}" (${selectedIds.length} roster selections; ${g.members.toLocaleString()} total members).`);
+            }
+            persistOperationalState();
+            closeModal('modal-generic');
+            VIEW_RENDERERS['directory']();
+            showToast(`Saved members for "${g.name}" (${g.members.toLocaleString()} total).`, 'ok');
+          });
         };
         el.querySelectorAll('[data-grp-view]').forEach(b => b.addEventListener('click', () => { const g = state.dirGroups.find(x => x.id === b.getAttribute('data-grp-view')); if (g) openGrpMembersModal(g, true); }));
         el.querySelectorAll('[data-grp-mgr]').forEach(b => b.addEventListener('click', () => { const g = state.dirGroups.find(x => x.id === b.getAttribute('data-grp-mgr')); if (g) openGrpMembersModal(g, false); }));
@@ -12868,7 +13318,7 @@
               </div>
               <div style="display:flex;gap:6px;align-items:center;">
                 <span class="pill pill-cobalt">${Object.keys(state.legalHolds || {}).length} Active Legal Hold(s)</span>
-                <button type="button" class="btn-custom-alert" id="btn-save-rds-policy" ${getRoleObj().readOnly || getRoleObj().key === 'ucc' ? 'disabled' : ''}>Save AF RDS Policy</button>
+                <button type="button" class="btn-custom-alert" id="btn-save-rds-policy" ${getRoleObj().readOnly || getRoleObj().key === 'ucc' ? 'disabled title="Restricted to Command Post Chief or Super User"' : ''}>Save AF RDS Policy</button>
               </div>
             </div>
             <div class="fields-grid">
@@ -12914,8 +13364,8 @@
                         <td>${hold ? `<span class="rds-hold-badge">🔒 LEGAL HOLD (${esc(hold.caseRef)})</span>` : '<span class="pill pill-ok">Standard Disposition</span>'}</td>
                         <td>
                           <div style="display:flex;gap:4px;flex-wrap:wrap;">
-                            <button type="button" class="rail-mini-btn" data-toggle-hold="${esc(a.id)}" ${ro ? 'disabled' : ''}>${hold ? 'Release Hold' : 'Place Legal Hold'}</button>
-                            <button type="button" class="rail-mini-btn" data-attempt-purge="${esc(a.id)}" ${ro ? 'disabled' : ''}>Purge Record</button>
+                            <button type="button" class="rail-mini-btn" data-toggle-hold="${esc(a.id)}" ${ro ? 'disabled title="Restricted to Command Post Chief or Super User"' : ''}>${hold ? 'Release Hold' : 'Place Legal Hold'}</button>
+                            <button type="button" class="rail-mini-btn" data-attempt-purge="${esc(a.id)}" ${ro ? 'disabled title="Restricted to Command Post Chief or Super User"' : ''}>Purge Record</button>
                           </div>
                         </td>
                       </tr>
@@ -12926,9 +13376,9 @@
             </div>
           </div>
         `;
-        document.getElementById('set-tpi-default').addEventListener('change', e => { state.tpiDefault = e.target.checked; showToast(`TPI default set to ${state.tpiDefault ? 'ON' : 'OFF'}.`, ''); });
-        document.getElementById('set-asvs').addEventListener('change', e => { S.asvsL2 = e.target.checked; });
-        el.querySelectorAll('[data-fsw]').forEach(i => i.addEventListener('change', () => { S.featureSwitches[i.getAttribute('data-fsw')] = i.checked; }));
+        document.getElementById('set-tpi-default').addEventListener('change', e => { state.tpiDefault = e.target.checked; persistOperationalState(); showToast(`TPI default set to ${state.tpiDefault ? 'ON' : 'OFF'}.`, ''); });
+        document.getElementById('set-asvs').addEventListener('change', e => { S.asvsL2 = e.target.checked; persistOperationalState(); });
+        el.querySelectorAll('[data-fsw]').forEach(i => i.addEventListener('change', () => { S.featureSwitches[i.getAttribute('data-fsw')] = i.checked; persistOperationalState(); }));
         ['set-exp-days', 'set-exp-hrs', 'set-exp-mins', 'set-max-chars', 'set-hist-keep'].forEach(id => {
           document.getElementById(id).addEventListener('input', e => {
             if (id === 'set-exp-days') S.expDays = Number(e.target.value);
@@ -12936,16 +13386,25 @@
             if (id === 'set-exp-mins') S.expMins = Number(e.target.value);
             if (id === 'set-max-chars') S.maxChars = Number(e.target.value);
             if (id === 'set-hist-keep') S.histKeep = Number(e.target.value);
+            persistOperationalState();
             VIEW_RENDERERS['admin-settings']();
           });
         });
-        document.getElementById('set-gis-save').addEventListener('click', () => { S.gisApiKey = document.getElementById('set-gis-key').value.trim(); VIEW_RENDERERS['admin-settings'](); showToast('Saved Google Maps/Earth key locally.', 'ok'); });
-        document.getElementById('set-gis-clear').addEventListener('click', () => { S.gisApiKey = ''; VIEW_RENDERERS['admin-settings'](); showToast('Cleared API key — keyless offline fallback active.', ''); });
+        document.getElementById('set-gis-save').addEventListener('click', () => { S.gisApiKey = document.getElementById('set-gis-key').value.trim(); persistOperationalState(); VIEW_RENDERERS['admin-settings'](); showToast('Saved Google Maps/Earth key locally.', 'ok'); });
+        document.getElementById('set-gis-clear').addEventListener('click', () => { S.gisApiKey = ''; persistOperationalState(); VIEW_RENDERERS['admin-settings'](); showToast('Cleared API key — keyless offline fallback active.', ''); });
         document.getElementById('set-reset-seed').addEventListener('click', openResetDemoModal);
         document.getElementById('set-sim-storage').addEventListener('click', () => { state.storageFailed = !state.storageFailed; renderAll(); showToast(state.storageFailed ? 'Simulated storage failure banner.' : 'All changes saved.', state.storageFailed ? 'crit' : 'ok'); });
         document.getElementById('set-save').addEventListener('click', () => {
           S.tz = document.getElementById('set-tz').value;
-          addZuluLog('Controller Entry', `Saved system settings (TPI Default: ${state.tpiDefault ? 'ON' : 'OFF'}, ASVS L2: ${S.asvsL2 ? 'ON' : 'OFF'}).`);
+          const inact = Number(document.getElementById('set-inact').value);
+          const abs = Number(document.getElementById('set-abs').value);
+          if (inact > 0) S.inactivityMin = inact;
+          if (abs > 0) S.absLifetimeHr = abs;
+          if (!getRoleObj().readOnly) {
+            addZuluLog('Controller Entry', `Saved system settings (TPI Default: ${state.tpiDefault ? 'ON' : 'OFF'}, ASVS L2: ${S.asvsL2 ? 'ON' : 'OFF'}, TZ: ${S.tz}).`);
+          }
+          persistOperationalState();
+          VIEW_RENDERERS['admin-settings']();
           showToast('System settings saved.', 'ok');
         });
         document.getElementById('set-rotate-key').addEventListener('click', () => {
@@ -13263,10 +13722,15 @@
       VIEW_RENDERERS['admin-monitoring'] = function () {
         const el = document.getElementById('view-admin-monitoring');
         const logsFiltered = state.monLogs.filter(l => state.monLogLevel === 'all' || l.lvl === state.monLogLevel);
+        const md = state.monDiagnostics || {};
+        const diagBadge = (key, elId) => md[key]
+          ? `<span class="pill pill-ok" id="${elId}">✓ ${esc(md[key].status)} (${esc(md[key].atZulu)})</span>`
+          : `<span class="pill" id="${elId}">Not yet run</span>`;
         el.innerHTML = `
           <div class="page-header">
             <div class="page-title-block"><h1 class="page-title">System Monitoring &amp; DDIL Survivability</h1><span class="page-sub">Survivability &amp; COOP · CAP &amp; Sensor Feeds · Giant Voice &amp; Signage · Mobile Companion Relay</span></div>
             <div class="page-actions">
+              ${md.ingest ? `<span class="pill pill-ok" id="mon-hdr-ingest-status">Ingest: ${esc(md.ingest.status)} (${esc(md.ingest.atZulu)})</span>` : ''}
               <button type="button" class="btn-std" id="mon-selftest">Run Self-Test</button>
               <button type="button" class="btn-std" id="mon-test-ingest">Test Ingest</button>
               <button type="button" class="btn-correction" id="mon-failover">Test Failover (DDIL)</button>
@@ -13290,11 +13754,11 @@
                 <table class="data-tbl">
                   <thead><tr><th>Subsystem</th><th>Pathway</th><th>Health</th><th>Last Check</th><th>Action</th></tr></thead>
                   <tbody>
-                    <tr><td><strong>Local DDIL Survivability Node</strong></td><td>Base LAN</td><td><span class="pill pill-ok">● Operational (Active)</span></td><td class="tabular">1335Z</td><td><button type="button" class="rail-mini-btn" id="mon-ping-ddil">Verify Heartbeat</button></td></tr>
+                    <tr><td><strong>Local DDIL Survivability Node</strong></td><td>Base LAN</td><td><span class="pill pill-ok" id="mon-status-ddil">● ${md.ddil ? esc(md.ddil.status) : 'Operational (Active)'}</span></td><td class="tabular">${esc(md.ddil ? md.ddil.atZulu : '1335Z')}</td><td><button type="button" class="rail-mini-btn" id="mon-ping-ddil">Verify Heartbeat</button></td></tr>
                     <tr><td><strong>Cloud Relay &amp; Mobile Push</strong></td><td>External WAN</td><td><span class="pill ${state.ddilDegraded ? 'pill-warn' : 'pill-ok'}">${state.ddilDegraded ? '◆ WAN Severed (Failover)' : '● Connected (18 ms)'}</span></td><td class="tabular">1335Z</td><td><button type="button" class="rail-mini-btn" id="mon-toggle-wan">${state.ddilDegraded ? 'Reconnect WAN' : 'Simulate WAN Cut'}</button></td></tr>
                     <tr><td><strong>Giant Voice HPSA Array (12 Zones)</strong></td><td>Base LAN</td><td><span class="pill ${state.simulatedFault ? 'pill-crit' : 'pill-ok'}">${state.simulatedFault ? '▲ 11/12 (Pole 9 Fault)' : '● 12/12 Nominal'}</span>${state.compensatedFaults && state.compensatedFaults['gv-pole9'] ? ` <span class="pill pill-ok">✓ Compensated ${esc(state.compensatedFaults['gv-pole9'].atZulu)}</span>` : ''}</td><td class="tabular">1334Z</td><td><div style="display:flex;gap:4px;flex-wrap:wrap;">${state.simulatedFault && !getRoleObj().readOnly ? '<button type="button" class="btn-compensate" style="padding:2px 7px;font-size:11px;" data-compensate-fault="gv-pole9">Compensate Sector</button>' : ''}<button type="button" class="rail-mini-btn" id="mon-toggle-pole">${state.simulatedFault ? 'Clear Fault' : 'Simulate Pole Fault'}</button></div></td></tr>
                     <tr><td><strong>Two-Way SMS Gateway (Carrier STOP Opt-Outs)</strong></td><td>External WAN</td><td><span class="pill pill-warn">◆ 14 Recipients Opted Out (STOP)</span>${state.compensatedFaults && state.compensatedFaults['sms-stop'] ? ` <span class="pill pill-ok">✓ Compensated ${esc(state.compensatedFaults['sms-stop'].atZulu)}</span>` : ''}</td><td class="tabular">1315Z</td><td>${!getRoleObj().readOnly ? '<button type="button" class="btn-compensate" style="padding:2px 7px;font-size:11px;" data-compensate-fault="sms-stop">Resend Over Healthy Channels</button>' : '<span style="font-size:11px;color:var(--ink-muted);">Read-Only</span>'}</td></tr>
-                    <tr><td><strong>IPAWS-OPEN / NWS CAP v1.2 Ingest</strong></td><td>External WAN</td><td><span class="pill pill-ok">● Polling (30s)</span></td><td class="tabular">1335Z</td><td><button type="button" class="rail-mini-btn" id="mon-test-cap">Test Ingest</button></td></tr>
+                    <tr><td><strong>IPAWS-OPEN / NWS CAP v1.2 Ingest</strong></td><td>External WAN</td><td><span class="pill pill-ok" id="mon-status-cap">● ${md.cap ? esc(md.cap.status) : 'Polling (30s)'}</span></td><td class="tabular">${esc(md.cap ? md.cap.atZulu : '1335Z')}</td><td><button type="button" class="rail-mini-btn" id="mon-test-cap">Test Ingest</button></td></tr>
                   </tbody>
                 </table>
               </div>
@@ -13308,7 +13772,7 @@
                 <div class="field-item"><label>Trap Host / Port</label><input class="field-input tabular" value="10.82.40.15:162 (82 CS NOC)" /></div>
                 <div class="field-item"><label>Heartbeat Interval (sec)</label><input class="field-input tabular" value="60" /></div>
               </div>
-              <div style="display:flex;gap:6px;"><button type="button" class="btn-std" id="mon-dl-mib">Download MIB</button><button type="button" class="btn-custom-alert" id="mon-send-trap">Send Test Trap</button></div>
+              <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;"><button type="button" class="btn-std" id="mon-dl-mib">Download MIB</button><button type="button" class="btn-custom-alert" id="mon-send-trap">Send Test Trap</button>${diagBadge('snmp', 'mon-status-snmp')}</div>
             ` : ''}
 
             ${state.monTab === 'otel' ? `
@@ -13322,7 +13786,7 @@
                 <label class="chk-pill"><input type="checkbox" checked /><span>Export Traces &amp; Metrics</span></label>
                 <label class="chk-pill"><input type="checkbox" checked /><span>Prometheus Exporter (:9464)</span></label>
               </div>
-              <div style="display:flex;gap:6px;"><button type="button" class="btn-custom-alert" id="mon-test-otlp">Test OTLP</button><button type="button" class="btn-std" id="mon-test-prom">Test Prometheus</button></div>
+              <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;"><button type="button" class="btn-custom-alert" id="mon-test-otlp">Test OTLP</button>${diagBadge('otlp', 'mon-status-otlp')}<button type="button" class="btn-std" id="mon-test-prom">Test Prometheus</button>${diagBadge('prom', 'mon-status-prom')}</div>
             ` : ''}
 
             ${state.monTab === 'syslog' ? `
@@ -13332,7 +13796,7 @@
                 <div class="field-item"><label>App Name / Min Level</label><input class="field-input" value="ping-alert-console · INFO" /></div>
                 <div class="field-item"><label>Auth Method &amp; Pinned Thumbprints</label><input class="field-input tabular" value="mTLS · SHA256:9F:4A:...:C1" /></div>
               </div>
-              <div><button type="button" class="btn-custom-alert" id="mon-send-syslog">Send Test Syslog</button></div>
+              <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;"><button type="button" class="btn-custom-alert" id="mon-send-syslog">Send Test Syslog</button>${diagBadge('syslog', 'mon-status-syslog')}</div>
             ` : ''}
 
             ${state.monTab === 'logs' ? `
@@ -13355,25 +13819,36 @@
           </div>
         `;
 
+        const runMonDiag = (key, src, msg, statusText, toastText) => {
+          const clocks = getNowClocks();
+          state.monLogs.unshift({ ts: clocks.zulu, lvl: 'INFO', src, msg });
+          if (!state.monDiagnostics || typeof state.monDiagnostics !== 'object') state.monDiagnostics = {};
+          state.monDiagnostics[key] = { status: statusText, atZulu: clocks.zulu, atCst: clocks.cstFull };
+          persistOperationalState();
+          VIEW_RENDERERS['admin-monitoring']();
+          showToast(toastText, 'ok');
+        };
+
         el.querySelectorAll('[data-mon-tab]').forEach(b => b.addEventListener('click', () => { state.monTab = b.getAttribute('data-mon-tab'); VIEW_RENDERERS['admin-monitoring'](); }));
         document.getElementById('mon-cycle-relay').addEventListener('click', () => {
           const seq = ['OK', 'Degraded', 'Not receiving responses'];
           state.relayHealth = seq[(seq.indexOf(state.relayHealth) + 1) % seq.length];
+          persistOperationalState();
           renderAll(); showToast(`Mobile Companion Relay: ${state.relayHealth}`, state.relayHealth === 'OK' ? 'ok' : 'warn');
         });
-        document.getElementById('mon-selftest').addEventListener('click', () => { state.monLogs.unshift({ ts: getNowClocks().zulu, lvl: 'INFO', src: 'Self-Test', msg: 'Full subsystem self-test PASSED.' }); showToast('Subsystem self-test PASSED.', 'ok'); VIEW_RENDERERS['admin-monitoring'](); });
-        document.getElementById('mon-test-ingest').addEventListener('click', () => showToast('CAP v1.2 XML ingest verified.', 'ok'));
+        document.getElementById('mon-selftest').addEventListener('click', () => runMonDiag('selftest', 'Self-Test', 'Full subsystem self-test PASSED (LAN + WAN + DDIL + Endpoints).', 'Self-Test PASSED', 'Subsystem self-test PASSED.'));
+        document.getElementById('mon-test-ingest').addEventListener('click', () => runMonDiag('ingest', 'CAP-Ingest', 'CAP v1.2 XML ingest probe verified against IPAWS-OPEN / NWS OUN schema.', 'Ingest Verified', 'CAP v1.2 XML ingest verified.'));
         document.getElementById('mon-failover').addEventListener('click', openFailoverModal);
         const tw = document.getElementById('mon-toggle-wan'); if (tw) tw.addEventListener('click', openFailoverModal);
-        const tp = document.getElementById('mon-toggle-pole'); if (tp) tp.addEventListener('click', () => { state.simulatedFault = !state.simulatedFault; if (!state.simulatedFault) delete state.compensatedFaults['gv-pole9']; renderAll(); showToast(state.simulatedFault ? 'Simulated Giant Voice Pole 9 fault (promoted to Tier 1).' : 'Pole 9 fault cleared.', state.simulatedFault ? 'warn' : 'ok'); });
+        const tp = document.getElementById('mon-toggle-pole'); if (tp) tp.addEventListener('click', () => { state.simulatedFault = !state.simulatedFault; if (!state.simulatedFault) delete state.compensatedFaults['gv-pole9']; persistOperationalState(); renderAll(); showToast(state.simulatedFault ? 'Simulated Giant Voice Pole 9 fault (promoted to Tier 1).' : 'Pole 9 fault cleared.', state.simulatedFault ? 'warn' : 'ok'); });
         el.querySelectorAll('[data-compensate-fault]').forEach(b => b.addEventListener('click', () => openCompensatingResendModal(b.getAttribute('data-compensate-fault'))));
-        const tc = document.getElementById('mon-test-cap'); if (tc) tc.addEventListener('click', () => showToast('CAP v1.2 XML parser verified.', 'ok'));
-        const pd = document.getElementById('mon-ping-ddil'); if (pd) pd.addEventListener('click', () => showToast('Local DDIL Node heartbeat: 2 ms RTT.', 'ok'));
+        const tc = document.getElementById('mon-test-cap'); if (tc) tc.addEventListener('click', () => runMonDiag('cap', 'CAP-Parser', 'CAP v1.2 XML parser & polygon signature check PASSED.', 'CAP Verified', 'CAP v1.2 XML parser verified.'));
+        const pd = document.getElementById('mon-ping-ddil'); if (pd) pd.addEventListener('click', () => runMonDiag('ddil', 'DDIL-Node', 'Local DDIL Survivability Node heartbeat verified: 2 ms RTT.', 'Heartbeat OK (2 ms)', 'Local DDIL Node heartbeat: 2 ms RTT.'));
         const dm = document.getElementById('mon-dl-mib'); if (dm) dm.addEventListener('click', () => { triggerDownloadFile('PING-ALERT-82TRW-MIB.txt', 'PING-ALERT-MIB DEFINITIONS ::= BEGIN\n-- Sheppard AFB 82 TRW EMNS MIB\nEND\n'); showToast('Downloaded SNMP MIB file.', 'ok'); });
-        const st = document.getElementById('mon-send-trap'); if (st) st.addEventListener('click', () => { state.monLogs.unshift({ ts: getNowClocks().zulu, lvl: 'INFO', src: 'SNMPv3', msg: 'Test trap transmitted to 82 CS NOC.' }); showToast('Sent SNMPv3 test trap.', 'ok'); });
-        const ot = document.getElementById('mon-test-otlp'); if (ot) ot.addEventListener('click', () => showToast('OTLP test export succeeded.', 'ok'));
-        const pr = document.getElementById('mon-test-prom'); if (pr) pr.addEventListener('click', () => showToast('Prometheus :9464 scrape verified (200 OK).', 'ok'));
-        const sl = document.getElementById('mon-send-syslog'); if (sl) sl.addEventListener('click', () => showToast('Sent test Syslog event (RFC 5424).', 'ok'));
+        const st = document.getElementById('mon-send-trap'); if (st) st.addEventListener('click', () => runMonDiag('snmp', 'SNMPv3', 'Test SNMPv3 trap transmitted to 10.82.40.15:162 (82 CS NOC).', 'Trap Sent OK', 'Sent SNMPv3 test trap.'));
+        const ot = document.getElementById('mon-test-otlp'); if (ot) ot.addEventListener('click', () => runMonDiag('otlp', 'OTLP/gRPC', 'OTLP/gRPC TLS 1.3 trace/metric batch exported to otel.sheppard.af.mil:4317.', 'OTLP Export OK', 'OTLP test export succeeded.'));
+        const pr = document.getElementById('mon-test-prom'); if (pr) pr.addEventListener('click', () => runMonDiag('prom', 'Prometheus', 'Prometheus :9464 /metrics scrape verified (HTTP 200 OK).', 'Scrape 200 OK', 'Prometheus :9464 scrape verified (200 OK).'));
+        const sl = document.getElementById('mon-send-syslog'); if (sl) sl.addEventListener('click', () => runMonDiag('syslog', 'Syslog-TLS', 'RFC 5424 mTLS test Syslog event delivered to siem-82cs.sheppard.af.mil:6514.', 'Syslog Sent OK', 'Sent test Syslog event (RFC 5424).'));
         el.querySelectorAll('[data-ml-lvl]').forEach(b => b.addEventListener('click', () => { state.monLogLevel = b.getAttribute('data-ml-lvl'); VIEW_RENDERERS['admin-monitoring'](); }));
         const lr = document.getElementById('mon-log-refresh'); if (lr) lr.addEventListener('click', () => { VIEW_RENDERERS['admin-monitoring'](); showToast('Refreshed event logs.', ''); });
         const lc = document.getElementById('mon-log-cols'); if (lc) lc.addEventListener('click', () => { state.monShowMetaCol = !state.monShowMetaCol; VIEW_RENDERERS['admin-monitoring'](); });
@@ -13388,6 +13863,7 @@
           <div class="page-header">
             <div class="page-title-block"><h1 class="page-title">API Server &amp; Global Phone / SMS Settings</h1><span class="page-sub">Multi-carrier routing incl. NATO ENJJPT · Credit utilization counts (no pricing)</span></div>
             <div class="page-actions">
+              ${state.apiSavedAt ? `<span class="pill pill-ok" id="api-saved-badge">Saved ${esc(state.apiSavedAt)}</span>` : ''}
               <button type="button" class="btn-std" id="api-reset">Reset</button>
               <button type="button" class="btn-custom-alert" id="api-save">Save</button>
             </div>
@@ -13431,8 +13907,29 @@
         `;
         el.querySelectorAll('[data-api-allow]').forEach(i => i.addEventListener('change', () => { state.apiCountries[Number(i.getAttribute('data-api-allow'))].allow = i.checked; }));
         el.querySelectorAll('[data-api-pref]').forEach(i => i.addEventListener('change', () => { const k = Number(i.getAttribute('data-api-pref')); state.apiCountries.forEach((c, idx) => { c.pref = idx === k; }); }));
-        document.getElementById('api-reset').addEventListener('click', () => { VIEW_RENDERERS['admin-apiserver'](); showToast('Reset country routing to saved baseline.', ''); });
-        document.getElementById('api-save').addEventListener('click', () => showToast('Saved Global Phone/SMS routing configuration.', 'ok'));
+        document.getElementById('api-reset').addEventListener('click', () => {
+          const baseline = state.apiSavedCountries || (INITIAL_SEED_SNAPSHOT && INITIAL_SEED_SNAPSHOT.apiCountries);
+          if (Array.isArray(baseline)) {
+            state.apiCountries = JSON.parse(JSON.stringify(baseline));
+          }
+          persistOperationalState();
+          VIEW_RENDERERS['admin-apiserver']();
+          showToast('Restored Global Phone/SMS routing to saved baseline.', '');
+        });
+        document.getElementById('api-save').addEventListener('click', () => {
+          const clocks = getNowClocks();
+          state.apiSavedCountries = JSON.parse(JSON.stringify(state.apiCountries));
+          state.apiSavedAt = clocks.zulu;
+          const prefCountry = (state.apiCountries.find(c => c.pref) || {}).country || 'United States';
+          const enabledCount = state.apiCountries.filter(c => c.allow).length;
+          if (!getRoleObj().readOnly) {
+            addZuluLog('Base Status', `Saved Global Phone/SMS routing (${enabledCount} countries enabled; preferred: ${prefCountry}).`);
+          }
+          addPermAudit('API Server Routing Saved', `Saved country routing (${enabledCount} allowed, preferred: ${prefCountry}).`);
+          persistOperationalState();
+          VIEW_RENDERERS['admin-apiserver']();
+          showToast('Saved Global Phone/SMS routing configuration.', 'ok');
+        });
       };
 
       /* --- 18. ADMIN · APPEARANCE (Logo Upload PNG/SVG + Colors + Footer URL + ISA-101 Lock) --- */
@@ -13480,16 +13977,34 @@
         `;
         document.getElementById('app-logo-file').addEventListener('change', e => {
           const f = e.target.files && e.target.files[0]; if (!f) return;
-          const rd = new FileReader(); rd.onload = () => { S.logoDataUrl = String(rd.result || ''); VIEW_RENDERERS['admin-appearance'](); showToast('Uploaded installation logo preview.', 'ok'); };
+          const rd = new FileReader(); rd.onload = () => { S.logoDataUrl = String(rd.result || ''); persistOperationalState(); VIEW_RENDERERS['admin-appearance'](); showToast('Uploaded installation logo preview.', 'ok'); };
           rd.readAsDataURL(f);
         });
-        document.getElementById('app-th-light').addEventListener('click', () => { setTheme('light'); VIEW_RENDERERS['admin-appearance'](); });
-        document.getElementById('app-th-dark').addEventListener('click', () => { setTheme('dark'); VIEW_RENDERERS['admin-appearance'](); });
-        document.getElementById('app-restore').addEventListener('click', () => { S.siteName = 'Ping Alert — Sheppard AFB (82 TRW)'; S.logoDataUrl = ''; S.themePrimary = '#00308F'; VIEW_RENDERERS['admin-appearance'](); showToast('Restored default Sheppard AFB branding.', ''); });
+        document.getElementById('app-th-light').addEventListener('click', () => { setTheme('light'); persistOperationalState(); VIEW_RENDERERS['admin-appearance'](); });
+        document.getElementById('app-th-dark').addEventListener('click', () => { setTheme('dark'); persistOperationalState(); VIEW_RENDERERS['admin-appearance'](); });
+        document.getElementById('app-restore').addEventListener('click', () => {
+          S.siteName = 'Ping Alert — Sheppard AFB (82 TRW)';
+          S.logoDataUrl = '';
+          S.themePrimary = '#00308F';
+          S.menuTextColor = '#2B3E59';
+          S.actionBtnColor = '#00308F';
+          S.btnTextColor = '#FFFFFF';
+          S.footerLabel = '82 TRW Command Post · Official EMNS';
+          S.footerUrl = 'https://sheppard.af.mil/command-post';
+          persistOperationalState();
+          VIEW_RENDERERS['admin-appearance']();
+          showToast('Restored default Sheppard AFB branding.', '');
+        });
         document.getElementById('app-save').addEventListener('click', () => {
           S.siteName = document.getElementById('app-sname').value.trim() || S.siteName;
           S.footerLabel = document.getElementById('app-foot').value.trim() || S.footerLabel;
           S.footerUrl = document.getElementById('app-furl').value.trim() || S.footerUrl;
+          S.themePrimary = document.getElementById('app-c-main').value || S.themePrimary;
+          S.menuTextColor = document.getElementById('app-c-menu').value || S.menuTextColor;
+          S.actionBtnColor = document.getElementById('app-c-act').value || S.actionBtnColor;
+          S.btnTextColor = document.getElementById('app-c-btntxt').value || S.btnTextColor;
+          persistOperationalState();
+          VIEW_RENDERERS['admin-appearance']();
           showToast('Appearance & branding saved.', 'ok');
         });
       };
@@ -13501,7 +14016,7 @@
         el.innerHTML = `
           <div class="page-header">
             <div class="page-title-block"><h1 class="page-title">Installation &amp; Survivability Topology</h1><span class="page-sub">Server Topology · Cloud File Storage · Redis Backplane (TLS 1.3) · Cloud + Local Survivability Node Sync</span></div>
-            <div class="page-actions"><button type="button" class="btn-custom-alert" id="inst-save">Save Configuration</button></div>
+            <div class="page-actions">${state.instSavedAt ? `<span class="pill pill-ok" id="inst-saved-badge">Saved ${esc(state.instSavedAt)} (${esc(S.topology)})</span>` : ''}<button type="button" class="btn-custom-alert" id="inst-save">Save Configuration</button></div>
           </div>
           <div class="card">
             <div class="grid-3">
@@ -13514,47 +14029,84 @@
               `).join('')}
             </div>
             <div class="fields-grid">
-              <div class="field-item"><label>Cloud File Storage · Virtual Directory</label><input class="field-input tabular" value="${esc(S.virtDir)}" /></div>
-              <div class="field-item"><label>Cloud File Storage · UNC Path</label><input class="field-input tabular" value="${esc(S.uncPath)}" /></div>
-              <div class="field-item"><label>Redis Backplane Host / Port</label><input class="field-input tabular" value="${esc(S.redisHost)}:${S.redisPort}" /></div>
+              <div class="field-item"><label for="inst-virtdir">Cloud File Storage · Virtual Directory</label><input id="inst-virtdir" class="field-input tabular" value="${esc(S.virtDir)}" /></div>
+              <div class="field-item"><label for="inst-unc">Cloud File Storage · UNC Path</label><input id="inst-unc" class="field-input tabular" value="${esc(S.uncPath)}" /></div>
+              <div class="field-item"><label for="inst-redis">Redis Backplane Host / Port</label><input id="inst-redis" class="field-input tabular" value="${esc(S.redisHost)}:${S.redisPort}" /></div>
               <div class="field-item"><label>Redis Access Key &amp; TLS 1.3</label><div style="display:flex;gap:6px;align-items:center;"><input class="field-input" type="password" value="••••••••••••" style="flex:1;" /><label class="chk-pill"><input type="checkbox" ${S.redisTls ? 'checked' : ''} id="inst-tls" /><span>TLS 1.3</span></label></div></div>
-              <div class="field-item"><label>Cloud + Local Survivability Sync Endpoint</label><input class="field-input tabular" value="${esc(S.syncEndpoint)}" /></div>
-              <div class="field-item"><label>Delta Sync Interval &amp; Idempotent Correlation ID</label><input class="field-input tabular" value="${S.syncIntervalSec}s · UUIDv7 Idempotent" /></div>
+              <div class="field-item"><label for="inst-sync-ep">Cloud + Local Survivability Sync Endpoint</label><input id="inst-sync-ep" class="field-input tabular" value="${esc(S.syncEndpoint)}" /></div>
+              <div class="field-item"><label for="inst-sync-int">Delta Sync Interval (sec) · UUIDv7 Idempotent</label><input id="inst-sync-int" class="field-input tabular" type="number" min="5" max="300" value="${S.syncIntervalSec}" /></div>
             </div>
           </div>
         `;
-        el.querySelectorAll('[data-topo]').forEach(b => b.addEventListener('click', () => { S.topology = b.getAttribute('data-topo'); VIEW_RENDERERS['admin-installation'](); }));
-        document.getElementById('inst-tls').addEventListener('change', e => { S.redisTls = e.target.checked; });
-        document.getElementById('inst-save').addEventListener('click', () => showToast(`Saved installation configuration (${S.topology}).`, 'ok'));
+        el.querySelectorAll('[data-topo]').forEach(b => b.addEventListener('click', () => { S.topology = b.getAttribute('data-topo'); persistOperationalState(); VIEW_RENDERERS['admin-installation'](); }));
+        document.getElementById('inst-tls').addEventListener('change', e => { S.redisTls = e.target.checked; persistOperationalState(); });
+        document.getElementById('inst-save').addEventListener('click', () => {
+          S.virtDir = document.getElementById('inst-virtdir').value.trim() || S.virtDir;
+          S.uncPath = document.getElementById('inst-unc').value.trim() || S.uncPath;
+          const redisVal = document.getElementById('inst-redis').value.trim();
+          if (redisVal.includes(':')) {
+            const parts = redisVal.split(':');
+            S.redisHost = parts[0].trim() || S.redisHost;
+            const pNum = Number(parts[1]);
+            if (pNum > 0) S.redisPort = pNum;
+          } else if (redisVal) {
+            S.redisHost = redisVal;
+          }
+          S.syncEndpoint = document.getElementById('inst-sync-ep').value.trim() || S.syncEndpoint;
+          const intNum = Number(document.getElementById('inst-sync-int').value);
+          if (intNum > 0) S.syncIntervalSec = intNum;
+          state.instSavedAt = getNowClocks().zulu;
+          if (!getRoleObj().readOnly) {
+            addZuluLog('Base Status', `Saved installation topology (${S.topology}; Redis TLS 1.3: ${S.redisTls ? 'ON' : 'OFF'}; Sync: ${S.syncIntervalSec}s).`);
+          }
+          persistOperationalState();
+          VIEW_RENDERERS['admin-installation']();
+          showToast(`Saved installation configuration (${S.topology}).`, 'ok');
+        });
       };
 
-      /* --- 20. ADMIN · CONFIRMATION MESSAGES (Include / Exclude Recipients Picker) --- */
+      /* --- 20. ADMIN · CONFIRMATION MESSAGES (Recipients Who Receive Confirmation Receipts) --- */
       VIEW_RENDERERS['admin-confirmations'] = function () {
         const el = document.getElementById('view-admin-confirmations');
         const S = state.settings;
         const allExecs = ['Col R. Holloway (82 TRW/CC)', 'MSgt R. Alvarez (CP Chief)', '82 TRW Command Post Watch', '80 FTW/CC', 'Wing Public Affairs', 'IG / Auditor Read-Only Pool'];
+        const initialCount = allExecs.filter(ex => S.confRecipients.includes(ex)).length;
         el.innerHTML = `
           <div class="page-header">
-            <div class="page-title-block"><h1 class="page-title">Confirmation Messages</h1><span class="page-sub">Post-dispatch executive receipts with Include / Exclude Recipients picker</span></div>
-            <div class="page-actions"><button type="button" class="btn-custom-alert" id="conf-save">Save Confirmation</button></div>
+            <div class="page-title-block"><h1 class="page-title">Confirmation Messages</h1><span class="page-sub">Post-dispatch executive receipts sent automatically after a Live Ops alert</span></div>
+            <div class="page-actions">${state.confSavedAt ? `<span class="pill pill-ok" id="conf-saved-badge">Saved ${esc(state.confSavedAt)}</span>` : ''}<button type="button" class="btn-custom-alert" id="conf-save">Save Confirmation</button></div>
           </div>
           <div class="card">
             <label class="chk-pill" style="width:fit-content;"><input type="checkbox" id="conf-en" ${S.confEnabled ? 'checked' : ''} /><span>Send Confirmation after Live Ops dispatch</span></label>
             <div class="field-item"><label for="conf-t">Confirmation Title</label><input id="conf-t" class="field-input" value="${esc(S.confTitle)}" /></div>
             <div class="field-item"><label for="conf-b">Confirmation Content</label><textarea id="conf-b" class="field-textarea">${esc(S.confBody)}</textarea></div>
             <div class="field-item">
-              <label>Include / Exclude Recipients Picker</label>
-              <div class="chk-grid">
-                ${allExecs.map(ex => `<label class="chk-pill"><input type="checkbox" data-conf-rec="${esc(ex)}" ${S.confRecipients.includes(ex) ? 'checked' : ''} /><span>${esc(ex)}</span></label>`).join('')}
+              <div class="conf-rec-label-row">
+                <label id="conf-rec-label">Recipients Who Receive Confirmation Receipts</label>
+                <span class="conf-rec-count tabular" id="conf-rec-count" aria-live="polite">${initialCount} of ${allExecs.length} selected — checked = receives receipt</span>
+              </div>
+              <div class="conf-rec-helper" id="conf-rec-helper">Check a recipient below to send them the confirmation receipt after a Live Ops dispatch (unchecked recipients do not receive the receipt).</div>
+              <div class="chk-grid conf-rec-grid" role="group" aria-labelledby="conf-rec-label" aria-describedby="conf-rec-helper">
+                ${allExecs.map(ex => `<label class="chk-pill"><input type="checkbox" data-conf-rec="${esc(ex)}" aria-label="${esc(ex)} — checked receives confirmation receipt" ${S.confRecipients.includes(ex) ? 'checked' : ''} /><span>${esc(ex)}</span></label>`).join('')}
               </div>
             </div>
           </div>
         `;
-        document.getElementById('conf-en').addEventListener('change', e => { S.confEnabled = e.target.checked; });
-        el.querySelectorAll('[data-conf-rec]').forEach(i => i.addEventListener('change', () => { S.confRecipients = [...el.querySelectorAll('[data-conf-rec]:checked')].map(x => x.getAttribute('data-conf-rec')); }));
+        document.getElementById('conf-en').addEventListener('change', e => { S.confEnabled = e.target.checked; persistOperationalState(); });
+        const countEl = document.getElementById('conf-rec-count');
+        const syncConfRecCount = () => {
+          const checked = [...el.querySelectorAll('[data-conf-rec]:checked')].map(x => x.getAttribute('data-conf-rec'));
+          S.confRecipients = checked;
+          if (countEl) countEl.textContent = `${checked.length} of ${allExecs.length} selected — checked = receives receipt`;
+          persistOperationalState();
+        };
+        el.querySelectorAll('[data-conf-rec]').forEach(i => i.addEventListener('change', syncConfRecCount));
         document.getElementById('conf-save').addEventListener('click', () => {
           S.confTitle = document.getElementById('conf-t').value;
           S.confBody = document.getElementById('conf-b').value;
+          state.confSavedAt = getNowClocks().zulu;
+          persistOperationalState();
+          VIEW_RENDERERS['admin-confirmations']();
           showToast(`Saved confirmation settings (${S.confRecipients.length} recipients).`, 'ok');
         });
       };
@@ -13612,7 +14164,7 @@
                   <div><strong>QRC Series:</strong> 100–700 Series · <strong>Templates &amp; Drafts:</strong> ${canAuthorTemplatesAndQrcs() ? 'Create / Edit / Import / Delete' : 'Use & Stage'}</div>
                 </div>
                 <div style="display:flex;gap:6px;flex-wrap:wrap;">
-                  <button type="button" class="btn-std" id="prof-dl-msi">⬇ Desktop Client MSI (v9.4)</button>
+                  <button type="button" class="btn-std" id="prof-dl-msi">⬇ Desktop Client Package Manifest (v9.4 .json)</button>
                   <button type="button" class="btn-std" id="prof-dl-mdm">⬇ Mobile App MDM Config (.mobileconfig)</button>
                 </div>
                 <div class="summary-card" style="font-size:11.5px;gap:4px;">
@@ -13638,6 +14190,7 @@
                         <strong>Code:</strong> <span class="tabular" style="font-size:14px;font-weight:800;color:var(--cobalt-ink);">${esc(P.pairCode)}</span>
                         <button type="button" class="rail-mini-btn" id="prof-copy-link">Copy Link</button>
                         <button type="button" class="rail-mini-btn" id="prof-replay-setup">Replay Setup (W-01–W-03)</button>
+                        ${P.lastCopiedLink ? `<span class="pill pill-ok" id="prof-copied-badge">Copied</span>` : ''}
                       </div>
                       <div style="font-size:11px;color:var(--ink-muted);">iOS: Share → Add to Home Screen · Android: Menu → Install App · Zero PII in QR</div>
                       <div style="display:flex;gap:4px;flex-wrap:wrap;">
@@ -13817,14 +14370,108 @@
 
         document.getElementById('prof-back-home').addEventListener('click', () => navigateTo('home'));
         document.getElementById('prof-save-contact').addEventListener('click', () => {
-          P.mobilePhone = document.getElementById('prof-mob').value;
-          P.email = document.getElementById('prof-em').value;
-          P.street = document.getElementById('prof-st').value;
+          P.mobilePhone = document.getElementById('prof-mob').value.trim();
+          P.email = document.getElementById('prof-em').value.trim();
+          P.street = document.getElementById('prof-st').value.trim();
+          const cityVal = document.getElementById('prof-city').value.trim();
+          if (cityVal) {
+            const m = cityVal.match(/^([^,]+),\s*([A-Za-z]{2})\s*(.*)$/);
+            if (m) { P.city = m[1].trim(); P.state = m[2].trim().toUpperCase(); P.zip = m[3].trim(); }
+            else { P.city = cityVal; }
+          }
+          persistOperationalState();
           showToast('Saved editable contact & off-base Home Address.', 'ok');
           VIEW_RENDERERS['profile']();
         });
-        document.getElementById('prof-dl-msi').addEventListener('click', () => showToast('Downloaded PingAlert-DesktopAgent-9.4.msi (NIPRNet signed).', 'ok'));
-        document.getElementById('prof-dl-mdm').addEventListener('click', () => showToast('Downloaded PingAlert-82TRW-MDM.mobileconfig.', 'ok'));
+        document.getElementById('prof-dl-msi').addEventListener('click', () => {
+          const clocks = getNowClocks();
+          const manifest = {
+            package: 'PingAlert-DesktopAgent',
+            version: '9.4.0.218',
+            installerFilename: 'PingAlert-DesktopAgent-9.4.msi',
+            organization: 'Sheppard AFB — 82d Training Wing (82 TRW / 80 FTW)',
+            enclave: 'NIPRNet Signed (DoD Root CA)',
+            silentInstallCommand: 'msiexec /i PingAlert-DesktopAgent-9.4.msi /qn SERVER=https://pingalert.sheppard.af.mil ENCLAVE=82TRW',
+            requirements: { os: 'Windows 11 Enterprise 23H2+', dotNet: '8.0 LTS', port: 443 },
+            generatedZulu: clocks.zuluFull,
+            generatedCst: clocks.cstFull,
+            generatedBy: `${r.name} (${r.cac})`
+          };
+          triggerDownloadFile('PingAlert-DesktopAgent-9.4-manifest.json', JSON.stringify(manifest, null, 2), 'application/json;charset=utf-8');
+          showToast('Downloaded PingAlert-DesktopAgent-9.4-manifest.json.', 'ok');
+        });
+        document.getElementById('prof-dl-mdm').addEventListener('click', () => {
+          const clocks = getNowClocks();
+          const mobileconfig = `<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>PayloadContent</key>
+  <array>
+    <dict>
+      <key>PayloadType</key>
+      <string>com.apple.webClip.managed</string>
+      <key>PayloadVersion</key>
+      <integer>1</integer>
+      <key>PayloadIdentifier</key>
+      <string>mil.af.sheppard.82trw.pingalert.webclip</string>
+      <key>PayloadUUID</key>
+      <string>82TRW-PINGALERT-WEBCLIP-0001</string>
+      <key>PayloadDisplayName</key>
+      <string>Ping Alert — Sheppard AFB (82 TRW)</string>
+      <key>Label</key>
+      <string>Ping Alert 82 TRW</string>
+      <key>URL</key>
+      <string>https://pingalert.sheppard.af.mil/mobile/?code=${esc(P.pairCode)}</string>
+      <key>IsRemovable</key>
+      <false/>
+      <key>FullScreen</key>
+      <true/>
+    </dict>
+    <dict>
+      <key>PayloadType</key>
+      <string>com.apple.notificationsettings</string>
+      <key>PayloadVersion</key>
+      <integer>1</integer>
+      <key>PayloadIdentifier</key>
+      <string>mil.af.sheppard.82trw.pingalert.notif</string>
+      <key>PayloadUUID</key>
+      <string>82TRW-PINGALERT-NOTIF-0002</string>
+      <key>PayloadDisplayName</key>
+      <string>Ping Alert Critical Alerts Policy</string>
+      <key>NotificationSettings</key>
+      <array>
+        <dict>
+          <key>BundleIdentifier</key>
+          <string>mil.af.sheppard.82trw.pingalert</string>
+          <key>CriticalAlertEnabled</key>
+          <true/>
+          <key>NotificationsEnabled</key>
+          <true/>
+        </dict>
+      </array>
+    </dict>
+  </array>
+  <key>PayloadDisplayName</key>
+  <string>Sheppard AFB 82 TRW — Ping Alert MDM Profile</string>
+  <key>PayloadIdentifier</key>
+  <string>mil.af.sheppard.82trw.pingalert.mdm</string>
+  <key>PayloadOrganization</key>
+  <string>Sheppard AFB 82d Training Wing Command Post (${esc(clocks.zuluFull)})</string>
+  <key>PayloadRemovalDisallowed</key>
+  <false/>
+  <key>PayloadType</key>
+  <string>Configuration</string>
+  <key>PayloadUUID</key>
+  <string>82TRW-PINGALERT-MDM-ROOT</string>
+  <key>PayloadVersion</key>
+  <integer>1</integer>
+</dict>
+</plist>
+`;
+          triggerDownloadFile('PingAlert-82TRW-MDM.mobileconfig', mobileconfig, 'application/x-apple-aspen-config;charset=utf-8');
+          showToast('Downloaded PingAlert-82TRW-MDM.mobileconfig.', 'ok');
+        });
         document.getElementById('prof-reset-demo').addEventListener('click', () => {
           // M-36 Destructive Confirmation (typed CONFIRM)
           openGenericModal({
@@ -13846,6 +14493,8 @@
           });
           document.getElementById('btn-regen-yes').addEventListener('click', () => {
             P.pairCode = Math.random().toString(36).substring(2, 8).toUpperCase();
+            P.lastCopiedLink = null;
+            persistOperationalState();
             closeModal('modal-generic'); VIEW_RENDERERS['profile'](); showToast(`Generated new pairing code: ${P.pairCode}`, 'ok');
           });
         });
@@ -13855,7 +14504,34 @@
           VIEW_RENDERERS['profile'](); showToast('Test push delivered to Mobile Companion simulator.', 'ok');
         });
         el.querySelectorAll('[data-prof-tab]').forEach(b => b.addEventListener('click', () => { P.profileTab = b.getAttribute('data-prof-tab'); VIEW_RENDERERS['profile'](); }));
-        const bCopyL = document.getElementById('prof-copy-link'); if (bCopyL) bCopyL.addEventListener('click', () => showToast(`Copied pairing link (?code=${P.pairCode}).`, 'ok'));
+        const bCopyL = document.getElementById('prof-copy-link');
+        if (bCopyL) bCopyL.addEventListener('click', async () => {
+          const baseOrigin = (window.location.origin && window.location.origin !== 'null') ? window.location.origin : 'https://pingalert.sheppard.af.mil';
+          const pairUrl = `${baseOrigin}${window.location.pathname || '/'}?code=${P.pairCode}`;
+          let copied = false;
+          try {
+            if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+              await navigator.clipboard.writeText(pairUrl);
+              copied = true;
+            }
+          } catch (_) {}
+          if (!copied) {
+            try {
+              const ta = document.createElement('textarea');
+              ta.value = pairUrl;
+              ta.style.position = 'fixed';
+              ta.style.opacity = '0';
+              document.body.appendChild(ta);
+              ta.select();
+              copied = document.execCommand('copy');
+              ta.remove();
+            } catch (_) {}
+          }
+          P.lastCopiedLink = pairUrl;
+          persistOperationalState();
+          VIEW_RENDERERS['profile']();
+          showToast(`Copied pairing link (${pairUrl}).`, 'ok');
+        });
         const bReplay = document.getElementById('prof-replay-setup'); if (bReplay) bReplay.addEventListener('click', () => { P.simSetupStep = 1; VIEW_RENDERERS['profile'](); });
         el.querySelectorAll('[data-sim-role]').forEach(b => b.addEventListener('click', () => { P.simRole = b.getAttribute('data-sim-role'); VIEW_RENDERERS['profile'](); }));
         el.querySelectorAll('[data-sim-mdm]').forEach(b => b.addEventListener('click', () => { P.simMdm = b.getAttribute('data-sim-mdm'); VIEW_RENDERERS['profile'](); }));
@@ -13868,30 +14544,32 @@
         const sb1 = document.getElementById('sim-step-back-1'); if (sb1) sb1.addEventListener('click', () => { P.simSetupStep = 1; VIEW_RENDERERS['profile'](); });
         const sn3 = document.getElementById('sim-step-next-3'); if (sn3) sn3.addEventListener('click', () => { P.simSetupStep = 3; VIEW_RENDERERS['profile'](); });
         const sb2 = document.getElementById('sim-step-back-2'); if (sb2) sb2.addEventListener('click', () => { P.simSetupStep = 2; VIEW_RENDERERS['profile'](); });
-        const sen = document.getElementById('sim-enable-notif'); if (sen) sen.addEventListener('click', () => { P.simSetupStep = 0; P.simPaired = true; VIEW_RENDERERS['profile'](); showToast('Mobile notifications enabled & paired.', 'ok'); });
-        const da2 = document.getElementById('sim-dismiss-a2hs'); if (da2) da2.addEventListener('click', () => { P.simA2hsDismissed = true; VIEW_RENDERERS['profile'](); });
-        const rsby = document.getElementById('sim-return-standby'); if (rsby) rsby.addEventListener('click', () => { P.simAllClearBanner = false; P.simTestPush = null; VIEW_RENDERERS['profile'](); });
+        const sen = document.getElementById('sim-enable-notif'); if (sen) sen.addEventListener('click', () => { P.simSetupStep = 0; P.simPaired = true; persistOperationalState(); VIEW_RENDERERS['profile'](); showToast('Mobile notifications enabled & paired.', 'ok'); });
+        const da2 = document.getElementById('sim-dismiss-a2hs'); if (da2) da2.addEventListener('click', () => { P.simA2hsDismissed = true; persistOperationalState(); VIEW_RENDERERS['profile'](); });
+        const rsby = document.getElementById('sim-return-standby'); if (rsby) rsby.addEventListener('click', () => { P.simAllClearBanner = false; P.simTestPush = null; persistOperationalState(); VIEW_RENDERERS['profile'](); });
 
         const sSafe = document.getElementById('sim-btn-safe');
         if (sSafe) sSafe.addEventListener('click', () => {
           P.simAckStatus = state.ddilDegraded ? `Queued offline (will sync on reconnect)` : `Confirmed Safe at ${getNowClocks().zulu} (Synced)`;
           if (state.ddilDegraded) P.simOfflineQueued += 1;
           addZuluLog('Accountability', `${r.name} responded Safe via Mobile Companion.`);
+          persistOperationalState();
           VIEW_RENDERERS['profile'](); showToast('Mobile Companion Safe ACK recorded.', 'ok');
         });
         const sAst = document.getElementById('sim-btn-assist');
         if (sAst) sAst.addEventListener('click', () => {
           P.simAckStatus = `Needs Assistance sent at ${getNowClocks().zulu} — Escalated to CP`;
-          state.needsAssistCases.unshift({ id: 'NA-' + Date.now(), name: r.name, unit: r.unit, loc: 'Mobile Companion', cor: 'Watch Officer', channel: 'Mobile PWA', time: getNowClocks().zulu, note: 'Triggered via live Mobile Companion simulator', routed: false });
+          state.needsAssistCases.unshift({ id: 'NA-' + Date.now(), name: r.name, unit: r.unit, loc: 'Mobile Companion', cor: 'Watch Officer', channel: 'Mobile PWA', time: getNowClocks().zulu, note: 'Triggered via live Mobile Companion simulator', routed: false, mode: state.mode });
+          persistOperationalState();
           updateSidebarBadges(); VIEW_RENDERERS['profile'](); showToast('Mobile Needs Assistance escalated to Command Post!', isEx ? 'ex' : 'crit');
         });
         el.querySelectorAll('[data-sim-hh]').forEach(b => b.addEventListener('click', () => {
           const h = P.household[Number(b.getAttribute('data-sim-hh'))];
-          if (h) { h.status = 'Safe Off Base'; VIEW_RENDERERS['profile'](); showToast(`Updated DEERS dependent ${h.name} to Safe.`, 'ok'); }
+          if (h) { h.status = 'Safe Off Base'; persistOperationalState(); VIEW_RENDERERS['profile'](); showToast(`Updated DEERS dependent ${h.name} to Safe.`, 'ok'); }
         }));
-        const tLoc = document.getElementById('sim-toggle-loc'); if (tLoc) tLoc.addEventListener('click', () => { P.simLocTrack = !P.simLocTrack; VIEW_RENDERERS['profile'](); });
-        const rMute = document.getElementById('sim-routine-mute'); if (rMute) rMute.addEventListener('change', e => { P.simRoutineMute = e.target.checked; });
-        const qSel = document.getElementById('sim-quiet-sel'); if (qSel) qSel.addEventListener('change', e => { P.simQuiet = e.target.value; showToast(`Routine Quiet Hours updated (${P.simQuiet}). Life Safety remains required.`, ''); });
+        const tLoc = document.getElementById('sim-toggle-loc'); if (tLoc) tLoc.addEventListener('click', () => { P.simLocTrack = !P.simLocTrack; persistOperationalState(); VIEW_RENDERERS['profile'](); });
+        const rMute = document.getElementById('sim-routine-mute'); if (rMute) rMute.addEventListener('change', e => { P.simRoutineMute = e.target.checked; persistOperationalState(); });
+        const qSel = document.getElementById('sim-quiet-sel'); if (qSel) qSel.addEventListener('change', e => { P.simQuiet = e.target.value; persistOperationalState(); showToast(`Routine Quiet Hours updated (${P.simQuiet}). Life Safety remains required.`, ''); });
         const swB = document.getElementById('sim-switch-base'); if (swB) swB.addEventListener('click', () => { P.simSetupStep = 1; VIEW_RENDERERS['profile'](); });
         const unL = document.getElementById('sim-unlink-dev'); if (unL) unL.addEventListener('click', () => { P.simSetupStep = 1; P.simPaired = false; VIEW_RENDERERS['profile'](); showToast('BYOD device unlinked.', 'warn'); });
       };
@@ -13982,7 +14660,32 @@
         document.getElementById('btn-mobile-quick').addEventListener('click', () => navigateTo('profile'));
         document.getElementById('btn-header-tour').addEventListener('click', () => openTourModal(0));
         installTourListeners();
-        const doSignOut = () => showToast('CAC session lock simulated — re-insert CAC to reauthenticate (ASVS L2).', 'warn');
+        const doSignOut = () => {
+          const r = getRoleObj();
+          const clocks = getNowClocks();
+          addPermAudit('CAC Session Lock', `Operator ${r.name} (${r.cac}) initiated ASVS L2 CAC session lock.`);
+          state.loginAudit.unshift({ ts: clocks.zuluFull, tsCst: clocks.cstFull, actor: `${r.name} (${r.cac})`, method: 'DoD CAC PKI · ASVS L2', outcome: 'Session Locked / Sign-Out', ok: true });
+          persistOperationalState();
+          openGenericModal({
+            title: 'ASVS L2 CAC Session Locked',
+            sub: `${r.name} (${r.cac}) · ${r.role}`,
+            compact: true,
+            bodyHtml: `<div class="summary-card" style="font-size:12px;"><div><strong>Session Lock Recorded:</strong> ${esc(clocks.zuluFull)} (${esc(clocks.cstFull)})</div><div style="margin-top:4px;color:var(--ink-secondary);">Re-insert CAC to reauthenticate and resume your Command Post watch session, or sign out to the Motorola Solutions access gate.</div></div>`,
+            footHtml: `<button type="button" class="btn-std" id="btn-cac-full-signout">Sign Out to Access Gate</button><button type="button" class="btn-custom-alert" id="btn-cac-reauth-resume">Reauthenticate CAC &amp; Resume</button>`
+          });
+          document.getElementById('btn-cac-reauth-resume').addEventListener('click', () => {
+            const c2 = getNowClocks();
+            addPermAudit('CAC Reauthenticated', `${r.name} (${r.cac}) reauthenticated via ASVS L2 CAC PKI.`);
+            state.loginAudit.unshift({ ts: c2.zuluFull, tsCst: c2.cstFull, actor: `${r.name} (${r.cac})`, method: 'DoD CAC PKI · ASVS L2', outcome: 'Reauthenticated', ok: true });
+            persistOperationalState();
+            closeModal('modal-generic');
+            showToast(`CAC reauthenticated (${r.name}).`, 'ok');
+          });
+          document.getElementById('btn-cac-full-signout').addEventListener('click', () => {
+            try { window.sessionStorage.clear(); } catch (_) {}
+            window.location.href = 'index.html';
+          });
+        };
         const soBtn = document.getElementById('btn-sidebar-signout');
         if (soBtn) soBtn.addEventListener('click', doSignOut);
         const topSoBtn = document.getElementById('btn-topbar-signout');
@@ -14318,6 +15021,7 @@
          11. BOOT (SHA-256 Seed Init, Full State Rehydration & Theme Light Default)
          ===================================================================== */
       ensureInitialHashChains();
+      if (!Array.isArray(state.apiSavedCountries)) state.apiSavedCountries = JSON.parse(JSON.stringify(state.apiCountries));
       INITIAL_SEED_SNAPSHOT = JSON.parse(JSON.stringify(extractPersistableState()));
       rehydrateOperationalState();
       ensureInitialHashChains();
