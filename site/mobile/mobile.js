@@ -1064,7 +1064,8 @@
               response: hhSt === 'Need Assistance' ? 'Need Assistance' : 'I Am Safe',
               workstationId: devId,
               userLabel: label,
-              channel: 'mobile'
+              channel: 'mobile',
+              ...buildResponseLocationMeta()
             })
           }).catch(function () {});
         } catch (_) {}
@@ -1932,6 +1933,46 @@
     }
   }
 
+  /* ARC-312: per-response device + location metadata for the Command Console per-alert Response Report & Map. */
+  var lastKnownGeo = null;
+  function isMobileLocationEnabled() {
+    if (state.deviceOwnership === 'GFE') return !(state.gfeCpOverride && state.gfeCpOverride.disabledByCp);
+    return Boolean(state.byodTrackingOn);
+  }
+  function refreshMobileGeoCache() {
+    try {
+      if (!isMobileLocationEnabled() || !navigator.geolocation) return;
+      navigator.geolocation.getCurrentPosition(function (pos) {
+        if (pos && pos.coords && isFinite(pos.coords.latitude) && isFinite(pos.coords.longitude)) {
+          lastKnownGeo = { lat: pos.coords.latitude, lng: pos.coords.longitude, at: Date.now() };
+        }
+      }, function () {}, { enableHighAccuracy: true, maximumAge: 60000, timeout: 8000 });
+    } catch (_) {}
+  }
+  function fmtLatLng(lat, lng) {
+    return Math.abs(lat).toFixed(4) + '\u00B0 ' + (lat >= 0 ? 'N' : 'S') + ', ' + Math.abs(lng).toFixed(4) + '\u00B0 ' + (lng >= 0 ? 'E' : 'W');
+  }
+  function buildResponseLocationMeta() {
+    var isGfe = state.deviceOwnership === 'GFE';
+    var meta = { deviceType: isGfe ? 'Mobile App (GFE)' : 'Mobile App (BYOD)', locationEnabled: isMobileLocationEnabled() };
+    if (!meta.locationEnabled) {
+      meta.lat = null; meta.lng = null;
+      meta.locationLabel = isGfe ? 'Location Disabled (Command Post Override)' : 'Location Disabled (BYOD Policy)';
+      return meta;
+    }
+    refreshMobileGeoCache();
+    if (lastKnownGeo && (Date.now() - lastKnownGeo.at) < 15 * 60 * 1000) {
+      meta.lat = Number(lastKnownGeo.lat.toFixed(6));
+      meta.lng = Number(lastKnownGeo.lng.toFixed(6));
+      meta.locationLabel = 'Mobile GPS \u00B7 ' + fmtLatLng(meta.lat, meta.lng);
+    } else {
+      meta.lat = 33.9879; meta.lng = -98.4932;
+      meta.locationLabel = 'Mobile GPS \u00B7 Sheppard AFB (33.9879\u00B0 N, 98.4932\u00B0 W)';
+    }
+    return meta;
+  }
+  try { setTimeout(refreshMobileGeoCache, 1500); } catch (_) {}
+
   function flushAckQueue() {
     if (!state.relayAvailable || !state.code) return;
     var q = loadAckQueue();
@@ -2016,6 +2057,7 @@
         userLabel: 'Mobile (' + (state.role === 'family' ? 'Family' : 'Base') + ' · ' + state.deviceId + ')',
         channel: 'mobile'
       };
+      try { Object.assign(alertsAckBody, buildResponseLocationMeta()); } catch (_) {}
       var controllerA = typeof AbortController !== 'undefined' ? new AbortController() : null;
       var timerA = controllerA ? setTimeout(function () { controllerA.abort(); }, 5000) : null;
       fetch('/api/alerts/ack?code=' + encodeURIComponent(getAlertsAccessCode()), {

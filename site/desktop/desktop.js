@@ -20,6 +20,11 @@
   const CHANNEL_NAME = 'ping-alert-desktop-v1';
   const LS_MSG_KEY = 'ping-alert-desktop-v1-msg';
 
+  // ARC-312: workstation building location reported with each desktop acknowledgement.
+  const DESKTOP_WORKSTATION_BUILDING = 'Bldg 420 — 82 TRW Wing HQ';
+  const DESKTOP_WORKSTATION_LAT = 33.9888;
+  const DESKTOP_WORKSTATION_LNG = -98.4919;
+
   const state = {
     unlocked: false,
     accessCode: 'LeMay',
@@ -1022,7 +1027,14 @@
           alertId: a.id,
           response: responseLabel,
           workstationId: state.workstationId,
-          userLabel: state.workstationId
+          userLabel: state.workstationId,
+          channel: 'desktop',
+          deviceType: 'NIPRNet Desktop Workstation',
+          locationEnabled: true,
+          building: DESKTOP_WORKSTATION_BUILDING,
+          lat: DESKTOP_WORKSTATION_LAT,
+          lng: DESKTOP_WORKSTATION_LNG,
+          locationLabel: DESKTOP_WORKSTATION_BUILDING + ' (NIPRNet Workstation)'
         })
       })
         .then(parseJsonResponse)

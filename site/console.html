@@ -3305,6 +3305,34 @@
       font-weight: 700;
     }
     .btn-compensate:hover { background: var(--cobalt-hover); }
+
+    /* ARC-312: per-alert Response Report & Map */
+    .modal-sheet.wide.resp-report-sheet { max-width: 1180px; width: min(1180px, 97vw); }
+    .btn-resp-report { font-weight: 700; }
+    .resp-summary { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+    .resp-sum-pill { display: inline-flex; align-items: center; gap: 4px; padding: 3px 9px; border-radius: 999px; font-size: 11.5px; border: 1px solid var(--border, #CBD5E1); background: var(--surface-2, #F1F5F9); }
+    .resp-sum-mapped { border-color: #86EFAC; background: #F0FDF4; color: #166534; }
+    .resp-sum-off { border-color: #CBD5E1; background: #F8FAFC; color: #475569; }
+    .resp-sum-assist { border-color: #FCA5A5; background: #FEF2F2; color: #991B1B; }
+    .resp-sum-id { margin-left: auto; font-variant-numeric: tabular-nums; }
+    .resp-tabs { margin-bottom: 8px; }
+    .resp-toolbar, .resp-map-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 8px; }
+    .resp-tbl-wrap { max-height: 440px; overflow: auto; }
+    .resp-device { font-size: 11px; font-weight: 600; padding: 2px 7px; border-radius: 4px; white-space: nowrap; }
+    .resp-device.is-desktop { background: #EEF2FF; color: #3730A3; border: 1px solid #C7D2FE; }
+    .resp-device.is-mobile { background: #ECFEFF; color: #155E75; border: 1px solid #A5F3FC; }
+    .resp-status-pill { display: inline-block; font-size: 11px; font-weight: 700; padding: 1px 8px; border-radius: 999px; white-space: nowrap; border: 1px solid transparent; }
+    .resp-st-safe { background: #DCFCE7; color: #166534; border-color: #86EFAC; }
+    .resp-st-off { background: #FEF9C3; color: #854D0E; border-color: #FDE047; }
+    .resp-st-assist { background: #FEE2E2; color: #991B1B; border-color: #FCA5A5; }
+    .resp-st-ack { background: #DBEAFE; color: #1E40AF; border-color: #93C5FD; }
+    .resp-loc-off-lbl { font-size: 11px; color: var(--ink-muted, #64748B); font-style: italic; }
+    .resp-map { height: 460px; width: 100%; border: 1px solid var(--border, #CBD5E1); border-radius: 6px; background: #E2E8F0; z-index: 0; }
+    .resp-legend { display: flex; gap: 12px; align-items: center; font-size: 11.5px; margin-left: auto; }
+    .resp-legend i { display: inline-block; width: 11px; height: 11px; border-radius: 50%; margin-right: 4px; border: 1.5px solid #fff; box-shadow: 0 0 0 1px #94A3B8; vertical-align: -1px; }
+    .resp-map-note { font-size: 11px; color: var(--ink-muted, #64748B); margin-top: 6px; }
+    .resp-popup { font-size: 11.5px; line-height: 1.45; }
+    @media print { .resp-map { height: 420px; } }
   </style>
 </head>
 <body>
@@ -8085,6 +8113,7 @@
               </div>
               <div class="inc-compact-actions">
                 <button type="button" class="rail-mini-btn" data-inc-expand="${esc(alertObj.id)}">Expand</button>
+                <button type="button" class="rail-mini-btn btn-resp-report" data-alert-report="${esc(alertObj.id)}">Response Report &amp; Map</button>
                 ${canSend ? `<button type="button" class="btn-all-clear" style="padding:3px 8px;font-size:11px;" data-t2-allclear="${esc(alertObj.id)}">All Clear</button>` : ''}
               </div>
             </div>
@@ -8187,6 +8216,7 @@
                 </div>
                 <div class="action-group">
                   <button type="button" class="btn-std" data-t2-acct="1">View Accountability</button>
+                  <button type="button" class="btn-std btn-resp-report" data-alert-report="${esc(alertObj.id)}">📋 Response Report &amp; Map</button>
                   ${canSend ? `<button type="button" class="btn-std" data-t2-followup="${esc(alertObj.id)}">Follow Up Non-Responders</button>` : ''}
                   ${canSend ? `<button type="button" class="btn-correction" data-t2-corr="${esc(alertObj.id)}">Correction / Retract</button>` : ''}
                   ${canSend ? `<button type="button" class="btn-all-clear" data-t2-allclear="${esc(alertObj.id)}">Issue All Clear</button>` : ''}
@@ -8431,6 +8461,7 @@
 
         t2.querySelectorAll('[data-open-inc-qrc]').forEach(b => b.addEventListener('click', () => openQrcChecklistDrawer(b.getAttribute('data-open-inc-qrc'))));
         t2.querySelectorAll('[data-t2-acct]').forEach(b => b.addEventListener('click', () => navigateTo('accountability')));
+        t2.querySelectorAll('[data-alert-report]').forEach(b => b.addEventListener('click', () => openAlertResponseReportById(b.getAttribute('data-alert-report'))));
         t2.querySelectorAll('[data-t2-followup]').forEach(b => b.addEventListener('click', () => openFollowUpModal()));
         t2.querySelectorAll('[data-t2-corr]').forEach(b => b.addEventListener('click', () => openCorrectionModal(b.getAttribute('data-t2-corr'))));
         t2.querySelectorAll('[data-t2-allclear]').forEach(b => b.addEventListener('click', () => openAllClearModal(b.getAttribute('data-t2-allclear'))));
@@ -9129,7 +9160,8 @@
           safeOn, safeOff, unack,
           ccirRemainSec: 15 * 60, oprepRemainSec: 25 * 60,
           ccirNotified: false, oprepNotified: false, copyOpen: false,
-          message: resolvedMessage, messageEs: ''
+          message: resolvedMessage, messageEs: '',
+          responses: []
         };
         addCurrentIncident(newInc);
         const curExpInc = getCurrentIncident(getExpandedIncidentId());
@@ -10388,8 +10420,22 @@
               c.resolvedAt = clocks.zuluFull;
             }
           });
-          const histRow = state.historyAlerts.find(a => a.id === closedId);
+          let histRow = state.historyAlerts.find(a => a.id === closedId);
+          if (!histRow) {
+            // ARC-312: seeded demo incidents (e.g. Tornado Warning demo) have no history row yet; archive one so the report & map stay inspectable.
+            histRow = {
+              id: closedId, title: inc.title, mode: curMode === 'exercise' ? 'EXERCISE' : 'LIVE', priority: inc.priority,
+              author: inc.operator || getRoleObj().name, sent: inc.initiatedZulu || clocks.zuluFull, sentCst: inc.initiatedCst || clocks.cstFull,
+              targets: Number(inc.targets || 0), delivered: Math.round(Number(inc.targets || 0) * (Number(inc.reachPct || 0) / 100)),
+              safe: Number(inc.safeOn || 0) + Number(inc.safeOff || 0), assist: 0, unack: Number(inc.unack || 0),
+              outcome: 'Active Now', status: 'Sent', warnSec: Number(inc.warnMetSec || 0), reach10m: Number(inc.reachPct || 0), resp10m: 100,
+              countdown_override: !!inc.countdown_override, msg: inc.message || '', msgEs: inc.messageEs || '', channels: [], channelStats: []
+            };
+            state.historyAlerts.unshift(histRow);
+          }
           if (histRow) histRow.outcome = `All Clear ${clocks.zulu} (${clocks.local})`;
+          // ARC-312: carry the full per-alert response report into history.
+          histRow.responses = JSON.parse(JSON.stringify(ensureAlertResponses(inc)));
           state.profile.simAllClearBanner = true;
           if (state.mode === 'live') {
             if (state.activeIncidentsLive.length === 0) state.demoState = 'standby';
@@ -11111,12 +11157,508 @@
       }
 
       let consoleAlertsStream = null;
+      /* =====================================================================
+         ARC-312: PER-ALERT RESPONSE REPORT & MAP (By-Name Response Table + Response Location Map)
+         Copyright (c) 2026 Christopher Brown. All rights reserved.
+         ===================================================================== */
+      const RESP_BLDGS = {
+        b420:  { building: 'Bldg 420 — 82 TRW Wing HQ',        lat: 33.9888, lng: -98.4919 },
+        b920:  { building: 'Bldg 920 — Command Post',           lat: 33.9862, lng: -98.4965 },
+        b1900: { building: 'Bldg 1900 — 362 TRS',               lat: 33.9835, lng: -98.4872 },
+        b2100: { building: 'Bldg 2100 — 80 FTW Flightline',     lat: 33.9921, lng: -98.4988 }
+      };
+      function respGpsLabel(lat, lng) {
+        return `${Math.abs(lat).toFixed(4)}° ${lat >= 0 ? 'N' : 'S'}, ${Math.abs(lng).toFixed(4)}° ${lng >= 0 ? 'E' : 'W'} (Mobile GPS)`;
+      }
+      function mkResp(id, name, unit, deviceType, status, loc, timeZulu) {
+        const o = { id, name, unit, deviceType, status, locationEnabled: true, lat: null, lng: null, locationLabel: '', building: '', timeZulu };
+        if (loc === 'off') {
+          o.locationEnabled = false;
+          o.locationLabel = /BYOD/i.test(deviceType) ? 'Location Disabled (BYOD Policy)' : 'Location Disabled';
+        } else if (loc && RESP_BLDGS[loc]) {
+          const b = RESP_BLDGS[loc];
+          o.building = b.building; o.lat = b.lat; o.lng = b.lng;
+          o.locationLabel = /Desktop/i.test(deviceType) ? `${b.building} (NIPRNet Workstation)` : `${b.building} · ${respGpsLabel(b.lat, b.lng)}`;
+        } else if (Array.isArray(loc)) {
+          o.lat = loc[0]; o.lng = loc[1]; o.locationLabel = respGpsLabel(loc[0], loc[1]);
+        }
+        return o;
+      }
+      const GFE = 'Mobile App (GFE)', BYOD = 'Mobile App (BYOD)', DSK = 'NIPRNet Desktop Workstation';
+      const SEEDED_ALERT_RESPONSES = {
+        'EX-SPS-2026-1219-042': [
+          mkResp('SR-EX1219-1', 'MSgt R. Alvarez', '82 TRW Staff & CP', DSK, 'Acknowledged', 'b420', '1924Z'),
+          mkResp('SR-EX1219-2', 'SSgt Marcus A. Jones', '362 TRS', GFE, 'Safe On Base', [33.9841, -98.4879], '1925Z'),
+          mkResp('SR-EX1219-3', 'A1C D. Ramirez', '362 TRS', GFE, 'Needs Assistance', [33.9836, -98.4868], '1926Z'),
+          mkResp('SR-EX1219-4', 'Sarah M. Jones (Spouse)', 'DEERS Household · 362 TRS', BYOD, 'Safe Off Base', 'off', '1927Z'),
+          mkResp('SR-EX1219-5', 'TSgt A. Morgan', '80 FTW Command Post', DSK, 'Safe On Base', 'b920', '1928Z'),
+          mkResp('SR-EX1219-6', 'Capt J. Vance', '362 TRS', BYOD, 'Safe On Base', 'off', '1929Z'),
+          mkResp('SR-EX1219-7', 'SrA M. Okafor', '80 FTW / ENJJPT', GFE, 'Safe On Base', 'b2100', '1931Z')
+        ],
+        'PA-SPS-2026-1218-039': [
+          mkResp('SR-1218-1', 'NIPR-WKSTN-82TRW-04', 'Bldg 420 Wing HQ', DSK, 'Acknowledged', 'b420', '1401Z'),
+          mkResp('SR-1218-2', 'SSgt K. Brooks', '82 TRW Staff & CP', DSK, 'Acknowledged', 'b920', '1402Z'),
+          mkResp('SR-1218-3', 'TSgt D. Morales', '362 TRS', GFE, 'Acknowledged', [33.9838, -98.4875], '1403Z'),
+          mkResp('SR-1218-4', 'Liam Jones (Child)', 'DEERS Household · 362 TRS', BYOD, 'Acknowledged', 'off', '1404Z')
+        ],
+        'PA-SPS-2026-1215-031': [
+          mkResp('SR-1215-1', 'Maj E. Chen', '80 FTW Supervisor of Flying', DSK, 'Acknowledged', 'b2100', '2111Z'),
+          mkResp('SR-1215-2', 'SrA M. Okafor', '80 FTW / ENJJPT', GFE, 'Safe On Base', [33.9918, -98.4981], '2112Z'),
+          mkResp('SR-1215-3', 'SSgt K. Brooks', '82 TRW Staff & CP', DSK, 'Safe On Base', 'b920', '2113Z'),
+          mkResp('SR-1215-4', 'J. Vance (Spouse)', 'DEERS Household · 82 MDG', BYOD, 'Safe Off Base', 'off', '2115Z'),
+          mkResp('SR-1215-5', 'A1C P. Nguyen', '82 MXG Flightline', GFE, 'Needs Assistance', [33.9930, -98.4975], '2116Z'),
+          mkResp('SR-1215-6', 'MSgt K. Shaw', '362 TRS', DSK, 'Safe On Base', 'b1900', '2118Z')
+        ],
+        'EX-SPS-2026-1212-018': [
+          mkResp('SR-EX1212-1', 'TSgt A. Morgan', '82 TRW Command Post', DSK, 'Safe On Base', 'b920', '1502Z'),
+          mkResp('SR-EX1212-2', 'SSgt Marcus A. Jones', '362 TRS', GFE, 'Safe On Base', [33.9872, -98.4925], '1503Z'),
+          mkResp('SR-EX1212-3', 'Sarah M. Jones (Spouse)', 'DEERS Household · 362 TRS', BYOD, 'Safe Off Base', 'off', '1505Z'),
+          mkResp('SR-EX1212-4', 'Capt J. Vance', '362 TRS', DSK, 'Safe On Base', 'b1900', '1506Z'),
+          mkResp('SR-EX1212-5', 'A1C D. Ramirez', '362 TRS', GFE, 'Needs Assistance', 'b1900', '1508Z')
+        ]
+      };
+      function seededTornadoResponses() {
+        return [
+          mkResp('SR-TOR-1', 'TSgt A. Morgan', '82 TRW Command Post', DSK, 'Safe On Base', 'b920', ''),
+          mkResp('SR-TOR-2', 'SSgt Marcus A. Jones', '362 TRS', GFE, 'Safe On Base', [33.9876, -98.4930], ''),
+          mkResp('SR-TOR-3', 'A1C D. Ramirez', '362 TRS', GFE, 'Needs Assistance', [33.9833, -98.4870], ''),
+          mkResp('SR-TOR-4', 'Sarah M. Jones (Spouse)', 'DEERS Household · 362 TRS', BYOD, 'Safe Off Base', 'off', ''),
+          mkResp('SR-TOR-5', 'MSgt R. Alvarez', '82 TRW Staff & CP', DSK, 'Acknowledged', 'b420', ''),
+          mkResp('SR-TOR-6', 'SrA M. Okafor', '80 FTW / ENJJPT', GFE, 'Safe On Base', 'b2100', '')
+        ];
+      }
+      function isTornadoDemoIncident(inc) {
+        return !!inc && /-084$/.test(String(inc.id || '')) && /Tornado Warning/i.test(String(inc.title || ''));
+      }
+      function ensureAlertResponses(a) {
+        if (!a || typeof a !== 'object') return [];
+        if (!Array.isArray(a.responses)) {
+          if (SEEDED_ALERT_RESPONSES[a.id]) a.responses = JSON.parse(JSON.stringify(SEEDED_ALERT_RESPONSES[a.id]));
+          else if (isTornadoDemoIncident(a)) a.responses = seededTornadoResponses();
+          else a.responses = [];
+        }
+        return a.responses;
+      }
+      function seedAllAlertResponses() {
+        try {
+          (state.historyAlerts || []).forEach(ensureAlertResponses);
+          (state.activeIncidentsLive || []).forEach(ensureAlertResponses);
+          (state.activeIncidentsExercise || []).forEach(ensureAlertResponses);
+        } catch (_) {}
+      }
+      function findAlertForReport(id) {
+        const sid = String(id || '');
+        const inc = (state.activeIncidentsLive || []).find(i => i.id === sid) || (state.activeIncidentsExercise || []).find(i => i.id === sid);
+        if (inc) return { obj: inc, active: true };
+        const h = (state.historyAlerts || []).find(a => a.id === sid);
+        if (h) return { obj: h, active: false };
+        return null;
+      }
+      function normalizeRespStatus(raw) {
+        const s = String(raw || '').trim();
+        if (/assist|help|sos/i.test(s)) return 'Needs Assistance';
+        if (/off/i.test(s)) return 'Safe Off Base';
+        if (/^ack|acknow/i.test(s)) return 'Acknowledged';
+        if (/safe/i.test(s)) return 'Safe On Base';
+        return s || 'Acknowledged';
+      }
+      function respStatusClass(st) {
+        if (st === 'Needs Assistance') return 'resp-st-assist';
+        if (st === 'Safe Off Base') return 'resp-st-off';
+        if (st === 'Acknowledged') return 'resp-st-ack';
+        return 'resp-st-safe';
+      }
+      function respPinColor(st) {
+        if (st === 'Needs Assistance') return '#DC2626';
+        if (st === 'Acknowledged') return '#2563EB';
+        return '#16A34A';
+      }
+      function isDesktopResponse(r) { return /desktop|workstation|nipr/i.test(String(r.deviceType || '')); }
+      function respIsMapped(r) { return !!r && r.locationEnabled !== false && Number.isFinite(r.lat) && Number.isFinite(r.lng); }
+      function finiteOrNull(v) { if (v === null || v === undefined || v === '' || typeof v === 'boolean') return null; const n = Number(v); return Number.isFinite(n) ? n : null; }
+      function respTimeLabel(at) {
+        const s = String(at || '').trim();
+        const m = s.match(/(\d{2}):?(\d{2})(?::?\d{2})?\s*Z$/i);
+        if (m) return `${m[1]}${m[2]}Z`;
+        return s || getNowClocks().zulu;
+      }
+
+      /* Record a live server acknowledgement (mobile / desktop) on the matching alert's responses list. */
+      function recordServerAckResponse(ackObj, alertIdHint) {
+        if (!ackObj || typeof ackObj !== 'object') return null;
+        const aId = String(ackObj.alertId || alertIdHint || '').trim();
+        const wsId = String(ackObj.workstationId || ackObj.deviceId || ackObj.userLabel || 'device');
+        const label = String(ackObj.userLabel || wsId).trim();
+        const pools = [state.activeIncidentsLive || [], state.activeIncidentsExercise || []];
+        let target = null;
+        if (aId) {
+          for (const p of pools) { const f = p.find(i => i.id === aId); if (f) { target = f; break; } }
+        }
+        const histTarget = aId ? (state.historyAlerts || []).find(h => h.id === aId) : null;
+        if (!target && !histTarget) {
+          // Blank / unknown alert id (e.g. household check-in while the phone has no active alert): attach to newest active alert in current mode.
+          const cur = getCurrentIncidents();
+          if (cur.length) target = cur[0];
+          else if (!aId && state.historyAlerts && state.historyAlerts.length) histTarget = state.historyAlerts[0];
+          else return null;
+        }
+        const isDesktop = String(ackObj.channel || '').toLowerCase() === 'desktop' || /workstation|desktop|nipr|wkstn/i.test(String(ackObj.deviceType || '')) || /^NIPR-/i.test(wsId);
+        let deviceType = String(ackObj.deviceType || '').trim();
+        if (!deviceType) deviceType = isDesktop ? DSK : (/mobile/i.test(label) || /^mob/i.test(wsId) ? 'Mobile App' : 'Workstation Receiver');
+        let lat = finiteOrNull(ackObj.lat), lng = finiteOrNull(ackObj.lng);
+        let locationEnabled = (typeof ackObj.locationEnabled === 'boolean') ? ackObj.locationEnabled : (lat !== null && lng !== null);
+        if (lat === null || lng === null) lat = lng = null;
+        if (!locationEnabled) { lat = null; lng = null; }
+        const building = String(ackObj.building || '').trim();
+        let locationLabel = String(ackObj.locationLabel || '').trim();
+        if (!locationLabel) locationLabel = !locationEnabled ? 'Location Disabled (BYOD Policy)' : (building || (lat !== null ? respGpsLabel(lat, lng) : 'Location not reported'));
+        const unit = isDesktop ? (building || 'Workstation Receiver') : (/family|spouse|child|household/i.test(label) ? 'DEERS Household · Mobile' : 'Mobile Companion');
+        const entry = {
+          id: 'SRV-' + wsId,
+          workstationId: wsId,
+          name: label,
+          unit,
+          deviceType,
+          status: normalizeRespStatus(ackObj.response || ackObj.status),
+          locationEnabled,
+          lat, lng, locationLabel, building,
+          timeZulu: respTimeLabel(ackObj.at),
+          live: true
+        };
+        const upsert = (alertObj) => {
+          const arr = ensureAlertResponses(alertObj);
+          const idx = arr.findIndex(r => r.id === entry.id || (r.workstationId && r.workstationId === wsId));
+          if (idx >= 0) arr.splice(idx, 1);
+          arr.unshift({ ...entry });
+        };
+        if (target) {
+          upsert(target);
+          const hr = (state.historyAlerts || []).find(h => h.id === target.id);
+          if (hr) hr.responses = JSON.parse(JSON.stringify(target.responses));
+        } else if (histTarget) {
+          upsert(histTarget);
+        }
+        if (alertReportOpenId && ((target && target.id === alertReportOpenId) || (histTarget && histTarget.id === alertReportOpenId))) {
+          refreshAlertResponseReport();
+        }
+        try { persistOperationalState(); } catch (_) {}
+        return entry;
+      }
+
+      /* ---------- Modal ---------- */
+      let alertReportOpenId = null;
+      let alertReportTab = 'table';
+      let alertReportSearch = '';
+      let alertReportFilter = 'all';
+      let alertReportFocusRespId = null;
+      let alertReportMap = null;
+      let alertReportMarkers = {};
+      let alertReportLayer = 'sat';
+
+      function destroyAlertReportMap() {
+        if (alertReportMap) { try { alertReportMap.remove(); } catch (_) {} }
+        alertReportMap = null; alertReportMarkers = {};
+      }
+
+      function loadLeafletAssets() {
+        if (window.L && typeof window.L.map === 'function') return Promise.resolve(window.L);
+        if (window.__paLeafletPromise) return window.__paLeafletPromise;
+        window.__paLeafletPromise = new Promise((resolve) => {
+          if (!document.querySelector('link[data-pa-leaflet]')) {
+            const link = document.createElement('link');
+            link.rel = 'stylesheet'; link.href = 'vendor/leaflet/leaflet.css'; link.setAttribute('data-pa-leaflet', '1');
+            link.onerror = () => { const l2 = document.createElement('link'); l2.rel = 'stylesheet'; l2.href = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css'; document.head.appendChild(l2); };
+            document.head.appendChild(link);
+          }
+          const tryScript = (src, next) => {
+            const sc = document.createElement('script');
+            sc.src = src;
+            sc.onload = () => resolve(window.L && typeof window.L.map === 'function' ? window.L : null);
+            sc.onerror = () => next();
+            document.head.appendChild(sc);
+          };
+          tryScript('vendor/leaflet/leaflet.js', () => tryScript('https://unpkg.com/leaflet@1.9.4/dist/leaflet.js', () => resolve(null)));
+        });
+        return window.__paLeafletPromise;
+      }
+
+      function reportFilteredResponses(alertObj) {
+        const arr = ensureAlertResponses(alertObj);
+        const q = alertReportSearch.trim().toLowerCase();
+        return arr.filter(r => {
+          if (alertReportFilter === 'safe_on' && r.status !== 'Safe On Base') return false;
+          if (alertReportFilter === 'safe_off' && r.status !== 'Safe Off Base') return false;
+          if (alertReportFilter === 'assist' && r.status !== 'Needs Assistance') return false;
+          if (alertReportFilter === 'desktop' && !isDesktopResponse(r)) return false;
+          if (alertReportFilter === 'mobile' && isDesktopResponse(r)) return false;
+          if (q && !`${r.name} ${r.unit} ${r.deviceType} ${r.status} ${r.locationLabel} ${r.building}`.toLowerCase().includes(q)) return false;
+          return true;
+        });
+      }
+
+      function reportSummaryHtml(alertObj, active) {
+        const arr = ensureAlertResponses(alertObj);
+        const mapped = arr.filter(respIsMapped).length;
+        const locOff = arr.filter(r => !respIsMapped(r)).length;
+        const assist = arr.filter(r => r.status === 'Needs Assistance').length;
+        const mode = alertObj.mode ? String(alertObj.mode) : (state.mode === 'exercise' ? 'EXERCISE' : 'LIVE');
+        return `
+          <div class="resp-summary" id="resp-report-summary">
+            <span class="resp-sum-pill"><strong>${arr.length}</strong> Total Responses</span>
+            <span class="resp-sum-pill resp-sum-mapped"><strong>${mapped}</strong> Mapped Locations</span>
+            <span class="resp-sum-pill resp-sum-off"><strong>${locOff}</strong> Location Off (BYOD)</span>
+            <span class="resp-sum-pill resp-sum-assist"><strong>${assist}</strong> Needs Assistance</span>
+            <span class="resp-sum-pill resp-sum-id">${esc(alertObj.id)} · ${esc(mode)} · ${active ? 'Active' : esc(alertObj.outcome || 'Closed')}</span>
+          </div>`;
+      }
+
+      function reportTableHtml(alertObj) {
+        const rows = reportFilteredResponses(alertObj);
+        const chips = [['all', 'All'], ['safe_on', 'Safe On Base'], ['safe_off', 'Safe Off Base'], ['assist', 'Needs Assistance'], ['desktop', 'Desktop'], ['mobile', 'Mobile']];
+        return `
+          <div class="resp-toolbar">
+            <input type="search" id="resp-report-search" class="search-input" placeholder="Search responder, unit, device, building..." value="${esc(alertReportSearch)}" aria-label="Search responses" style="width:260px;padding-left:10px;" />
+            <div class="series-chips" role="group" aria-label="Filter responses">
+              ${chips.map(([k, l]) => `<button type="button" class="chip-btn ${alertReportFilter === k ? 'active' : ''}" data-resp-filter="${k}" aria-pressed="${alertReportFilter === k}">${l}</button>`).join('')}
+            </div>
+          </div>
+          <div class="tbl-wrap resp-tbl-wrap">
+            <table class="data-tbl" id="resp-report-table">
+              <thead><tr><th>Responder &amp; Unit</th><th>Device</th><th>Status</th><th>Location / Building</th><th>Zulu Time</th><th>Action</th></tr></thead>
+              <tbody>
+                ${rows.map(r => {
+                  const mapped = respIsMapped(r);
+                  const locTxt = mapped ? (r.building && isDesktopResponse(r) ? r.building : (r.locationLabel || r.building || `${r.lat}, ${r.lng}`)) : (r.locationLabel || 'Location Off');
+                  return `
+                  <tr data-resp-id="${esc(r.id)}">
+                    <td><strong>${esc(r.name)}</strong><div style="font-size:10.5px;color:var(--ink-muted);">${esc(r.unit || '')}${r.live ? ' · <span class="pill pill-ok" style="font-size:9.5px;padding:0 4px;">Live Sync</span>' : ''}</div></td>
+                    <td><span class="resp-device ${isDesktopResponse(r) ? 'is-desktop' : 'is-mobile'}">${esc(r.deviceType || 'Unknown')}</span></td>
+                    <td><span class="resp-status-pill ${respStatusClass(r.status)}">${esc(r.status)}</span></td>
+                    <td style="font-size:11.5px;">${mapped ? '📍 ' : '🚫 '}${esc(locTxt)}</td>
+                    <td class="tabular" style="white-space:nowrap;">${esc(r.timeZulu || '—')}</td>
+                    <td>${mapped ? `<button type="button" class="rail-mini-btn" data-resp-locate="${esc(r.id)}">Locate on Map</button>` : '<span class="resp-loc-off-lbl">Location Off</span>'}</td>
+                  </tr>`;
+                }).join('') || `<tr><td colspan="6" style="text-align:center;color:var(--ink-muted);padding:16px;">${ensureAlertResponses(alertObj).length ? 'No responses match this search / filter.' : 'No responses recorded yet for this alert. Mobile and desktop check-ins appear here live.'}</td></tr>`}
+              </tbody>
+            </table>
+          </div>`;
+      }
+
+      function reportMapHtml(alertObj) {
+        const arr = ensureAlertResponses(alertObj);
+        const mapped = arr.filter(respIsMapped);
+        return `
+          <div class="resp-map-toolbar">
+            <div class="series-chips" role="group" aria-label="Map base layer">
+              <button type="button" class="chip-btn ${alertReportLayer === 'sat' ? 'active' : ''}" data-resp-layer="sat">Satellite (Esri World Imagery)</button>
+              <button type="button" class="chip-btn ${alertReportLayer === 'street' ? 'active' : ''}" data-resp-layer="street">Street (CartoDB Voyager)</button>
+            </div>
+            <div class="resp-legend">
+              <span><i style="background:#16A34A;"></i>Safe</span>
+              <span><i style="background:#DC2626;"></i>Needs Assistance</span>
+              <span><i style="background:#2563EB;"></i>Acknowledged</span>
+              <span class="tabular">${mapped.length} mapped · ${arr.length - mapped.length} location off</span>
+            </div>
+          </div>
+          <div id="resp-report-map" class="resp-map" role="region" aria-label="Response location map for ${esc(alertObj.id)}"></div>
+          <div class="resp-map-note">Pins show the mobile GPS position at check-in when location was enabled, or the building location of the NIPRNet desktop workstation that responded. Responders with location off are listed in the By-Name Response Table only.</div>`;
+      }
+
+      function respPopupHtml(r) {
+        return `<div class="resp-popup"><strong>${esc(r.name)}</strong><br><span>${esc(r.unit || '')}</span><br><b>Device:</b> ${esc(r.deviceType)}<br><b>Status:</b> <span class="resp-status-pill ${respStatusClass(r.status)}">${esc(r.status)}</span><br><b>Location:</b> ${esc(r.building && isDesktopResponse(r) ? r.building : (r.locationLabel || r.building || ''))}<br><b>Time:</b> ${esc(r.timeZulu || '—')}</div>`;
+      }
+
+      function renderFallbackMap(container, mapped) {
+        // Offline / Leaflet-unavailable fallback: self-contained SVG plot of Sheppard AFB responder positions.
+        const lats = mapped.map(r => r.lat).concat([33.9888]);
+        const lngs = mapped.map(r => r.lng).concat([-98.4919]);
+        const pad = 0.006;
+        const minLat = Math.min(...lats) - pad, maxLat = Math.max(...lats) + pad;
+        const minLng = Math.min(...lngs) - pad, maxLng = Math.max(...lngs) + pad;
+        const W = 900, H = 440;
+        const X = (lng) => ((lng - minLng) / (maxLng - minLng)) * W;
+        const Y = (lat) => H - ((lat - minLat) / (maxLat - minLat)) * H;
+        container.innerHTML = `
+          <svg viewBox="0 0 ${W} ${H}" width="100%" height="100%" data-resp-fallback-map="1" style="background:#dfe8d8;display:block;">
+            <defs><pattern id="respGrid" width="45" height="44" patternUnits="userSpaceOnUse"><path d="M 45 0 L 0 0 0 44" fill="none" stroke="#c3d1bb" stroke-width="1"/></pattern></defs>
+            <rect width="${W}" height="${H}" fill="url(#respGrid)"/>
+            <text x="10" y="20" font-size="13" fill="#334155" font-weight="700">Sheppard AFB · Response Locations (offline map fallback)</text>
+            ${Object.values(RESP_BLDGS).map(b => `<g><rect x="${X(b.lng) - 5}" y="${Y(b.lat) - 5}" width="10" height="10" fill="#475569"/><text x="${X(b.lng) + 8}" y="${Y(b.lat) - 7}" font-size="11" fill="#1e293b">${esc(b.building)}</text></g>`).join('')}
+            ${mapped.map(r => `<g class="resp-fallback-pin" data-resp-pin="${esc(r.id)}"><circle cx="${X(r.lng)}" cy="${Y(r.lat)}" r="9" fill="${respPinColor(r.status)}" stroke="#fff" stroke-width="2"><title>${esc(r.name)} · ${esc(r.deviceType)} · ${esc(r.status)} · ${esc(r.locationLabel || r.building)} · ${esc(r.timeZulu || '')}</title></circle></g>`).join('')}
+          </svg>
+          <div id="resp-fallback-popup" class="resp-popup" style="display:none;position:absolute;background:#fff;border:1px solid #94a3b8;border-radius:6px;padding:6px 8px;font-size:11.5px;z-index:5;"></div>`;
+        container.style.position = 'relative';
+        container.querySelectorAll('.resp-fallback-pin').forEach(g => g.addEventListener('click', () => {
+          const r = mapped.find(x => x.id === g.getAttribute('data-resp-pin'));
+          const pop = container.querySelector('#resp-fallback-popup');
+          if (!r || !pop) return;
+          pop.innerHTML = respPopupHtml(r); pop.style.display = 'block';
+          const c = g.querySelector('circle');
+          pop.style.left = `calc(${(Number(c.getAttribute('cx')) / W) * 100}% + 12px)`;
+          pop.style.top = `calc(${(Number(c.getAttribute('cy')) / H) * 100}% - 10px)`;
+        }));
+        if (alertReportFocusRespId) {
+          const g = container.querySelector(`[data-resp-pin="${CSS.escape(alertReportFocusRespId)}"]`);
+          alertReportFocusRespId = null;
+          if (g) g.dispatchEvent(new Event('click'));
+        }
+      }
+
+      function mountAlertReportMap(alertObj) {
+        const container = document.getElementById('resp-report-map');
+        if (!container) return;
+        destroyAlertReportMap();
+        const mapped = ensureAlertResponses(alertObj).filter(respIsMapped);
+        loadLeafletAssets().then((L) => {
+          if (document.getElementById('resp-report-map') !== container) return;
+          if (!L) { renderFallbackMap(container, mapped); return; }
+          try {
+            const map = L.map(container, { zoomControl: true, attributionControl: true }).setView([33.9888, -98.4919], 14);
+            alertReportMap = map;
+            const sat = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { maxZoom: 19, attribution: 'Imagery &copy; Esri, Maxar, Earthstar Geographics' });
+            const street = L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', { maxZoom: 20, subdomains: 'abcd', attribution: '&copy; OpenStreetMap contributors &copy; CARTO' });
+            (alertReportLayer === 'street' ? street : sat).addTo(map);
+            map.__paLayers = { sat, street };
+            let tileErrors = 0, tileLoaded = 0;
+            const onErr = () => {
+              tileErrors++;
+              if (tileLoaded === 0 && tileErrors >= 4 && alertReportMap === map) {
+                try { map.remove(); } catch (_) {}
+                alertReportMap = null;
+                renderFallbackMap(container, mapped);
+              }
+            };
+            sat.on('tileerror', onErr); street.on('tileerror', onErr);
+            sat.on('tileload', () => { tileLoaded++; }); street.on('tileload', () => { tileLoaded++; });
+            const bounds = [];
+            mapped.forEach(r => {
+              const m = L.circleMarker([r.lat, r.lng], { radius: 9, color: '#ffffff', weight: 2, fillColor: respPinColor(r.status), fillOpacity: 0.95 });
+              m.bindPopup(respPopupHtml(r));
+              m.addTo(map);
+              alertReportMarkers[r.id] = m;
+              bounds.push([r.lat, r.lng]);
+            });
+            setTimeout(() => {
+              if (alertReportMap !== map) return;
+              map.invalidateSize();
+              if (alertReportFocusRespId && alertReportMarkers[alertReportFocusRespId]) {
+                const m = alertReportMarkers[alertReportFocusRespId];
+                map.setView(m.getLatLng(), 16);
+                m.openPopup();
+                alertReportFocusRespId = null;
+              } else if (bounds.length > 1) {
+                map.fitBounds(bounds, { padding: [40, 40], maxZoom: 16 });
+              } else if (bounds.length === 1) {
+                map.setView(bounds[0], 15);
+              }
+            }, 120);
+          } catch (e) {
+            renderFallbackMap(container, mapped);
+          }
+        });
+      }
+
+      function renderAlertReportBody() {
+        const found = findAlertForReport(alertReportOpenId);
+        const body = document.getElementById('generic-modal-body');
+        if (!found || !body) return;
+        const a = found.obj;
+        destroyAlertReportMap();
+        body.innerHTML = `
+          <div class="resp-report" data-resp-report-for="${esc(a.id)}">
+            <div style="font-size:12.5px;margin-bottom:6px;"><strong>${esc(a.title || '')}</strong></div>
+            ${reportSummaryHtml(a, found.active)}
+            <div class="subtabs resp-tabs" role="tablist">
+              <button type="button" class="subtab-btn ${alertReportTab === 'table' ? 'active' : ''}" role="tab" aria-selected="${alertReportTab === 'table'}" data-resp-tab="table">By-Name Response Table</button>
+              <button type="button" class="subtab-btn ${alertReportTab === 'map' ? 'active' : ''}" role="tab" aria-selected="${alertReportTab === 'map'}" data-resp-tab="map">Response Location Map</button>
+            </div>
+            <div id="resp-report-panel">${alertReportTab === 'map' ? reportMapHtml(a) : reportTableHtml(a)}</div>
+          </div>`;
+        body.querySelectorAll('[data-resp-tab]').forEach(b => b.addEventListener('click', () => {
+          alertReportTab = b.getAttribute('data-resp-tab');
+          renderAlertReportBody();
+        }));
+        body.querySelectorAll('[data-resp-filter]').forEach(b => b.addEventListener('click', () => {
+          alertReportFilter = b.getAttribute('data-resp-filter');
+          renderAlertReportBody();
+        }));
+        const si = document.getElementById('resp-report-search');
+        if (si) si.addEventListener('input', () => {
+          alertReportSearch = si.value;
+          const pos = si.selectionStart;
+          renderAlertReportBody();
+          const si2 = document.getElementById('resp-report-search');
+          if (si2) { si2.focus(); try { si2.setSelectionRange(pos, pos); } catch (_) {} }
+        });
+        body.querySelectorAll('[data-resp-locate]').forEach(b => b.addEventListener('click', () => {
+          alertReportFocusRespId = b.getAttribute('data-resp-locate');
+          alertReportTab = 'map';
+          renderAlertReportBody();
+        }));
+        body.querySelectorAll('[data-resp-layer]').forEach(b => b.addEventListener('click', () => {
+          const want = b.getAttribute('data-resp-layer');
+          alertReportLayer = want;
+          body.querySelectorAll('[data-resp-layer]').forEach(x => x.classList.toggle('active', x === b));
+          if (alertReportMap && alertReportMap.__paLayers) {
+            const ls = alertReportMap.__paLayers;
+            alertReportMap.removeLayer(ls.sat); alertReportMap.removeLayer(ls.street);
+            (want === 'street' ? ls.street : ls.sat).addTo(alertReportMap);
+          }
+        }));
+        if (alertReportTab === 'map') mountAlertReportMap(a);
+      }
+
+      function refreshAlertResponseReport() {
+        const m = document.getElementById('modal-generic');
+        if (!alertReportOpenId || !m || !m.classList.contains('open')) return;
+        if (!document.querySelector('[data-resp-report-for]')) return;
+        renderAlertReportBody();
+      }
+
+      function openAlertResponseReportModal(alertObj) {
+        if (!alertObj) return;
+        const found = findAlertForReport(alertObj.id) || { obj: alertObj, active: false };
+        ensureAlertResponses(found.obj);
+        alertReportOpenId = found.obj.id;
+        alertReportTab = 'table';
+        alertReportSearch = '';
+        alertReportFilter = 'all';
+        alertReportFocusRespId = null;
+        openGenericModal({
+          title: 'Response Report & Map',
+          sub: `${found.obj.id} · ${found.obj.title || ''} · who responded, device, status, and response location`,
+          wide: true,
+          bodyHtml: '',
+          footHtml: `<button type="button" class="btn-std" id="btn-resp-report-print">Print Report</button><button type="button" class="btn-custom-alert" data-close-modal="modal-generic">Close</button>`
+        });
+        const sheet = document.getElementById('generic-modal-sheet');
+        if (sheet) sheet.classList.add('resp-report-sheet');
+        renderAlertReportBody();
+        const pb = document.getElementById('btn-resp-report-print');
+        if (pb) pb.addEventListener('click', () => { try { window.print(); } catch (_) {} });
+      }
+      function openAlertResponseReportById(id) {
+        const found = findAlertForReport(id);
+        if (!found) { showToast('Alert ' + id + ' not found.', 'warn'); return; }
+        openAlertResponseReportModal(found.obj);
+      }
+      window.openAlertResponseReportModal = openAlertResponseReportModal;
+      window.openAlertResponseReportById = openAlertResponseReportById;
+      try {
+        const mg = document.getElementById('modal-generic');
+        if (mg && typeof MutationObserver === 'function') {
+          new MutationObserver(() => { if (!mg.classList.contains('open')) { alertReportOpenId = null; destroyAlertReportMap(); } }).observe(mg, { attributes: true, attributeFilter: ['class'] });
+        }
+      } catch (_) {}
+
       function ingestServerAck(ackObj, alertIdHint) {
         if (!ackObj || typeof ackObj !== 'object') return false;
         const aId = String(ackObj.alertId || alertIdHint || 'active');
         const wsId = String(ackObj.workstationId || ackObj.deviceId || ackObj.userLabel || 'mobile-device');
         const respRaw = String(ackObj.response || ackObj.status || 'Acknowledge');
         const seqKey = `srv-ack:${aId}:${wsId}:${respRaw}`;
+        // ARC-312: keep the per-alert Response Report & Map current (upsert is idempotent, so also runs for repeats / re-hydration).
+        try { recordServerAckResponse(ackObj, alertIdHint); } catch (e) { console.warn('response report ingest', e); }
         if (seenSyncSeqs.has(seqKey)) return false;
         const reply = /assist|help/i.test(respRaw) ? 'assist' : (/off/i.test(respRaw) ? 'safe_off' : 'safe_on');
         return handleIncomingMobileSync({
@@ -11147,6 +11689,13 @@
               if (active && Array.isArray(active.acks)) {
                 active.acks.forEach(a => ingestServerAck(a, active.id));
               }
+              // ARC-312: restore per-alert response reports for recent alerts that are no longer the active server alert.
+              (Array.isArray(data.recentAlerts) ? data.recentAlerts : []).forEach(al => {
+                if (!al || (active && al.id === active.id) || !Array.isArray(al.acks)) return;
+                const known = (state.historyAlerts || []).some(h => h.id === al.id) || (state.activeIncidentsLive || []).some(i => i.id === al.id) || (state.activeIncidentsExercise || []).some(i => i.id === al.id);
+                if (!known) return;
+                al.acks.forEach(a => { try { recordServerAckResponse(a, al.id); } catch (_) {} });
+              });
             })
             .catch(() => {});
         } catch (_) {}
@@ -17224,7 +17773,7 @@
                         <td class="tabular" style="white-space:nowrap;"><strong>${esc(zSent)}</strong><div style="font-size:10.5px;color:var(--ink-muted);">${esc(cstSent)}</div></td>
                         <td class="tabular">${a.targets.toLocaleString()}<div style="font-size:10.5px;color:var(--ink-muted);">${a.delivered.toLocaleString()} (${delPct}%)</div></td>
                         <td>${esc(a.outcome)}</td>
-                        <td><button type="button" class="rail-mini-btn" data-hist-detail="${a.id}">Details →</button></td>
+                        <td><div style="display:flex;flex-direction:column;gap:4px;align-items:flex-start;"><button type="button" class="rail-mini-btn" data-hist-detail="${a.id}">Details →</button><button type="button" class="rail-mini-btn btn-resp-report" data-hist-report="${esc(a.id)}">📋 Response Report &amp; Map</button></div></td>
                       </tr>
                     `;
                     }).join('') || '<tr><td colspan="7" style="text-align:center;color:var(--ink-muted);padding:16px;">No alerts match this mode/search filter.</td></tr>'}
@@ -17309,6 +17858,7 @@
         const dcss = document.getElementById('ex-demo-css');
         if (dcss) dcss.addEventListener('click', () => { addZuluLog('EXERCISE', 'Training demo simulated CSS/COR Needs Assistance notification.', { forceMode: 'exercise' }); showToast('Simulated CSS / COR notification logged to Exercise Log.', 'ex'); });
 
+        el.querySelectorAll('[data-hist-report]').forEach(b => b.addEventListener('click', () => openAlertResponseReportById(b.getAttribute('data-hist-report'))));
         el.querySelectorAll('[data-hist-detail]').forEach(b => b.addEventListener('click', () => {
           const a = state.historyAlerts.find(x => x.id === b.getAttribute('data-hist-detail'));
           if (!a) return;
@@ -20722,6 +21272,7 @@
       if (!Array.isArray(state.apiSavedCountries)) state.apiSavedCountries = JSON.parse(JSON.stringify(state.apiCountries));
       INITIAL_SEED_SNAPSHOT = JSON.parse(JSON.stringify(extractPersistableState()));
       rehydrateOperationalState();
+      seedAllAlertResponses();
       ensureInitialHashChains();
 
       setTheme('light');
