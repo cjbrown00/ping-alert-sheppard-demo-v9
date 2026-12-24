@@ -533,6 +533,17 @@
     .app-shell.sidebar-collapsed .btn-signout { display: none; }
     .app-shell.sidebar-collapsed .nav-item { justify-content: center; padding: 4px; }
     .app-shell.sidebar-collapsed .operator-chip { justify-content: center; padding: 4px; }
+    .app-shell.sidebar-collapsed .sidebar-brand {
+      height: auto;
+      min-height: 76px;
+      padding: 8px 0;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+    .app-shell.sidebar-collapsed .brand-lockup { justify-content: center; gap: 0; }
+    .app-shell.sidebar-collapsed .btn-collapse { width: 28px; height: 26px; }
 
     /* =========================================================================
        Main Column: 56px Topbar + Conditional Banners + Fluid Workspace + 44px Shift Dock
@@ -1423,6 +1434,44 @@
     .subtab-btn:hover { border-color: var(--border-strong); color: var(--ink-primary); }
     .subtab-btn.active { background: var(--cobalt-soft); border-color: var(--cobalt); color: var(--cobalt-ink); }
     html[data-mode="exercise"] .subtab-btn.active { background: var(--ex-bg-soft); border-color: var(--ex-accent); color: var(--ex-ink); }
+
+    /* Historical Closed Logs & Electronic Signature Cards */
+    .hist-log-list { display: flex; flex-direction: column; gap: 10px; }
+    .hist-log-card {
+      background: var(--bg-card-elev);
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--cobalt);
+      border-radius: var(--radius-md);
+      padding: 11px 13px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .hist-log-card.is-exercise { border-left-color: var(--ex-accent); }
+    .hist-log-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; flex-wrap: nowrap; }
+    @media (max-width: 820px) { .hist-log-head { flex-wrap: wrap; } }
+    .hist-log-head > div:first-child { flex: 1 1 auto; min-width: 0; }
+    .hist-log-title { font-size: 13.5px; font-weight: 700; color: var(--ink-primary); margin: 0; }
+    .hist-log-meta { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 11.5px; color: var(--ink-secondary); }
+    .hist-log-sigs { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font-size: 11px; color: var(--ink-secondary); }
+    .hist-log-actions { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; flex-shrink: 0; }
+    .sig-cards-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+    @media (max-width: 900px) { .sig-cards-grid { grid-template-columns: 1fr; } }
+    .sig-card-ui {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 9px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      font-size: 11.5px;
+    }
+    .sig-card-ui.signed { border-color: var(--ok-border); background: var(--ok-bg-soft); }
+    .sig-card-ui.pending { border-style: dashed; border-color: var(--warn-border); background: var(--warn-bg); }
+    .sig-card-ui .sig-role { font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: var(--ink-muted); }
+    .sig-card-ui .sig-name { font-size: 12.5px; font-weight: 700; color: var(--ink-primary); }
+    .sig-card-ui .sig-mono { font-family: var(--font-mono); font-size: 10.5px; color: var(--ink-secondary); word-break: break-all; }
 
     .kpi-tile {
       background: var(--bg-card-elev);
@@ -2908,6 +2957,17 @@
       .app-shell .btn-topbar-signout { display: inline-flex; }
       .app-shell .nav-item { justify-content: center; padding: 4px; }
       .app-shell .operator-chip { justify-content: center; padding: 4px; }
+      .app-shell .sidebar-brand {
+        height: auto;
+        min-height: 76px;
+        padding: 8px 0;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+      }
+      .app-shell .brand-lockup { justify-content: center; gap: 0; }
+      .app-shell .btn-collapse { width: 28px; height: 26px; }
       .topbar { padding: 0 10px; gap: 6px; }
       .topbar-left { min-width: 0; }
       .topbar-title-wrap { min-width: 0; overflow: hidden; }
@@ -4950,6 +5010,7 @@
 
         watchTeam: 'Shift B · TSgt Morgan',
         logReviewedBy: null,
+        logReviewedByMeta: null,
         weeklyTestText: 'Passed 18 Dec 2026 1400Z',
         lastClosedId: 'PA-SPS-2026-1215-031 (15 Dec 2026)',
         copyDrawerOpen: false,
@@ -5069,7 +5130,7 @@
         ],
 
         /* Events Log (Live vs Exercise strictly isolated + Shifts for DEF-016 review) */
-        eventsTab: 'live',
+        eventsTab: 'active',
         eventsSearch: '',
         eventsCatFilter: 'all',
         shiftsList: [
@@ -5077,11 +5138,276 @@
           { id: 'SH-261222-C', name: '22 Dec 2026 Swing Shift C (22 Dec 2026 1200Z–22 Dec 2026 2400Z)', author: 'TSgt A. Morgan + SSgt K. Brooks', handoverDone: true, status: 'Reviewed / Initialed', reviewedBy: 'MSgt R. Alvarez (CP Chief)', reviewedAt: '23 Dec 2026 0715Z', remark: 'Verified AF Form 4377 entries & CAP logs.' }
         ],
         zuluLog: [
+          { id: 'ZL-24-4', mode: 'live', time: '24 Dec 2026 1315Z', cat: 'Base Status', op: 'TSgt A. Morgan', text: '1315Z Command Post readiness check complete: 12/12 Giant Voice speaker zones and 46/46 digital signage endpoints nominal. Zero active incidents.', amendments: [] },
+          { id: 'ZL-24-3', mode: 'live', time: '24 Dec 2026 1100Z', cat: 'FPCON', op: 'TSgt A. Morgan', text: 'Confirmed installation Force Protection Condition BRAVO with 82 SFS BDOC across all Sheppard AFB entry control points.', amendments: [] },
+          { id: 'ZL-24-2', mode: 'live', time: '24 Dec 2026 0830Z', cat: 'Base Status', op: 'System', text: 'Cloud + Local Survivability Node heartbeat verified for 24 Dec 2026 Zulu day (4,824/5,022 desktop agents online; DDIL replication nominal).', amendments: [] },
+          { id: 'ZL-24-1', mode: 'live', time: '24 Dec 2026 0600Z', cat: 'Shift Changeover', op: 'TSgt A. Morgan', text: '24 Dec 2026 Zulu day watch verified. Shift B watch team (TSgt A. Morgan, SSgt K. Brooks) on console; all 7 EMNS channels nominal.', amendments: [] },
           { id: 'ZL-1', mode: 'live', time: '23 Dec 2026 1315Z', cat: 'Shift Changeover', op: 'TSgt A. Morgan', text: 'Shift B assumed watch (TSgt A. Morgan, SSgt K. Brooks). All 7 EMNS channels verified nominal.', amendments: [] },
           { id: 'ZL-2', mode: 'live', time: '23 Dec 2026 1240Z', cat: 'Base Status', op: 'System', text: 'Cloud + Local Survivability Node heartbeat verified (4,812/5,022 desktop agents online; 14 SMS opt-outs).', amendments: [] },
           { id: 'ZL-3', mode: 'live', time: '23 Dec 2026 0900Z', cat: 'FPCON', op: 'MSgt R. Alvarez', text: 'Confirmed installation Force Protection Condition BRAVO across all 46 digital signage endpoints.', amendments: [] },
           { id: 'ZL-E1', mode: 'exercise', time: '23 Dec 2026 1100Z', cat: 'EXERCISE', op: 'TSgt A. Morgan', text: 'EXERCISE — STARTEX logged for Exercise Ready Eagle 26-04. Physical PA & Public SMS hardware-blocked. — EXERCISE', amendments: [] },
           { id: 'ZL-E2', mode: 'exercise', time: '23 Dec 2026 1118Z', cat: 'Scenario Launch', op: 'TSgt A. Morgan', text: 'EXERCISE — Dispatched sandbox Tornado Warning inject to 34 test devices (0 live endpoints). — EXERCISE', amendments: [] }
+        ],
+
+        /* Archived & Digitally Signed Historical AFMAN 10-207 Zulu Logs */
+        historicalLogs: [
+          {
+            id: 'HIST-20261223-LIVE',
+            label: '23 Dec 2026 (0000Z–2359Z) · Live Ops — Closed & Signed',
+            zuluDate: '23 Dec 2026',
+            window: '0000Z–2359Z',
+            mode: 'live',
+            badge: 'LIVE OPS',
+            status: 'Closed & Signed',
+            watchTeam: 'Shift A/B · TSgt A. Morgan, SSgt K. Brooks, SSgt D. Morales',
+            fpcon: 'BRAVO',
+            closedAtZulu: '23 Dec 2026 2359Z',
+            closedAtCst: '23 Dec 2026 17:59 CST',
+            summary: 'Complete 24-hour Live Ops watch log for 23 Dec 2026 covering shift changeovers, FPCON BRAVO verification, EMNS survivability heartbeat, silent readiness polling, and AFPAAS accountability sync.',
+            entries: [
+              { id: 'H23-1', mode: 'live', time: '23 Dec 2026 0005Z', cat: 'Shift Changeover', op: 'SSgt D. Morales', text: '23 Dec 2026 Zulu day opened. Day Shift A (SSgt D. Morales, A1C T. Brooks) assumed watch; all 7 EMNS channels and secure voice nets verified nominal.', amendments: [] },
+              { id: 'ZL-3', mode: 'live', time: '23 Dec 2026 0900Z', cat: 'FPCON', op: 'MSgt R. Alvarez', text: 'Confirmed installation Force Protection Condition BRAVO across all 46 digital signage endpoints.', amendments: [] },
+              { id: 'ZL-2', mode: 'live', time: '23 Dec 2026 1240Z', cat: 'Base Status', op: 'System', text: 'Cloud + Local Survivability Node heartbeat verified (4,812/5,022 desktop agents online; 14 SMS opt-outs).', amendments: [] },
+              { id: 'ZL-1', mode: 'live', time: '23 Dec 2026 1315Z', cat: 'Shift Changeover', op: 'TSgt A. Morgan', text: 'Shift B assumed watch (TSgt A. Morgan, SSgt K. Brooks). All 7 EMNS channels verified nominal.', amendments: [] },
+              { id: 'H23-5', mode: 'live', time: '23 Dec 2026 1500Z', cat: 'EMNS TEST', op: 'TSgt A. Morgan', text: 'Completed scheduled silent Giant Voice polling & NIPRNet workstation beacon check: 12/12 outdoor speaker zones and 46/46 signage displays returned green.', amendments: [] },
+              { id: 'H23-6', mode: 'live', time: '23 Dec 2026 1830Z', cat: 'Accountability', op: 'SSgt K. Brooks', text: 'Verified AFPAAS / DEERS personnel roster synchronization (5,022 covered personnel; 82 TRW & 80 FTW unit COR rosters current).', amendments: [] },
+              { id: 'H23-7', mode: 'live', time: '23 Dec 2026 2355Z', cat: 'Log Close-Out', op: 'TSgt A. Morgan', text: '23 Dec 2026 24-Hr Zulu Day Live Ops log closed out with zero open life-safety incidents; forwarded for AFMAN 10-207 independent supervisor review.', amendments: [] }
+            ],
+            signatures: [
+              {
+                roleKey: 'controller',
+                slotTitle: 'Controller Close-Out Signature',
+                status: 'signed',
+                statusLabel: 'DIGITALLY SIGNED · CAC/PKI',
+                name: 'TSgt A. Morgan',
+                position: 'Emergency Actions Controller · 82 TRW CP',
+                certCn: 'CN=MORGAN.A.820104.DEMO, OU=USAF, OU=PKI, O=U.S. Government (DEMO)',
+                edipi: 'EDIPI-820104',
+                signedZulu: '23 Dec 2026 2359Z',
+                signedCst: '23 Dec 2026 17:59 CST',
+                remarks: 'All 23 Dec 2026 Live Ops entries verified chronological and complete.'
+              },
+              {
+                roleKey: 'supervisor',
+                slotTitle: 'Independent Supervisor Review Signature (AFMAN 10-207 2.6.12)',
+                status: 'signed',
+                statusLabel: 'DIGITALLY SIGNED · CAC/PKI',
+                name: 'MSgt R. Alvarez',
+                position: 'Command Post Superintendent · 82 TRW CP',
+                certCn: 'CN=ALVAREZ.R.820012.DEMO, OU=USAF, OU=PKI, O=U.S. Government (DEMO)',
+                edipi: 'EDIPI-820012',
+                signedZulu: '24 Dec 2026 0018Z',
+                signedCst: '23 Dec 2026 18:18 CST',
+                remarks: 'Independent non-author review complete; verified FPCON, shift handover, and EMNS checks.'
+              },
+              {
+                roleKey: 'chief',
+                slotTitle: 'Command Post Superintendent / Chief Final Certification',
+                status: 'signed',
+                statusLabel: 'DIGITALLY SIGNED · CAC/PKI',
+                name: 'SMSgt T. Mercer',
+                position: 'Wing Command Post Chief · 82 TRW CP',
+                certCn: 'CN=MERCER.T.820001.DEMO, OU=USAF, OU=PKI, O=U.S. Government (DEMO)',
+                edipi: 'EDIPI-820001',
+                signedZulu: '24 Dec 2026 0035Z',
+                signedCst: '23 Dec 2026 18:35 CST',
+                remarks: 'Final 24-Hr Zulu Day certification approved and archived per AFMAN 10-207.'
+              }
+            ]
+          },
+          {
+            id: 'HIST-20261222-LIVE',
+            label: '22 Dec 2026 (0000Z–2359Z) · Live Ops — Closed & Signed',
+            zuluDate: '22 Dec 2026',
+            window: '0000Z–2359Z',
+            mode: 'live',
+            badge: 'LIVE OPS',
+            status: 'Closed & Signed',
+            watchTeam: 'Shift C · TSgt A. Morgan, SSgt K. Brooks',
+            fpcon: 'BRAVO',
+            closedAtZulu: '22 Dec 2026 2358Z',
+            closedAtCst: '22 Dec 2026 17:58 CST',
+            summary: 'Complete 24-hour Live Ops watch log for 22 Dec 2026 covering FPCON BRAVO RAM audit, 80 FTW flightline high-wind advisory & cancellation, and AF Form 4377 EMNS readiness return.',
+            entries: [
+              { id: 'H22-1', mode: 'live', time: '22 Dec 2026 0004Z', cat: 'Shift Changeover', op: 'SSgt K. Brooks', text: '22 Dec 2026 Zulu day opened. Watch floor verified NIPRNet/SIPRNet C2 circuits and Ping Alert Cloud + Local Survivability nodes green.', amendments: [] },
+              { id: 'H22-2', mode: 'live', time: '22 Dec 2026 0815Z', cat: 'FPCON', op: 'MSgt R. Alvarez', text: 'Verified FPCON BRAVO random antiterrorism measures (RAM) compliance with 82 SFS BDOC; zero discrepancies noted.', amendments: [] },
+              { id: 'H22-3', mode: 'live', time: '22 Dec 2026 1420Z', cat: 'Weather', op: 'TSgt A. Morgan', text: '82 OSS Weather Flight issued flightline high-wind advisory (35 kt gusts across Runway 15L/33R); coordinated ramp caution with 80 FTW SOF.', amendments: [] },
+              { id: 'H22-4', mode: 'live', time: '22 Dec 2026 1745Z', cat: 'Weather', op: 'TSgt A. Morgan', text: '82 OSS Weather Flight cancelled high-wind advisory; 80 FTW resumed normal ENJJPT flightline sortie operations.', amendments: [] },
+              { id: 'H22-5', mode: 'live', time: '22 Dec 2026 2010Z', cat: 'Base Status', op: 'SSgt K. Brooks', text: 'Completed daily AF Form 4377 EMNS channel readiness check and off-base DEERS SMS carrier delivery verification (99.4% nominal).', amendments: [] },
+              { id: 'H22-6', mode: 'live', time: '22 Dec 2026 2356Z', cat: 'Log Close-Out', op: 'TSgt A. Morgan', text: '22 Dec 2026 24-Hr Zulu Day Live Ops log closed out and routed for independent supervisor review.', amendments: [] }
+            ],
+            signatures: [
+              {
+                roleKey: 'controller',
+                slotTitle: 'Controller Close-Out Signature',
+                status: 'signed',
+                statusLabel: 'DIGITALLY SIGNED · CAC/PKI',
+                name: 'TSgt A. Morgan',
+                position: 'Emergency Actions Controller · 82 TRW CP',
+                certCn: 'CN=MORGAN.A.820104.DEMO, OU=USAF, OU=PKI, O=U.S. Government (DEMO)',
+                edipi: 'EDIPI-820104',
+                signedZulu: '22 Dec 2026 2358Z',
+                signedCst: '22 Dec 2026 17:58 CST',
+                remarks: 'Verified 22 Dec 2026 watch-floor log complete prior to shift turnover.'
+              },
+              {
+                roleKey: 'supervisor',
+                slotTitle: 'Independent Supervisor Review Signature (AFMAN 10-207 2.6.12)',
+                status: 'signed',
+                statusLabel: 'DIGITALLY SIGNED · CAC/PKI',
+                name: 'MSgt R. Alvarez',
+                position: 'Command Post Superintendent · 82 TRW CP',
+                certCn: 'CN=ALVAREZ.R.820012.DEMO, OU=USAF, OU=PKI, O=U.S. Government (DEMO)',
+                edipi: 'EDIPI-820012',
+                signedZulu: '23 Dec 2026 0715Z',
+                signedCst: '23 Dec 2026 01:15 CST',
+                remarks: 'Verified AF Form 4377 entries, weather advisory timeline, and CAP logs.'
+              },
+              {
+                roleKey: 'chief',
+                slotTitle: 'Command Post Superintendent / Chief Final Certification',
+                status: 'signed',
+                statusLabel: 'DIGITALLY SIGNED · CAC/PKI',
+                name: 'SMSgt T. Mercer',
+                position: 'Wing Command Post Chief · 82 TRW CP',
+                certCn: 'CN=MERCER.T.820001.DEMO, OU=USAF, OU=PKI, O=U.S. Government (DEMO)',
+                edipi: 'EDIPI-820001',
+                signedZulu: '23 Dec 2026 0740Z',
+                signedCst: '23 Dec 2026 01:40 CST',
+                remarks: 'Certified for 5-year DAFI 90-201 operational retention archive.'
+              }
+            ]
+          },
+          {
+            id: 'HIST-20261220-EX',
+            label: '20 Dec 2026 · Exercise SILVER FLAG 26-4 — Closed & Signed',
+            zuluDate: '20 Dec 2026',
+            window: '1300Z–1730Z (STARTEX–ENDEX)',
+            mode: 'exercise',
+            badge: 'EXERCISE SANDBOX',
+            exerciseName: 'Exercise SILVER FLAG 26-4',
+            exerciseLogTag: 'EX-SF-26-4',
+            status: 'Closed & Signed',
+            watchTeam: 'Exercise Cell · SSgt D. Morales, SSgt K. Brooks',
+            fpcon: 'CHARLIE (Sandbox)',
+            closedAtZulu: '20 Dec 2026 1730Z',
+            closedAtCst: '20 Dec 2026 11:30 CST',
+            summary: 'Isolated Exercise SILVER FLAG 26-4 sandbox evaluation log. All injects strictly tagged EXERCISE with physical Giant Voice PA and public SMS hardware-blocked (0 live crossover).',
+            entries: [
+              { id: 'H20-E1', mode: 'exercise', time: '20 Dec 2026 1300Z', cat: 'EXERCISE', op: 'SSgt D. Morales', text: 'EXERCISE — STARTEX logged for Exercise SILVER FLAG 26-4 [EX-SF-26-4]. Sandbox isolation verified; physical Giant Voice PA & public SMS hardware-blocked. — EXERCISE', amendments: [] },
+              { id: 'H20-E2', mode: 'exercise', time: '20 Dec 2026 1318Z', cat: 'Scenario Launch', op: 'SSgt D. Morales', text: 'EXERCISE — Dispatched QRC 100-01 CBRN/Hazmat Shelter-in-Place inject to 42 sandbox test endpoints in 362 TRS training sector (0 live endpoints). — EXERCISE', amendments: [] },
+              { id: 'H20-E3', mode: 'exercise', time: '20 Dec 2026 1326Z', cat: 'FPCON', op: 'SSgt K. Brooks', text: 'EXERCISE — Sandbox FPCON elevated BRAVO to CHARLIE per Wing IG Exercise Evaluation Team inject #2 (Live Ops remained FPCON BRAVO). — EXERCISE', amendments: [] },
+              { id: 'H20-E4', mode: 'exercise', time: '20 Dec 2026 1410Z', cat: 'Accountability', op: 'SSgt K. Brooks', text: 'EXERCISE — Sandbox accountability reached 97.6% (41/42 test recipients accounted within 10-min DoDI 6055.17 target; 1 simulated Needs Assistance routed to COR). — EXERCISE', amendments: [] },
+              { id: 'H20-E5', mode: 'exercise', time: '20 Dec 2026 1645Z', cat: 'All Clear', op: 'SSgt D. Morales', text: 'EXERCISE — Transmitted Exercise SILVER FLAG 26-4 All Clear and restored sandbox FPCON to BRAVO. — EXERCISE', amendments: [] },
+              { id: 'H20-E6', mode: 'exercise', time: '20 Dec 2026 1725Z', cat: 'EXERCISE', op: 'SSgt D. Morales', text: 'EXERCISE — ENDEX declared for Exercise SILVER FLAG 26-4. Sandbox evaluation log closed out with 0 live crossover and forwarded for certification. — EXERCISE', amendments: [] }
+            ],
+            signatures: [
+              {
+                roleKey: 'controller',
+                slotTitle: 'Controller Close-Out Signature',
+                status: 'signed',
+                statusLabel: 'DIGITALLY SIGNED · CAC/PKI',
+                name: 'SSgt D. Morales',
+                position: 'Emergency Actions Controller · 82 TRW CP',
+                certCn: 'CN=MORALES.D.820142.DEMO, OU=USAF, OU=PKI, O=U.S. Government (DEMO)',
+                edipi: 'EDIPI-820142',
+                signedZulu: '20 Dec 2026 1730Z',
+                signedCst: '20 Dec 2026 11:30 CST',
+                remarks: 'EXERCISE — SILVER FLAG 26-4 sandbox log closed out at ENDEX; 0 live endpoints impacted.'
+              },
+              {
+                roleKey: 'supervisor',
+                slotTitle: 'Independent Supervisor Review Signature (AFMAN 10-207 2.6.12)',
+                status: 'signed',
+                statusLabel: 'DIGITALLY SIGNED · CAC/PKI',
+                name: 'MSgt R. Alvarez',
+                position: 'Command Post Superintendent · 82 TRW CP',
+                certCn: 'CN=ALVAREZ.R.820012.DEMO, OU=USAF, OU=PKI, O=U.S. Government (DEMO)',
+                edipi: 'EDIPI-820012',
+                signedZulu: '20 Dec 2026 1805Z',
+                signedCst: '20 Dec 2026 12:05 CST',
+                remarks: 'Verified strict Exercise/Live isolation and DoDI 6055.17 10-minute warning timeliness.'
+              },
+              {
+                roleKey: 'chief',
+                slotTitle: 'Command Post Superintendent / Chief Final Certification',
+                status: 'signed',
+                statusLabel: 'DIGITALLY SIGNED · CAC/PKI',
+                name: 'SMSgt T. Mercer',
+                position: 'Wing Command Post Chief · 82 TRW CP',
+                certCn: 'CN=MERCER.T.820001.DEMO, OU=USAF, OU=PKI, O=U.S. Government (DEMO)',
+                edipi: 'EDIPI-820001',
+                signedZulu: '20 Dec 2026 1822Z',
+                signedCst: '20 Dec 2026 12:22 CST',
+                remarks: 'Exercise SILVER FLAG 26-4 AAR evaluation log certified and archived for 180-day retention.'
+              }
+            ]
+          },
+          {
+            id: 'HIST-20261218-EX',
+            label: '18 Dec 2026 · Exercise READY EAGLE 26-04 — Closed & Signed',
+            zuluDate: '18 Dec 2026',
+            window: '1400Z–1745Z (STARTEX–ENDEX)',
+            mode: 'exercise',
+            badge: 'EXERCISE SANDBOX',
+            exerciseName: 'Exercise READY EAGLE 26-04',
+            exerciseLogTag: 'EX-RE-26-04',
+            status: 'Closed & Signed',
+            watchTeam: 'Exercise Cell · TSgt A. Morgan, SSgt K. Brooks',
+            fpcon: 'CHARLIE (Sandbox)',
+            closedAtZulu: '18 Dec 2026 1745Z',
+            closedAtCst: '18 Dec 2026 11:45 CST',
+            summary: 'Isolated Exercise READY EAGLE 26-04 sandbox evaluation log covering severe-weather Tornado Warning QRC 500-01 drill, shelter accountability validation, and ENDEX close-out (0 live crossover).',
+            entries: [
+              { id: 'H18-E1', mode: 'exercise', time: '18 Dec 2026 1400Z', cat: 'EXERCISE', op: 'TSgt A. Morgan', text: 'EXERCISE — STARTEX logged for Exercise READY EAGLE 26-04 [EX-RE-26-04]. Sandbox isolation verified; physical Giant Voice PA & public SMS hardware-blocked. — EXERCISE', amendments: [] },
+              { id: 'H18-E2', mode: 'exercise', time: '18 Dec 2026 1414Z', cat: 'Scenario Launch', op: 'TSgt A. Morgan', text: 'EXERCISE — Dispatched QRC 500-01 Severe Weather / Tornado Warning sandbox inject across 38 test endpoints in Bldg 420 & 362 TRS dorm sector (0 live endpoints). — EXERCISE', amendments: [] },
+              { id: 'H18-E3', mode: 'exercise', time: '18 Dec 2026 1422Z', cat: 'FPCON', op: 'SSgt K. Brooks', text: 'EXERCISE — Sandbox FPCON stepped BRAVO to CHARLIE per Wing Exercise Evaluation Team inject #3 while Live Ops remained FPCON BRAVO. — EXERCISE', amendments: [] },
+              { id: 'H18-E4', mode: 'exercise', time: '18 Dec 2026 1502Z', cat: 'Accountability', op: 'SSgt K. Brooks', text: 'EXERCISE — Sandbox shelter-in-place accountability reached 98.1% (37/38 test accounts verified Safe within 8 min; 1 simulated Needs Assistance routed to COR). — EXERCISE', amendments: [] },
+              { id: 'H18-E5', mode: 'exercise', time: '18 Dec 2026 1710Z', cat: 'All Clear', op: 'TSgt A. Morgan', text: 'EXERCISE — Transmitted Exercise READY EAGLE 26-04 All Clear and restored sandbox FPCON to BRAVO. — EXERCISE', amendments: [] },
+              { id: 'H18-E6', mode: 'exercise', time: '18 Dec 2026 1742Z', cat: 'EXERCISE', op: 'TSgt A. Morgan', text: 'EXERCISE — ENDEX declared for Exercise READY EAGLE 26-04. Sandbox evaluation log closed out with 0 live crossover and routed for supervisory certification. — EXERCISE', amendments: [] }
+            ],
+            signatures: [
+              {
+                roleKey: 'controller',
+                slotTitle: 'Controller Close-Out Signature',
+                status: 'signed',
+                statusLabel: 'DIGITALLY SIGNED · CAC/PKI',
+                name: 'TSgt A. Morgan',
+                position: 'Emergency Actions Controller · 82 TRW CP',
+                certCn: 'CN=MORGAN.A.820104.DEMO, OU=USAF, OU=PKI, O=U.S. Government (DEMO)',
+                edipi: 'EDIPI-820104',
+                signedZulu: '18 Dec 2026 1745Z',
+                signedCst: '18 Dec 2026 11:45 CST',
+                remarks: 'EXERCISE — READY EAGLE 26-04 sandbox log closed out at ENDEX; 0 live endpoints impacted.'
+              },
+              {
+                roleKey: 'supervisor',
+                slotTitle: 'Independent Supervisor Review Signature (AFMAN 10-207 2.6.12)',
+                status: 'signed',
+                statusLabel: 'DIGITALLY SIGNED · CAC/PKI',
+                name: 'MSgt R. Alvarez',
+                position: 'Command Post Superintendent · 82 TRW CP',
+                certCn: 'CN=ALVAREZ.R.820012.DEMO, OU=USAF, OU=PKI, O=U.S. Government (DEMO)',
+                edipi: 'EDIPI-820012',
+                signedZulu: '18 Dec 2026 1812Z',
+                signedCst: '18 Dec 2026 12:12 CST',
+                remarks: 'Verified Exercise/Live isolation, QRC 500-01 execution timing, and sandbox accountability capture.'
+              },
+              {
+                roleKey: 'chief',
+                slotTitle: 'Command Post Superintendent / Chief Final Certification',
+                status: 'signed',
+                statusLabel: 'DIGITALLY SIGNED · CAC/PKI',
+                name: 'SMSgt T. Mercer',
+                position: 'Wing Command Post Chief · 82 TRW CP',
+                certCn: 'CN=MERCER.T.820001.DEMO, OU=USAF, OU=PKI, O=U.S. Government (DEMO)',
+                edipi: 'EDIPI-820001',
+                signedZulu: '18 Dec 2026 1830Z',
+                signedCst: '18 Dec 2026 12:30 CST',
+                remarks: 'Exercise READY EAGLE 26-04 AAR evaluation log certified and archived for 180-day retention.'
+              }
+            ]
+          }
         ],
 
         /* Scenarios Tab */
@@ -5095,6 +5421,7 @@
           userPickedStyle: false,
           tool: 'select',            // 'select' | 'polygon' | 'radius'
           preset: 'bldg420',
+          cleared: false,
           scale: 'base',             // 'base' | '20mi' | '100mi'
           zoom: 1.0,
           mapZoom: 14,
@@ -5379,6 +5706,24 @@
         });
       }
 
+      function ensureHistoricalEntryHashes() {
+        if (!Array.isArray(state.historicalLogs)) return;
+        state.historicalLogs.forEach(hist => {
+          if (!hist || !Array.isArray(hist.entries)) return;
+          if (hist.entries.length > 0 && hist.entries.every(e => !e.entry_hash)) {
+            let prev = GENESIS_HASH;
+            for (let i = 0; i < hist.entries.length; i++) {
+              const e = hist.entries[i];
+              e.time = normalizeZuluDtg(e.time);
+              e.cst = e.cst || zuluToCstFull(e.time);
+              e.prev_hash = prev;
+              e.entry_hash = sha256Sync(canonicalZuluPayload(e, prev));
+              prev = e.entry_hash;
+            }
+          }
+        });
+      }
+
       function ensureInitialHashChains() {
         // Seed chronological hashes oldest -> newest ONLY if entries lack hashes (never overwrite persisted/tampered hashes!)
         if (state.zuluLog.length > 0 && state.zuluLog.every(e => !e.entry_hash)) {
@@ -5392,6 +5737,7 @@
             prev = e.entry_hash;
           }
         }
+        ensureHistoricalEntryHashes();
         if (state.permAudit.length > 0 && state.permAudit.every(e => !e.entry_hash)) {
           let prev = GENESIS_HASH;
           for (let i = state.permAudit.length - 1; i >= 0; i--) {
@@ -5506,12 +5852,12 @@
         'expandedIncidentIdLive', 'expandedIncidentIdExercise',
         'submittedReports', 'retentionPolicy', 'legalHolds', 'compensatedFaults',
         'qrcProgressLive', 'qrcProgressExercise',
-        'zuluLog', 'historyAlerts', 'shiftsList', 'watchTeam', 'logReviewedBy', 'weeklyTestText', 'lastClosedId',
+        'zuluLog', 'historicalLogs', 'historyAlerts', 'shiftsList', 'watchTeam', 'logReviewedBy', 'logReviewedByMeta', 'weeklyTestText', 'lastClosedId',
         'permAudit', 'loginAudit', 'locationPolicy',
         'templates', 'popups', 'drafts', 'scheduledLive', 'scheduledExercise', 'qrcs',
         'needsAssistCases', 'unitRollup', 'rosterSample', 'mfrcCases', 'acctRetryCount', 'acctSuspended', 'acctGaoI',
         'dirUsers', 'dirGroups', 'dirTotalRecords', 'adLastSync', 'deersLastSync',
-        'eocSendGranted', 'uccViewAll', 'settings', 'profile',
+        'eocSendGranted', 'uccViewAll', 'settings', 'profile', 'gis',
         'monLogs', 'monDiagnostics', 'apiCountries', 'apiSavedCountries', 'apiSavedAt', 'instSavedAt', 'confSavedAt', 'voiceLexicon',
         'capQueue', 'capDismissed'
       ];
@@ -5574,6 +5920,9 @@
           });
           if (!Array.isArray(state.activeIncidentsLive)) state.activeIncidentsLive = [];
           if (!Array.isArray(state.activeIncidentsExercise)) state.activeIncidentsExercise = [];
+          if (!Array.isArray(state.historicalLogs) && INITIAL_SEED_SNAPSHOT && Array.isArray(INITIAL_SEED_SNAPSHOT.historicalLogs)) {
+            state.historicalLogs = JSON.parse(JSON.stringify(INITIAL_SEED_SNAPSHOT.historicalLogs));
+          }
           if (!state.fpconLive) state.fpconLive = state.fpcon || 'BRAVO';
           if (!state.fpconExercise) state.fpconExercise = 'BRAVO';
           state.fpcon = state.mode === 'exercise' ? state.fpconExercise : state.fpconLive;
@@ -5603,6 +5952,22 @@
           state.settings.gisKeySet = !!(state.settings.gisApiKey && String(state.settings.gisApiKey).trim());
           if (!state.settings.gisKeySet || state.ddilDegraded) {
             if (state.gis) state.gis.style = 'vector';
+          }
+          if (state.gis && typeof state.gis === 'object') {
+            state.gis.projectionOpen = false;
+            state.gis.fsLayersOpen = false;
+            if (!Array.isArray(state.gis.polyPts)) state.gis.polyPts = [];
+            if (!state.gis.layers || typeof state.gis.layers !== 'object') {
+              state.gis.layers = { facilities: true, labels: true, ring20: true, ring100: false, opsec: true, gvRings: true, heatmap: false, gvSignage: true, offbase: true };
+            }
+            if (state.gis.cleared === undefined) {
+              state.gis.cleared = (!state.gis.preset && !state.gis.customRadiusActive && state.gis.polyPts.length === 0);
+            }
+            if (state.gis.cleared) {
+              state.gis.preset = null;
+              state.gis.customRadiusActive = false;
+              state.gis.polyPts = [];
+            }
           }
           return true;
         } catch (_) {
@@ -5648,9 +6013,15 @@
           state.gis.userPickedStyle = false;
           state.gis.polyPts = [];
           state.gis.preset = 'bldg420';
+          state.gis.cleared = false;
+          state.gis.selectedFacility = 'bldg420';
           state.gis.scale = 'base';
           state.gis.customRadiusActive = false;
+          state.gis.projectionOpen = false;
+          state.gis.fsLayersOpen = false;
         }
+        if (typeof clearGmapsOverlays === 'function') clearGmapsOverlays();
+        if (typeof clearGmaps3dOverlays === 'function') clearGmaps3dOverlays();
         if (typeof resetGisRuntimeFlags === 'function') resetGisRuntimeFlags();
         state.storageFailed = false;
         state.hashChainVerifyResult = null;
@@ -6040,9 +6411,15 @@
           local: `${pad2(cstDate.getUTCHours())}:${pad2(cstDate.getUTCMinutes())} CST`,
           cstFull: formatFullCstDtg(now),
           zulu: `${pad2(utcH)}${pad2(utcM)}Z`,
+          zuluDate: `${pad2(now.getUTCDate())} ${ZULU_MONTHS[now.getUTCMonth()]} ${now.getUTCFullYear()}`,
           zuluFull: formatFullZuluDtg(now),
           idDate: `${now.getUTCFullYear()}-${pad2(now.getUTCMonth() + 1)}${pad2(now.getUTCDate())}`
         };
+      }
+
+      function isEntryInZuluDay(entry, zuluDateStr) {
+        if (!entry || !zuluDateStr) return false;
+        return normalizeZuluDtg(entry.time).startsWith(String(zuluDateStr));
       }
 
       function buildChannelStats(channels, targets, delivered, safe) {
@@ -9291,7 +9668,7 @@
           if (targetMode === 'exercise') {
             const val = document.getElementById('exercise-name-input').value.trim();
             if (val) state.exerciseName = val;
-            state.mode = 'exercise'; state.eventsTab = 'exercise';
+            state.mode = 'exercise'; state.eventsTab = 'active';
             state.fpcon = state.fpconExercise;
             if (!state.composer.soundManuallyChosen) state.composer.alertSound = 'exercise-drill';
             addZuluLog('STARTEX', `Entered isolated Exercise Sandbox (${state.exerciseName}). Live FPCON ${state.fpconLive} preserved; Physical PA & Public SMS blocked.`);
@@ -9305,7 +9682,7 @@
             state.expandedIncidentIdExercise = null;
             state.needsAssistCases = state.needsAssistCases.filter(c => (c.mode || 'live') !== 'exercise');
             state.fpconExercise = state.fpconLive;
-            state.mode = 'live'; state.eventsTab = 'live';
+            state.mode = 'live'; state.eventsTab = 'active';
             state.fpcon = state.fpconLive;
             if (!state.composer.soundManuallyChosen) {
               state.composer.alertSound = getDefaultAlertSound({ title: state.composer.headline, priority: state.composer.priority, isExercise: false });
@@ -10277,7 +10654,79 @@
         });
       }
 
+      const DEMO_CAC_DIRECTORY = {
+        'TSgt A. Morgan': {
+          name: 'TSgt A. Morgan',
+          position: 'Emergency Actions Controller · 82 TRW CP',
+          edipi: 'EDIPI-820104',
+          certCn: 'CN=MORGAN.A.820104.DEMO, OU=USAF, OU=PKI, O=U.S. Government (DEMO)'
+        },
+        'SSgt K. Brooks': {
+          name: 'SSgt K. Brooks',
+          position: 'Emergency Actions Controller · 82 TRW CP',
+          edipi: 'EDIPI-820156',
+          certCn: 'CN=BROOKS.K.820156.DEMO, OU=USAF, OU=PKI, O=U.S. Government (DEMO)'
+        },
+        'SSgt D. Morales': {
+          name: 'SSgt D. Morales',
+          position: 'Emergency Actions Controller · 82 TRW CP',
+          edipi: 'EDIPI-820142',
+          certCn: 'CN=MORALES.D.820142.DEMO, OU=USAF, OU=PKI, O=U.S. Government (DEMO)'
+        },
+        'MSgt R. Alvarez': {
+          name: 'MSgt R. Alvarez',
+          position: 'Command Post Superintendent · 82 TRW CP',
+          edipi: 'EDIPI-820012',
+          certCn: 'CN=ALVAREZ.R.820012.DEMO, OU=USAF, OU=PKI, O=U.S. Government (DEMO)'
+        },
+        'SMSgt T. Mercer': {
+          name: 'SMSgt T. Mercer',
+          position: 'Wing Command Post Chief · 82 TRW CP',
+          edipi: 'EDIPI-820001',
+          certCn: 'CN=MERCER.T.820001.DEMO, OU=USAF, OU=PKI, O=U.S. Government (DEMO)'
+        },
+        'Maj E. Chen': {
+          name: 'Maj E. Chen',
+          position: 'EOC / CAT Representative · 82 TRW EOC',
+          edipi: 'EDIPI-820188',
+          certCn: 'CN=CHEN.E.820188.DEMO, OU=USAF, OU=PKI, O=U.S. Government (DEMO)'
+        },
+        'Capt J. Vance': {
+          name: 'Capt J. Vance',
+          position: 'UCC / Commander · 362 TRS',
+          edipi: 'EDIPI-820219',
+          certCn: 'CN=VANCE.J.820219.DEMO, OU=USAF, OU=PKI, O=U.S. Government (DEMO)'
+        },
+        'Col R. Holloway': {
+          name: 'Col R. Holloway',
+          position: 'Wing Commander · 82 TRW/CC',
+          edipi: 'EDIPI-820000',
+          certCn: 'CN=HOLLOWAY.R.820000.DEMO, OU=USAF, OU=PKI, O=U.S. Government (DEMO)'
+        },
+        'Lt Col M. Grant': {
+          name: 'Lt Col M. Grant',
+          position: 'IG / Auditor · 82 TRW/IG',
+          edipi: 'EDIPI-820095',
+          certCn: 'CN=GRANT.M.820095.DEMO, OU=USAF, OU=PKI, O=U.S. Government (DEMO)'
+        }
+      };
+
+      function getDemoCacProfile(rawName) {
+        const clean = String(rawName || '').split(' · ')[0].trim();
+        if (DEMO_CAC_DIRECTORY[clean]) return DEMO_CAC_DIRECTORY[clean];
+        const r = getRoleObj();
+        if (DEMO_CAC_DIRECTORY[r.name]) return DEMO_CAC_DIRECTORY[r.name];
+        const safeLast = (clean.split(/\s+/).pop() || 'OPERATOR').toUpperCase().replace(/[^A-Z]/g, '');
+        return {
+          name: clean || r.name,
+          position: `${r.role} · ${r.unit}`,
+          edipi: r.cac || 'EDIPI-820199',
+          certCn: `CN=${safeLast}.DEMO.${(r.cac || '820199').replace(/[^0-9]/g, '')}, OU=USAF, OU=PKI, O=U.S. Government (DEMO)`
+        };
+      }
+
       function openSupervisorReviewModal() {
+        if (getRoleObj().readOnly) return denyCapability('Sign Supervisor Review');
         openGenericModal({
           title: 'AFMAN 10-207 (2.6.12) Independent Supervisor Log Review', sub: 'Enforces non-self-review authorship check',
           bodyHtml: `<div class="summary-card" style="font-size:12px;"><div><strong>Watch Author:</strong> TSgt A. Morgan (cannot self-sign)</div><div><strong>Entries Since Last Review:</strong> ${state.zuluLog.length} chronological Zulu entries</div></div><div class="field-item"><label for="sup-name">Independent Reviewing Supervisor (CAC Verified)</label><select id="sup-name" class="field-select"><option value="MSgt R. Alvarez · CP Supt">MSgt R. Alvarez (Command Post Superintendent)</option><option value="SMSgt T. Mercer · Wing C2">SMSgt T. Mercer (Wing Command Post Chief)</option></select></div>`,
@@ -10285,10 +10734,288 @@
         });
         document.getElementById('btn-sign-review').addEventListener('click', () => {
           const sup = document.getElementById('sup-name').value;
-          state.logReviewedBy = `${sup.split(' · ')[0]} · ${getNowClocks().zuluFull}`;
+          const clocks = getNowClocks();
+          const prof = getDemoCacProfile(sup);
+          state.logReviewedBy = `${prof.name} · ${clocks.zuluFull}`;
+          state.logReviewedByMeta = {
+            roleKey: 'supervisor',
+            slotTitle: 'Independent Supervisor Review Signature (AFMAN 10-207 2.6.12)',
+            status: 'signed',
+            statusLabel: 'DIGITALLY SIGNED · CAC/PKI',
+            name: prof.name,
+            position: prof.position,
+            certCn: prof.certCn,
+            edipi: prof.edipi,
+            signedZulu: clocks.zuluFull,
+            signedCst: clocks.cstFull,
+            remarks: 'Independent AFMAN 10-207 2.6.12 supervisory review applied to open watch log.'
+          };
           addZuluLog('REVIEW', `Independent AFMAN 10-207 2.6.12 Events Log review signed by ${sup}.`);
+          persistOperationalState();
           showToast(`Supervisor Review signed by ${state.logReviewedBy}.`, 'ok');
           closeModal('modal-generic'); renderAll();
+        });
+      }
+
+      function openCloseOutLogModal() {
+        const r = getRoleObj();
+        if (r.readOnly) return denyCapability('Close Out & Sign Current Zulu Log');
+        const clocks = getNowClocks();
+        const activeScope = state.mode === 'exercise' ? 'exercise' : 'live';
+        const isExScope = activeScope === 'exercise';
+        const controllerOptions = ['TSgt A. Morgan', 'SSgt K. Brooks', 'SSgt D. Morales', 'MSgt R. Alvarez', 'SMSgt T. Mercer'];
+        const defaultCtrl = controllerOptions.includes(r.name) ? r.name : 'TSgt A. Morgan';
+        const supOptions = [
+          { val: 'MSgt R. Alvarez · CP Supt', name: 'MSgt R. Alvarez', label: 'MSgt R. Alvarez · CP Supt (EDIPI-820012)' },
+          { val: 'SMSgt T. Mercer · Wing C2', name: 'SMSgt T. Mercer', label: 'SMSgt T. Mercer · Wing C2 (EDIPI-820001)' }
+        ];
+
+        openGenericModal({
+          title: isExScope ? 'Close Out & Sign Current EXERCISE Events Log' : 'Close Out & Sign Current Live Operations Zulu Log',
+          sub: `Stamps CAC/PKI signatures & archives immutable ${isExScope ? 'Exercise' : 'Live Ops'} record into Historical Logs · ${clocks.zuluDate}`,
+          headClass: isExScope ? 'exercise' : '',
+          bodyHtml: `
+            <div class="field-item">
+              <label>Active Mode Scope (Locked to Current Global Mode)</label>
+              <input type="hidden" id="co-scope-sel" value="${activeScope}" />
+              <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:6px 9px;border-radius:6px;border:1px solid var(--border);background:var(--bg-subtle);font-size:12px;">
+                <span class="pill ${isExScope ? 'pill-ex' : 'pill-cobalt'}">${isExScope ? '⬡ EXERCISE SANDBOX' : '● LIVE OPS'}</span>
+                <strong>${isExScope ? `Exercise Sandbox Evaluation Log (${esc(state.exerciseName)})` : `Current 24-Hr Zulu Day (${esc(clocks.zuluDate)}) · Live Ops`}</strong>
+              </div>
+            </div>
+            <div id="co-scope-summary" class="summary-card" style="font-size:11.5px;"></div>
+
+            <div class="field-item">
+              <label for="co-controller-sel">1. Controller Close-Out Signature (Log Author / Watch Controller)</label>
+              <select id="co-controller-sel" class="field-select">
+                ${controllerOptions.map(n => {
+                  const p = getDemoCacProfile(n);
+                  return `<option value="${esc(n)}" ${n === defaultCtrl ? 'selected' : ''}>${esc(n)} — ${esc(p.position)} (${esc(p.edipi)})</option>`;
+                }).join('')}
+              </select>
+              <div id="co-ctrl-cert" class="tabular" style="font-size:10.5px;color:var(--ink-muted);margin-top:2px;"></div>
+            </div>
+
+            <div class="field-item">
+              <label for="co-supervisor-sel">2. Independent Supervisor Review Signature (AFMAN 10-207 2.6.12)</label>
+              <select id="co-supervisor-sel" class="field-select">
+                ${supOptions.map(o => `<option value="${esc(o.val)}">${esc(o.label)}</option>`).join('')}
+              </select>
+              <div id="co-sup-cert" class="tabular" style="font-size:10.5px;color:var(--ink-muted);margin-top:2px;"></div>
+              <div style="font-size:10.5px;color:var(--cobalt-ink);margin-top:2px;">Non-self-review enforced: reviewing supervisor cannot be the signing watch controller.</div>
+            </div>
+
+            <div class="field-item">
+              <label style="display:flex;align-items:center;gap:6px;cursor:pointer;">
+                <input type="checkbox" id="co-chief-chk" checked />
+                <span>3. Include CP Superintendent / Chief Final Certification</span>
+              </label>
+              <select id="co-chief-sel" class="field-select" style="margin-top:4px;">
+                <option value="SMSgt T. Mercer · Wing C2" selected>SMSgt T. Mercer · Wing Command Post Chief (EDIPI-820001)</option>
+                <option value="MSgt R. Alvarez · CP Supt">MSgt R. Alvarez · Command Post Superintendent (EDIPI-820012)</option>
+              </select>
+              <div id="co-chief-cert" class="tabular" style="font-size:10.5px;color:var(--ink-muted);margin-top:2px;"></div>
+            </div>
+
+            <div class="field-item">
+              <label for="co-remarks">Close-Out Certification Remarks (Optional)</label>
+              <input id="co-remarks" class="field-input" placeholder="e.g., 24-Hr Zulu log verified chronological and complete; all EMNS channels nominal." />
+            </div>
+          `,
+          footHtml: `<button type="button" class="btn-std" data-close-modal="modal-generic">Cancel</button><button type="button" class="btn-custom-alert" id="btn-confirm-close-out">Close Out &amp; Stamp Signatures</button>`
+        });
+
+        const scopeSel = document.getElementById('co-scope-sel');
+        const ctrlSel = document.getElementById('co-controller-sel');
+        const supSel = document.getElementById('co-supervisor-sel');
+        const chiefChk = document.getElementById('co-chief-chk');
+        const chiefSel = document.getElementById('co-chief-sel');
+        const scopeSum = document.getElementById('co-scope-summary');
+
+        const getMatchingEntries = (sc) => {
+          const nowC = getNowClocks();
+          if (sc === 'exercise') return state.zuluLog.filter(e => e.mode === 'exercise');
+          return state.zuluLog.filter(e => e.mode === 'live' && isEntryInZuluDay(e, nowC.zuluDate));
+        };
+
+        const syncFormState = () => {
+          const sc = scopeSel ? scopeSel.value : activeScope;
+          const entries = getMatchingEntries(sc);
+          const nowC = getNowClocks();
+          scopeSum.innerHTML = sc === 'exercise'
+            ? `<div><strong>Archive Snapshot:</strong> ${entries.length} isolated EXERCISE entries · ${esc(state.exerciseName)} [${esc(state.exerciseLogTag)}] · FPCON ${esc(state.fpconExercise)}</div><div style="color:var(--ink-muted);margin-top:2px;">Existing live SHA-256 chain entries remain untouched. Archived record will be stamped Closed &amp; Signed.</div>`
+            : `<div><strong>Archive Snapshot:</strong> ${entries.length} Live Ops entries for ${esc(nowC.zuluDate)} (0000Z–${esc(nowC.zulu)}) · Watch: ${esc(state.watchTeam)} · FPCON ${esc(state.fpconLive)}</div><div style="color:var(--ink-muted);margin-top:2px;">Existing live SHA-256 chain entries remain untouched. Archived record will be stamped Closed &amp; Signed.</div>`;
+
+          // Enforce non-self-review: disable supervisor option matching selected controller
+          const ctrlName = ctrlSel.value;
+          let selectedSupInvalid = false;
+          Array.from(supSel.options).forEach(opt => {
+            const optName = opt.value.split(' · ')[0].trim();
+            const isSelf = (optName === ctrlName);
+            opt.disabled = isSelf;
+            if (isSelf && opt.selected) selectedSupInvalid = true;
+          });
+          if (selectedSupInvalid) {
+            const firstValid = Array.from(supSel.options).find(o => !o.disabled);
+            if (firstValid) firstValid.selected = true;
+          }
+
+          const ctrlProf = getDemoCacProfile(ctrlSel.value);
+          const supProf = getDemoCacProfile(supSel.value);
+          const chiefProf = getDemoCacProfile(chiefSel.value);
+          document.getElementById('co-ctrl-cert').textContent = `CAC/PKI: ${ctrlProf.certCn} · ${ctrlProf.edipi}`;
+          document.getElementById('co-sup-cert').textContent = `CAC/PKI: ${supProf.certCn} · ${supProf.edipi}`;
+          chiefSel.disabled = !chiefChk.checked;
+          document.getElementById('co-chief-cert').textContent = chiefChk.checked
+            ? `CAC/PKI: ${chiefProf.certCn} · ${chiefProf.edipi}`
+            : 'Final CP Chief certification omitted (optional).';
+        };
+
+        scopeSel.addEventListener('change', syncFormState);
+        ctrlSel.addEventListener('change', syncFormState);
+        supSel.addEventListener('change', syncFormState);
+        chiefChk.addEventListener('change', syncFormState);
+        chiefSel.addEventListener('change', syncFormState);
+        syncFormState();
+
+        document.getElementById('btn-confirm-close-out').addEventListener('click', () => {
+          const sc = scopeSel.value;
+          const ctrlName = ctrlSel.value;
+          const supVal = supSel.value;
+          const supName = supVal.split(' · ')[0].trim();
+          if (ctrlName === supName) {
+            showToast('AFMAN 10-207 2.6.12 violation: Independent Supervisor cannot be the Watch Controller.', 'warn');
+            return;
+          }
+          const nowC = getNowClocks();
+          const matched = getMatchingEntries(sc);
+          // Deep clone entries preserving their stored SHA-256 hashes (chronological oldest -> newest)
+          const snapEntries = JSON.parse(JSON.stringify(matched)).reverse();
+          const remarks = (document.getElementById('co-remarks').value || '').trim();
+          const ctrlProf = getDemoCacProfile(ctrlName);
+          const supProf = getDemoCacProfile(supVal);
+
+          const signatures = [
+            {
+              roleKey: 'controller',
+              slotTitle: 'Controller Close-Out Signature',
+              status: 'signed',
+              statusLabel: 'DIGITALLY SIGNED · CAC/PKI',
+              name: ctrlProf.name,
+              position: ctrlProf.position,
+              certCn: ctrlProf.certCn,
+              edipi: ctrlProf.edipi,
+              signedZulu: nowC.zuluFull,
+              signedCst: nowC.cstFull,
+              remarks: remarks || `Watch controller close-out certified for ${nowC.zuluDate}.`
+            },
+            {
+              roleKey: 'supervisor',
+              slotTitle: 'Independent Supervisor Review Signature (AFMAN 10-207 2.6.12)',
+              status: 'signed',
+              statusLabel: 'DIGITALLY SIGNED · CAC/PKI',
+              name: supProf.name,
+              position: supProf.position,
+              certCn: supProf.certCn,
+              edipi: supProf.edipi,
+              signedZulu: nowC.zuluFull,
+              signedCst: nowC.cstFull,
+              remarks: `Independent non-author supervisory review completed by ${supProf.name}.`
+            }
+          ];
+
+          if (chiefChk.checked) {
+            const chiefProf = getDemoCacProfile(chiefSel.value);
+            signatures.push({
+              roleKey: 'chief',
+              slotTitle: 'Command Post Superintendent / Chief Final Certification',
+              status: 'signed',
+              statusLabel: 'DIGITALLY SIGNED · CAC/PKI',
+              name: chiefProf.name,
+              position: chiefProf.position,
+              certCn: chiefProf.certCn,
+              edipi: chiefProf.edipi,
+              signedZulu: nowC.zuluFull,
+              signedCst: nowC.cstFull,
+              remarks: 'Final Command Post certification stamped & archived per AFMAN 10-207.'
+            });
+          }
+
+          const isEx = sc === 'exercise';
+          const newId = `HIST-${nowC.idDate.replace(/-/g, '')}-${isEx ? 'EX' : 'LIVE'}-${String(Date.now()).slice(-4)}`;
+          const windowStr = `0000Z–${nowC.zulu}`;
+          const newHist = {
+            id: newId,
+            label: isEx
+              ? `${nowC.zuluDate} · ${state.exerciseName} (${windowStr}) — Closed & Signed`
+              : `${nowC.zuluDate} (${windowStr}) · Live Ops — Closed & Signed`,
+            zuluDate: nowC.zuluDate,
+            window: windowStr,
+            mode: isEx ? 'exercise' : 'live',
+            badge: isEx ? 'EXERCISE SANDBOX' : 'LIVE OPS',
+            exerciseName: isEx ? state.exerciseName : '',
+            exerciseLogTag: isEx ? state.exerciseLogTag : '',
+            status: 'Closed & Signed',
+            watchTeam: state.watchTeam,
+            fpcon: isEx ? `${state.fpconExercise} (Sandbox)` : state.fpconLive,
+            closedAtZulu: nowC.zuluFull,
+            closedAtCst: nowC.cstFull,
+            summary: remarks || (isEx
+              ? `Closed-out isolated ${state.exerciseName} sandbox evaluation log (${snapEntries.length} entries, ${signatures.length} CAC/PKI signatures).`
+              : `Closed-out ${nowC.zuluDate} Live Ops watch log (${snapEntries.length} entries, ${signatures.length} CAC/PKI signatures).`),
+            entries: snapEntries,
+            signatures
+          };
+
+          if (!Array.isArray(state.historicalLogs)) state.historicalLogs = [];
+          state.historicalLogs.unshift(newHist);
+          if (!isEx) {
+            state.logReviewedBy = `${supProf.name} · ${nowC.zuluFull}`;
+            state.logReviewedByMeta = signatures[1];
+          }
+          addZuluLog('Log Close-Out', `Closed out & digitally signed ${newHist.label} [${newHist.id}] (${snapEntries.length} entries; Controller: ${ctrlProf.name}; Supervisor: ${supProf.name}${signatures[2] ? `; Final Cert: ${signatures[2].name}` : ''}).`, { forceMode: sc });
+          addPermAudit('Zulu Log Closed & Signed', `Archived ${newHist.label} (${newHist.id}) with ${signatures.length} CAC/PKI electronic signatures.`);
+          persistOperationalState();
+          renderAll();
+
+          const modeHistCount = state.historicalLogs.filter(h => (h.mode === 'exercise' ? 'exercise' : 'live') === sc).length;
+          openGenericModal({
+            title: isEx ? 'AFMAN 10-207 EXERCISE Log Closed Out & Digitally Signed' : 'AFMAN 10-207 Live Ops Log Closed Out & Digitally Signed',
+            sub: `${newHist.id} · Archived to ${isEx ? 'Exercise' : 'Live Ops'} Historical Logs (${modeHistCount} in ${isEx ? 'Exercise' : 'Live Ops'} archive)`,
+            headClass: isEx ? 'exercise' : '',
+            bodyHtml: `
+              <div class="summary-card" style="border-color:var(--ok-border);background:var(--ok-bg-soft);font-size:12px;">
+                <div style="font-weight:800;color:var(--ok-ink);">✓ ${esc(newHist.label)}</div>
+                <div style="margin-top:3px;">Snapshotted <strong>${snapEntries.length}</strong> chronological entries · Stamped <strong>${signatures.length}</strong> CAC/PKI electronic signatures · Live SHA-256 hash chain preserved.</div>
+              </div>
+              <div class="sig-cards-grid">
+                ${signatures.map(s => `
+                  <div class="sig-card-ui signed">
+                    <div class="sig-role">${esc(s.slotTitle)}</div>
+                    <div class="sig-name">${esc(s.name)}</div>
+                    <div style="font-size:10.5px;color:var(--ink-secondary);">${esc(s.position)}</div>
+                    <div class="sig-mono">${esc(s.edipi)}</div>
+                    <div class="sig-mono">${esc(s.certCn)}</div>
+                    <div class="tabular" style="font-size:10.5px;font-weight:700;color:var(--ok-ink);margin-top:2px;">✓ ${esc(s.statusLabel)} · ${esc(s.signedZulu)}</div>
+                  </div>
+                `).join('')}
+              </div>
+            `,
+            footHtml: `
+              <button type="button" class="btn-std" data-close-modal="modal-generic">Done</button>
+              <button type="button" class="btn-std" id="btn-closeout-view-hist">View in Historical Logs</button>
+              <button type="button" class="btn-custom-alert" id="btn-closeout-print-now">Print Closed Log with Signatures</button>
+            `
+          });
+          document.getElementById('btn-closeout-view-hist').addEventListener('click', () => {
+            closeModal('modal-generic');
+            state.eventsTab = 'historical';
+            switchView('events');
+          });
+          document.getElementById('btn-closeout-print-now').addEventListener('click', () => {
+            printHistoricalLogNow(newHist.id);
+          });
+          showToast(`Closed out & signed ${newHist.label}.`, 'ok');
         });
       }
 
@@ -10321,14 +11048,80 @@
         });
       }
 
-      function buildZuluLogReportData(modeLabel, selectedIncidentId) {
+      function buildOpenLogSignatures(repWatchTeam) {
+        const hasSupReview = !!(state.logReviewedByMeta && state.logReviewedByMeta.status === 'signed');
+        const supSlot = hasSupReview
+          ? { ...state.logReviewedByMeta }
+          : (state.logReviewedBy
+              ? (() => {
+                  const prof = getDemoCacProfile(state.logReviewedBy);
+                  return {
+                    roleKey: 'supervisor',
+                    slotTitle: 'Independent Supervisor Review Signature (AFMAN 10-207 2.6.12)',
+                    status: 'signed',
+                    statusLabel: 'DIGITALLY SIGNED · CAC/PKI',
+                    name: prof.name,
+                    position: prof.position,
+                    certCn: prof.certCn,
+                    edipi: prof.edipi,
+                    signedZulu: state.logReviewedBy.split(' · ')[1] || getNowClocks().zuluFull,
+                    signedCst: '',
+                    remarks: 'Independent supervisory review applied to active watch log.'
+                  };
+                })()
+              : {
+                  roleKey: 'supervisor',
+                  slotTitle: 'Independent Supervisor Review Signature (AFMAN 10-207 2.6.12)',
+                  status: 'pending',
+                  statusLabel: 'PENDING INDEPENDENT SUPERVISOR REVIEW',
+                  name: 'Pending Independent Reviewer',
+                  position: 'CP Superintendent / Wing C2 Chief (Non-Author Required)',
+                  certCn: 'Not yet stamped',
+                  edipi: 'Pending CAC/PKI',
+                  signedZulu: 'Pending',
+                  signedCst: '',
+                  remarks: 'Use Events Log → Sign "Reviewed By" or Close Out & Sign Current Log.'
+                });
+
+        return [
+          {
+            roleKey: 'controller',
+            slotTitle: 'Controller Close-Out Signature',
+            status: 'pending',
+            statusLabel: 'PENDING CLOSE-OUT SIGNATURE',
+            name: repWatchTeam || state.watchTeam,
+            position: 'Active Watch Controller · 82 TRW CP',
+            certCn: 'Not yet stamped (Open Log)',
+            edipi: 'Pending CAC/PKI',
+            signedZulu: 'Pending Close-Out',
+            signedCst: '',
+            remarks: 'Log remains open for chronological entries until close-out.'
+          },
+          supSlot,
+          {
+            roleKey: 'chief',
+            slotTitle: 'Command Post Superintendent / Chief Final Certification',
+            status: 'pending',
+            statusLabel: 'PENDING FINAL CERTIFICATION',
+            name: 'Pending CP Chief Certification',
+            position: 'Command Post Superintendent / Chief · 82 TRW CP',
+            certCn: 'Not yet stamped (Open Log)',
+            edipi: 'Pending CAC/PKI',
+            signedZulu: 'Pending Close-Out',
+            signedCst: '',
+            remarks: 'Applied upon 24-Hr Zulu Day or Exercise close-out.'
+          }
+        ];
+      }
+
+      function buildZuluLogReportData(modeLabel, selectedContextId) {
         const clocks = getNowClocks();
         const r = getRoleObj();
         const modeConfigs = {
           'Current 24-Hr Zulu Day (Live Ops)': {
             slug: 'live-ops-24hr',
             scopeMode: 'live',
-            subtitle: 'AFMAN 10-207 4.2.4.3 — Current 24-Hour Zulu Day Chronological Live Operations Log',
+            subtitle: `AFMAN 10-207 4.2.4.3 — Current 24-Hour Zulu Day (${clocks.zuluDate}) Chronological Live Operations Log`,
             badge: 'LIVE OPS'
           },
           'Active Shift Handover Packet': {
@@ -10348,37 +11141,81 @@
             scopeMode: 'exercise',
             subtitle: 'AFMAN 10-207 — Isolated Exercise Sandbox Evaluation & Inject Log (0 Live Crossover)',
             badge: 'EXERCISE SANDBOX'
+          },
+          'Historical Closed Log (Archived)': {
+            slug: 'historical-closed-log',
+            scopeMode: 'live',
+            subtitle: 'AFMAN 10-207 — Archived & Digitally Signed Historical Watch-Floor Log',
+            badge: 'LIVE OPS'
           }
         };
-        const cfg = modeConfigs[modeLabel] || modeConfigs['Current 24-Hr Zulu Day (Live Ops)'];
+        const cfg = { ...(modeConfigs[modeLabel] || modeConfigs['Current 24-Hr Zulu Day (Live Ops)']) };
         let entries = [];
         let brief = null;
         let selectedIncident = null;
+        let historicalLog = null;
         let scopeNote = '';
+        let isClosed = false;
+        let signatures = [];
+        let watchTeamVal = state.watchTeam;
+        let reviewedByVal = state.logReviewedBy || 'Pending Independent Review';
+        let fpconVal = cfg.scopeMode === 'exercise' ? state.fpconExercise : state.fpconLive;
+        let exerciseNameVal = state.exerciseName;
+        let exerciseLogTagVal = state.exerciseLogTag;
+        let reportTitle = modeLabel;
 
-        if (cfg.slug === 'live-ops-24hr') {
-          entries = state.zuluLog.filter(e => e.mode === 'live');
-          scopeNote = `Strict Live Ops 24-Hr Zulu Day scope (${entries.length} Live entries; Exercise entries excluded).`;
+        if (cfg.slug === 'historical-closed-log') {
+          const activeMode = state.mode === 'exercise' ? 'exercise' : 'live';
+          const histList = (Array.isArray(state.historicalLogs) ? state.historicalLogs : []).filter(h => (h.mode === 'exercise' ? 'exercise' : 'live') === activeMode);
+          historicalLog = histList.find(h => h.id === selectedContextId) || histList[0] || null;
+          if (historicalLog) {
+            cfg.slug = 'historical-' + String(historicalLog.id || 'archive').toLowerCase().replace(/[^a-z0-9-]+/g, '-');
+            cfg.scopeMode = historicalLog.mode === 'exercise' ? 'exercise' : 'live';
+            cfg.badge = historicalLog.badge || (cfg.scopeMode === 'exercise' ? 'EXERCISE SANDBOX' : 'LIVE OPS');
+            cfg.subtitle = `AFMAN 10-207 — Archived Closed & Signed Record (${historicalLog.zuluDate} · ${historicalLog.window})`;
+            reportTitle = historicalLog.label;
+            entries = Array.isArray(historicalLog.entries) ? historicalLog.entries : [];
+            watchTeamVal = historicalLog.watchTeam || state.watchTeam;
+            fpconVal = historicalLog.fpcon || 'BRAVO';
+            exerciseNameVal = historicalLog.exerciseName || state.exerciseName;
+            exerciseLogTagVal = historicalLog.exerciseLogTag || state.exerciseLogTag;
+            isClosed = true;
+            signatures = Array.isArray(historicalLog.signatures) ? historicalLog.signatures : [];
+            const supSig = signatures.find(s => s.roleKey === 'supervisor');
+            reviewedByVal = supSig ? `${supSig.name} · ${supSig.signedZulu}` : 'Closed & Signed';
+            scopeNote = `Archived ${cfg.badge} closed log (${historicalLog.zuluDate} ${historicalLog.window}) — ${entries.length} chronological entries · ${signatures.length} CAC/PKI electronic signatures stamped.`;
+          } else {
+            entries = [];
+            scopeNote = `No archived ${activeMode === 'exercise' ? 'Exercise' : 'Live Ops'} historical logs available.`;
+            signatures = buildOpenLogSignatures(watchTeamVal);
+          }
+        } else if (cfg.slug === 'live-ops-24hr') {
+          entries = state.zuluLog
+            .filter(e => e.mode === 'live' && isEntryInZuluDay(e, clocks.zuluDate))
+            .slice()
+            .reverse();
+          scopeNote = `Strict Current 24-Hr Zulu Day (${clocks.zuluDate} 0000Z–2359Z) Live Ops scope (${entries.length} entries; prior Zulu days archived under Historical Logs; Exercise entries excluded).`;
+          signatures = buildOpenLogSignatures(watchTeamVal);
         } else if (cfg.slug === 'shift-handover-packet') {
           brief = buildShiftReliefBrief();
           entries = state.zuluLog.filter(e => e.mode === state.mode);
           scopeNote = `Active ${brief.mode} watch handover packet (${entries.length} entries; ${brief.activeIncidents.length} active incidents; ${brief.unroutedNeedsAssist.length} unrouted Needs Assistance).`;
+          signatures = buildOpenLogSignatures(watchTeamVal);
         } else if (cfg.slug === 'incident-after-action') {
+          const activeMode = state.mode === 'exercise' ? 'exercise' : 'live';
           const modeIncidents = getCurrentIncidents();
+          const modeHistory = state.historyAlerts.filter(a => (a.mode === 'EXERCISE' ? 'exercise' : 'live') === activeMode);
           const allIncCandidates = [
-            ...modeIncidents.map(i => ({ ...i, _source: 'active', _mode: state.mode })),
-            ...state.historyAlerts.map(a => ({ ...a, _source: 'history', _mode: a.mode === 'EXERCISE' ? 'exercise' : 'live' }))
+            ...modeIncidents.map(i => ({ ...i, _source: 'active', _mode: activeMode })),
+            ...modeHistory.map(a => ({ ...a, _source: 'history', _mode: activeMode }))
           ];
-          selectedIncident = allIncCandidates.find(x => x.id === selectedIncidentId)
-            || modeIncidents[0]
-            || state.historyAlerts.find(a => (a.mode === 'EXERCISE' ? 'exercise' : 'live') === state.mode)
-            || state.historyAlerts[0]
+          selectedIncident = allIncCandidates.find(x => x.id === selectedContextId)
+            || allIncCandidates[0]
             || null;
-          const incMode = selectedIncident
-            ? (selectedIncident._mode || (selectedIncident.mode === 'EXERCISE' ? 'exercise' : 'live'))
-            : state.mode;
+          const incMode = activeMode;
           cfg.scopeMode = incMode;
           cfg.badge = incMode === 'exercise' ? 'EXERCISE SANDBOX' : 'LIVE OPS';
+          fpconVal = incMode === 'exercise' ? state.fpconExercise : state.fpconLive;
           const modeEntries = state.zuluLog.filter(e => e.mode === incMode);
           if (selectedIncident) {
             const titleTokens = String(selectedIncident.title || '').toLowerCase().split(/[^a-z0-9]+/).filter(w => w.length >= 4);
@@ -10394,11 +11231,13 @@
             scopeNote = `Filtered to ${incMode.toUpperCase()} entries linked to incident ${selectedIncident.id} ("${selectedIncident.title}") — ${entries.length} matching entries (strictly isolated from ${incMode === 'exercise' ? 'Live' : 'Exercise'} logs).`;
           } else {
             entries = modeEntries;
-            scopeNote = `No specific incident selected; showing ${entries.length} ${incMode.toUpperCase()} log entries.`;
+            scopeNote = `No specific ${incMode.toUpperCase()} incident selected; showing ${entries.length} ${incMode.toUpperCase()} log entries.`;
           }
+          signatures = buildOpenLogSignatures(watchTeamVal);
         } else {
           entries = state.zuluLog.filter(e => e.mode === 'exercise');
           scopeNote = `Strict Exercise Sandbox Evaluation scope (${entries.length} Exercise entries only — Live entries strictly excluded).`;
+          signatures = buildOpenLogSignatures(watchTeamVal);
         }
 
         const catCounts = {};
@@ -10406,6 +11245,7 @@
 
         return {
           modeLabel,
+          reportTitle,
           slug: cfg.slug,
           subtitle: cfg.subtitle,
           scopeMode: cfg.scopeMode,
@@ -10414,13 +11254,16 @@
           generatedCst: clocks.cstFull,
           operatorName: r.name,
           operatorRole: r.role,
-          watchTeam: state.watchTeam,
-          reviewedBy: state.logReviewedBy || 'Pending Independent Review',
-          fpcon: cfg.scopeMode === 'exercise' ? state.fpconExercise : state.fpconLive,
-          exerciseName: state.exerciseName,
-          exerciseLogTag: state.exerciseLogTag,
+          watchTeam: watchTeamVal,
+          reviewedBy: reviewedByVal,
+          fpcon: fpconVal,
+          exerciseName: exerciseNameVal,
+          exerciseLogTag: exerciseLogTagVal,
           brief,
           selectedIncident,
+          historicalLog,
+          isClosed,
+          signatures,
           scopeNote,
           entries,
           catCounts,
@@ -10435,7 +11278,21 @@
         const catSummary = Object.entries(rep.catCounts).map(([k, v]) => `${esc(k)}: ${v}`).join(' · ') || 'None';
         let modeSpecificHtml = '';
 
-        if (rep.slug === 'shift-handover-packet' && rep.brief) {
+        if (rep.isClosed && rep.historicalLog) {
+          const h = rep.historicalLog;
+          modeSpecificHtml = `
+            <h2>1. Archived Record Certification Summary</h2>
+            <div class="meta">
+              <div><strong>Archive Record ID:</strong> <span class="mono">${esc(h.id)}</span></div>
+              <div><strong>Zulu Day &amp; Window:</strong> ${esc(h.zuluDate)} (${esc(h.window)})</div>
+              <div><strong>Archive Status:</strong> <span class="badge b-ok">✓ ${esc(h.status)}</span></div>
+              <div><strong>Closed Out (Zulu):</strong> <span class="mono">${esc(h.closedAtZulu)}</span></div>
+              <div><strong>Closed Out (Local CST):</strong> <span class="mono">${esc(h.closedAtCst || zuluToCstFull(h.closedAtZulu))}</span></div>
+              <div><strong>Electronic Signatures:</strong> ${rep.signatures.length} CAC/PKI Signatures Stamped</div>
+            </div>
+            ${h.summary ? `<div style="font-size:11.5px;color:#334155;margin:4px 0 8px 0;"><strong>Operational Summary:</strong> ${esc(h.summary)}</div>` : ''}
+          `;
+        } else if (rep.slug === 'shift-handover-packet' && rep.brief) {
           const b = rep.brief;
           modeSpecificHtml = `
             <h2>1. Active Shift Handover &amp; Guardmount Relief Summary</h2>
@@ -10483,12 +11340,42 @@
           `;
         }
 
-        return `<!DOCTYPE html>
-<!-- Copyright (c) 2026 Christopher Brown. All rights reserved. Proprietary and confidential. -->
+        const sigs = Array.isArray(rep.signatures) && rep.signatures.length ? rep.signatures : buildOpenLogSignatures(rep.watchTeam);
+        const signedCount = sigs.filter(s => s.status === 'signed').length;
+        const openBannerText = signedCount > 0
+          ? 'OPEN LOG — PENDING CLOSE-OUT SIGNATURE (Independent Supervisor Review Recorded; Final Close-Out Pending)'
+          : 'OPEN LOG — PENDING CLOSE-OUT SIGNATURE · PENDING INDEPENDENT SUPERVISOR REVIEW';
+        const sigSectionNum = modeSpecificHtml ? '3.' : '2.';
+
+        const signaturesHtml = `
+  <div class="sig-section">
+    <h2>${sigSectionNum} Electronic Signatures &amp; Certification (AFMAN 10-207)</h2>
+    ${rep.isClosed
+      ? `<div class="sig-banner sig-banner-closed"><strong>✓ CLOSED &amp; DIGITALLY SIGNED — AFMAN 10-207 CERTIFIED RECORD</strong> · ${signedCount} of ${sigs.length} CAC/PKI electronic signatures verified · Closed ${esc(rep.historicalLog ? rep.historicalLog.closedAtZulu : rep.generatedZulu)}</div>`
+      : `<div class="sig-banner sig-banner-open"><strong>⧗ ${esc(openBannerText)}</strong> · Active watch log remains open for entries until closed out &amp; certified.</div>`}
+    <div class="sig-grid">
+      ${sigs.map(s => {
+        const isSigned = s.status === 'signed';
+        return `<div class="sig-card ${isSigned ? 'sig-signed' : 'sig-pending'}">
+          <div class="sig-slot-title">${esc(s.slotTitle)}</div>
+          <div style="margin:4px 0 6px 0;"><span class="badge ${isSigned ? 'b-ok' : 'b-pend'}">${isSigned ? '✓ ' : '⧗ '}${esc(s.statusLabel)}</span></div>
+          <div class="sig-row"><strong>Rank &amp; Name:</strong> ${esc(s.name)}</div>
+          <div class="sig-row"><strong>Role / Position:</strong> ${esc(s.position)}</div>
+          <div class="sig-row"><strong>DoD ID / EDIPI:</strong> <span class="mono">${esc(s.edipi)}</span></div>
+          <div class="sig-row"><strong>CAC/PKI Cert CN:</strong> <span class="mono" style="word-break:break-all;">${esc(s.certCn)}</span></div>
+          <div class="sig-row"><strong>Signed (Zulu DTG):</strong> <span class="mono">${esc(s.signedZulu)}</span>${s.signedCst ? ` <span style="color:#64748B;">(${esc(s.signedCst)})</span>` : ''}</div>
+          ${s.remarks ? `<div class="sig-remark"><strong>Remarks:</strong> ${esc(s.remarks)}</div>` : ''}
+        </div>`;
+      }).join('')}
+    </div>
+  </div>`;
+
+        return `<!-- Copyright (c) 2026 Christopher Brown. All rights reserved. Proprietary and confidential. -->
+<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8" />
-<title>AFMAN 10-207 — ${esc(rep.modeLabel)} — Sheppard AFB 82 TRW</title>
+<title>AFMAN 10-207 — ${esc(rep.reportTitle || rep.modeLabel)} — Sheppard AFB 82 TRW</title>
 <style>
   body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; color: #111827; background: #ffffff; margin: 22px; line-height: 1.45; font-size: 12px; }
   .toolbar { display: flex; justify-content: space-between; align-items: center; gap: 10px; background: #F8FAFC; border: 1px solid #CBD5E1; border-radius: 6px; padding: 8px 12px; margin-bottom: 14px; }
@@ -10506,30 +11393,47 @@
   .b-ex { background: #F5F3FF; color: #5B21B6; border-color: #7C3AED; }
   .b-live { background: #EFF6FF; color: #1E3A8A; border-color: #2563EB; }
   .b-ovr { background: #FFFBEB; color: #92400E; border-color: #D97706; }
+  .b-ok { background: #ECFDF5; color: #14532D; border-color: #15803D; }
+  .b-pend { background: #FFFBEB; color: #92400E; border-color: #D97706; }
   table { width: 100%; border-collapse: collapse; margin: 6px 0 12px 0; font-size: 11px; }
   th, td { border: 1px solid #CBD5E1; padding: 5px 7px; text-align: left; vertical-align: top; }
   th { background: #F1F5F9; font-weight: 700; }
-  .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 10.5px; }
+  .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 10px; }
+  .sig-section { margin-top: 16px; page-break-inside: avoid; break-inside: avoid; }
+  .sig-banner { border-radius: 6px; padding: 8px 10px; font-size: 11.5px; margin: 6px 0 10px 0; border: 1px solid #CBD5E1; }
+  .sig-banner-closed { background: #ECFDF5; border-color: #15803D; color: #14532D; }
+  .sig-banner-open { background: #FFFBEB; border-color: #D97706; color: #92400E; }
+  .sig-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; page-break-inside: avoid; break-inside: avoid; }
+  .sig-card { border: 1px solid #CBD5E1; border-radius: 6px; padding: 9px 10px; background: #FFFFFF; page-break-inside: avoid; break-inside: avoid; }
+  .sig-signed { border-color: #15803D; background: #F0FDF4; }
+  .sig-pending { border-style: dashed; border-color: #D97706; background: #FFFBEB; }
+  .sig-slot-title { font-size: 10.5px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.03em; color: #0F172A; }
+  .sig-row { font-size: 11px; margin-top: 3px; color: #1E293B; }
+  .sig-remark { font-size: 10.5px; margin-top: 5px; padding-top: 4px; border-top: 1px solid #CBD5E1; color: #475569; }
   .footer-sign { margin-top: 16px; border-top: 1px solid #CBD5E1; padding-top: 8px; display: flex; justify-content: space-between; font-size: 11px; color: #475569; }
-  @media print { body { margin: 10mm; } .no-print { display: none !important; } table { page-break-inside: auto; } tr { page-break-inside: avoid; } }
+  @media print { body { margin: 10mm; } .no-print { display: none !important; } table { page-break-inside: auto; } tr { page-break-inside: avoid; } .sig-section, .sig-grid, .sig-card { page-break-inside: avoid; break-inside: avoid; } }
 </style>
 </head>
 <body>
   <div class="toolbar no-print">
-    <div><strong>AFMAN 10-207 Printable Report</strong> · ${esc(rep.modeLabel)} (${rep.entries.length} entries)</div>
+    <div><strong>AFMAN 10-207 Printable Report</strong> · ${esc(rep.reportTitle || rep.modeLabel)} (${rep.entries.length} entries)</div>
     <button type="button" class="btn-print" id="report-print-btn" onclick="window.print()">Print / Save as PDF</button>
   </div>
 
   <div class="header">
     <div>
-      <h1>82d Training Wing Command Post — ${esc(rep.modeLabel)}</h1>
+      <h1>82d Training Wing Command Post — ${esc(rep.reportTitle || rep.modeLabel)}</h1>
       <div style="color:#475569;">Sheppard AFB, TX (82 TRW / 80 FTW) · ${esc(rep.subtitle)}</div>
-      <div style="margin-top:5px;"><span class="badge ${isEx ? 'b-ex' : 'b-live'}">${esc(rep.badge)}</span> <span style="font-size:11px;color:#475569;">${esc(rep.scopeNote)}</span></div>
+      <div style="margin-top:5px;">
+        <span class="badge ${isEx ? 'b-ex' : 'b-live'}">${esc(rep.badge)}</span>
+        <span class="badge ${rep.isClosed ? 'b-ok' : 'b-pend'}">${rep.isClosed ? '✓ CLOSED &amp; SIGNED' : '⧗ OPEN LOG'}</span>
+        <span style="font-size:11px;color:#475569;">${esc(rep.scopeNote)}</span>
+      </div>
     </div>
     <div style="text-align:right;" class="mono">
-      <div><strong>Generated (Zulu):</strong> ${esc(rep.generatedZulu)}</div>
-      <div><strong>Generated (Local CST):</strong> ${esc(rep.generatedCst)}</div>
-      <div><strong>Operator:</strong> ${esc(rep.operatorName)} (${esc(rep.operatorRole)})</div>
+      <div><strong>Printed (Zulu):</strong> ${esc(rep.generatedZulu)}</div>
+      <div><strong>Printed (Local CST):</strong> ${esc(rep.generatedCst)}</div>
+      <div><strong>Printed By:</strong> ${esc(rep.operatorName)} (${esc(rep.operatorRole)})</div>
     </div>
   </div>
 
@@ -10541,7 +11445,7 @@
 
   <div class="kpi-row">
     <div class="kpi"><div class="lbl">Report Entries</div><div class="val">${rep.entries.length}</div></div>
-    <div class="kpi"><div class="lbl">Mode Scope</div><div class="val">${esc(rep.badge)}</div></div>
+    <div class="kpi"><div class="lbl">Log Status</div><div class="val">${rep.isClosed ? 'Closed &amp; Signed' : 'Open / Active'}</div></div>
     <div class="kpi"><div class="lbl">Logged Aborts</div><div class="val">${rep.abortsCount}</div></div>
     <div class="kpi"><div class="lbl">Countdown Overrides</div><div class="val">${rep.overridesCount}</div></div>
   </div>
@@ -10553,12 +11457,11 @@
   <table>
     <thead>
       <tr>
-        <th style="width:130px;">Zulu DTG</th>
-        <th style="width:130px;">Local CST</th>
-        <th style="width:105px;">Category</th>
-        <th style="width:115px;">Operator</th>
+        <th style="width:135px;">Zulu DTG</th>
+        <th style="width:135px;">Local CST</th>
+        <th style="width:110px;">Category</th>
+        <th style="width:120px;">Operator</th>
         <th>Chronological Entry &amp; Amendments</th>
-        <th style="width:115px;">SHA-256 Hash</th>
       </tr>
     </thead>
     <tbody>
@@ -10572,29 +11475,32 @@
           <td>${esc(e.cat)}</td>
           <td>${esc(e.op)}</td>
           <td>${esc(normalizeZuluInText(e.text))}${e.countdown_override ? ' <span class="badge b-ovr">OVERRIDE</span>' : ''}${amends}</td>
-          <td class="mono">${e.entry_hash ? esc(e.entry_hash.slice(0, 14)) + '…' : '—'}</td>
         </tr>`;
-      }).join('') || '<tr><td colspan="6" style="text-align:center;color:#64748B;">No Zulu log entries recorded for this mode.</td></tr>'}
+      }).join('') || '<tr><td colspan="5" style="text-align:center;color:#64748B;">No Zulu log entries recorded for this mode.</td></tr>'}
     </tbody>
   </table>
 
+  ${signaturesHtml}
+
   <div class="footer-sign">
     <div>AFMAN 10-207 Watch-Floor Log Certification · Sheppard AFB 82 TRW Command Post</div>
-    <div>Generated ${esc(rep.generatedZulu)} · ${rep.entries.length} Entries</div>
+    <div>Printed ${esc(rep.generatedZulu)} · ${rep.entries.length} Entries · ${rep.isClosed ? 'Closed &amp; Signed' : 'Open Log'}</div>
   </div>
 </body>
 </html>`;
       }
 
       function buildZuluLogCsv(rep) {
-        const incId = rep.selectedIncident ? rep.selectedIncident.id : '';
-        const header = 'Report_Mode,Incident_Context,ID,Zulu_DTG,Local_CST,Operational_Mode,Category,Operator,Countdown_Override,Entry,Prev_Hash,Entry_Hash';
+        const ctxId = rep.historicalLog ? rep.historicalLog.id : (rep.selectedIncident ? rep.selectedIncident.id : '');
+        const modeTxt = rep.reportTitle || rep.modeLabel;
+        const header = 'Report_Mode,Context_ID,Log_Status,ID,Zulu_DTG,Local_CST,Operational_Mode,Category,Operator,Countdown_Override,Entry,Prev_Hash,Entry_Hash';
         const rows = rep.entries.map(e => {
           const zTime = normalizeZuluDtg(e.time);
           const cstTime = e.cst || zuluToCstFull(zTime);
           return [
-            `"${rep.modeLabel.replace(/"/g, '""')}"`,
-            `"${incId.replace(/"/g, '""')}"`,
+            `"${String(modeTxt).replace(/"/g, '""')}"`,
+            `"${String(ctxId).replace(/"/g, '""')}"`,
+            `"${rep.isClosed ? 'Closed & Signed' : 'Open'}"`,
             `"${e.id || ''}"`,
             `"${zTime}"`,
             `"${cstTime}"`,
@@ -10610,131 +11516,277 @@
         return [header, ...rows].join('\n');
       }
 
-      function openPrintZuluLogModal() {
-        const defaultMode = state.mode === 'exercise' ? 'Exercise Sandbox Evaluation Log' : 'Current 24-Hr Zulu Day (Live Ops)';
+      function generateAndPreviewZuluLog(rep) {
+        const html = buildZuluLogReportHtml(rep);
+        const csv = buildZuluLogCsv(rep);
+        const htmlName = `sheppard-zulu-log-${rep.slug}.html`;
+        const csvName = `sheppard-zulu-log-${rep.slug}.csv`;
+
+        // (a) Download real printable .html file
+        triggerDownloadFile(htmlName, html, 'text/html;charset=utf-8');
+
+        // Log generation without breaking SHA-256 hash chains or mixing Exercise/Live logs
+        if (!getRoleObj().readOnly) {
+          addZuluLog('Log Review', `Generated AFMAN 10-207 printable report: ${rep.reportTitle || rep.modeLabel} (${rep.entries.length} entries · ${htmlName}).`, { forceMode: rep.scopeMode });
+        }
+        addPermAudit('Zulu Log Report Generated', `Generated ${rep.reportTitle || rep.modeLabel} (${htmlName}, ${rep.entries.length} entries).`);
+
+        // (b) Open clean printable preview modal with working Print / Save as PDF, Download (.html), and Download (.csv)
+        openGenericModal({
+          title: `AFMAN 10-207 Printable Report — ${rep.reportTitle || rep.modeLabel}`,
+          sub: `Sheppard AFB 82 TRW · ${rep.badge} · ${rep.isClosed ? 'Closed & Signed' : 'Open Log'} · ${rep.entries.length} entries · Printed ${rep.generatedZulu}`,
+          wide: true,
+          headClass: rep.scopeMode === 'exercise' ? 'exercise' : '',
+          bodyHtml: `
+            <div class="summary-card" style="font-size:12px;">
+              <div class="who-row">
+                <strong>✓ Downloaded ${esc(htmlName)}</strong>
+                <span class="tabular">${rep.entries.length} chronological entries · ${rep.isClosed ? `${rep.signatures.length} CAC/PKI Signatures Stamped` : 'Open Log (Signatures Pending)'}</span>
+              </div>
+              <div style="font-size:11px;color:var(--ink-muted);margin-top:2px;">${esc(rep.scopeNote)}</div>
+            </div>
+            <iframe id="zulu-print-preview-frame" title="AFMAN 10-207 Printable Zulu Log Preview" style="width:100%;height:420px;border:1px solid var(--border-strong);border-radius:6px;background:#ffffff;"></iframe>
+          `,
+          footHtml: `
+            <button type="button" class="btn-std" data-close-modal="modal-generic">Close</button>
+            <button type="button" class="btn-std" id="btn-zulu-download-csv">Download (.csv)</button>
+            <button type="button" class="btn-std" id="btn-zulu-download-html">Download (.html)</button>
+            <button type="button" class="btn-custom-alert" id="btn-zulu-print-pdf">Print / Save as PDF</button>
+          `
+        });
+        const frame = document.getElementById('zulu-print-preview-frame');
+        if (frame) frame.srcdoc = html;
+        document.getElementById('btn-zulu-download-csv').addEventListener('click', () => {
+          triggerDownloadFile(csvName, csv, 'text/csv;charset=utf-8');
+          showToast(`Downloaded ${csvName}.`, 'ok');
+        });
+        document.getElementById('btn-zulu-download-html').addEventListener('click', () => {
+          triggerDownloadFile(htmlName, html, 'text/html;charset=utf-8');
+          showToast(`Downloaded ${htmlName}.`, 'ok');
+        });
+        document.getElementById('btn-zulu-print-pdf').addEventListener('click', () => {
+          try {
+            if (frame && frame.contentWindow) {
+              frame.contentWindow.focus();
+              frame.contentWindow.print();
+            } else {
+              window.print();
+            }
+          } catch (_) {
+            triggerDownloadFile(htmlName, html, 'text/html;charset=utf-8');
+          }
+          showToast(`Opened Print / Save as PDF view for ${rep.reportTitle || rep.modeLabel}.`, 'ok');
+        });
+        showToast(`Generated ${rep.reportTitle || rep.modeLabel} (${htmlName}).`, 'ok');
+      }
+
+      function printHistoricalLogNow(histId) {
+        const rep = buildZuluLogReportData('Historical Closed Log (Archived)', histId);
+        generateAndPreviewZuluLog(rep);
+      }
+
+      function openHistoricalLogDetailModal(histId) {
+        const hist = (state.historicalLogs || []).find(h => h.id === histId);
+        if (!hist) return;
+        const isEx = hist.mode === 'exercise';
+        openGenericModal({
+          title: hist.label,
+          sub: `Archived Record ${hist.id} · ${hist.zuluDate} (${hist.window}) · ${hist.badge} · ${hist.status}`,
+          wide: true,
+          headClass: isEx ? 'exercise' : '',
+          bodyHtml: `
+            <div class="summary-card" style="font-size:12px;">
+              <div class="who-row" style="flex-wrap:wrap;gap:6px;">
+                <div>
+                  <span class="pill ${isEx ? 'pill-ex' : 'pill-cobalt'}">${esc(hist.badge)}</span>
+                  <span class="pill pill-ok">✓ ${esc(hist.status)}</span>
+                  <span class="pill">FPCON ${esc(hist.fpcon)}</span>
+                </div>
+                <span class="tabular" style="font-size:11px;color:var(--ink-muted);">Closed ${esc(hist.closedAtZulu)} (${esc(hist.closedAtCst || zuluToCstFull(hist.closedAtZulu))})</span>
+              </div>
+              <div style="margin-top:4px;"><strong>Watch Team:</strong> ${esc(hist.watchTeam)}</div>
+              ${hist.summary ? `<div style="margin-top:2px;color:var(--ink-secondary);">${esc(hist.summary)}</div>` : ''}
+            </div>
+
+            <div class="tbl-wrap" style="max-height:240px;overflow-y:auto;">
+              <table class="data-tbl">
+                <thead>
+                  <tr>
+                    <th style="width:165px;">Zulu DTG / CST</th>
+                    <th style="width:115px;">Category</th>
+                    <th style="width:120px;">Operator</th>
+                    <th>Chronological Entry</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  ${(hist.entries || []).map(e => {
+                    const zTime = normalizeZuluDtg(e.time);
+                    const cstTime = e.cst || zuluToCstFull(zTime);
+                    return `<tr>
+                      <td class="tabular" style="white-space:nowrap;"><strong>${esc(zTime)}</strong><div style="font-size:10.5px;color:var(--ink-muted);">${esc(cstTime)}</div></td>
+                      <td><span class="pill ${e.mode === 'exercise' ? 'pill-ex' : ''}">${esc(e.cat)}</span></td>
+                      <td>${esc(e.op)}</td>
+                      <td>${esc(normalizeZuluInText(e.text))}</td>
+                    </tr>`;
+                  }).join('') || '<tr><td colspan="4" style="text-align:center;color:var(--ink-muted);">No entries recorded.</td></tr>'}
+                </tbody>
+              </table>
+            </div>
+
+            <div style="margin-top:6px;">
+              <div style="font-size:11.5px;font-weight:700;margin-bottom:6px;color:var(--ink-primary);">Electronic Signatures &amp; Certification (${(hist.signatures || []).length} CAC/PKI Signatures Stamped)</div>
+              <div class="sig-cards-grid">
+                ${(hist.signatures || []).map(s => `
+                  <div class="sig-card-ui signed">
+                    <div class="sig-role">${esc(s.slotTitle)}</div>
+                    <div class="sig-name">${esc(s.name)}</div>
+                    <div style="font-size:10.5px;color:var(--ink-secondary);">${esc(s.position)}</div>
+                    <div class="sig-mono">${esc(s.edipi)}</div>
+                    <div class="sig-mono">${esc(s.certCn)}</div>
+                    <div class="tabular" style="font-size:10.5px;font-weight:700;color:var(--ok-ink);margin-top:2px;">✓ ${esc(s.statusLabel)} · ${esc(s.signedZulu)}</div>
+                    ${s.remarks ? `<div style="font-size:10.5px;color:var(--ink-muted);margin-top:2px;">${esc(s.remarks)}</div>` : ''}
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+          `,
+          footHtml: `
+            <button type="button" class="btn-std" data-close-modal="modal-generic">Close</button>
+            <button type="button" class="btn-std" id="btn-hist-detail-csv">Download (.csv)</button>
+            <button type="button" class="btn-custom-alert" id="btn-hist-detail-print">Print Historical Log</button>
+          `
+        });
+        document.getElementById('btn-hist-detail-csv').addEventListener('click', () => {
+          const rep = buildZuluLogReportData('Historical Closed Log (Archived)', hist.id);
+          const csv = buildZuluLogCsv(rep);
+          const csvName = `sheppard-zulu-log-${rep.slug}.csv`;
+          triggerDownloadFile(csvName, csv, 'text/csv;charset=utf-8');
+          addPermAudit('Historical Zulu Log CSV Exported', `Exported ${hist.label} (${csvName}).`);
+          showToast(`Downloaded ${csvName} (${rep.entries.length} entries).`, 'ok');
+        });
+        document.getElementById('btn-hist-detail-print').addEventListener('click', () => {
+          printHistoricalLogNow(hist.id);
+        });
+      }
+
+      function openPrintZuluLogModal(opts) {
+        const activeMode = state.mode === 'exercise' ? 'exercise' : 'live';
+        const isEx = activeMode === 'exercise';
+        const allowedModes = isEx
+          ? [
+              'Exercise Sandbox Evaluation Log',
+              'Active Shift Handover Packet',
+              'Incident-Specific After-Action Extract',
+              'Historical Closed Log (Archived)'
+            ]
+          : [
+              'Current 24-Hr Zulu Day (Live Ops)',
+              'Active Shift Handover Packet',
+              'Incident-Specific After-Action Extract',
+              'Historical Closed Log (Archived)'
+            ];
+        const requestedMode = (opts && opts.mode) ? opts.mode : allowedModes[0];
+        const preMode = allowedModes.includes(requestedMode) ? requestedMode : allowedModes[0];
+        const histLogs = (Array.isArray(state.historicalLogs) ? state.historicalLogs : []).filter(h => (h.mode === 'exercise' ? 'exercise' : 'live') === activeMode);
+        const preHistId = (opts && opts.historicalId && histLogs.some(h => h.id === opts.historicalId))
+          ? opts.historicalId
+          : ((histLogs[0] && histLogs[0].id) || '');
         const modeIncidents = getCurrentIncidents();
+        const modeHistoryAlerts = state.historyAlerts.filter(a => (a.mode === 'EXERCISE' ? 'exercise' : 'live') === activeMode);
         const incOptions = [
-          ...modeIncidents.map(i => ({ id: i.id, label: `[ACTIVE ${state.mode.toUpperCase()}] ${i.id} — ${i.title}` })),
-          ...state.historyAlerts.map(a => ({ id: a.id, label: `[${a.mode}] ${a.id} — ${a.title}` }))
+          ...modeIncidents.map(i => ({ id: i.id, label: `[ACTIVE ${activeMode.toUpperCase()}] ${i.id} — ${i.title}` })),
+          ...modeHistoryAlerts.map(a => ({ id: a.id, label: `[${a.mode}] ${a.id} — ${a.title}` }))
         ];
-        const defaultIncId = (modeIncidents[0] && modeIncidents[0].id)
-          || (state.historyAlerts.find(a => (a.mode === 'EXERCISE' ? 'exercise' : 'live') === state.mode) || state.historyAlerts[0] || {}).id
-          || '';
+        const defaultIncId = (incOptions[0] && incOptions[0].id) || '';
+        const r = getRoleObj();
 
         openGenericModal({
-          title: 'Print / Export 24-Hour Zulu Shift Log (AFMAN 10-207)', sub: `Sheppard AFB 82 TRW · ${state.mode.toUpperCase()} Mode`,
+          title: isEx ? 'Print / Export EXERCISE Zulu Shift Log (AFMAN 10-207)' : 'Print / Export 24-Hour Zulu Shift Log (AFMAN 10-207)',
+          sub: `Sheppard AFB 82 TRW · ${isEx ? 'EXERCISE SANDBOX' : 'LIVE OPS'} Mode Only · Mode-Isolated Historical Logs`,
+          headClass: isEx ? 'exercise' : '',
           bodyHtml: `
             <div class="field-item">
-              <label for="print-mode-sel">Export Format (4 AFMAN 10-207 Modes)</label>
+              <label for="print-mode-sel">Export Format (${isEx ? 'EXERCISE' : 'LIVE OPS'} AFMAN 10-207 Modes)</label>
               <select id="print-mode-sel" class="field-select">
-                <option${defaultMode === 'Current 24-Hr Zulu Day (Live Ops)' ? ' selected' : ''}>Current 24-Hr Zulu Day (Live Ops)</option>
-                <option>Active Shift Handover Packet</option>
-                <option>Incident-Specific After-Action Extract</option>
-                <option${defaultMode === 'Exercise Sandbox Evaluation Log' ? ' selected' : ''}>Exercise Sandbox Evaluation Log</option>
+                ${allowedModes.map(m => `<option${preMode === m ? ' selected' : ''}>${esc(m)}</option>`).join('')}
               </select>
             </div>
+            <div class="field-item" id="print-historical-wrap" style="display:none;">
+              <label for="print-historical-sel">${isEx ? 'Exercise' : 'Live Ops'} Historical Closed Logs (${histLogs.length} Archived &amp; Signed)</label>
+              <select id="print-historical-sel" class="field-select">
+                ${histLogs.map(h => `<option value="${esc(h.id)}" ${h.id === preHistId ? 'selected' : ''}>[${esc(h.badge)}] ${esc(h.label)} (${(h.entries || []).length} entries · ${(h.signatures || []).length} sigs)</option>`).join('') || `<option value="">No archived ${isEx ? 'Exercise' : 'Live Ops'} historical logs</option>`}
+              </select>
+              <div id="print-hist-meta" style="font-size:11px;color:var(--ok-ink);margin-top:3px;"></div>
+            </div>
             <div class="field-item" id="print-incident-wrap">
-              <label for="print-incident-sel">Incident Context (for Incident-Specific After-Action Extract)</label>
+              <label for="print-incident-sel">${isEx ? 'Exercise' : 'Live Ops'} Incident Context (for Incident-Specific After-Action Extract)</label>
               <select id="print-incident-sel" class="field-select">
-                ${incOptions.map(o => `<option value="${esc(o.id)}" ${o.id === defaultIncId ? 'selected' : ''}>${esc(o.label)}</option>`).join('') || '<option value="">No incidents recorded</option>'}
+                ${incOptions.map(o => `<option value="${esc(o.id)}" ${o.id === defaultIncId ? 'selected' : ''}>${esc(o.label)}</option>`).join('') || `<option value="">No ${isEx ? 'Exercise' : 'Live Ops'} incidents recorded</option>`}
               </select>
             </div>
             <div id="print-mode-scope-note" style="font-size:11.5px;color:var(--ink-secondary);"></div>
             <div id="print-preview-list" style="display:flex;flex-direction:column;gap:5px;max-height:200px;overflow-y:auto;"></div>
           `,
-          footHtml: `<button type="button" class="btn-std" data-close-modal="modal-generic">Close</button><button type="button" class="btn-std" id="btn-trigger-print-csv">Download (.csv)</button><button type="button" class="btn-custom-alert" id="btn-trigger-print">Generate Printable Zulu Log</button>`
+          footHtml: `
+            <button type="button" class="btn-std" data-close-modal="modal-generic">Close</button>
+            ${!r.readOnly ? '<button type="button" class="btn-std" id="btn-open-closeout-from-print">Close Out Log</button>' : ''}
+            <button type="button" class="btn-std" id="btn-trigger-print-csv">Download (.csv)</button>
+            <button type="button" class="btn-custom-alert" id="btn-trigger-print">Generate Printable Zulu Log</button>
+          `
         });
 
         const modeSel = document.getElementById('print-mode-sel');
+        const histSel = document.getElementById('print-historical-sel');
+        const histWrap = document.getElementById('print-historical-wrap');
+        const histMeta = document.getElementById('print-hist-meta');
         const incSel = document.getElementById('print-incident-sel');
         const incWrap = document.getElementById('print-incident-wrap');
         const noteEl = document.getElementById('print-mode-scope-note');
         const listEl = document.getElementById('print-preview-list');
 
+        const getSelectedContextId = () => {
+          if (modeSel.value === 'Historical Closed Log (Archived)') return histSel ? histSel.value : '';
+          return incSel ? incSel.value : '';
+        };
+
         const refreshSelectionPreview = () => {
-          const rep = buildZuluLogReportData(modeSel.value, incSel ? incSel.value : '');
-          if (incWrap) incWrap.style.opacity = rep.slug === 'incident-after-action' ? '1' : '0.72';
+          const isHist = modeSel.value === 'Historical Closed Log (Archived)';
+          const isInc = modeSel.value === 'Incident-Specific After-Action Extract';
+          if (histWrap) histWrap.style.display = isHist ? 'flex' : 'none';
+          if (incWrap) {
+            incWrap.style.display = isHist ? 'none' : 'flex';
+            incWrap.style.opacity = isInc ? '1' : '0.72';
+          }
+          const rep = buildZuluLogReportData(modeSel.value, getSelectedContextId());
+          if (histMeta && isHist && rep.historicalLog) {
+            const sigNames = (rep.signatures || []).map(s => `${s.name} (${s.edipi})`).join(' · ');
+            histMeta.textContent = `✓ ${rep.historicalLog.status} · Closed ${rep.historicalLog.closedAtZulu} · Signatures: ${sigNames}`;
+          }
           if (noteEl) noteEl.textContent = `${rep.scopeNote}`;
           if (listEl) {
             listEl.innerHTML = rep.entries.map(e => `<div class="summary-card" style="padding:6px 8px;"><div class="who-row" style="font-size:11px;"><span class="tabular" style="font-weight:700;color:var(--cobalt-ink);">${esc(normalizeZuluDtg(e.time))} · ${esc(e.cat)}</span><span style="color:var(--ink-muted);">${esc(e.op)}</span></div><div style="font-size:11.5px;">${esc(normalizeZuluInText(e.text))}</div></div>`).join('') || '<div class="summary-card" style="font-size:12px;color:var(--ink-muted);">No entries in this mode filter.</div>';
           }
         };
         modeSel.addEventListener('change', refreshSelectionPreview);
+        if (histSel) histSel.addEventListener('change', refreshSelectionPreview);
         if (incSel) incSel.addEventListener('change', refreshSelectionPreview);
         refreshSelectionPreview();
 
+        const coBtn = document.getElementById('btn-open-closeout-from-print');
+        if (coBtn) coBtn.addEventListener('click', () => openCloseOutLogModal());
+
         document.getElementById('btn-trigger-print-csv').addEventListener('click', () => {
-          const rep = buildZuluLogReportData(modeSel.value, incSel ? incSel.value : '');
+          const rep = buildZuluLogReportData(modeSel.value, getSelectedContextId());
           const csv = buildZuluLogCsv(rep);
           const csvName = `sheppard-zulu-log-${rep.slug}.csv`;
           triggerDownloadFile(csvName, csv, 'text/csv;charset=utf-8');
-          addPermAudit('Zulu Log CSV Exported', `Exported ${rep.modeLabel} CSV (${csvName}, ${rep.entries.length} entries).`);
+          addPermAudit('Zulu Log CSV Exported', `Exported ${rep.reportTitle || rep.modeLabel} CSV (${csvName}, ${rep.entries.length} entries).`);
           showToast(`Downloaded ${csvName} (${rep.entries.length} entries).`, 'ok');
         });
 
         document.getElementById('btn-trigger-print').addEventListener('click', () => {
-          const rep = buildZuluLogReportData(modeSel.value, incSel ? incSel.value : '');
-          const html = buildZuluLogReportHtml(rep);
-          const csv = buildZuluLogCsv(rep);
-          const htmlName = `sheppard-zulu-log-${rep.slug}.html`;
-          const csvName = `sheppard-zulu-log-${rep.slug}.csv`;
-
-          // (a) Download real printable .html file
-          triggerDownloadFile(htmlName, html, 'text/html;charset=utf-8');
-
-          // Log generation without breaking SHA-256 hash chains or mixing Exercise/Live logs
-          if (!getRoleObj().readOnly) {
-            addZuluLog('Log Review', `Generated AFMAN 10-207 printable report: ${rep.modeLabel} (${rep.entries.length} entries · ${htmlName}).`, { forceMode: rep.scopeMode });
-          }
-          addPermAudit('Zulu Log Report Generated', `Generated ${rep.modeLabel} (${htmlName}, ${rep.entries.length} entries).`);
-
-          // (b) Open clean printable preview modal with working Print / Save as PDF, Download (.html), and Download (.csv)
-          openGenericModal({
-            title: `AFMAN 10-207 Printable Report — ${rep.modeLabel}`,
-            sub: `Sheppard AFB 82 TRW · ${rep.badge} · ${rep.entries.length} entries · Generated ${rep.generatedZulu} (${rep.generatedCst})`,
-            wide: true,
-            headClass: rep.scopeMode === 'exercise' ? 'exercise' : '',
-            bodyHtml: `
-              <div class="summary-card" style="font-size:12px;">
-                <div class="who-row">
-                  <strong>✓ Downloaded ${esc(htmlName)}</strong>
-                  <span class="tabular">${rep.entries.length} chronological entries · Operator: ${esc(rep.operatorName)}</span>
-                </div>
-                <div style="font-size:11px;color:var(--ink-muted);margin-top:2px;">${esc(rep.scopeNote)}</div>
-              </div>
-              <iframe id="zulu-print-preview-frame" title="AFMAN 10-207 Printable Zulu Log Preview" style="width:100%;height:380px;border:1px solid var(--border-strong);border-radius:6px;background:#ffffff;"></iframe>
-            `,
-            footHtml: `
-              <button type="button" class="btn-std" data-close-modal="modal-generic">Close</button>
-              <button type="button" class="btn-std" id="btn-zulu-download-csv">Download (.csv)</button>
-              <button type="button" class="btn-std" id="btn-zulu-download-html">Download (.html)</button>
-              <button type="button" class="btn-custom-alert" id="btn-zulu-print-pdf">Print / Save as PDF</button>
-            `
-          });
-          const frame = document.getElementById('zulu-print-preview-frame');
-          if (frame) frame.srcdoc = html;
-          document.getElementById('btn-zulu-download-csv').addEventListener('click', () => {
-            triggerDownloadFile(csvName, csv, 'text/csv;charset=utf-8');
-            showToast(`Downloaded ${csvName}.`, 'ok');
-          });
-          document.getElementById('btn-zulu-download-html').addEventListener('click', () => {
-            triggerDownloadFile(htmlName, html, 'text/html;charset=utf-8');
-            showToast(`Downloaded ${htmlName}.`, 'ok');
-          });
-          document.getElementById('btn-zulu-print-pdf').addEventListener('click', () => {
-            try {
-              if (frame && frame.contentWindow) {
-                frame.contentWindow.focus();
-                frame.contentWindow.print();
-              } else {
-                window.print();
-              }
-            } catch (_) {
-              triggerDownloadFile(htmlName, html, 'text/html;charset=utf-8');
-            }
-            showToast(`Opened Print / Save as PDF view for ${rep.modeLabel}.`, 'ok');
-          });
-          showToast(`Generated ${rep.modeLabel} (${htmlName}).`, 'ok');
+          const rep = buildZuluLogReportData(modeSel.value, getSelectedContextId());
+          generateAndPreviewZuluLog(rep);
         });
       }
 
@@ -10778,8 +11830,8 @@
           targets: ['#btn-acct-send-fu', '[data-acct-route]', '#btn-acct-export'],
           body: `Personnel Accountability unifies two-way Safe and Need Assistance check-ins with unit roll-ups, Needs Assistance routing to CSS/COR, and one-click AFPAAS CSV export. Click Send Follow-Up to see smart targeting that skips already-accounted personnel by default and enforces a three-attempt retry cap. Unit leaders can filter out TDY and deployed members or log audited proxy check-ins for personnel reached by phone or radio.` },
         { short: 'Events Log', title: 'AFMAN 10-207 Zulu Events Log & Independent Shift Review', view: 'events',
-          pre: () => { state.eventsTab = state.mode === 'exercise' ? 'exercise' : 'live'; },
-          targets: ['[data-ev-tab="exercise"]', '#ev-print', '[data-ev-amend]', '[data-shift-rev]'],
+          pre: () => { state.eventsTab = 'active'; },
+          targets: ['#ev-mode-badge', '[data-ev-tab="historical"]', '#ev-print', '[data-ev-amend]', '[data-shift-rev]'],
           body: `Every dispatch, QRC step, FPCON change, and shift handover writes chronologically into a 24-hour Zulu Events Log built around AFMAN 10-207, with Live Operations and Exercise logs strictly separated. Amendments attach as linked records so original entries stay intact, and completed shifts support independent CP Chief next-duty-day review and row locking. Use Print / Export Zulu Shift Log or Export Log CSV to export shift log packets for review.` },
         { short: 'Mobile Companion', title: 'Unified Mobile Companion, QR/MDM/DEERS & Ping Alert Command Preview', view: 'profile',
           pre: () => { state.profile.profileTab = 'registration'; state.profile.simSetupStep = 0; },
@@ -12653,26 +13705,40 @@
 
       VIEW_RENDERERS['events'] = function () {
         const el = document.getElementById('view-events');
+        const isExMode = state.mode === 'exercise';
+        const activeMode = isExMode ? 'exercise' : 'live';
         const q = (state.eventsSearch || '').toLowerCase();
-        const list = state.zuluLog.filter(e => {
-          if (e.mode !== state.eventsTab) return false;
+        const isHistTab = state.eventsTab === 'historical';
+        const currentZuluDate = getNowClocks().zuluDate;
+        const modeEntriesAll = state.zuluLog.filter(e => e.mode === activeMode && (isExMode || isEntryInZuluDay(e, currentZuluDate)));
+        const list = isHistTab ? [] : modeEntriesAll.filter(e => {
           if (state.eventsCatFilter !== 'all' && e.cat !== state.eventsCatFilter) return false;
           if (q && !`${e.time} ${e.cst || ''} ${e.cat} ${e.text} ${e.op} ${e.entry_hash || ''}`.toLowerCase().includes(q)) return false;
           return true;
         });
-        const exCount = state.zuluLog.filter(e => e.mode === 'exercise').length;
+        const histAll = (Array.isArray(state.historicalLogs) ? state.historicalLogs : []).filter(h => (h.mode === 'exercise' ? 'exercise' : 'live') === activeMode);
+        const histList = isHistTab ? histAll.filter(h => {
+          if (!q) return true;
+          const hay = `${h.id} ${h.label} ${h.zuluDate} ${h.window} ${h.badge} ${h.watchTeam} ${h.fpcon} ${h.summary || ''} ${(h.signatures || []).map(s => `${s.name} ${s.edipi}`).join(' ')} ${(h.entries || []).map(e => e.text).join(' ')}`.toLowerCase();
+          return hay.includes(q);
+        }) : histAll;
         const r = getRoleObj();
         const canShiftReview = canManageTemplatesAndQrcs();
+        const modeLogLabel = isExMode ? 'EXERCISE Events Log' : 'Live Operations Log';
 
         el.innerHTML = `
           <div class="page-header">
             <div class="page-title-block">
-              <h1 class="page-title">Wing Command Post Events Log (24-Hr Zulu Day)</h1>
-              <span class="page-sub">AFMAN 10-207 4.2.4.3 · SHA-256 Hash-Chained · Controllers: ${esc(state.watchTeam)} · Reviewed By: ${state.logReviewedBy ? esc(state.logReviewedBy) : 'Pending Independent Review'}</span>
+              <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                <h1 class="page-title">${isExMode ? 'EXERCISE Events Log (Sandbox Isolated)' : 'Live Operations Log (24-Hr Zulu Day)'}</h1>
+                <span class="pill ${isExMode ? 'pill-ex' : 'pill-cobalt'}" id="ev-mode-badge">${isExMode ? '⬡ EXERCISE Events Log' : '● Live Operations Log'}</span>
+              </div>
+              <span class="page-sub">AFMAN 10-207 4.2.4.3 · Mode-Isolated (${isExMode ? `EXERCISE · ${esc(state.exerciseName)}` : 'LIVE OPS'}) · SHA-256 Hash-Chained · Controllers: ${esc(state.watchTeam)} · Reviewed By: ${state.logReviewedBy ? esc(state.logReviewedBy) : 'Pending Independent Review'}</span>
             </div>
             <div class="page-actions">
               ${!r.readOnly ? '<button type="button" class="btn-std" id="ev-handover">Shift Changeover</button>' : ''}
               ${!r.readOnly ? '<button type="button" class="btn-std" id="ev-review">Sign "Reviewed By"</button>' : ''}
+              ${!r.readOnly ? '<button type="button" class="btn-std" id="ev-close-out">Close Out &amp; Sign Current Log</button>' : ''}
               <button type="button" class="btn-std" id="btn-verify-hash-chain">Verify Hash Chain Integrity</button>
               <button type="button" class="btn-std" id="ev-export-csv">Export Log CSV</button>
               <button type="button" class="btn-std" id="btn-mict-bundle">MICT Inspection Bundle</button>
@@ -12682,60 +13748,106 @@
 
           <div class="card">
             <div class="subtabs">
-              <button type="button" class="subtab-btn ${state.eventsTab === 'live' ? 'active' : ''}" data-ev-tab="live">● Live Operations Log (${state.zuluLog.filter(e => e.mode === 'live').length})</button>
-              <button type="button" class="subtab-btn ${state.eventsTab === 'exercise' ? 'active' : ''}" data-ev-tab="exercise" style="${state.eventsTab === 'exercise' ? 'background:var(--ex-bg-soft);border-color:var(--ex-accent);color:var(--ex-ink);' : ''}">⬡ EXERCISE Events Log (${exCount})</button>
+              <button type="button" class="subtab-btn ${!isHistTab ? 'active' : ''}" data-ev-tab="active" style="${!isHistTab && isExMode ? 'background:var(--ex-bg-soft);border-color:var(--ex-accent);color:var(--ex-ink);' : ''}">${isExMode ? `⬡ EXERCISE Events Log (${modeEntriesAll.length})` : `● Live Operations Log (${modeEntriesAll.length})`}</button>
+              <button type="button" class="subtab-btn ${isHistTab ? 'active' : ''}" data-ev-tab="historical">◷ Historical Logs (${histAll.length})</button>
               <div style="margin-left:auto;display:flex;gap:6px;flex-wrap:wrap;">
-                <input id="ev-search-inp" class="search-input" style="width:180px;padding-left:9px;" placeholder="Search log..." value="${esc(state.eventsSearch)}" />
-                <select id="ev-cat-filter" class="field-select" style="width:165px;height:28px;">
-                  <option value="all">All Categories (16)</option>
-                  ${EVENT_CATEGORIES.map(c => `<option value="${esc(c)}" ${state.eventsCatFilter === c ? 'selected' : ''}>${esc(c)}</option>`).join('')}
-                </select>
-              </div>
-            </div>
-
-            ${!r.readOnly ? `
-              <div style="display:flex;flex-direction:column;gap:6px;">
-                <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
-                  <select id="ev-tpl-sel" class="field-select" style="width:240px;height:28px;">
-                    <option value="">Log from Template (Command Post Tasks)…</option>
-                    ${CP_LOG_TEMPLATES.map((t, i) => `<option value="${i}">${esc(t.label)} (${esc(t.cat)})</option>`).join('')}
+                <input id="ev-search-inp" class="search-input" style="width:180px;padding-left:9px;" placeholder="${isHistTab ? `Search ${isExMode ? 'Exercise' : 'Live Ops'} archived logs...` : `Search ${isExMode ? 'Exercise' : 'Live Ops'} log...`}" value="${esc(state.eventsSearch)}" />
+                ${!isHistTab ? `
+                  <select id="ev-cat-filter" class="field-select" style="width:165px;height:28px;">
+                    <option value="all">All Categories (16)</option>
+                    ${EVENT_CATEGORIES.map(c => `<option value="${esc(c)}" ${state.eventsCatFilter === c ? 'selected' : ''}>${esc(c)}</option>`).join('')}
                   </select>
-                  <button type="button" class="btn-std" id="ev-tpl-add">Add to Log</button>
-                  <button type="button" class="rail-mini-btn" id="ev-tpl-cancel">Cancel</button>
-                  ${['FPCON Verified', 'CCIR Notified', 'OPREP-3 Sent', 'Weather Hold', 'EMNS Test'].map(chip => `<button type="button" class="rail-mini-btn" data-ev-chip="${chip}">+ ${chip}</button>`).join('')}
-                </div>
-                <div style="display:flex;gap:6px;">
-                  <input id="ev-new-text" class="field-input" placeholder="Enter chronological Zulu event entry (press Enter to append immutably)..." />
-                  <button type="button" class="btn-custom-alert" id="ev-add-btn">Add Zulu Entry</button>
-                </div>
+                ` : ''}
               </div>
-            ` : `<div class="pill pill-warn" style="width:fit-content;">Read-Only ${esc(r.role)} View — New entries &amp; amendments locked</div>`}
-
-            <div class="tbl-wrap">
-              <table class="data-tbl">
-                <thead><tr><th style="width:175px;white-space:nowrap;">Zulu DTG / Local CST</th><th style="width:118px;">Category</th><th>Chronological Entry &amp; Immutable Amendments</th><th style="width:125px;">Operator</th><th style="width:105px;">SHA-256 Chain</th><th style="width:70px;">Action</th></tr></thead>
-                <tbody>
-                  ${list.map(e => {
-                    const zTime = normalizeZuluDtg(e.time);
-                    const cstTime = e.cst || zuluToCstFull(zTime);
-                    const isOverride = !!e.countdown_override || /OVERRIDE: Countdown Bypassed/i.test(e.text);
-                    return `
-                    <tr>
-                      <td class="tabular" style="white-space:nowrap;"><strong>${esc(zTime)}</strong><div style="font-size:10.5px;color:var(--ink-muted);">${esc(cstTime)}</div></td>
-                      <td><span class="pill ${e.mode === 'exercise' ? 'pill-ex' : ''}">${esc(e.cat)}</span></td>
-                      <td>
-                        <div>${esc(normalizeZuluInText(e.text))}${isOverride ? ' <span class="override-badge">[OVERRIDE: Countdown Bypassed]</span>' : ''}</div>
-                        ${(e.amendments || []).map(a => `<div style="margin-top:4px;font-size:11px;color:var(--warn-ink);background:var(--warn-bg);padding:3px 6px;border-radius:4px;"><strong>Amendment (${esc(normalizeZuluDtg(a.time))} · ${esc(a.op)}):</strong> ${esc(normalizeZuluInText(a.note))}</div>`).join('')}
-                      </td>
-                      <td>${esc(e.op)}</td>
-                      <td><span class="hash-chip" title="Entry SHA-256: ${esc(e.entry_hash || '')} | Prev: ${esc(e.prev_hash || '')}">${esc((e.entry_hash || '').slice(0, 10))}…</span></td>
-                      <td>${!r.readOnly ? `<button type="button" class="rail-mini-btn" data-ev-amend="${e.id}">Amend</button>` : '—'}</td>
-                    </tr>
-                  `;
-                  }).join('') || '<tr><td colspan="6" style="text-align:center;color:var(--ink-muted);padding:16px;">No log entries match this filter.</td></tr>'}
-                </tbody>
-              </table>
             </div>
+
+            ${isHistTab ? `
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:4px 0;">
+                <div style="font-size:12px;color:var(--ink-secondary);">
+                  <strong>Archived &amp; Digitally Signed ${isExMode ? 'EXERCISE' : 'Live Ops'} AFMAN 10-207 Logs (${histList.length})</strong> · Strictly scoped to ${esc(modeLogLabel)}. Switch global mode in the top bar to view other archives.
+                </div>
+                ${!r.readOnly ? '<button type="button" class="btn-std" id="ev-hist-close-out">+ Close Out &amp; Sign Current Log</button>' : '<span class="pill pill-warn">Read-Only View · Print &amp; Inspect Enabled</span>'}
+              </div>
+
+              <div class="hist-log-list" id="hist-log-list">
+                ${histList.map(h => {
+                  const isEx = h.mode === 'exercise';
+                  const sigs = Array.isArray(h.signatures) ? h.signatures : [];
+                  return `
+                    <div class="hist-log-card ${isEx ? 'is-exercise' : ''}" data-hist-card="${esc(h.id)}">
+                      <div class="hist-log-head">
+                        <div style="display:flex;flex-direction:column;gap:4px;min-width:0;">
+                          <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                            <h3 class="hist-log-title">${esc(h.label)}</h3>
+                            <span class="pill ${isEx ? 'pill-ex' : 'pill-cobalt'}">${esc(h.badge)}</span>
+                            <span class="pill pill-ok">✓ ${esc(h.status)}</span>
+                          </div>
+                          <div class="hist-log-meta">
+                            <span><strong>Date:</strong> ${esc(h.zuluDate)}</span>
+                            <span><strong>Window:</strong> <span class="tabular">${esc(h.window)}</span></span>
+                            <span><strong>Watch Team:</strong> ${esc(h.watchTeam)}</span>
+                            <span><strong>FPCON:</strong> ${esc(h.fpcon)}</span>
+                            <span><strong>Entries:</strong> ${(h.entries || []).length}</span>
+                          </div>
+                        </div>
+                        <div class="hist-log-actions">
+                          <button type="button" class="btn-std" data-hist-view="${esc(h.id)}">View</button>
+                          <button type="button" class="btn-custom-alert" data-hist-print="${esc(h.id)}">Print Historical Log</button>
+                        </div>
+                      </div>
+                      <div class="hist-log-sigs">
+                        <span style="font-weight:700;color:var(--ok-ink);">✓ ${sigs.length} CAC/PKI Signatures Stamped:</span>
+                        ${sigs.map(s => `<span class="pill" style="font-size:10.5px;">${esc(s.name)} (${esc(s.edipi)}) · ${esc(s.signedZulu)}</span>`).join('')}
+                      </div>
+                    </div>
+                  `;
+                }).join('') || '<div class="summary-card" style="text-align:center;color:var(--ink-muted);padding:16px;">No archived historical logs match this search.</div>'}
+              </div>
+            ` : `
+              ${!r.readOnly ? `
+                <div style="display:flex;flex-direction:column;gap:6px;">
+                  <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+                    <select id="ev-tpl-sel" class="field-select" style="width:240px;height:28px;">
+                      <option value="">Log from Template (Command Post Tasks)…</option>
+                      ${CP_LOG_TEMPLATES.map((t, i) => `<option value="${i}">${esc(t.label)} (${esc(t.cat)})</option>`).join('')}
+                    </select>
+                    <button type="button" class="btn-std" id="ev-tpl-add">Add to Log</button>
+                    <button type="button" class="rail-mini-btn" id="ev-tpl-cancel">Cancel</button>
+                    ${['FPCON Verified', 'CCIR Notified', 'OPREP-3 Sent', 'Weather Hold', 'EMNS Test'].map(chip => `<button type="button" class="rail-mini-btn" data-ev-chip="${chip}">+ ${chip}</button>`).join('')}
+                  </div>
+                  <div style="display:flex;gap:6px;">
+                    <input id="ev-new-text" class="field-input" placeholder="Enter chronological Zulu event entry (press Enter to append immutably)..." />
+                    <button type="button" class="btn-custom-alert" id="ev-add-btn">Add Zulu Entry</button>
+                  </div>
+                </div>
+              ` : `<div class="pill pill-warn" style="width:fit-content;">Read-Only ${esc(r.role)} View — New entries &amp; amendments locked</div>`}
+
+              <div class="tbl-wrap">
+                <table class="data-tbl">
+                  <thead><tr><th style="width:175px;white-space:nowrap;">Zulu DTG / Local CST</th><th style="width:118px;">Category</th><th>Chronological Entry &amp; Immutable Amendments</th><th style="width:125px;">Operator</th><th style="width:105px;">SHA-256 Chain</th><th style="width:70px;">Action</th></tr></thead>
+                  <tbody>
+                    ${list.map(e => {
+                      const zTime = normalizeZuluDtg(e.time);
+                      const cstTime = e.cst || zuluToCstFull(zTime);
+                      const isOverride = !!e.countdown_override || /OVERRIDE: Countdown Bypassed/i.test(e.text);
+                      return `
+                      <tr data-entry-mode="${esc(e.mode)}">
+                        <td class="tabular" style="white-space:nowrap;"><strong>${esc(zTime)}</strong><div style="font-size:10.5px;color:var(--ink-muted);">${esc(cstTime)}</div></td>
+                        <td><span class="pill ${e.mode === 'exercise' ? 'pill-ex' : ''}">${esc(e.cat)}</span></td>
+                        <td>
+                          <div>${esc(normalizeZuluInText(e.text))}${isOverride ? ' <span class="override-badge">[OVERRIDE: Countdown Bypassed]</span>' : ''}</div>
+                          ${(e.amendments || []).map(a => `<div style="margin-top:4px;font-size:11px;color:var(--warn-ink);background:var(--warn-bg);padding:3px 6px;border-radius:4px;"><strong>Amendment (${esc(normalizeZuluDtg(a.time))} · ${esc(a.op)}):</strong> ${esc(normalizeZuluInText(a.note))}</div>`).join('')}
+                        </td>
+                        <td>${esc(e.op)}</td>
+                        <td><span class="hash-chip" title="Entry SHA-256: ${esc(e.entry_hash || '')} | Prev: ${esc(e.prev_hash || '')}">${esc((e.entry_hash || '').slice(0, 10))}…</span></td>
+                        <td>${!r.readOnly ? `<button type="button" class="rail-mini-btn" data-ev-amend="${e.id}">Amend</button>` : '—'}</td>
+                      </tr>
+                    `;
+                    }).join('') || '<tr><td colspan="6" style="text-align:center;color:var(--ink-muted);padding:16px;">No log entries match this filter.</td></tr>'}
+                  </tbody>
+                </table>
+              </div>
+            `}
           </div>
 
           <!-- DEF-016: Shift List & Independent CP Chief Next-Duty-Day Sign-Off -->
@@ -12766,22 +13878,47 @@
         `;
 
         el.querySelectorAll('[data-ev-tab]').forEach(b => b.addEventListener('click', () => { state.eventsTab = b.getAttribute('data-ev-tab'); VIEW_RENDERERS['events'](); }));
-        document.getElementById('ev-search-inp').addEventListener('input', e => { state.eventsSearch = e.target.value; VIEW_RENDERERS['events'](); });
-        document.getElementById('ev-cat-filter').addEventListener('change', e => { state.eventsCatFilter = e.target.value; VIEW_RENDERERS['events'](); });
+        const searchInp = document.getElementById('ev-search-inp');
+        if (searchInp) searchInp.addEventListener('input', e => { state.eventsSearch = e.target.value; VIEW_RENDERERS['events'](); });
+        const catFilter = document.getElementById('ev-cat-filter');
+        if (catFilter) catFilter.addEventListener('change', e => { state.eventsCatFilter = e.target.value; VIEW_RENDERERS['events'](); });
         const hoBtn = document.getElementById('ev-handover'); if (hoBtn) hoBtn.addEventListener('click', openShiftHandoverModal);
         const revBtn = document.getElementById('ev-review'); if (revBtn) revBtn.addEventListener('click', openSupervisorReviewModal);
+        const coBtn = document.getElementById('ev-close-out'); if (coBtn) coBtn.addEventListener('click', () => openCloseOutLogModal());
+        const coHistBtn = document.getElementById('ev-hist-close-out'); if (coHistBtn) coHistBtn.addEventListener('click', () => openCloseOutLogModal());
         document.getElementById('btn-verify-hash-chain').addEventListener('click', openHashChainVerifyModal);
         document.getElementById('btn-mict-bundle').addEventListener('click', openMictBundleModal);
-        document.getElementById('ev-print').addEventListener('click', openPrintZuluLogModal);
+        document.getElementById('ev-print').addEventListener('click', () => openPrintZuluLogModal(isHistTab ? { mode: 'Historical Closed Log (Archived)' } : undefined));
         document.getElementById('ev-export-csv').addEventListener('click', () => {
+          if (isHistTab) {
+            const rows = [];
+            histList.forEach(h => {
+              (h.entries || []).forEach(e => {
+                const zTime = normalizeZuluDtg(e.time);
+                const cstTime = e.cst || zuluToCstFull(zTime);
+                rows.push(`"${h.id}","${String(h.label).replace(/"/g, '""')}","${h.status}","${e.id || ''}","${zTime}","${cstTime}","${e.mode}","${e.cat}","${e.op}","${normalizeZuluInText(e.text).replace(/"/g, '""')}","${e.prev_hash || ''}","${e.entry_hash || ''}"`);
+              });
+            });
+            const csv = 'Archive_ID,Archive_Label,Status,Entry_ID,Zulu_DTG,Local_CST,Mode,Category,Operator,Entry,Prev_Hash,Entry_Hash\n' + rows.join('\n');
+            triggerDownloadFile(`sheppard-historical-logs-${activeMode}.csv`, csv, 'text/csv;charset=utf-8');
+            showToast(`Exported ${histList.length} archived ${isExMode ? 'Exercise' : 'Live Ops'} historical logs to CSV.`, 'ok');
+            return;
+          }
           const csv = 'ID,Zulu_DTG,Local_CST,Mode,Category,Operator,Countdown_Override,Entry,Prev_Hash,Entry_Hash\n' + list.map(e => {
             const zTime = normalizeZuluDtg(e.time);
             const cstTime = e.cst || zuluToCstFull(zTime);
             return `"${e.id || ''}","${zTime}","${cstTime}","${e.mode}","${e.cat}","${e.op}",${e.countdown_override ? 'true' : 'false'},"${normalizeZuluInText(e.text).replace(/"/g, '""')}","${e.prev_hash || ''}","${e.entry_hash || ''}"`;
           }).join('\n');
-          triggerDownloadFile(`sheppard-events-log-${state.eventsTab}.csv`, csv, 'text/csv');
+          triggerDownloadFile(`sheppard-events-log-${activeMode}.csv`, csv, 'text/csv');
           showToast('Exported SHA-256 Events Log CSV (Zulu + CST).', 'ok');
         });
+
+        el.querySelectorAll('[data-hist-view]').forEach(b => b.addEventListener('click', () => {
+          openHistoricalLogDetailModal(b.getAttribute('data-hist-view'));
+        }));
+        el.querySelectorAll('[data-hist-print]').forEach(b => b.addEventListener('click', () => {
+          printHistoricalLogNow(b.getAttribute('data-hist-print'));
+        }));
 
         const addEntry = (txt, cat) => {
           const val = (txt || '').trim();
@@ -12790,8 +13927,7 @@
             const ei = document.getElementById('ev-new-text'); if (ei) ei.focus();
             return;
           }
-          const isExTab = state.eventsTab === 'exercise';
-          addZuluLog(cat || (isExTab ? 'EXERCISE' : 'Controller Entry'), val, { forceMode: state.eventsTab });
+          addZuluLog(cat || (isExMode ? 'EXERCISE' : 'Controller Entry'), val, { forceMode: activeMode });
           VIEW_RENDERERS['events']();
           showToast('Chronological SHA-256 chained Zulu entry logged.', 'ok');
         };
@@ -13199,6 +14335,7 @@
       let gmapsLib = null;
       let gmapsInstance = null;
       let gmapsOverlays = [];
+      let gmapsSelectionOverlays = [];
       let gmapsLabelOverlays = [];
       let gmapsActiveBounds = null;
       let gmapsLastPresetKey = null;
@@ -13207,6 +14344,8 @@
       let gis3dFailed = false;
       let gis3dFallbackMsg = '';
       let gmaps3dEl = null;
+      let gmaps3dLib = null;
+      let gmaps3dOverlays = [];
       let gmaps3dCam = { lat: SHEPPARD_CENTER.lat, lng: SHEPPARD_CENTER.lng, altitude: 310, range: 2600, tilt: 62, heading: 35 };
 
       function resetGisRuntimeFlags() {
@@ -13214,7 +14353,36 @@
         gisAuthErrorMsg = '';
         gis3dFailed = false;
         gis3dFallbackMsg = '';
+        gmapsLastPresetKey = null;
       }
+
+      window.__getGisOverlayState = function () {
+        const G = state.gis || {};
+        const svgSel = document.querySelectorAll('#gis-svg-canvas [data-gis-selection]').length;
+        const attached2dSel = gmapsSelectionOverlays.filter(o => {
+          try { return !!(o && o.getMap && o.getMap()); } catch (_) { return false; }
+        }).length;
+        const attached2dTotal = gmapsOverlays.filter(o => {
+          try { return !!(o && o.getMap && o.getMap()); } catch (_) { return false; }
+        }).length;
+        const attached3dSel = gmaps3dOverlays.filter(el => el && el.parentNode).length;
+        return {
+          cleared: !!G.cleared,
+          preset: G.preset || null,
+          customRadiusActive: !!G.customRadiusActive,
+          polyPtsCount: Array.isArray(G.polyPts) ? G.polyPts.length : 0,
+          selectedFacility: G.selectedFacility || null,
+          style: G.style || '',
+          gmapsLoaded: !!gmapsInstance,
+          gmaps2dTotalOverlays: gmapsOverlays.length,
+          gmaps2dAttachedOverlays: attached2dTotal,
+          gmaps2dSelectionOverlays: gmapsSelectionOverlays.length,
+          gmaps2dAttachedSelectionOverlays: attached2dSel,
+          gmaps3dSelectionOverlays: gmaps3dOverlays.length,
+          gmaps3dAttachedSelectionOverlays: attached3dSel,
+          svgSelectionCount: svgSel
+        };
+      };
 
       window.gm_authFailure = function () {
         gisAuthFailed = true;
@@ -13313,19 +14481,92 @@
       }
 
       function clearGmapsOverlays() {
-        gmapsOverlays.forEach(o => { try { if (o && o.setMap) o.setMap(null); } catch (_) {} });
+        gmapsOverlays.forEach(o => {
+          try {
+            if (window.google && window.google.maps && window.google.maps.event) {
+              window.google.maps.event.clearInstanceListeners(o);
+            }
+          } catch (_) {}
+          try { if (o && o.setMap) o.setMap(null); } catch (_) {}
+        });
         gmapsOverlays = [];
+        gmapsSelectionOverlays = [];
         gmapsLabelOverlays.forEach(o => { try { if (o && o.setMap) o.setMap(null); } catch (_) {} });
         gmapsLabelOverlays = [];
+        gmapsActiveBounds = null;
+      }
+
+      function clearGmaps3dOverlays() {
+        gmaps3dOverlays.forEach(el => {
+          try { if (el && el.remove) el.remove(); else if (el && el.parentNode) el.parentNode.removeChild(el); } catch (_) {}
+        });
+        gmaps3dOverlays = [];
+        if (gmaps3dEl) {
+          try {
+            Array.from(gmaps3dEl.querySelectorAll('gmp-polygon-3d, gmp-polyline-3d')).forEach(n => n.remove());
+          } catch (_) {}
+        }
+      }
+
+      function syncGmaps3dOverlays() {
+        clearGmaps3dOverlays();
+        if (!gmaps3dEl || !gmaps3dLib || !gmaps3dLib.Polygon3DElement) return;
+        const G = state.gis;
+        const stats = getGisActiveZoneStats();
+        if (stats.isCleared) return;
+        const P = stats.P;
+        const isEx = state.mode === 'exercise';
+        const strokeCol = isEx ? '#7C3AED' : '#EF4444';
+        const fillCol = isEx ? 'rgba(124, 58, 237, 0.25)' : 'rgba(239, 68, 68, 0.25)';
+        let coords = null;
+        if (G.polyPts.length >= 3) {
+          coords = G.polyPts.map(pt => {
+            const ll = (typeof pt.lat === 'number' && typeof pt.lng === 'number') ? { lat: pt.lat, lng: pt.lng } : svgToLatLng(pt.x, pt.y);
+            return { lat: ll.lat, lng: ll.lng, altitude: 0 };
+          });
+        } else if (G.customRadiusActive) {
+          const rMeters = G.customRadiusUnit === 'mi' ? G.customRadiusVal * 1609.34 : G.customRadiusVal;
+          coords = geodesicCircleCoords(SHEPPARD_CENTER, rMeters, 32).map(c => ({ lat: c.lat, lng: c.lng, altitude: 0 }));
+        } else if (P && P.geoPoly) {
+          coords = P.geoPoly.map(c => ({ lat: c.lat, lng: c.lng, altitude: 0 }));
+        } else if (P && P.geoCenter && P.geoRadiusM) {
+          coords = geodesicCircleCoords(P.geoCenter, P.geoRadiusM, 32).map(c => ({ lat: c.lat, lng: c.lng, altitude: 0 }));
+        }
+        if (coords && coords.length >= 3) {
+          try {
+            const poly3d = new gmaps3dLib.Polygon3DElement({
+              strokeColor: strokeCol,
+              strokeWidth: 4,
+              fillColor: fillCol,
+              altitudeMode: 'CLAMP_TO_GROUND'
+            });
+            poly3d.outerCoordinates = coords;
+            gmaps3dEl.append(poly3d);
+            gmaps3dOverlays.push(poly3d);
+          } catch (_) {}
+        }
       }
 
       function getGisActiveZoneStats() {
         const G = state.gis;
         const r = getRoleObj();
-        const P = GIS_PRESETS[G.preset] || GIS_PRESETS.bldg420;
+        const hasPoly = Array.isArray(G.polyPts) && G.polyPts.length >= 3;
+        const hasCustomRad = !!G.customRadiusActive;
+        const P = (!G.cleared && G.preset && GIS_PRESETS[G.preset]) ? GIS_PRESETS[G.preset] : null;
         const isUccSlice = r.unitScoped && !state.uccViewAll;
+        if (!hasPoly && !hasCustomRad && !P) {
+          return {
+            P: null,
+            isCleared: true,
+            priority: 'NONE',
+            hw: 'None — select a preset or draw a geofence',
+            zoneName: 'No geofence selected',
+            zoneDesc: 'Map cleared. Choose a preset, set a radius, or draw a custom polygon to target personnel.',
+            dutyCnt: 0, byodCnt: 0, famCnt: 0, tdyCnt: 0, excluded: 0, total: 0
+          };
+        }
         let dutyCnt, byodCnt, famCnt, tdyCnt, exclBase, zoneName, zoneDesc;
-        if (G.polyPts.length >= 3) {
+        if (hasPoly) {
           const latLngs = G.polyPts.map(pt => (typeof pt.lat === 'number' && typeof pt.lng === 'number') ? pt : { ...pt, ...svgToLatLng(pt.x, pt.y) });
           const areaKm2 = computePolygonAreaKm2(latLngs);
           const estTotal = Math.max(180, Math.min(8900, Math.round(areaKm2 * 920 + 340)));
@@ -13336,7 +14577,7 @@
           exclBase = 112;
           zoneName = `Custom Drawn Polygon (${G.polyPts.length} vertices)`;
           zoneDesc = `Operator-drawn Sheppard AFB geofence (~${areaKm2.toFixed(2)} km²)`;
-        } else if (G.customRadiusActive) {
+        } else if (hasCustomRad) {
           const rMeters = G.customRadiusUnit === 'mi' ? G.customRadiusVal * 1609.34 : G.customRadiusVal;
           const areaKm2 = Math.PI * Math.pow(rMeters / 1000, 2);
           const estTotal = Math.max(160, Math.min(8900, Math.round(Math.sqrt(areaKm2) * 1450 + 240)));
@@ -13358,7 +14599,13 @@
         }
         const excluded = (G.opsecExclude && G.layers.opsec) ? exclBase : 0;
         const total = Math.max(0, dutyCnt + byodCnt + famCnt - excluded);
-        return { P, zoneName, zoneDesc, dutyCnt, byodCnt, famCnt, tdyCnt, excluded, total };
+        return {
+          P,
+          isCleared: false,
+          priority: (P && P.priority) || 'P1',
+          hw: (P && P.hw) || 'Dynamic zone hardware (calculated on dispatch)',
+          zoneName, zoneDesc, dutyCnt, byodCnt, famCnt, tdyCnt, excluded, total
+        };
       }
 
       function syncGmapsOverlaysAndView(shouldFitPreset) {
@@ -13366,7 +14613,7 @@
         const gm = window.google.maps;
         const G = state.gis;
         const isEx = state.mode === 'exercise';
-        const P = GIS_PRESETS[G.preset] || GIS_PRESETS.bldg420;
+        const P = (!G.cleared && G.preset && GIS_PRESETS[G.preset]) ? GIS_PRESETS[G.preset] : null;
         const strokeCol = isEx ? '#7C3AED' : '#EF4444';
         const fillCol = isEx ? '#7C3AED' : '#EF4444';
 
@@ -13382,6 +14629,7 @@
 
         clearGmapsOverlays();
         const addOv = (ov) => { if (ov) gmapsOverlays.push(ov); return ov; };
+        const addSelOv = (ov) => { if (ov) { gmapsOverlays.push(ov); gmapsSelectionOverlays.push(ov); } return ov; };
         const addLbl = (pos, txt, opts) => { const l = createGmapsTextLabel(gmapsInstance, pos, txt, opts); if (l) gmapsLabelOverlays.push(l); };
 
         // 1. 100-mile and 20-mile rings
@@ -13483,7 +14731,7 @@
           ].forEach(c => addLbl({ lat: c.lat, lng: c.lng }, c.name, { bg: 'rgba(15,23,42,0.75)', border: '1px solid rgba(148,163,184,0.45)', fontSize: '10.5px' }));
         }
 
-        // 8. Active Target Zone (Custom Drawn Polygon, Custom Radius, or Selected Preset)
+        // 8. Active Target Zone (Custom Drawn Polygon, Custom Radius, or Selected Preset — NONE when cleared)
         const bounds = new gm.LatLngBounds();
         if (G.polyPts.length > 0) {
           const path = G.polyPts.map(pt => {
@@ -13492,36 +14740,36 @@
             return ll;
           });
           if (path.length >= 3) {
-            addOv(new gm.Polygon({
+            addSelOv(new gm.Polygon({
               map: gmapsInstance, paths: path,
               fillColor: fillCol, fillOpacity: 0.28, strokeColor: strokeCol, strokeOpacity: 0.95, strokeWeight: 2.5, clickable: false
             }));
           } else if (path.length === 2) {
-            addOv(new gm.Polyline({
+            addSelOv(new gm.Polyline({
               map: gmapsInstance, path, strokeColor: strokeCol, strokeOpacity: 0.95, strokeWeight: 2.5, clickable: false
             }));
           }
           path.forEach(ll => {
-            addOv(new gm.Circle({
+            addSelOv(new gm.Circle({
               map: gmapsInstance, center: ll, radius: 36,
               fillColor: '#FFFFFF', fillOpacity: 1, strokeColor: strokeCol, strokeWeight: 2, clickable: false
             }));
           });
         } else if (G.customRadiusActive) {
           const rMeters = G.customRadiusUnit === 'mi' ? G.customRadiusVal * 1609.34 : G.customRadiusVal;
-          const circ = addOv(new gm.Circle({
+          const circ = addSelOv(new gm.Circle({
             map: gmapsInstance, center: SHEPPARD_CENTER, radius: rMeters,
             fillColor: fillCol, fillOpacity: 0.22, strokeColor: strokeCol, strokeOpacity: 0.95, strokeWeight: 2.5, clickable: false
           }));
           if (circ.getBounds()) bounds.union(circ.getBounds());
-        } else if (P.geoPoly) {
+        } else if (P && P.geoPoly) {
           P.geoPoly.forEach(ll => bounds.extend(ll));
-          addOv(new gm.Polygon({
+          addSelOv(new gm.Polygon({
             map: gmapsInstance, paths: P.geoPoly,
             fillColor: fillCol, fillOpacity: 0.24, strokeColor: strokeCol, strokeOpacity: 0.95, strokeWeight: 2.5, clickable: false
           }));
-        } else if (P.geoCenter && P.geoRadiusM) {
-          const circ = addOv(new gm.Circle({
+        } else if (P && P.geoCenter && P.geoRadiusM) {
+          const circ = addSelOv(new gm.Circle({
             map: gmapsInstance, center: P.geoCenter, radius: P.geoRadiusM,
             fillColor: fillCol, fillOpacity: 0.24, strokeColor: strokeCol, strokeOpacity: 0.95, strokeWeight: 2.5, clickable: false
           }));
@@ -13587,6 +14835,9 @@
               const sv = latLngToSvg(lat, lng);
               pts.push({ x: sv.x, y: sv.y, lat, lng });
               state.gis.customRadiusActive = false;
+              state.gis.preset = null;
+              state.gis.cleared = false;
+              persistOperationalState();
               syncGmapsOverlaysAndView(false);
               const st = getGisActiveZoneStats();
               const setTxt = (id, v) => { const n = document.getElementById(id); if (n) n.textContent = v; };
@@ -13613,7 +14864,7 @@
             });
           }
           if (gmapsHostEl.parentNode !== wrapEl) wrapEl.appendChild(gmapsHostEl);
-          const fitNow = shouldFit || (gmapsLastPresetKey !== state.gis.preset && state.gis.polyPts.length === 0);
+          const fitNow = shouldFit || (!state.gis.cleared && !!state.gis.preset && gmapsLastPresetKey !== state.gis.preset && state.gis.polyPts.length === 0);
           gmapsLastPresetKey = state.gis.preset;
           syncGmapsOverlaysAndView(fitNow);
           setTimeout(() => {
@@ -13672,6 +14923,7 @@
           }
           const m3d = await window.google.maps.importLibrary('maps3d');
           if (!m3d || !m3d.Map3DElement) throw new Error('Map3DElement not supported');
+          gmaps3dLib = m3d;
           if (!gmaps3dEl) {
             gmaps3dEl = new m3d.Map3DElement({
               center: { lat: gmaps3dCam.lat, lng: gmaps3dCam.lng, altitude: gmaps3dCam.altitude },
@@ -13688,23 +14940,12 @@
               gis3dFallbackMsg = 'Google Earth 3D photorealistic tiles could not initialize — displaying live 2D Google Satellite imagery.';
               if (state.currentView === 'gis') VIEW_RENDERERS['gis']();
             });
-            // Add Sheppard AFB active zone polygon overlay if supported
-            try {
-              if (m3d.Polygon3DElement) {
-                const poly3d = new m3d.Polygon3DElement({
-                  strokeColor: '#EF4444',
-                  strokeWidth: 4,
-                  fillColor: 'rgba(239, 68, 68, 0.25)',
-                  altitudeMode: 'CLAMP_TO_GROUND'
-                });
-                poly3d.outerCoordinates = geodesicCircleCoords({ lat: 33.9852, lng: -98.5012 }, 500, 24).map(c => ({ lat: c.lat, lng: c.lng, altitude: 0 }));
-                gmaps3dEl.append(poly3d);
-              }
-            } catch (_) {}
             gmaps3dHostEl.innerHTML = '';
             gmaps3dHostEl.appendChild(gmaps3dEl);
+            syncGmaps3dOverlays();
           } else {
             applyGmaps3dCamera();
+            syncGmaps3dOverlays();
           }
         }).catch(() => {
           gis3dFailed = true;
@@ -13725,14 +14966,18 @@
         } else if (G.customRadiusActive) {
           const rMeters = G.customRadiusUnit === 'mi' ? G.customRadiusVal * 1609.34 : G.customRadiusVal;
           ringPts = geodesicCircleCoords(SHEPPARD_CENTER, rMeters, 36);
-        } else if (P.geoPoly) {
+        } else if (P && P.geoPoly) {
           ringPts = P.geoPoly.concat([P.geoPoly[0]]);
-        } else if (P.geoCenter && P.geoRadiusM) {
+        } else if (P && P.geoCenter && P.geoRadiusM) {
           ringPts = geodesicCircleCoords(P.geoCenter, P.geoRadiusM, 36);
-        } else {
-          ringPts = geodesicCircleCoords(SHEPPARD_CENTER, 500, 36);
         }
         const coordStr = ringPts.map(c => `${c.lng},${c.lat},0`).join(' ');
+        const zonePlacemark = ringPts.length >= 3 ? `
+  <Placemark>
+    <name>${xmlEsc(stats.zoneName)}</name>
+    <Style><LineStyle><color>ff4444ef</color><width>3</width></LineStyle><PolyStyle><color>444444ef</color></PolyStyle></Style>
+    <Polygon><outerBoundaryIs><LinearRing><coordinates>${coordStr}</coordinates></LinearRing></outerBoundaryIs></Polygon>
+  </Placemark>` : '';
         const opsecRing = GIS_OPSEC_POLY.concat([GIS_OPSEC_POLY[0]]).map(c => `${c.lng},${c.lat},0`).join(' ');
         const opsecPlacemark = (G.opsecExclude && G.layers.opsec) ? `
   <Placemark>
@@ -13753,12 +14998,7 @@
   <Placemark>
     <name>Sheppard AFB Reference Center</name>
     <Point><coordinates>${SHEPPARD_CENTER.lng},${SHEPPARD_CENTER.lat},0</coordinates></Point>
-  </Placemark>
-  <Placemark>
-    <name>${xmlEsc(stats.zoneName)}</name>
-    <Style><LineStyle><color>ff4444ef</color><width>3</width></LineStyle><PolyStyle><color>444444ef</color></PolyStyle></Style>
-    <Polygon><outerBoundaryIs><LinearRing><coordinates>${coordStr}</coordinates></LinearRing></outerBoundaryIs></Polygon>
-  </Placemark>${opsecPlacemark}${gvPlacemarks}
+  </Placemark>${zonePlacemark}${opsecPlacemark}${gvPlacemarks}
 </Document>
 </kml>`;
       }
@@ -13843,7 +15083,7 @@
 
         const stats = getGisActiveZoneStats();
         const P = stats.P;
-        const fac = GIS_FACILITIES[G.selectedFacility] || GIS_FACILITIES.bldg420;
+        const fac = G.selectedFacility ? (GIS_FACILITIES[G.selectedFacility] || null) : null;
         const isUccSlice = r.unitScoped && !state.uccViewAll;
         const dutyCnt = stats.dutyCnt, byodCnt = stats.byodCnt, famCnt = stats.famCnt, excluded = stats.excluded, total = stats.total;
         const isLightMap = G.style === 'roadmap';
@@ -13857,13 +15097,19 @@
 
         let activeZoneSvg = '';
         if (G.polyPts.length >= 3) {
-          activeZoneSvg = `<polygon points="${G.polyPts.map(p => `${p.x},${p.y}`).join(' ')}" fill="${fillCol}" stroke="${strokeCol}" stroke-width="2.5"/>`;
-        } else if (P.shape === 'circle') {
-          activeZoneSvg = `<circle cx="${P.cx}" cy="${P.cy}" r="${P.r}" fill="${fillCol}" stroke="${strokeCol}" stroke-width="2.5" stroke-dasharray="6 4"/>`;
-        } else if (P.shape === 'rect') {
-          activeZoneSvg = `<rect x="${P.x}" y="${P.y}" width="${P.w}" height="${P.h}" rx="8" fill="${fillCol}" stroke="${strokeCol}" stroke-width="2.5" stroke-dasharray="6 4"/>`;
-        } else {
-          activeZoneSvg = `<polygon points="${P.pts}" fill="${fillCol}" stroke="${strokeCol}" stroke-width="2.5"/>`;
+          activeZoneSvg = `<polygon data-gis-selection="polygon" points="${G.polyPts.map(p => `${p.x},${p.y}`).join(' ')}" fill="${fillCol}" stroke="${strokeCol}" stroke-width="2.5"/>`;
+        } else if (G.polyPts.length === 2) {
+          activeZoneSvg = `<polyline data-gis-selection="polyline" points="${G.polyPts.map(p => `${p.x},${p.y}`).join(' ')}" fill="none" stroke="${strokeCol}" stroke-width="2.5"/>`;
+        } else if (G.customRadiusActive) {
+          const rMeters = G.customRadiusUnit === 'mi' ? G.customRadiusVal * 1609.34 : G.customRadiusVal;
+          const svgR = Math.max(24, Math.min(198, Math.round(rMeters >= 30000 ? 175 : (rMeters / 500) * 78)));
+          activeZoneSvg = `<circle data-gis-selection="radius" cx="360" cy="210" r="${svgR}" fill="${fillCol}" stroke="${strokeCol}" stroke-width="2.5" stroke-dasharray="6 4"/>`;
+        } else if (P && P.shape === 'circle') {
+          activeZoneSvg = `<circle data-gis-selection="preset" cx="${P.cx}" cy="${P.cy}" r="${P.r}" fill="${fillCol}" stroke="${strokeCol}" stroke-width="2.5" stroke-dasharray="6 4"/>`;
+        } else if (P && P.shape === 'rect') {
+          activeZoneSvg = `<rect data-gis-selection="preset" x="${P.x}" y="${P.y}" width="${P.w}" height="${P.h}" rx="8" fill="${fillCol}" stroke="${strokeCol}" stroke-width="2.5" stroke-dasharray="6 4"/>`;
+        } else if (P && P.pts) {
+          activeZoneSvg = `<polygon data-gis-selection="preset" points="${P.pts}" fill="${fillCol}" stroke="${strokeCol}" stroke-width="2.5"/>`;
         }
 
         const styleBg = G.style === 'roadmap' ? '#EBF0F5' : (G.style === 'satellite' || G.style === 'hybrid' ? '#13261E' : (G.style === 'earth3d' ? '#0E1629' : '#0B1020'));
@@ -13880,7 +15126,7 @@
               <div class="gis-rail-group sticky-top">
                 <div class="gis-rail-heading">
                   <span id="gis-zone-name">${esc(stats.zoneName)}</span>
-                  <span class="pill ${isEx ? 'pill-ex' : 'pill-cobalt'}" id="gis-zone-pill">${isEx ? 'EXERCISE' : esc(P.priority)}</span>
+                  <span class="pill ${stats.isCleared ? '' : (isEx ? 'pill-ex' : 'pill-cobalt')}" id="gis-zone-pill">${stats.isCleared ? 'CLEARED' : (isEx ? 'EXERCISE' : esc(stats.priority))}</span>
                 </div>
                 <div style="font-size:11px;color:var(--ink-muted);" id="gis-zone-desc">${esc(stats.zoneDesc)} ${isUccSlice ? `· Unit scope: ${esc(r.unit)}` : ''}</div>
                 <div class="summary-card" style="padding:6px 8px;gap:3px;">
@@ -13894,7 +15140,7 @@
                   </div>
                   <label class="chk-pill" style="margin-top:2px;font-size:11px;"><input type="checkbox" id="chk-gis-opsec-rail" ${G.opsecExclude ? 'checked' : ''} /><span>Exclude OPSEC Bldg 426 SCIF</span></label>
                   <div style="font-size:10.5px;color:var(--ink-muted);margin-top:2px;">Home address is used even when location tracking is off.</div>
-                  <div style="font-size:10.5px;color:var(--ink-secondary);"><strong>Hardware in Zone:</strong> ${esc(P.hw)}</div>
+                  <div style="font-size:10.5px;color:var(--ink-secondary);"><strong>Hardware in Zone:</strong> ${esc(stats.hw)}</div>
                 </div>
               </div>
 
@@ -13940,7 +15186,7 @@
                 </div>
                 <div style="display:flex;flex-wrap:wrap;gap:4px;">
                   ${[['basewide', 'Base-Wide'], ['bldg420', 'Bldg 420'], ['northgate', 'North Gate'], ['flightline', 'Flightline'], ['dorms', 'Dorms'], ['medical', '82 MDG'], ['ring20', '20-mi Ring'], ['ring100', '100-mi Active'], ['nwscap', 'NWS CAP']].map(([k, lbl]) => `
-                    <button type="button" class="chip-btn ${G.preset === k && !G.customRadiusActive && G.polyPts.length === 0 ? 'active' : ''}" data-gis-preset="${k}" style="min-height:32px;">${lbl}</button>
+                    <button type="button" class="chip-btn ${!G.cleared && G.preset === k && !G.customRadiusActive && G.polyPts.length === 0 ? 'active' : ''}" data-gis-preset="${k}" style="min-height:32px;">${lbl}</button>
                   `).join('')}
                 </div>
               </div>
@@ -13975,10 +15221,15 @@
               <div class="gis-rail-group" id="gis-facility-card">
                 <h3 class="gis-rail-heading">Facility Inspector</h3>
                 <div class="summary-card" style="padding:6px 8px;font-size:11.5px;gap:2px;">
-                  <strong id="gis-fac-name">${esc(fac.name)}</strong>
-                  <div id="gis-fac-occ">Occupancy: <strong>${esc(fac.occ)}</strong></div>
-                  <div id="gis-fac-acc">Accountability: <span class="pill pill-ok" id="gis-fac-acc-pill">${esc(fac.acc)}</span></div>
-                  <div id="gis-fac-gv">Nearest Giant Voice: ${esc(fac.gv)}</div>
+                  ${fac ? `
+                    <strong id="gis-fac-name">${esc(fac.name)}</strong>
+                    <div id="gis-fac-occ">Occupancy: <strong>${esc(fac.occ)}</strong></div>
+                    <div id="gis-fac-acc">Accountability: <span class="pill pill-ok" id="gis-fac-acc-pill">${esc(fac.acc)}</span></div>
+                    <div id="gis-fac-gv">Nearest Giant Voice: ${esc(fac.gv)}</div>
+                  ` : `
+                    <strong id="gis-fac-name">No facility selected</strong>
+                    <div style="color:var(--ink-muted);">Click any base facility on the map to inspect occupancy and accountability.</div>
+                  `}
                 </div>
               </div>
 
@@ -14057,7 +15308,7 @@
                     ` : ''}
                     ${(G.opsecExclude && G.layers.opsec) ? `<rect x="382" y="218" width="38" height="28" rx="3" fill="rgba(124,58,237,0.38)" stroke="#A78BFA" stroke-width="1.5"/><text x="401" y="236" text-anchor="middle" fill="#EDE9FE" font-size="10" font-weight="700">426</text>` : ''}
                     ${activeZoneSvg}
-                    ${G.polyPts.map(pt => `<circle cx="${pt.x}" cy="${pt.y}" r="4.5" fill="#FFFFFF" stroke="${strokeCol}" stroke-width="2"/>`).join('')}
+                    ${G.polyPts.map(pt => `<circle data-gis-selection="vertex" cx="${pt.x}" cy="${pt.y}" r="4.5" fill="#FFFFFF" stroke="${strokeCol}" stroke-width="2"/>`).join('')}
                     ${G.layers.labels ? `
                       <g fill="${isLightMap ? '#0B1F3F' : '#F1F5F9'}" font-size="${G.projectionOpen ? '16' : '12'}" font-weight="700">
                         <text x="293" y="91" text-anchor="middle">North Gate</text>
@@ -14193,17 +15444,20 @@
           G.priorStyle = G.style;
           G.style = nextStyle;
           G.userPickedStyle = true;
+          persistOperationalState();
           sendDemoTelemetry('gis_style_change', { style: nextStyle });
           VIEW_RENDERERS['gis']();
         }));
         el.querySelectorAll('[data-gis-preset]').forEach(b => b.addEventListener('click', () => {
           G.preset = b.getAttribute('data-gis-preset');
+          G.cleared = false;
           G.polyPts = [];
           G.customRadiusActive = false;
           if (G.preset === 'ring20') { G.scale = '20mi'; G.layers.ring20 = true; }
           else if (G.preset === 'ring100') { G.scale = '100mi'; G.layers.ring100 = true; }
           else G.scale = 'base';
           gmapsLastPresetKey = null;
+          persistOperationalState();
           VIEW_RENDERERS['gis']();
         }));
         el.querySelectorAll('[data-gis-tool]').forEach(b => b.addEventListener('click', () => { G.tool = b.getAttribute('data-gis-tool'); VIEW_RENDERERS['gis'](); }));
@@ -14215,6 +15469,7 @@
           if (G.scale === '20mi') G.layers.ring20 = true;
           if (G.scale === '100mi') G.layers.ring100 = true;
           if (gmapsInstance) { gmapsInstance.setCenter(SHEPPARD_CENTER); gmapsInstance.setZoom(targetZ); }
+          persistOperationalState();
           VIEW_RENDERERS['gis']();
         }));
         el.querySelectorAll('[data-gis-zoom]').forEach(b => b.addEventListener('click', () => {
@@ -14231,6 +15486,10 @@
           VIEW_RENDERERS['gis']();
         }));
         el.querySelectorAll('[data-gis-fit]').forEach(b => b.addEventListener('click', () => {
+          if (stats.isCleared) {
+            showToast('No active geofence to fit — select a preset or draw a zone first.', 'warn');
+            return;
+          }
           G.zoom = 1.05;
           if (gmapsInstance && isLive2d && gmapsActiveBounds) {
             try { gmapsInstance.fitBounds(gmapsActiveBounds, 40); } catch (_) {}
@@ -14239,36 +15498,41 @@
           showToast(`Fitted active zone: ${stats.zoneName}.`, '');
         }));
         el.querySelectorAll('[data-gis-reset]').forEach(b => b.addEventListener('click', () => {
-          G.scale = 'base'; G.zoom = 1.0; G.mapZoom = 14; G.preset = 'bldg420'; G.polyPts = []; G.customRadiusActive = false;
+          G.scale = 'base'; G.zoom = 1.0; G.mapZoom = 14; G.preset = 'bldg420'; G.cleared = false; G.selectedFacility = 'bldg420'; G.polyPts = []; G.customRadiusActive = false;
           if (gmapsInstance) { gmapsInstance.setCenter(SHEPPARD_CENTER); gmapsInstance.setZoom(14); }
           gmaps3dCam = { lat: SHEPPARD_CENTER.lat, lng: SHEPPARD_CENTER.lng, altitude: 310, range: 2600, tilt: 62, heading: 35 };
           applyGmaps3dCamera();
           gmapsLastPresetKey = 'bldg420';
+          persistOperationalState();
           VIEW_RENDERERS['gis']();
           showToast('Reset map to Sheppard AFB.', '');
         }));
 
-        const syncOpsec = (checked) => { G.opsecExclude = checked; G.layers.opsec = checked; VIEW_RENDERERS['gis'](); };
+        const syncOpsec = (checked) => { G.opsecExclude = checked; G.layers.opsec = checked; persistOperationalState(); VIEW_RENDERERS['gis'](); };
         const opRail = document.getElementById('chk-gis-opsec-rail');
         if (opRail) opRail.addEventListener('change', e => syncOpsec(e.target.checked));
         el.querySelectorAll('[data-gis-layer]').forEach(inp => inp.addEventListener('change', () => {
           const k = inp.getAttribute('data-gis-layer');
           if (k === 'opsec') syncOpsec(inp.checked);
-          else { G.layers[k] = inp.checked; VIEW_RENDERERS['gis'](); }
+          else { G.layers[k] = inp.checked; persistOperationalState(); VIEW_RENDERERS['gis'](); }
         }));
         document.getElementById('gis-btn-toggle-layers').addEventListener('click', () => {
           const next = allLayersHidden;
           Object.keys(G.layers).forEach(k => { G.layers[k] = next; });
           G.opsecExclude = next;
+          persistOperationalState();
           VIEW_RENDERERS['gis']();
         });
         document.getElementById('gis-btn-rad-set').addEventListener('click', () => {
           G.customRadiusVal = Number(document.getElementById('gis-rad-val').value) || 500;
           G.customRadiusUnit = document.getElementById('gis-rad-unit').value;
           G.polyPts = [];
+          G.preset = null;
+          G.cleared = false;
           G.customRadiusActive = true;
-          G.preset = G.customRadiusUnit === 'mi' && G.customRadiusVal >= 50 ? 'ring100' : (G.customRadiusUnit === 'mi' ? 'ring20' : 'bldg420');
+          G.scale = G.customRadiusUnit === 'mi' && G.customRadiusVal >= 50 ? '100mi' : (G.customRadiusUnit === 'mi' ? '20mi' : 'base');
           gmapsLastPresetKey = null;
+          persistOperationalState();
           VIEW_RENDERERS['gis']();
           showToast(`Set custom geofence radius: ${G.customRadiusVal} ${G.customRadiusUnit}.`, 'ok');
         });
@@ -14288,6 +15552,7 @@
             const facEl = e.target.closest('[data-fac-click]');
             if (facEl && G.tool !== 'polygon') {
               G.selectedFacility = facEl.getAttribute('data-fac-click');
+              persistOperationalState();
               VIEW_RENDERERS['gis']();
               return;
             }
@@ -14298,22 +15563,47 @@
               const ll = svgToLatLng(x, y);
               G.polyPts.push({ x, y, lat: ll.lat, lng: ll.lng });
               G.customRadiusActive = false;
+              G.preset = null;
+              G.cleared = false;
+              persistOperationalState();
               VIEW_RENDERERS['gis']();
             }
           });
           svgEl.addEventListener('dblclick', () => {
             if (G.tool === 'polygon') {
               G.tool = 'select';
+              persistOperationalState();
               VIEW_RENDERERS['gis']();
               showToast(`Completed custom polygon (${G.polyPts.length} vertices).`, 'ok');
             }
           });
         }
-        const undoPoly = () => { if (G.polyPts.length) { G.polyPts.pop(); VIEW_RENDERERS['gis'](); } };
-        const clearGeo = () => { G.polyPts = []; G.customRadiusActive = false; G.preset = 'bldg420'; gmapsLastPresetKey = null; VIEW_RENDERERS['gis'](); showToast('Cleared custom geometry.', ''); };
-        const bFin = document.getElementById('gis-btn-finish'); if (bFin) bFin.addEventListener('click', () => { G.tool = 'select'; VIEW_RENDERERS['gis'](); showToast(`Completed custom polygon (${G.polyPts.length} vertices).`, 'ok'); });
+        const undoPoly = () => {
+          if (G.polyPts.length) {
+            G.polyPts.pop();
+            if (G.polyPts.length === 0 && !G.preset && !G.customRadiusActive) G.cleared = true;
+            persistOperationalState();
+            VIEW_RENDERERS['gis']();
+          }
+        };
+        const clearGeo = () => {
+          G.polyPts = [];
+          G.customRadiusActive = false;
+          G.preset = null;
+          G.cleared = true;
+          G.selectedFacility = null;
+          G.tool = 'select';
+          gmapsLastPresetKey = null;
+          gmapsActiveBounds = null;
+          clearGmapsOverlays();
+          clearGmaps3dOverlays();
+          persistOperationalState();
+          VIEW_RENDERERS['gis']();
+          showToast('Cleared map geofence selection.', '');
+        };
+        const bFin = document.getElementById('gis-btn-finish'); if (bFin) bFin.addEventListener('click', () => { G.tool = 'select'; persistOperationalState(); VIEW_RENDERERS['gis'](); showToast(`Completed custom polygon (${G.polyPts.length} vertices).`, 'ok'); });
         const bUn = document.getElementById('gis-btn-undo'); if (bUn) bUn.addEventListener('click', undoPoly);
-        const bCan = document.getElementById('gis-btn-cancel'); if (bCan) bCan.addEventListener('click', () => { G.polyPts = []; G.tool = 'select'; VIEW_RENDERERS['gis'](); });
+        const bCan = document.getElementById('gis-btn-cancel'); if (bCan) bCan.addEventListener('click', () => { G.polyPts = []; G.tool = 'select'; if (!G.preset && !G.customRadiusActive) G.cleared = true; persistOperationalState(); VIEW_RENDERERS['gis'](); });
         document.getElementById('gis-btn-clear').addEventListener('click', clearGeo);
         document.getElementById('gis-dock-undo').addEventListener('click', undoPoly);
         document.getElementById('gis-dock-clear').addEventListener('click', clearGeo);
@@ -14321,16 +15611,19 @@
         el.querySelectorAll('[data-gis-load-geo]').forEach(b => b.addEventListener('click', () => {
           const sg = G.savedGeofences.find(x => x.id === b.getAttribute('data-gis-load-geo'));
           if (sg) {
-            G.preset = sg.preset || 'bldg420';
+            G.preset = sg.preset || (Array.isArray(sg.polyPts) && sg.polyPts.length >= 3 ? null : 'bldg420');
             G.polyPts = Array.isArray(sg.polyPts) ? JSON.parse(JSON.stringify(sg.polyPts)) : [];
             G.customRadiusActive = false;
+            G.cleared = false;
             gmapsLastPresetKey = null;
+            persistOperationalState();
             VIEW_RENDERERS['gis']();
             showToast(`Loaded saved geofence "${sg.name}".`, 'ok');
           }
         }));
         el.querySelectorAll('[data-gis-rm-geo]').forEach(b => b.addEventListener('click', () => {
           G.savedGeofences = G.savedGeofences.filter(x => x.id !== b.getAttribute('data-gis-rm-geo'));
+          persistOperationalState();
           VIEW_RENDERERS['gis'](); showToast('Removed saved geofence.', '');
         }));
 
@@ -14342,19 +15635,20 @@
           G.priorStyle = G.style;
           G.style = 'earth3d';
           G.userPickedStyle = true;
+          persistOperationalState();
           sendDemoTelemetry('gis_style_change', { style: 'earth3d' });
           VIEW_RENDERERS['gis']();
           showToast('Switched to Google Earth 3D photorealistic view.', 'ok');
         });
         document.getElementById('gis-btn-export-kml').addEventListener('click', () => {
           const kml = buildSheppardKml();
-          const slug = G.polyPts.length >= 3 ? 'custom-polygon' : G.preset;
+          const slug = G.polyPts.length >= 3 ? 'custom-polygon' : (G.customRadiusActive ? 'custom-radius' : (G.preset || 'sheppard-cleared'));
           triggerDownloadFile(`sheppard-${slug}.kml`, kml, 'application/vnd.google-earth.kml+xml');
           showToast(`Exported Google Earth KML for "${stats.zoneName}".`, 'ok');
         });
         const bEarthSet = document.getElementById('gis-banner-settings-btn'); if (bEarthSet) bEarthSet.addEventListener('click', () => navigateTo('admin-settings'));
-        const bRetBm = document.getElementById('gis-btn-return-basemap'); if (bRetBm) bRetBm.addEventListener('click', () => { G.style = 'vector'; G.userPickedStyle = true; VIEW_RENDERERS['gis'](); });
-        const bSwSat = document.getElementById('gis-btn-switch-sat2d'); if (bSwSat) bSwSat.addEventListener('click', () => { G.style = 'satellite'; G.userPickedStyle = true; sendDemoTelemetry('gis_style_change', { style: 'satellite' }); VIEW_RENDERERS['gis'](); });
+        const bRetBm = document.getElementById('gis-btn-return-basemap'); if (bRetBm) bRetBm.addEventListener('click', () => { G.style = 'vector'; G.userPickedStyle = true; persistOperationalState(); VIEW_RENDERERS['gis'](); });
+        const bSwSat = document.getElementById('gis-btn-switch-sat2d'); if (bSwSat) bSwSat.addEventListener('click', () => { G.style = 'satellite'; G.userPickedStyle = true; persistOperationalState(); sendDemoTelemetry('gis_style_change', { style: 'satellite' }); VIEW_RENDERERS['gis'](); });
 
         // Projection mode bindings (CG-48..CG-56)
         document.getElementById('gis-btn-map-fullscreen').addEventListener('click', enterGisProjection);
@@ -14366,12 +15660,14 @@
 
         // Bottom dock actions
         document.getElementById('gis-target-alert').addEventListener('click', () => {
+          if (stats.isCleared) { showToast('Select a preset or draw a geofence first.', 'warn'); return; }
           state.composer.headline = `Sector Alert — ${stats.zoneName}`;
           state.composerDirty = true;
           showToast(`Transferred geofence "${stats.zoneName}" (${total.toLocaleString()} targets) to New Alert Composer.`, 'ok');
           navigateTo('composer');
         });
         document.getElementById('gis-btn-save-zone').addEventListener('click', () => {
+          if (stats.isCleared) { showToast('Select a preset or draw a geofence before saving.', 'warn'); return; }
           openGenericModal({
             title: 'Save Geofence Zone', sub: `${stats.zoneName} · ${total.toLocaleString()} targeted personnel`, compact: true,
             bodyHtml: `<div class="field-item"><label for="sg-name">Geofence Name</label><input id="sg-name" class="field-input" value="${esc(stats.zoneName)}" /></div>`,
@@ -14379,14 +15675,16 @@
           });
           document.getElementById('btn-sg-save').addEventListener('click', () => {
             const nm = document.getElementById('sg-name').value.trim() || stats.zoneName;
-            G.savedGeofences.unshift({ id: 'GEO-' + Date.now(), name: nm, preset: G.preset, polyPts: G.polyPts.length >= 3 ? JSON.parse(JSON.stringify(G.polyPts)) : null, priority: P.priority, targets: total });
+            G.savedGeofences.unshift({ id: 'GEO-' + Date.now(), name: nm, preset: G.preset, polyPts: G.polyPts.length >= 3 ? JSON.parse(JSON.stringify(G.polyPts)) : null, priority: stats.priority, targets: total });
+            persistOperationalState();
             closeModal('modal-generic'); VIEW_RENDERERS['gis'](); showToast(`Saved geofence "${nm}".`, 'ok');
           });
         });
         const bLaunchZone = document.getElementById('gis-btn-launch-zone');
         if (bLaunchZone) bLaunchZone.addEventListener('click', () => {
+          if (stats.isCleared) { showToast('Select a preset or draw a geofence before launching an alert.', 'warn'); return; }
           openLaunchSheet({
-            id: 'gis-zone', qrcId: '400-01', series: '400', priority: P.priority,
+            id: 'gis-zone', qrcId: '400-01', series: '400', priority: stats.priority,
             title: `Geofence Alert — ${stats.zoneName}`, scope: stats.zoneName, geofence: stats.zoneName, targets: total,
             breakdown: `${dutyCnt} Duty/GFE · ${byodCnt} BYOD · ${famCnt} Families`,
             channels: ALL_CHANNELS.slice(), langs: ['EN', 'ES'], qrcNote: 'Launched from GIS Workbench',
