@@ -4382,6 +4382,54 @@
     .resp-tt-loc { font-size: 11px; color: #E2E8F0; }
     .na-loc-line { font-size: 11px; color: var(--ink-secondary); margin-top: 2px; display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
     .na-loc-line.is-off { color: var(--ink-muted); font-style: italic; }
+    .acct-loc-link,
+    button.na-loc-line-btn {
+      background: transparent;
+      border: 0;
+      padding: 0;
+      margin: 0;
+      font: inherit;
+      color: var(--cobalt-ink, #00308F);
+      text-decoration: underline;
+      text-underline-offset: 2px;
+      cursor: pointer;
+      text-align: left;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+    html[data-theme="dark"] .acct-loc-link,
+    html[data-theme="dark"] button.na-loc-line-btn {
+      color: #60A5FA;
+    }
+    .acct-loc-link:hover,
+    button.na-loc-line-btn:hover {
+      color: var(--cobalt-hover, #00236B);
+    }
+    html[data-theme="dark"] .acct-loc-link:hover,
+    html[data-theme="dark"] button.na-loc-line-btn:hover {
+      color: #93C5FD;
+    }
+    .acct-loc-link:focus-visible,
+    button.na-loc-line-btn:focus-visible {
+      outline: 2px solid var(--cobalt-focus, #2563EB);
+      outline-offset: 2px;
+      border-radius: 3px;
+    }
+    .tour-vs-legacy {
+      display: inline-flex;
+      align-items: center;
+      align-self: flex-start;
+      font-size: 12px;
+      line-height: 1.3;
+      font-weight: 700;
+      color: var(--tour-soft-ink);
+      background: var(--tour-soft);
+      border: 1px solid var(--tour-accent);
+      border-radius: 99px;
+      padding: 2px 9px;
+      margin: 0;
+    }
     .na-note-body { font-size: 12px; color: var(--ink-primary); line-height: 1.4; }
 
     /* Dynamic Base GIS Layers & Feeds Panel (Daylight Light + Watch-Floor Dark, >=12px) */
@@ -4794,22 +4842,16 @@
       </div>
 
       <nav class="sidebar-nav" id="sidebar-nav">
-        <div class="nav-group-label">Operations</div>
+        <div class="nav-group-label">Dashboard</div>
         <button class="nav-item active" data-view="home">
           <svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>
           <span class="nav-label">Command Home</span>
         </button>
+
+        <div class="nav-group-label">Live Operations</div>
         <button class="nav-item" data-view="composer">
           <svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>
           <span class="nav-label">New Alert</span>
-        </button>
-        <button class="nav-item" data-view="templates">
-          <svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16v16H4z"/><path d="M4 9h16"/></svg>
-          <span class="nav-label">Templates</span>
-        </button>
-        <button class="nav-item" data-view="popups">
-          <svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
-          <span class="nav-label">On-Screen Notifications</span>
         </button>
         <button class="nav-item" data-view="accountability">
           <svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/></svg>
@@ -4820,13 +4862,23 @@
           <svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h6"/></svg>
           <span class="nav-label">Events Log</span>
         </button>
+        <button class="nav-item" data-view="gis">
+          <svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+          <span class="nav-label">GIS &amp; Geofences</span>
+        </button>
+
+        <div class="nav-group-label">Authoring &amp; Setup</div>
         <button class="nav-item" data-view="scenarios">
           <svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
           <span class="nav-label">Scenarios &amp; QRCs</span>
         </button>
-        <button class="nav-item" data-view="gis">
-          <svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
-          <span class="nav-label">GIS &amp; Geofences</span>
+        <button class="nav-item" data-view="templates">
+          <svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16v16H4z"/><path d="M4 9h16"/></svg>
+          <span class="nav-label">Templates</span>
+        </button>
+        <button class="nav-item" data-view="popups">
+          <svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
+          <span class="nav-label">On-Screen Notifications</span>
         </button>
 
         <div class="nav-group-label">Management</div>
@@ -5176,7 +5228,7 @@
                 <label for="ef-audience">3. Target Audience / Unit Scope</label>
                 <select id="ef-audience" class="field-select">
                   <option value="All Installation + Assigned">All Installation + Assigned</option>
-                  <option value="Building 420 · Wing Ops + North Gate">Building 420 · Wing Ops + North Gate</option>
+                  <option value="Wing HQ (Bldg 400) · Wing Ops + North Gate">Wing HQ (Bldg 400) · Wing Ops + North Gate</option>
                   <option value="80 FTW Flightline &amp; ENJJPT Ramp">80 FTW Flightline &amp; ENJJPT Ramp</option>
                   <option value="Crisis Action Team &amp; EOC Roster">Crisis Action Team &amp; EOC Roster</option>
                   <option value="362 TRS Student Dormitories">362 TRS Student Dormitories</option>
@@ -5186,7 +5238,7 @@
                 <label for="ef-geofence">4. Sheppard Geofence / Sector</label>
                 <select id="ef-geofence" class="field-select">
                   <option value="Base Perimeter + 20-Mile Family Ring">Base Perimeter + 20-Mile Family Ring</option>
-                  <option value="Bldg 420 · Tech Training Core">Bldg 420 · Tech Training Core</option>
+                  <option value="Wing HQ (Bldg 400) · Tech Training Core">Wing HQ (Bldg 400) · Tech Training Core</option>
                   <option value="Flightline 5-NM Ring (Runways 15/33)">Flightline 5-NM Ring (Runways 15/33)</option>
                   <option value="Downwind Hazmat Plume Sector NW">Downwind Hazmat Plume Sector NW</option>
                   <option value="Installation-Wide All Sectors">Installation-Wide All Sectors</option>
@@ -5583,21 +5635,24 @@
       const ALL_DEVICES = ['Desktop Agents', 'Mobile App', 'Base VoIP', 'Digital Signage', 'Giant Voice PA'];
 
       /* =====================================================================
-         1B. BUILT-IN ALERT SOUND LIBRARY (Web Audio API · Zero External Files)
+         1B. BUILT-IN ALERT SOUND LIBRARY (DoD / USAF MP3 Audio Pack + Web Audio Fallback)
          ===================================================================== */
       const ALERT_SOUND_GROUPS = [
         'Critical / Life-Safety',
         'High',
         'Normal',
-        'Exercise'
+        'Exercise',
+        'All Clear'
       ];
       const BUILTIN_ALERT_SOUNDS = [
-        { id: 'tornado-siren',        name: 'Tornado / Severe Weather Siren',   group: 'Critical / Life-Safety', duration: 4.0, desc: 'Rising & falling wail siren' },
-        { id: 'active-threat-klaxon', name: 'Active Threat / Lockdown Klaxon',  group: 'Critical / Life-Safety', duration: 4.0, desc: 'Urgent pulsing dual-tone klaxon' },
-        { id: 'fpcon-horn',           name: 'FPCON / Security Posture Horn',    group: 'High',                   duration: 3.5, desc: 'Authoritative attention cadence' },
-        { id: 'urgent-tone',          name: 'Urgent Operational Tone',          group: 'High',                   duration: 3.5, desc: 'Crisp multi-pulse priority tone' },
-        { id: 'standard-chime',       name: 'Standard Advisory Chime',          group: 'Normal',                 duration: 3.5, desc: 'Calm harmonic notification chime' },
-        { id: 'exercise-drill',       name: 'Exercise / Drill Cadence',         group: 'Exercise',               duration: 3.5, desc: 'MIL-STD-1472H non-emergency chime pattern' }
+        { id: 'tornado-siren',        name: 'Tornado / Severe Weather Siren · DoD/USAF Steady Alert Tone (UFC 4-021-01 / AFI 10-2501)', group: 'Critical / Life-Safety', duration: 4.9, file: 'sounds/severe-weather.mp3',               desc: 'DoD/USAF steady alert tone' },
+        { id: 'active-threat-klaxon', name: 'Active Threat / Lockdown Klaxon · DoD/USAF Wavering Signal (UFC 4-021-01 / AFI 10-2501)',  group: 'Critical / Life-Safety', duration: 4.0, file: 'sounds/emergency-klaxon.mp3',             desc: 'DoD/USAF wavering attack/threat signal' },
+        { id: 'eas-attention',        name: 'EAS 853+960 Hz Attention Signal · FCC/FEMA EAS (47 CFR § 11.31)',                          group: 'Critical / Life-Safety', duration: 3.5, file: 'sounds/severe-weather-eas-attention.mp3', desc: 'FCC/FEMA dual-tone 853+960 Hz EAS attention signal' },
+        { id: 'fpcon-horn',           name: 'FPCON / Security Posture Horn · MIL-STD-1472 Urgent',                                      group: 'High',                   duration: 3.0, file: 'sounds/fpcon-horn.mp3',                   desc: 'Authoritative security posture attention cadence' },
+        { id: 'urgent-tone',          name: 'Urgent Operational Tone · MIL-STD-1472 Urgent',                                            group: 'High',                   duration: 2.7, file: 'sounds/urgent-chime.mp3',                 desc: 'Crisp multi-pulse operational priority tone' },
+        { id: 'standard-chime',       name: 'Standard Advisory Chime · MIL-STD-1472 Advisory',                                          group: 'Normal',                 duration: 2.2, file: 'sounds/standard-notify.mp3',              desc: 'Calm harmonic notification chime' },
+        { id: 'exercise-drill',       name: 'Exercise / Drill Cadence · MIL-STD-1472 Non-Emergency',                                    group: 'Exercise',               duration: 3.2, file: 'sounds/exercise-drill.mp3',               desc: 'MIL-STD-1472 non-emergency drill cadence' },
+        { id: 'all-clear',            name: 'All Clear / Stand Down · DoD/USAF All Clear Signal (UFC 4-021-01)',                        group: 'All Clear',              duration: 2.1, file: 'sounds/all-clear.mp3',                    desc: 'DoD/USAF all-clear resolution signal' }
       ];
 
       let soundAudioCtx = null;
@@ -5643,6 +5698,12 @@
         }
         if (qrc === '700-01' || id === 'emns-test' || /exercise|drill|weekly emns test/.test(text)) {
           return 'exercise-drill';
+        }
+        if (/all clear|stand down/.test(text)) {
+          return 'all-clear';
+        }
+        if (/eas|attention signal/.test(text)) {
+          return 'eas-attention';
         }
         if (c.priority === 'P1') return 'urgent-tone';
         if (c.priority === 'P2') return 'urgent-tone';
@@ -5937,6 +5998,53 @@
           return nodes;
         }
 
+        if (soundId === 'eas-attention') {
+          // 3.5s FCC/FEMA EAS 853 Hz + 960 Hz dual-tone attention signal fallback
+          const env = ctx.createGain();
+          env.gain.setValueAtTime(0.0001, t0);
+          env.gain.linearRampToValueAtTime(0.55, t0 + 0.03);
+          env.gain.setValueAtTime(0.55, t0 + 3.35);
+          env.gain.exponentialRampToValueAtTime(0.0001, t0 + 3.5);
+          env.connect(dest);
+          [853, 960].forEach(freq => {
+            const o = ctx.createOscillator();
+            o.type = 'sine';
+            o.frequency.setValueAtTime(freq, t0);
+            o.connect(env);
+            o.start(t0);
+            o.stop(t0 + 3.52);
+            nodes.push(o);
+          });
+          nodes.push(env);
+          return nodes;
+        }
+
+        if (soundId === 'all-clear') {
+          // 2.1s calm ascending resolution chime fallback
+          const clearNotes = [
+            { st: 0.00, f: 523.25, dur: 0.85 },
+            { st: 0.25, f: 659.25, dur: 0.85 },
+            { st: 0.50, f: 783.99, dur: 1.05 },
+            { st: 0.80, f: 1046.50, dur: 1.25 }
+          ];
+          clearNotes.forEach(n => {
+            const st = t0 + n.st;
+            const g = ctx.createGain();
+            g.gain.setValueAtTime(0.0001, st);
+            g.gain.linearRampToValueAtTime(0.45, st + 0.02);
+            g.gain.exponentialRampToValueAtTime(0.0001, st + n.dur);
+            g.connect(dest);
+            const o = ctx.createOscillator();
+            o.type = 'sine';
+            o.frequency.setValueAtTime(n.f, st);
+            o.connect(g);
+            o.start(st);
+            o.stop(st + n.dur + 0.02);
+            nodes.push(o, g);
+          });
+          return nodes;
+        }
+
         // 'exercise-drill': 3.5s unmistakably distinct non-emergency chime pattern (MIL-STD-1472H)
         const drillNotes = [
           { st: 0.00, f: 783.99, dur: 0.28 }, // G5
@@ -6106,7 +6214,7 @@
         // Resume/create the Web Audio context synchronously inside the user gesture (fallback path + Safari unlock)
         ensureSoundAudioContext();
 
-        const url = snd.isCustom ? snd.objectUrl : BUILTIN_WAV_CACHE.urls[snd.id];
+        const url = snd.isCustom ? snd.objectUrl : (snd.file || BUILTIN_WAV_CACHE.urls[snd.id]);
         if (url) {
           try {
             const audio = new Audio(url);
@@ -6115,14 +6223,13 @@
             audio.onended = () => { if (activeSoundSession === session) stopAlertSound(); };
             audio.onerror = () => startWebAudioFallback(session, snd);
             session.audioEl = audio;
+            window.__paLastPreviewAudio = audio;
             const p = audio.play();   // synchronous call inside the click handler
             if (p && typeof p.catch === 'function') p.catch(() => startWebAudioFallback(session, snd));
           } catch (_) {
             startWebAudioFallback(session, snd);
           }
         } else {
-          // WAV not rendered yet (first instants after load): play live synthesis now and finish rendering for next time
-          if (!snd.isCustom) renderBuiltinSoundWav(snd.id).catch(() => {});
           startWebAudioFallback(session, snd);
         }
         session.endTimer = setTimeout(() => {
@@ -6699,7 +6806,7 @@
           gvScript: 'Attention Sheppard Air Force Base. Active shooter reported at {{Building / Location}}. Lock and barricade all doors immediately and await All Clear.',
           requiredFields: ['Building / Location'],
           fieldDefs: [
-            { name: 'Building / Location', required: true, hint: 'e.g., Bldg 1420 (82 TRW HQ) or Main Gate' },
+            { name: 'Building / Location', required: true, hint: 'e.g., Wing HQ (Bldg 400) or Main Gate' },
             { name: 'Suspect / Hazard Details', required: false, hint: 'Optional: suspect description or direction of travel' }
           ],
           steps: [
@@ -6997,9 +7104,9 @@
         ],
 
         needsAssistCases: [
-          { id: 'NA-101', name: 'A1C D. Ramirez', unit: '362 TRS', loc: 'Dorm 412', cor: 'MSgt K. Shaw', channel: 'Mobile App', time: '1334Z', note: 'Unable to reach interior hallway (mobility)', routed: false, mode: 'live', incidentId: 'SEED-TORNADO', resolved: false },
-          { id: 'NA-102', name: 'SrA M. Okafor', unit: '80 OSS', loc: 'Airfield Ops', cor: 'TSgt R. Hale', channel: 'Two-Way SMS', time: '1335Z', note: 'Vehicle stalled near North Gate perimeter', routed: false, mode: 'live', incidentId: 'SEED-TORNADO', resolved: false },
-          { id: 'NA-103', name: 'J. Vance (DEERS Dep)', unit: '82 MDG', loc: 'Off-Base Housing', cor: 'MSgt T. Cho', channel: 'Mobile App', time: '1336Z', note: 'TDY sponsor family — storm roof damage, needs 1st Sgt callback', routed: false, mode: 'live', incidentId: 'SEED-TORNADO', resolved: false }
+          { id: 'NA-101', name: 'A1C D. Ramirez', unit: '362 TRS', loc: 'Dorm 412', lat: 33.97779, lng: -98.50959, locationEnabled: true, cor: 'MSgt K. Shaw', channel: 'Mobile App', time: '1334Z', note: 'Unable to reach interior hallway (mobility)', routed: false, mode: 'live', incidentId: 'SEED-TORNADO', resolved: false },
+          { id: 'NA-102', name: 'SrA M. Okafor', unit: '80 OSS', loc: 'Airfield Ops', lat: 33.99858, lng: -98.50679, locationEnabled: true, cor: 'TSgt R. Hale', channel: 'Two-Way SMS', time: '1335Z', note: 'Vehicle stalled near North Gate perimeter', routed: false, mode: 'live', incidentId: 'SEED-TORNADO', resolved: false },
+          { id: 'NA-103', name: 'J. Vance (DEERS Dep)', unit: '82 MDG', loc: 'Location Disabled (BYOD Policy)', locationEnabled: false, cor: 'MSgt T. Cho', channel: 'Mobile App', time: '1336Z', note: 'TDY sponsor family — storm roof damage, needs 1st Sgt callback', routed: false, mode: 'live', incidentId: 'SEED-TORNADO', resolved: false }
         ],
 
         qrcProgressLive: {
@@ -7038,13 +7145,13 @@
           { term: 'AFPAAS', spoken: 'Air Force Personnel Accountability and Assessment System' },
           { term: 'ENJJPT', spoken: 'Euro NATO Joint Jet Pilot Training' },
           { term: 'FPCON', spoken: 'Force Protection Condition' },
-          { term: 'Bldg 420', spoken: 'Building Four Twenty' }
+          { term: 'Bldg 400', spoken: 'Wing HQ, Building Four Hundred' }
         ],
         composer: createBlankComposerState(),
 
         /* Templates (Full composer-field baselines + DEF-009 status + Dynamic Fill-In Tokens) */
         templates: [
-          { id: 'TPL-1', name: 'Active Shooter / Base Lockdown', subject: 'Active Shooter Reported — {{Building / Location}} Lockdown', qrcId: '400-01', priority: 'P1', autoPreface: true, excludeDeployed: true, dutyBody: 'For Sheppard AFB. Active shooter reported at {{Building / Location}}. {{Suspect / Hazard Details}} Lock and barricade doors, silence phones, and shelter in place until All Clear.', smsBody: 'SHEPPARD AFB: Active shooter at {{Building / Location}}. Lock/barricade doors, shelter in place until All Clear.', giantVoiceScript: 'Attention Sheppard Air Force Base. Active shooter reported at {{Building / Location}}. Lock and barricade all doors immediately and await All Clear.', requiredFields: ['Building / Location'], fieldDefs: [{ name: 'Building / Location', required: true, hint: 'e.g., Bldg 1420 (82 TRW HQ)' }, { name: 'Suspect / Hazard Details', required: false, hint: 'Optional suspect or direction details' }], groups: ['82 TRW Wing All Personnel'], individuals: [], includeDependents: true, channelsList: ['Giant Voice', 'Digital Signage', 'On-Screen Notification', 'Base VoIP', 'Mobile Push', 'Two-Way SMS', 'External Email'], langsList: ['EN', 'DE', 'JA', 'KO'], responseMode: 'accountability', responses: 'Safe On Base / Safe Off Base / Needs Assistance', popupStyle: 'Full-Screen Alert', popupSound: true, alertSound: 'active-threat-klaxon', timing: 'now', expiration: 'Until All Clear Issued', signageRevert: 'Auto-revert on All Clear', overrideDnd: false, tpi: false, scope: 'Incident Sector (2,480)', channels: 7, langs: 'EN · DE · JA · KO', author: 'SMSgt T. Mercer', status: 'Approved', mismatches: [] },
+          { id: 'TPL-1', name: 'Active Shooter / Base Lockdown', subject: 'Active Shooter Reported — {{Building / Location}} Lockdown', qrcId: '400-01', priority: 'P1', autoPreface: true, excludeDeployed: true, dutyBody: 'For Sheppard AFB. Active shooter reported at {{Building / Location}}. {{Suspect / Hazard Details}} Lock and barricade doors, silence phones, and shelter in place until All Clear.', smsBody: 'SHEPPARD AFB: Active shooter at {{Building / Location}}. Lock/barricade doors, shelter in place until All Clear.', giantVoiceScript: 'Attention Sheppard Air Force Base. Active shooter reported at {{Building / Location}}. Lock and barricade all doors immediately and await All Clear.', requiredFields: ['Building / Location'], fieldDefs: [{ name: 'Building / Location', required: true, hint: 'e.g., Wing HQ (Bldg 400)' }, { name: 'Suspect / Hazard Details', required: false, hint: 'Optional suspect or direction details' }], groups: ['82 TRW Wing All Personnel'], individuals: [], includeDependents: true, channelsList: ['Giant Voice', 'Digital Signage', 'On-Screen Notification', 'Base VoIP', 'Mobile Push', 'Two-Way SMS', 'External Email'], langsList: ['EN', 'DE', 'JA', 'KO'], responseMode: 'accountability', responses: 'Safe On Base / Safe Off Base / Needs Assistance', popupStyle: 'Full-Screen Alert', popupSound: true, alertSound: 'active-threat-klaxon', timing: 'now', expiration: 'Until All Clear Issued', signageRevert: 'Auto-revert on All Clear', overrideDnd: false, tpi: false, scope: 'Incident Sector (2,480)', channels: 7, langs: 'EN · DE · JA · KO', author: 'SMSgt T. Mercer', status: 'Approved', mismatches: [] },
           { id: 'TPL-2', name: 'Tornado / Severe Weather Warning', subject: 'Tornado Warning — Sheppard AFB & Wichita County', qrcId: '500-01', priority: 'P1', autoPreface: true, excludeDeployed: true, dutyBody: 'For Sheppard AFB. Tornado Warning for Sheppard AFB and Wichita County effective {{Effective Time}}. Take immediate shelter in lowest interior room away from windows.', smsBody: 'SHEPPARD AFB: Tornado Warning {{Effective Time}}. Take shelter in lowest interior room away from windows now.', requiredFields: [], fieldDefs: [{ name: 'Effective Time', required: false, hint: 'e.g., until 1430 CST' }], groups: ['82 TRW Wing All Personnel', 'DEERS Families & 20-Mi Ring'], individuals: [], includeDependents: true, channelsList: ['Giant Voice', 'Digital Signage', 'On-Screen Notification', 'Base VoIP', 'Mobile Push', 'Two-Way SMS', 'External Email'], langsList: ['EN', 'ES'], responseMode: 'accountability', responses: 'Safe On Base / Safe Off Base / Needs Assistance', popupStyle: 'Full-Screen Alert', popupSound: true, alertSound: 'tornado-siren', timing: 'now', expiration: '30 Minutes (NWS Standard)', signageRevert: '1 h', overrideDnd: false, tpi: false, scope: 'Base+20mi (5,022)', channels: 7, langs: 'EN · ES', author: 'MSgt R. Alvarez', status: 'Approved', mismatches: [] },
           { id: 'TPL-3', name: 'Aircraft / Flightline Emergency (80 FTW)', subject: 'Aircraft In-Flight Emergency — {{Affected Area / Gate}}', qrcId: '200-01', priority: 'P1', autoPreface: true, excludeDeployed: true, dutyBody: 'For Sheppard AFB. Aircraft emergency declared at {{Affected Area / Gate}}. Crash-fire-rescue responding. Clear flightline access roads immediately.', smsBody: 'SHEPPARD AFB: Flightline aircraft emergency at {{Affected Area / Gate}}. Clear access roads immediately.', giantVoiceScript: 'Attention Sheppard Air Force Base. Flightline emergency near {{Affected Area / Gate}}. Clear all airfield access roads immediately.', requiredFields: ['Affected Area / Gate'], fieldDefs: [{ name: 'Affected Area / Gate', required: true, hint: 'e.g., Active Runway or Flightline Ramp' }], groups: ['80 FTW Flightline & ENJJPT'], individuals: [], includeDependents: false, channelsList: ['Giant Voice', 'Digital Signage', 'On-Screen Notification', 'Base VoIP', 'Mobile Push'], langsList: ['EN', 'DE', 'IT'], responseMode: 'ack', responses: 'Acknowledge Only', popupStyle: 'Center Modal', popupSound: true, alertSound: 'urgent-tone', timing: 'now', expiration: 'Until All Clear Issued', signageRevert: '1 h', overrideDnd: false, tpi: false, scope: 'Flightline (1,420)', channels: 5, langs: 'EN · DE · IT', author: 'MSgt R. Alvarez', status: 'Approved', mismatches: [] },
           { id: 'TPL-4', name: 'CBRN / Hazmat Shelter-in-Place', subject: 'Hazmat Release — {{Building / Location}} Shelter-in-Place', qrcId: '100-01', priority: 'P1', autoPreface: true, excludeDeployed: true, dutyBody: 'For Sheppard AFB. Hazardous material release detected at {{Building / Location}}. Move indoors immediately, close windows, and shut off HVAC.', smsBody: 'SHEPPARD AFB: Hazmat release at {{Building / Location}}. Move indoors, shut HVAC, await All Clear.', giantVoiceScript: 'Attention Sheppard Air Force Base. Hazardous material release near {{Building / Location}}. Move indoors and shut off ventilation.', requiredFields: ['Building / Location'], fieldDefs: [{ name: 'Building / Location', required: true, hint: 'e.g., Affected Facility or Downwind Sector' }], groups: ['82 TRW Wing All Personnel'], individuals: [], includeDependents: true, channelsList: ['Giant Voice', 'Digital Signage', 'On-Screen Notification', 'Base VoIP', 'Mobile Push', 'Two-Way SMS', 'External Email'], langsList: ['EN', 'ES'], responseMode: 'accountability', responses: 'Sheltered / Evacuating / Needs Assistance', popupStyle: 'Full-Screen Alert', popupSound: true, alertSound: 'active-threat-klaxon', timing: 'now', expiration: 'Until All Clear Issued', signageRevert: '2 h', overrideDnd: false, tpi: false, scope: 'Downwind (2,146)', channels: 7, langs: 'EN · ES', author: 'SMSgt T. Mercer', status: 'Approved', mismatches: [] },
@@ -7060,7 +7167,7 @@
           { id: 'POP-2', isStandard: true, title: '2 — High / Urgent Warning', severity: '2 - Urgent / Warning', color: '#B45309', icon: 'shield', placement: 'center-modal', responseMode: 'accountability', headline: 'URGENT WARNING — {{Affected Area / Action}}', body: 'Sheppard AFB Command Post urgent warning. Take directed action for {{Affected Area / Action}} and acknowledge receipt.', requiredFields: ['Affected Area / Action'], responses: ['I Am Safe', 'Need Assistance'], sound: true, alertSound: 'urgent-tone', soundSec: 1.8 },
           { id: 'POP-3', isStandard: true, title: '3 — Medium / Operational Advisory', severity: '3 - Advisory', color: '#00308F', icon: 'broadcast', placement: 'bottom-ticker', responseMode: 'ack', headline: 'OPERATIONAL ADVISORY — {{Advisory Subject}}', body: 'Sheppard AFB operational advisory regarding {{Advisory Subject}}. Monitor official channels for updates.', requiredFields: ['Advisory Subject'], responses: ['Acknowledge'], sound: true, alertSound: 'standard-chime', soundSec: 1.5 },
           { id: 'POP-4', isStandard: true, title: '4 — Low / Routine Notice', severity: '4 - Routine', color: '#334155', icon: 'broadcast', placement: 'top-right', responseMode: 'ack', headline: 'ROUTINE NOTICE — {{Notice Subject}}', body: 'Sheppard AFB informational notice regarding {{Notice Subject}}. No immediate emergency action required.', requiredFields: ['Notice Subject'], responses: ['Acknowledge'], sound: false, alertSound: 'standard-chime', soundSec: 0 },
-          { id: 'POP-5', isStandard: true, title: '5 — All Clear / Stand Down', severity: '5 - All Clear / Stand Down', color: '#15803D', icon: 'allclear', placement: 'top-right', responseMode: 'ack', headline: 'ALL CLEAR — RESUME NORMAL OPERATIONS', body: 'Sheppard AFB Command Post has terminated the active emergency alert. Resume normal operations unless directed by supervision.', responses: ['Acknowledge'], sound: false, alertSound: 'standard-chime', soundSec: 0 }
+          { id: 'POP-5', isStandard: true, title: '5 — All Clear / Stand Down', severity: '5 - All Clear / Stand Down', color: '#15803D', icon: 'allclear', placement: 'top-right', responseMode: 'ack', headline: 'ALL CLEAR — RESUME NORMAL OPERATIONS', body: 'Sheppard AFB Command Post has terminated the active emergency alert. Resume normal operations unless directed by supervision.', responses: ['Acknowledge'], sound: true, alertSound: 'all-clear', soundSec: 2.1 }
         ],
         selectedPopupId: 'POP-1',
 
@@ -7326,7 +7433,7 @@
             summary: 'Isolated Exercise READY EAGLE 26-04 sandbox evaluation log covering severe-weather Tornado Warning QRC 500-01 drill, shelter accountability validation, and ENDEX close-out (0 live crossover).',
             entries: [
               { id: 'H18-E1', mode: 'exercise', time: '18 Dec 2026 1400Z', cat: 'EXERCISE', op: 'TSgt A. Morgan', text: 'EXERCISE — STARTEX logged for Exercise READY EAGLE 26-04 [EX-RE-26-04]. Sandbox isolation verified; physical Giant Voice PA & public SMS hardware-blocked. — EXERCISE', amendments: [] },
-              { id: 'H18-E2', mode: 'exercise', time: '18 Dec 2026 1414Z', cat: 'Scenario Launch', op: 'TSgt A. Morgan', text: 'EXERCISE — Dispatched QRC 500-01 Severe Weather / Tornado Warning sandbox inject across 38 test endpoints in Bldg 420 & 362 TRS dorm sector (0 live endpoints). — EXERCISE', amendments: [] },
+              { id: 'H18-E2', mode: 'exercise', time: '18 Dec 2026 1414Z', cat: 'Scenario Launch', op: 'TSgt A. Morgan', text: 'EXERCISE — Dispatched QRC 500-01 Severe Weather / Tornado Warning sandbox inject across 38 test endpoints in Wing HQ (Bldg 400) & 362 TRS dorm sector (0 live endpoints). — EXERCISE', amendments: [] },
               { id: 'H18-E3', mode: 'exercise', time: '18 Dec 2026 1422Z', cat: 'FPCON', op: 'SSgt K. Brooks', text: 'EXERCISE — Sandbox FPCON stepped BRAVO to CHARLIE per Wing Exercise Evaluation Team inject #3 while Live Ops remained FPCON BRAVO. — EXERCISE', amendments: [] },
               { id: 'H18-E4', mode: 'exercise', time: '18 Dec 2026 1502Z', cat: 'Accountability', op: 'SSgt K. Brooks', text: 'EXERCISE — Sandbox shelter-in-place accountability reached 98.1% (37/38 test accounts verified Safe within 8 min; 1 simulated Needs Assistance routed to COR). — EXERCISE', amendments: [] },
               { id: 'H18-E5', mode: 'exercise', time: '18 Dec 2026 1710Z', cat: 'All Clear', op: 'TSgt A. Morgan', text: 'EXERCISE — Transmitted Exercise READY EAGLE 26-04 All Clear and restored sandbox FPCON to BRAVO. — EXERCISE', amendments: [] },
@@ -7427,7 +7534,7 @@
         historyModeFilter: 'all',
         historySearch: '',
         historyAlerts: [
-          { id: 'EX-SPS-2026-1219-042', title: 'Active Shooter / Lockdown — Bldg 420 Exercise Validation', mode: 'EXERCISE', priority: 'P1', author: 'MSgt R. Alvarez', sent: '19 Dec 2026 1922Z', sentCst: '19 Dec 2026 13:22 CST', targets: 2480, delivered: 2418, safe: 2295, assist: 4, unack: 181, outcome: 'Closed · ENDEX All Clear 2005Z', status: 'Archived', warnSec: 72, reach10m: 96.4, resp10m: 100, countdown_override: false, msg: 'EXERCISE — For Sheppard AFB. Active shooter validation drill near Building Four Twenty. Lock and barricade doors and shelter in place. — EXERCISE', msgEs: 'EJERCICIO — Para la Base Aerea Sheppard. Simulacro de tirador activo cerca del Edificio 420. — EJERCICIO', channels: ['Giant Voice', 'Digital Signage', 'On-Screen Notification', 'Base VoIP', 'Mobile Push', 'Two-Way SMS', 'External Email'], channelStats: [{ ch: 'Giant Voice', delPct: 100, ackPct: null }, { ch: 'Digital Signage', delPct: 100, ackPct: null }, { ch: 'On-Screen Notification', delPct: 96.4, ackPct: 92.8 }, { ch: 'Base VoIP', delPct: 91.2, ackPct: null }, { ch: 'Mobile Push', delPct: 95.8, ackPct: 94.1 }, { ch: 'Two-Way SMS', delPct: 97.5, ackPct: 88.4 }, { ch: 'External Email', delPct: 98.3, ackPct: 64.2 }] },
+          { id: 'EX-SPS-2026-1219-042', title: 'Active Shooter / Lockdown — Wing HQ (Bldg 400) Exercise Validation', mode: 'EXERCISE', priority: 'P1', author: 'MSgt R. Alvarez', sent: '19 Dec 2026 1922Z', sentCst: '19 Dec 2026 13:22 CST', targets: 2480, delivered: 2418, safe: 2295, assist: 4, unack: 181, outcome: 'Closed · ENDEX All Clear 2005Z', status: 'Archived', warnSec: 72, reach10m: 96.4, resp10m: 100, countdown_override: false, msg: 'EXERCISE — For Sheppard AFB. Active shooter validation drill near Wing HQ, Building Four Hundred. Lock and barricade doors and shelter in place. — EXERCISE', msgEs: 'EJERCICIO — Para la Base Aerea Sheppard. Simulacro de tirador activo cerca del Cuartel General del Ala (Edificio 400). — EJERCICIO', channels: ['Giant Voice', 'Digital Signage', 'On-Screen Notification', 'Base VoIP', 'Mobile Push', 'Two-Way SMS', 'External Email'], channelStats: [{ ch: 'Giant Voice', delPct: 100, ackPct: null }, { ch: 'Digital Signage', delPct: 100, ackPct: null }, { ch: 'On-Screen Notification', delPct: 96.4, ackPct: 92.8 }, { ch: 'Base VoIP', delPct: 91.2, ackPct: null }, { ch: 'Mobile Push', delPct: 95.8, ackPct: 94.1 }, { ch: 'Two-Way SMS', delPct: 97.5, ackPct: 88.4 }, { ch: 'External Email', delPct: 98.3, ackPct: 64.2 }] },
           { id: 'PA-SPS-2026-1218-039', title: 'Weekly EMNS Giant Voice & Signage Test', mode: 'TEST', priority: 'P2', author: 'TSgt A. Morgan', sent: '18 Dec 2026 1400Z', sentCst: '18 Dec 2026 08:00 CST', targets: 5022, delivered: 4988, safe: 0, assist: 0, unack: 34, outcome: 'Passed (12/12 GV · 46/46 Sign)', status: 'Sent', warnSec: 41, reach10m: 99.3, resp10m: 100, countdown_override: false, msg: 'This is a scheduled weekly test of the Sheppard AFB Ping Alert Emergency Mass Notification System.', msgEs: '', channels: ['Giant Voice', 'Digital Signage', 'On-Screen Notification'], channelStats: [{ ch: 'Giant Voice', delPct: 100, ackPct: null }, { ch: 'Digital Signage', delPct: 100, ackPct: null }, { ch: 'On-Screen Notification', delPct: 99.3, ackPct: 91.2 }] },
           { id: 'PA-SPS-2026-1215-031', title: 'Flightline Lightning Within 5 NM Hold', mode: 'LIVE', priority: 'P2', author: 'SSgt K. Brooks', sent: '15 Dec 2026 2110Z', sentCst: '15 Dec 2026 15:10 CST', targets: 1420, delivered: 1392, safe: 1340, assist: 0, unack: 80, outcome: 'All Clear 2158Z', status: 'Sent', warnSec: 54, reach10m: 98.0, resp10m: 100, countdown_override: false, msg: 'Lightning within 5 NM of Sheppard AFB flightline. Suspend ramp operations until All Clear.', msgEs: '', channels: ['Giant Voice', 'Digital Signage', 'On-Screen Notification', 'Mobile Push'], channelStats: [{ ch: 'Giant Voice', delPct: 100, ackPct: null }, { ch: 'Digital Signage', delPct: 100, ackPct: null }, { ch: 'On-Screen Notification', delPct: 97.6, ackPct: 94.0 }, { ch: 'Mobile Push', delPct: 96.8, ackPct: 95.1 }] },
           { id: 'EX-SPS-2026-1212-018', title: 'EXERCISE Ready Eagle — Tornado Shelter Drill', mode: 'EXERCISE', priority: 'P2', author: 'TSgt A. Morgan', sent: '12 Dec 2026 1500Z', sentCst: '12 Dec 2026 09:00 CST', targets: 5022, delivered: 34, safe: 32, assist: 1, unack: 1, outcome: 'ENDEX 1545Z (Sandbox)', status: 'Archived', warnSec: 39, reach10m: 97.1, resp10m: 100, countdown_override: false, msg: 'EXERCISE — Tornado shelter drill in isolated sandbox. — EXERCISE', msgEs: '', channels: ['On-Screen Notification', 'Mobile Push'], channelStats: [{ ch: 'On-Screen Notification', delPct: 97.1, ackPct: 94.1 }, { ch: 'Mobile Push', delPct: 97.1, ackPct: 94.1 }] }
@@ -7456,7 +7563,7 @@
           { id: 'u1', name: 'TSgt A. Morgan', branch: 'U.S. Air Force', rank: 'TSgt', fullName: 'A. Morgan', unit: '82 TRW CP', bldg: 'Bldg 400', source: 'AD + CAC', ownership: 'GFE', locTrack: 'Managed (ON)', role: 'Emergency Actions Controller', email: 'a.morgan@us.af.mil', contact: 'a.morgan@us.af.mil', phone: '+1 (940) 555-0104', smsStop: false, tdy: false, status: 'Active' },
           { id: 'u2', name: 'SMSgt T. Mercer', branch: 'U.S. Air Force', rank: 'SMSgt', fullName: 'T. Mercer', unit: '82 TRW CP', bldg: 'Bldg 400', source: 'AD + CAC', ownership: 'GFE', locTrack: 'Managed (ON)', role: 'Super User', email: 't.mercer@us.af.mil', contact: 't.mercer@us.af.mil', phone: '+1 (940) 555-0101', smsStop: false, tdy: false, status: 'Active' },
           { id: 'u3', name: 'MSgt R. Alvarez', branch: 'U.S. Air Force', rank: 'MSgt', fullName: 'R. Alvarez', unit: '82 TRW CP', bldg: 'Bldg 400', source: 'AD + CAC', ownership: 'GFE', locTrack: 'Managed (ON)', role: 'Command Post Chief', email: 'r.alvarez@us.af.mil', contact: 'r.alvarez@us.af.mil', phone: '+1 (940) 555-0112', smsStop: false, tdy: false, status: 'Active' },
-          { id: 'u4', name: 'Maj E. Chen', branch: 'U.S. Air Force', rank: 'Maj', fullName: 'E. Chen', unit: '82 TRW EOC', bldg: 'Bldg 420', source: 'AD + CAC', ownership: 'GFE', locTrack: 'Managed (ON)', role: 'EOC / CAT', email: 'e.chen@us.af.mil', contact: 'e.chen@us.af.mil', phone: '+1 (940) 555-0188', smsStop: false, tdy: false, status: 'Active' },
+          { id: 'u4', name: 'Maj E. Chen', branch: 'U.S. Air Force', rank: 'Maj', fullName: 'E. Chen', unit: '82 TRW EOC', bldg: 'Wing HQ (Bldg 400)', source: 'AD + CAC', ownership: 'GFE', locTrack: 'Managed (ON)', role: 'EOC / CAT', email: 'e.chen@us.af.mil', contact: 'e.chen@us.af.mil', phone: '+1 (940) 555-0188', smsStop: false, tdy: false, status: 'Active' },
           { id: 'u5', name: 'Capt J. Vance', branch: 'U.S. Air Force', rank: 'Capt', fullName: 'J. Vance', unit: '362 TRS', bldg: 'Bldg 1020', source: 'AD + CAC', ownership: 'BYOD', locTrack: 'Opt-In (ON)', role: 'UCC / Commander', email: 'j.vance@us.af.mil', contact: 'j.vance@us.af.mil', phone: '+1 (940) 555-0219', smsStop: false, tdy: false, status: 'Active' },
           { id: 'u6', name: 'Lt Col M. Grant', branch: 'U.S. Air Force', rank: 'Lt Col', fullName: 'M. Grant', unit: '82 TRW/IG', bldg: 'Bldg 400', source: 'AD + CAC', ownership: 'GFE', locTrack: 'Managed (ON)', role: 'IG / Auditor', email: 'm.grant@us.af.mil', contact: 'm.grant@us.af.mil', phone: '+1 (940) 555-0195', smsStop: false, tdy: false, status: 'Active' },
           { id: 'u7', name: 'A1C D. Ramirez', branch: 'U.S. Air Force', rank: 'A1C', fullName: 'D. Ramirez', unit: '362 TRS', bldg: 'Dorm 412', source: 'AD + DEERS', ownership: 'BYOD', locTrack: 'User Off', role: 'User (Recipient)', email: 'd.ramirez@us.af.mil', contact: 'd.ramirez@us.af.mil', phone: '+1 (940) 555-0341', smsStop: false, tdy: false, status: 'Active' },
@@ -8434,7 +8541,7 @@
         'Effective Time'
       ];
       const LOCATION_QUICK_PICKS = [
-        'Bldg 400', 'Bldg 420', 'Bldg 1020', 'Bldg 1900 Dorms', 'Main Gate', 'North Gate', 'Flightline'
+        'Wing HQ (Bldg 400)', 'Bldg 1020', 'Bldg 1900 Dorms', 'Main Gate', 'North Gate', 'Flightline'
       ];
       const TIME_QUICK_PICKS = [
         'Immediately', 'Until All Clear', 'Next 30 Minutes', '2-Hour Delay (1000 CST)'
@@ -10626,7 +10733,7 @@
           if (!state.needsAssistCases.some(c => c.mode === 'exercise' && !c.resolved)) {
             state.needsAssistCases.push({
               id: 'NA-EX-' + Date.now(), name: 'A1C T. Sim (Exercise Roleplayer)', unit: '362 TRS',
-              loc: 'Bldg 420 Exercise Sector', cor: 'MSgt K. Shaw', channel: 'Mobile App (Sandbox)',
+              loc: 'Wing HQ (Bldg 400) Exercise Sector', cor: 'MSgt K. Shaw', channel: 'Mobile App (Sandbox)',
               time: clocks.zulu, note: 'EXERCISE — Simulated shelter mobility assist inject.',
               routed: false, mode: 'exercise', incidentId: newId, resolved: false
             });
@@ -11665,9 +11772,9 @@
               },
               {
                 TemplateName: 'Legacy Gate 2 Ramp Hold (GV Sanitizer)',
-                Subject: 'Sheppard AFB Bldg 420 / Runway 15L/33R Hold',
+                Subject: 'Sheppard AFB Wing HQ (Bldg 400) / Runway 15L/33R Hold',
                 Severity: 'P2', QRC: '200-01',
-                Body: 'For Sheppard AFB. Bldg 420 & Runway 15L/33R hold effective 14:30 CST under FPCON BRAVO. Call 940-555-0199.',
+                Body: 'For Sheppard AFB. Wing HQ (Bldg 400) & Runway 15L/33R hold effective 14:30 CST under FPCON BRAVO. Call 940-555-0199.',
                 TargetGroups: ['80 FTW Flightline & ENJJPT'], Channels: ['Giant Voice', 'On-Screen Notification', 'Mobile Push'], Languages: ['EN']
               },
               {
@@ -11693,7 +11800,7 @@
             pasteDraft = [
               'name,priority,qrcId,body,groups,channels,langs',
               '"Sheppard CSV Tornado Shelter",P1,500-01,"For Sheppard Air Force Base. Move to lowest interior room away from windows immediately.","82 TRW Wing All Personnel","Giant Voice;On-Screen Notification;Mobile Push","EN;ES"',
-              '"Sheppard CSV Bldg 420 Power Outage",P2,500-02,"For Sheppard AFB. Bldg 420 outage from 08:00-12:00 CST. Use FPCON backup entry.","82 TRW Wing All Personnel","Giant Voice;On-Screen Notification","EN"',
+              '"Sheppard CSV Wing HQ (Bldg 400) Power Outage",P2,500-02,"For Sheppard AFB. Wing HQ (Bldg 400) outage from 08:00-12:00 CST. Use FPCON backup entry.","82 TRW Wing All Personnel","Giant Voice;On-Screen Notification","EN"',
               '"Travis AFB CSV Foreign Mismatch",P1,400-01,"For Travis AFB. Shelter in place near Travis AFB Flightline.","82 TRW Wing All Personnel","Giant Voice;Mobile Push","EN"'
             ].join('\n');
             runTextParse(pasteDraft);
@@ -12689,13 +12796,22 @@
          Copyright (c) 2026 Christopher Brown. All rights reserved.
          ===================================================================== */
       // Surveyed on-base building stand-ins aligned with GIS_GEO.sites / GIS_GEO.buildings (never on runways).
+      function normalizeLegacyBuildingLabel(text) {
+        const s = String(text || '');
+        if (!s) return s;
+        return s
+          .replace(/\bBldg\.?\s*420\s*[—–-]\s*82\s*TRW\s*Wing\s*HQ\b/gi, 'Wing HQ (Bldg 400)')
+          .replace(/\bBldg\.?\s*420\s+Wing\s*HQ\b/gi, 'Wing HQ (Bldg 400)')
+          .replace(/\bBuilding\s+Four\s+Twenty\b/gi, 'Wing HQ, Building Four Hundred')
+          .replace(/\b(?:Bldg\.?|Building)\s*(?:420|1420)\b/gi, 'Wing HQ (Bldg 400)');
+      }
       function getRespBldgs() {
-        let b420Site = { lat: 33.971411, lng: -98.509048 };
+        let b420Site = { lat: 33.9744, lng: -98.5084 };
         try {
           if (GIS_GEO && GIS_GEO.sites && GIS_GEO.sites.bldg420) b420Site = GIS_GEO.sites.bldg420;
         } catch (_) {}
         return {
-          b420:  { building: 'Bldg 420 — 82 TRW Wing HQ',        lat: b420Site.lat, lng: b420Site.lng },
+          b420:  { building: 'Wing HQ (Bldg 400)',                lat: b420Site.lat, lng: b420Site.lng },
           b920:  { building: 'Bldg 920 — Command Post',           lat: 33.97150,     lng: -98.51060 },
           b1900: { building: 'Bldg 1900 — 362 TRS',               lat: 33.97896,     lng: -98.50947 },
           b2100: { building: 'Bldg 2100 — 80 FTW Flightline',     lat: 33.99858,     lng: -98.50679 }
@@ -12705,22 +12821,26 @@
       function matchRespBldgByText(text) {
         const s = String(text || '');
         const bldgs = getRespBldgs();
-        if (/\b(?:bldg|building)\s*420\b/i.test(s)) return bldgs.b420;
+        if (/\b(?:bldg|building)\s*(?:420|1420|400)\b|\bwing\s*hq\b/i.test(s)) return bldgs.b420;
         if (/\b(?:bldg|building)\s*920\b/i.test(s)) return bldgs.b920;
         if (/\b(?:bldg|building)\s*1900\b/i.test(s)) return bldgs.b1900;
         if (/\b(?:bldg|building)\s*2100\b/i.test(s)) return bldgs.b2100;
         return null;
       }
       function normalizeRespCoords(r) {
-        if (!r || typeof r !== 'object' || r.locationEnabled === false) return r;
+        if (!r || typeof r !== 'object') return r;
+        if (r.building) r.building = normalizeLegacyBuildingLabel(r.building);
+        if (r.locationLabel) r.locationLabel = normalizeLegacyBuildingLabel(r.locationLabel);
+        if (r.unit) r.unit = normalizeLegacyBuildingLabel(r.unit);
+        if (r.locationEnabled === false) return r;
         const bldgs = getRespBldgs();
         const isDsk = /desktop|workstation|nipr/i.test(String(r.deviceType || '')) || /^NIPR-/i.test(String(r.workstationId || ''));
         const matched = matchRespBldgByText(r.building) || matchRespBldgByText(r.locationLabel);
-        if (matched && (isDsk || (Number.isFinite(r.lat) && Math.abs(r.lat - 33.9888) < 0.006))) {
+        if (matched && (isDsk || (Number.isFinite(r.lat) && (Math.abs(r.lat - 33.9888) < 0.006 || Math.abs(r.lat - 33.971411) < 0.0005)))) {
           r.lat = matched.lat;
           r.lng = matched.lng;
           if (!r.building) r.building = matched.building;
-        } else if (isDsk && Number.isFinite(r.lat) && Number.isFinite(r.lng) && Math.abs(r.lat - 33.9888) < 0.0015 && Math.abs(r.lng - (-98.4919)) < 0.0015) {
+        } else if (isDsk && Number.isFinite(r.lat) && Number.isFinite(r.lng) && ((Math.abs(r.lat - 33.9888) < 0.0015 && Math.abs(r.lng - (-98.4919)) < 0.0015) || (Math.abs(r.lat - 33.971411) < 0.0005 && Math.abs(r.lng - (-98.509048)) < 0.0005))) {
           r.lat = bldgs.b420.lat;
           r.lng = bldgs.b420.lng;
         } else if (!isDsk && Number.isFinite(r.lat) && Number.isFinite(r.lng) && Math.abs(r.lat - 33.9879) < 0.0005 && Math.abs(r.lng - (-98.4932)) < 0.0005) {
@@ -12762,7 +12882,7 @@
           mkResp('SR-EX1219-7', 'SrA M. Okafor', '80 FTW / ENJJPT', GFE, 'Safe On Base', 'b2100', '1931Z')
         ],
         'PA-SPS-2026-1218-039': [
-          mkResp('SR-1218-1', 'NIPR-WKSTN-82TRW-04', 'Bldg 420 Wing HQ', DSK, 'Acknowledged', 'b420', '1401Z'),
+          mkResp('SR-1218-1', 'NIPR-WKSTN-82TRW-04', 'Wing HQ (Bldg 400)', DSK, 'Acknowledged', 'b420', '1401Z'),
           mkResp('SR-1218-2', 'SSgt K. Brooks', '82 TRW Staff & CP', DSK, 'Acknowledged', 'b920', '1402Z'),
           mkResp('SR-1218-3', 'TSgt D. Morales', '362 TRS', GFE, 'Acknowledged', [33.97721, -98.51056], '1403Z'),
           mkResp('SR-1218-4', 'Liam Jones (Child)', 'DEERS Household · 362 TRS', BYOD, 'Acknowledged', 'off', '1404Z')
@@ -12925,7 +13045,10 @@
       let alertReportLayer = 'sat';
 
       function destroyAlertReportMap() {
-        if (alertReportMap) { try { alertReportMap.remove(); } catch (_) {} }
+        if (alertReportMap) {
+          try { alertReportMap.stop(); } catch (_) {}
+          try { alertReportMap.remove(); } catch (_) {}
+        }
         alertReportMap = null; alertReportMarkers = {};
       }
 
@@ -13152,7 +13275,7 @@
           if (!L) { renderFallbackMap(container, mapped); return; }
           try {
             const b420Center = getRespBldgs().b420;
-            const map = L.map(container, { zoomControl: true, attributionControl: true }).setView([b420Center.lat, b420Center.lng], 14);
+            const map = L.map(container, { zoomControl: true, attributionControl: true, zoomAnimation: false, fadeAnimation: false }).setView([b420Center.lat, b420Center.lng], 14);
             alertReportMap = map;
             const sat = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { maxZoom: 19, attribution: 'Imagery &copy; Esri, Maxar, Earthstar Geographics' });
             const street = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '&copy; OpenStreetMap contributors' });
@@ -13193,18 +13316,20 @@
             });
             assistMarkers.forEach(m => { try { m.bringToFront(); } catch (_) {} });
             setTimeout(() => {
-              if (alertReportMap !== map) return;
-              map.invalidateSize();
-              if (alertReportFocusRespId && alertReportMarkers[alertReportFocusRespId]) {
-                const m = alertReportMarkers[alertReportFocusRespId];
-                map.setView(m.getLatLng(), 16);
-                m.openPopup();
-                alertReportFocusRespId = null;
-              } else if (bounds.length > 1) {
-                map.fitBounds(bounds, { padding: [40, 40], maxZoom: 16 });
-              } else if (bounds.length === 1) {
-                map.setView(bounds[0], 15);
-              }
+              if (alertReportMap !== map || !document.body.contains(container)) return;
+              try {
+                map.invalidateSize();
+                if (alertReportFocusRespId && alertReportMarkers[alertReportFocusRespId]) {
+                  const m = alertReportMarkers[alertReportFocusRespId];
+                  map.setView(m.getLatLng(), 16, { animate: false });
+                  m.openPopup();
+                  alertReportFocusRespId = null;
+                } else if (bounds.length > 1) {
+                  map.fitBounds(bounds, { padding: [40, 40], maxZoom: 16, animate: false });
+                } else if (bounds.length === 1) {
+                  map.setView(bounds[0], 15, { animate: false });
+                }
+              } catch (_) {}
             }, 120);
           } catch (e) {
             renderFallbackMap(container, mapped);
@@ -13412,6 +13537,14 @@
         hydrateServerAcks();
       }
 
+      function getDefaultMobileAppUrl() {
+        try {
+          return new URL('mobile/', window.location.href.split('#')[0].replace(/console\.html.*$/, '')).href;
+        } catch (_) {
+          return `${window.location.origin}/mobile/`;
+        }
+      }
+
       function buildMobileHandoffUrl(baseUrl) {
         const inc = getCurrentIncident();
         const isEx = state.mode === 'exercise';
@@ -13424,34 +13557,32 @@
             ? { id: inc.id, qrcId: inc.qrcId, priority: inc.priority, title: inc.title, message: inc.message, timestampZulu: getNowClocks().zulu, exerciseName: state.exerciseName }
             : { id: 'STANDBY', qrcId: '500-01', priority: 'P1', title: 'Standby Readiness Sync', message: 'Connected to Sheppard AFB 82 TRW Command Post.', timestampZulu: getNowClocks().zulu, exerciseName: state.exerciseName }
         };
-        const base = String(baseUrl || '../mobile/index.html').replace(/#.*$/, '');
+        const base = String(baseUrl || getDefaultMobileAppUrl()).replace(/#.*$/, '');
         return `${base}#pa-sync=${encodeSyncPayload(payload)}`;
       }
 
       function openMobileSyncHandoffModal() {
-        const defaultMobUrl = window.location.hostname.includes('surge.sh')
-          ? 'https://ping-alert-mobile.surge.sh/'
-          : `${window.location.protocol}//${window.location.hostname}:${window.location.port ? Number(window.location.port) + 1 : 8762}/index.html`;
+        const defaultMobUrl = getDefaultMobileAppUrl();
         const handoffUrl = buildMobileHandoffUrl(defaultMobUrl);
         const bcAvail = typeof window.BroadcastChannel === 'function';
 
         openGenericModal({
           title: 'Console ↔ Mobile Live Sync & Cross-Origin Handoff',
-          sub: 'Same-origin real-time BroadcastChannel + localStorage fallback · Cross-origin URL fragment handoff',
+          sub: 'Live same-origin /mobile/ SSE + BroadcastChannel sync · Cross-origin URL fragment handoff',
           wide: true,
           bodyHtml: `
             <div class="summary-card" style="font-size:12px;border-color:var(--ok-border);background:var(--ok-bg-soft);">
-              <div><strong>Same-Origin Live Sync:</strong> ${bcAvail ? '✓ BroadcastChannel ("' + SYNC_CHANNEL_NAME + '") + localStorage fallback active' : '✓ localStorage storage-event fallback active'}</div>
-              <div style="margin-top:3px;">Dispatches and All-Clears automatically mirror to any Mobile Companion tab on the same origin; Mobile check-ins and Needs Assistance duress notes flow back live with strict Exercise/Live isolation.</div>
+              <div><strong>Same-Origin Live Sync (/mobile/):</strong> ${bcAvail ? '✓ Live SSE + BroadcastChannel ("' + SYNC_CHANNEL_NAME + '") + localStorage fallback active' : '✓ Live SSE + localStorage storage-event fallback active'}</div>
+              <div style="margin-top:3px;">Dispatches and All-Clears push live via same-origin <code>/mobile/</code> SSE and BroadcastChannel; Mobile check-ins and Needs Assistance duress notes flow back in real time with strict Exercise/Live isolation.</div>
             </div>
             <div class="summary-card" style="font-size:12px;">
-              <div class="summary-lbl"><span>CROSS-ORIGIN MOBILE DEMO HANDOFF LINK (URL FRAGMENT)</span><span>${state.mode.toUpperCase()} MODE</span></div>
+              <div class="summary-lbl"><span>MOBILE HANDOFF LINK (URL FRAGMENT)</span><span>${state.mode.toUpperCase()} MODE</span></div>
               <div style="display:flex;gap:6px;margin-top:4px;">
                 <input id="console-mob-base-url" class="field-input tabular" value="${esc(defaultMobUrl)}" aria-label="Mobile Companion base URL" style="width:240px;" />
                 <input id="console-mob-handoff-url" class="field-input tabular" value="${esc(handoffUrl)}" readonly aria-label="Generated handoff URL" style="flex:1;" />
                 <button type="button" class="btn-std" id="btn-copy-handoff-url">Copy Link</button>
               </div>
-              <div style="font-size:11px;color:var(--ink-muted);margin-top:4px;">Open this URL on a separate origin (e.g. Surge mobile site) to immediately stage the active ${state.mode.toUpperCase()} incident in the mobile companion without a backend.</div>
+              <div style="font-size:11px;color:var(--ink-muted);margin-top:4px;">Defaults to the live same-origin <code>/mobile/</code> PWA path. Open on another device or origin to stage the active ${state.mode.toUpperCase()} incident immediately.</div>
             </div>
             <div class="summary-card" style="font-size:12px;">
               <div class="summary-lbl"><span>IMPORT CROSS-ORIGIN MOBILE REPLY CODE / FRAGMENT</span><span>Exercise/Live Isolated</span></div>
@@ -14821,58 +14952,98 @@
       }
 
       /* =====================================================================
-         FULL-PRODUCT 12-STOP INTERACTIVE TOUR (UD-174)
+         FULL-PRODUCT 12-STOP DIFFERENTIATOR TOUR
          Non-blocking floating card + spotlight rings. Each stop navigates to the real view
-         (and, where noted, opens the real modal). Replaces the old 4-step #modal-generic walkthrough.
+         (and, where noted, opens the real modal/panel).
          ===================================================================== */
       const TOUR_STOPS = [
-        { short: 'Command Home', title: 'Command Home & Strict Live-vs-Exercise Isolation', view: 'home',
-          targets: ['#btn-mode-exercise', '#home-incident-state', '#home-tier-issues'],
-          body: `Command Home puts watch-floor priorities in a strict five-tier stack, with Daylight Light and Watch-Floor Dark themes built for 24/7 consoles. Switch to Exercise mode at any time to run named drills behind violet banners that block physical PA and public SMS while keeping exercise traffic out of live logs. Try the Exercise toggle to inspect the isolation guardrails without touching real-world operations.` },
-        { short: 'QRC Launch & Sounds', title: 'Compact QRC Launch & Distinct Severity Alert Sounds', view: 'home',
-          targets: ['#launch-sound-box', '#btn-hold-transmit'],
-          open: () => { openLaunchSheet(QRCS[0], false); },
-          body: `Launching a QRC opens a compact verification card with pre-staged targeting, channels, and languages, plus progressive disclosure for all 14 launch-time fields. Click Preview to hear distinct Web Audio severity tones—from tornado sirens and active-threat klaxons to calm advisory chimes and a separate exercise cadence. Life-safety alerts require a 1.5-second hold-to-transmit and a 5-second abort buffer to stop accidental dispatches.` },
-        { short: 'FPCON Prompt', title: 'One-Step FPCON Posture Change Prompt', view: 'home',
-          targets: ['#fpcon-select', '#btn-fpcon-review-send'],
-          open: () => { openFpconPromptModal(state.fpcon, state.fpcon === 'CHARLIE' ? 'DELTA' : 'CHARLIE'); },
-          body: `Changing the installation FPCON level immediately prompts controllers to authorize the directive, log the Zulu timestamp, and pre-fill QRC 400-02 with the mandatory base-name preface. Controllers can launch the matching posture broadcast in one step or update the board silently when higher headquarters directs a quiet shift. Cancel reverts the indicator cleanly so a misclick never alters base posture.` },
-        { short: 'New Alert Composer', title: 'New Alert Composer, Giant Voice Clarity & Voice Preview', view: 'composer',
-          pre: () => { state.composer.copyTab = 'duty'; },
-          targets: ['#comp-fix-gv', '.voice-preview-box', '#comp-excl-dep', '#comp-preview-all'],
-          body: `New Alert coordinates all seven LAN and WAN channels—including Giant Voice, signage, on-screen notifications, mobile push, and SMS—from a single composer with live recipient counts. The Giant Voice clarity coach flags hard-to-hear digits for one-click spelling fixes while the spoken-text transcript and pronunciation lexicon check abbreviations before dispatch. Toggle deployed exclusions or DEERS dependents and open Preview to inspect every channel before sending.` },
-        { short: 'Users & Groups', title: 'Authoritative Directory, DEERS, Multi-Org & TDY/Deployed Filtering', view: 'directory',
-          pre: () => { state.dirTab = 'users'; },
-          targets: ['#btn-dir-sync', '#dir-hide-tdy', '[data-dir-dev="GFE"]'],
-          body: `Users & Groups consolidates Active Directory and DEERS/MilPDS records into one searchable directory with explicit Primary and Attached organization tags so Guard, Reserve, and tenant personnel are added without overwriting their home unit. Controllers filter out TDY and deployed members in one click and immediately spot carrier SMS STOP flags before an emergency hits. Switch to Location Policy to review all four privacy modes across MDM-managed GFE and personal BYOD devices.` },
-        { short: 'GIS Geofencing', title: 'Tactical GIS Geofencing & Full-Screen Projection Mode', view: 'gis',
-          targets: ['#gis-btn-map-fullscreen', '#chk-gis-opsec-rail', '#gis-layers-list'],
-          body: `Target exact sectors, custom polygons, or 20-mile and 100-mile off-base rings—using stored home addresses even when mobile location tracking is turned off—while subtracting OPSEC exclusion zones automatically. Toggle Giant Voice acoustic rings and the Accountability Heat Map on an offline-ready vector basemap, or export polygons to Google Earth KML. Click Expand Map to Full Screen for a projection view built for 10-to-15-foot EOC wall legibility with zero accidental launch buttons.` },
-        { short: 'Templates & Notifications', title: 'Alert Templates, Foreign-Base Import Scanner & On-Screen Notification Builder', view: 'templates',
-          targets: ['#btn-tpl-import', '#btn-tpl-new', '[data-tpl-edit]'],
-          body: `Standardized JSON templates let wings share playbooks, while the built-in import scanner flags foreign installation names and blocks dispatch until references are corrected to Sheppard AFB. Click Import Templates and load the sample bundle to watch the foreign-base guardrail catch mismatches automatically. Next door in the on-screen notification builder, tailor severity-stacked on-screen notifications—from quiet top-right toasts and bottom tickers for advisories to persistent life-safety overlays—with live workstation previews.`,
-          secondary: { label: 'Preview On-Screen Notification Builder', backLabel: '← Back to Templates', view: 'popups', targets: ['#btn-pop-test-live', '[data-pop-pos="bottom-ticker"]'] } },
-        { short: 'Scheduled Alerts', title: 'Scheduled & Recurring Alerts', view: 'scheduled',
-          targets: ['#sched-btn-new', '[data-sf-mode="LIVE"]', '[data-sf-mode="EXERCISE"]'],
-          body: `Scheduled Alerts manages recurring weekly EMNS tests, monthly contact checks, and timed exercise injects in one queue with automatic Zulu timestamps and strict Live-versus-Exercise filtering. Pause, duplicate, or cancel any queued run behind safe confirmation prompts that protect against accidental deletion. Upcoming runs also surface on Command Home so oncoming shifts see every scheduled broadcast at a glance.` },
-        { short: 'Accountability', title: 'Two-Way Personnel Accountability & Non-Responder Follow-Up', view: 'accountability',
+        { short: 'Command Home', view: 'home',
+          title: 'Error-Proof Launch & Live Alert Control',
+          vs: 'vs. Legacy: one-click misfires & hardcoded locations',
+          targets: ['#home-incident-state', '#home-tier-issues', '#btn-mode-exercise'],
+          body: 'Ping Alert enforces event-specific fill-in fields before launch and protects life-safety dispatches with a 1.5-second hold-to-transmit, a 5-second abort buffer, and an instant Send Now option. Controllers track live Alerted and Response percentages, grouped QRC/CCIR/OPREP-3 actions, and termination countdowns on one screen instead of chasing scattered windows.' },
+        { short: 'Workstation & Mobile Sync', view: 'home',
+          title: 'Instant Sync Across Console, Workstation & Mobile',
+          vs: 'vs. Legacy: delayed polling & manual app setup',
+          targets: ['#btn-install-mobile-app', '#btn-sync-status', '#btn-mobile-quick'],
+          body: 'Alerts push live in seconds to the NIPRNet Workstation Receiver and installable Mobile PWA, with scannable QR onboarding that gets Airmen connected without ticket queues. Every acknowledgment and safety check-in syncs straight back to Command Home in real time.' },
+        { short: 'Response Report & Map', view: 'home',
+          title: 'Live By-Name Response Table & Map',
+          vs: 'vs. Legacy: flat counts with zero location view',
+          targets: ['#resp-report-summary', '[data-resp-tab="map"]', '#btn-resp-report-csv'],
+          open: () => {
+            const target = getAccountabilityTargetAlert();
+            if (target) openAlertResponseReportModal(target);
+          },
+          body: 'Every active and closed alert opens a live By-Name Response Table with unit, device, status, building or GPS location, Zulu timestamps, and one-click CSV export. An interactive satellite and street map plots mobile GPS pins, workstation buildings, and location-off indicators side by side so commanders see who is safe and where.' },
+        { short: 'Users & Directory', view: 'directory',
+          title: 'Automatic GFE & BYOD Location Privacy',
+          vs: 'vs. Legacy: one-size-fits-all tracking & privacy pushback',
+          pre: () => { state.dirTab = 'policy'; },
+          targets: ['[data-dir-tab="policy"]', '#view-directory .card'],
+          body: "Ping Alert locks location tracking ON for Government-Furnished Equipment under Command Post control, while keeping personal BYOD phones defaulted OFF to protect Airmen's privacy. Clear policy enforcement removes the setup friction and opt-out backlash that stall legacy EMNS rollouts." },
+        { short: 'GIS & Geofences', view: 'gis',
+          title: 'Tactical Multi-Zone Geofencing With Offline Failover',
+          vs: 'vs. Legacy: static single-zone maps & civilian spillover',
+          targets: ['[data-gis-preset="flightline"]', '#gis-btn-send-alert', '#gis-layers-list'],
+          body: 'Target surveyed installation and flightline polygons, drag-and-resize rings, or multi-zone combinations with automatic overlap deduplication—keeping alerts off surrounding civilian neighborhoods. One click hands selected zones straight into alert dispatch, backed by three-tier satellite, street, and offline vector map failover.' },
+        { short: 'Base GIS Layers & Feeds', view: 'gis',
+          fromGlobal: 'PA_TOUR_GIS_FEEDS_STEP',
+          title: 'Live Base GIS & CAP Layer Ingestion',
+          vs: 'vs. Legacy: siloed maps disconnected from base GIS',
+          targets: ['#gis-feeds-panel', '#gis-feeds-card'],
+          open: () => {
+            if (window.GisFeeds && typeof window.GisFeeds.togglePanel === 'function') {
+              window.GisFeeds.togglePanel(true);
+            } else {
+              const btn = document.getElementById('gis-btn-open-feeds-panel') || document.getElementById('gis-btn-feeds');
+              if (btn && btn.getAttribute('aria-expanded') !== 'true') btn.click();
+            }
+          },
+          body: 'Pull live base GIS layers, GeoJSON feeds, OGC WMS layers, and KML uploads directly onto the command map with auto-refresh polling, opacity sliders, and feature popups.' },
+        { short: 'Accountability', view: 'accountability',
+          title: 'Real-Time Accountability & Needs Assistance Routing',
+          vs: 'vs. Legacy: manual spreadsheet recalls & missed distress',
           pre: () => { state.acctTab = 'needs'; },
-          targets: ['#btn-acct-send-fu', '[data-acct-route]', '#btn-acct-export'],
-          body: `Personnel Accountability unifies two-way Safe and Need Assistance check-ins with unit roll-ups, Needs Assistance routing to CSS/COR, and one-click AFPAAS CSV export. Click Send Follow-Up to see smart targeting that skips already-accounted personnel by default and enforces a three-attempt retry cap. Unit leaders can filter out TDY and deployed members or log audited proxy check-ins for personnel reached by phone or radio.` },
-        { short: 'Events Log', title: 'AFMAN 10-207 Zulu Events Log & Independent Shift Review', view: 'events',
+          targets: ['#btn-acct-response-map', '[data-acct-tab="needs"]', '#btn-acct-export'],
+          body: 'Track unit check-ins on a live By-Name Roster with one-click AFPAAS CSV export, replacing manual spreadsheet recalls during fast-moving emergencies. Anyone tapping Need Assistance routes straight into a dedicated priority queue with live GPS or building location and responder notes.' },
+        { short: 'Events Log & Templates', view: 'events',
+          title: 'Unified Zulu Events Log & Smart Templates',
+          vs: 'vs. Legacy: separate paper logs & stale templates',
           pre: () => { state.eventsTab = 'active'; },
-          targets: ['#ev-mode-badge', '[data-ev-tab="historical"]', '#ev-print', '[data-ev-amend]', '[data-shift-rev]'],
-          body: `Every dispatch, QRC step, FPCON change, and shift handover writes chronologically into a 24-hour Zulu Events Log built around AFMAN 10-207, with Live Operations and Exercise logs strictly separated. Amendments attach as linked records so original entries stay intact, and completed shifts support independent CP Chief next-duty-day review and row locking. Use Print / Export Zulu Shift Log or Export Log CSV to export shift log packets for review.` },
-        { short: 'Mobile Companion', title: 'Unified Mobile Companion, QR/MDM/DEERS & Ping Alert Command Preview', view: 'profile',
-          pre: () => { state.profile.profileTab = 'registration'; state.profile.simSetupStep = 0; },
-          targets: ['#prof-test-push', '[data-prof-tab="command-preview"]', '.phone-frame'],
-          body: `Airmen and DEERS-verified families enroll in the unified Ping Alert mobile app via a zero-PII QR scan or 6-character code, while alert origination stays isolated behind CAC/PKI boundaries shown in the Ping Alert Command preview tab. Click Send Test Push to test live two-way Safe and Need Assistance responses, household check-ins, and Quiet Hours inside the embedded Phone Simulator. Toggle GFE (MDM) versus BYOD to see MDM-locked tracking on government devices alongside user-controlled privacy on personal phones.` },
-        { short: 'Failover & Roles', title: 'Cloud + Local Survivability (DDIL Failover) & 7-Role CAC Governance', view: 'admin-monitoring',
-          targets: ['#btn-sync-status', '#btn-fo-cut, #btn-fo-restore', '#btn-header-tour'],
-          open: () => { openFailoverModal(); },
-          body: `Click Cloud + Local and simulate a WAN cut to watch Ping Alert switch to DDIL Local Survivability: Giant Voice, digital signage, on-screen notifications, and Base VoIP remain operational on the Base LAN while external push, SMS, and email queue for automatic resync. Use the Evaluator Control Role View inside Product Tour to test all seven CAC-bound roles—from unit-scoped squadron leaders to the 403 Recipient Gate—showing least-privilege enforcement with no bulk session-termination risk.`,
-          secondary: { label: 'Show Product Tour Role View', backLabel: '← Re-open Failover dialog', view: 'admin-monitoring', targets: ['#btn-header-tour', '#btn-sync-status'] } }
+          targets: ['#ev-mode-badge', '#ev-print', '[data-ev-tab="historical"]'],
+          body: 'Every alert, QRC action, and shift update writes chronologically into a 24-hour Zulu Events Log with real-time MAJCOM oversight visibility. Separate Alert and Log Templates support required fill-in tokens so controllers stay fast without pasting outdated incident details.' },
+        { short: 'On-Screen Notifications', view: 'popups',
+          title: '5-Severity On-Screen Notification Builder',
+          vs: 'vs. Legacy: rigid pop-ups that disrupt or vanish',
+          targets: ['#btn-open-desktop-receiver', '#btn-pop-test-live', '#pop-alert-sound'],
+          body: 'Design full-screen takeovers, top-right pop-ups, and bottom tickers across five severity tiers with live preview before anything reaches a workstation. Auto-dismiss stays OFF by default so Command Post operators decide when critical warnings clear.' },
+        { short: 'Admin & Permissions', view: 'admin-permissions',
+          title: 'Strict RBAC & Audited MAJCOM Break-Glass',
+          vs: 'vs. Legacy: over-broad admin access & lockouts',
+          pre: () => { state.permTab = 'users'; },
+          targets: ['#btn-perm-majcom-su', '#perm-verify-hash', '#admin-sync-diagnostics-card'],
+          body: 'Least-privilege roles block unauthorized privilege escalation during daily operations, while audited MAJCOM Break-Glass Super User promotion preserves continuity of operations during a crisis. Every access change writes to the permanent audit trail automatically.' },
+        { short: 'New Alert Composer', view: 'composer',
+          title: 'Custom Confirmations, Multi-Language & All-Channel Reach',
+          vs: 'vs. Legacy: fixed replies & single-language templates',
+          pre: () => { state.composer.copyTab = 'duty'; },
+          targets: ['#comp-preview-all', '#comp-alert-sound', '#comp-fix-gv'],
+          body: 'Add or remove custom confirmation prompts on the fly and preview multi-language messages before sending. One composer coordinates Giant Voice, digital signage, on-screen notifications, mobile push, SMS, voice, and email simultaneously.' },
+        { short: 'Watch-Floor HFE', view: 'home',
+          title: '24/7 Watch-Floor HFE & Clean Software Delivery',
+          vs: 'vs. Legacy: cluttered legacy UIs & slow upgrades',
+          targets: ['#btn-theme-toggle', '.topbar'],
+          body: 'Built for high-stress watch floors, Ping Alert pairs Daylight Light and Watch-Floor Dark themes with zero-scroll critical actions, non-blocking notifications, and a one-click Workstation Receiver launcher. Ping Alert delivers modern COTS software and updates while Motorola executes installation, deployment, training, and technical services.' }
       ];
+
+      function resolveTourStop(stop) {
+        if (!stop) return null;
+        if (stop.fromGlobal && window[stop.fromGlobal] && typeof window[stop.fromGlobal] === 'object') {
+          return Object.assign({}, stop, window[stop.fromGlobal]);
+        }
+        return stop;
+      }
 
       const TOUR_RESTRICTED_ROLES = ['ucc', 'ig', 'recipient', 'eoc'];
       const TOUR_MODAL_IDS = ['modal-launch', 'modal-fpcon', 'modal-import-templates', 'modal-failover', 'modal-generic', 'install-mobile-app-modal', 'modal-mode-switch', 'modal-template', 'recipient-preview-modal'];
@@ -14909,6 +15080,9 @@
         }
         TOUR_MODAL_IDS.forEach(closeModal);
         closeLiveDesktopPopup();
+        if (window.GisFeeds && typeof window.GisFeeds.isPanelOpen === 'function' && window.GisFeeds.isPanelOpen()) {
+          window.GisFeeds.togglePanel(false);
+        }
         if (state.gis && state.gis.projectionOpen) exitGisProjection();
       }
 
@@ -14933,7 +15107,7 @@
       }
 
       function tourCurrentCfg() {
-        const stop = TOUR_STOPS[state.tourStep - 1];
+        const stop = resolveTourStop(TOUR_STOPS[state.tourStep - 1]);
         if (!stop) return null;
         return (state.tourSub && stop.secondary) ? stop.secondary : stop;
       }
@@ -14997,7 +15171,7 @@
         tourEnsureDom();
         parkRoleSwitcher();
         const n = state.tourStep, total = TOUR_STOPS.length, welcome = n === 0;
-        const stop = welcome ? null : TOUR_STOPS[n - 1];
+        const stop = welcome ? null : resolveTourStop(TOUR_STOPS[n - 1]);
         const sub = !!(stop && state.tourSub && stop.secondary);
         const isLast = n === total;
         if (welcome) {
@@ -15032,11 +15206,12 @@
         }
         let html = `<div class="tour-card-head"><span class="tour-stop-label" id="tour-stop-label">Step ${n} of ${total}</span><button type="button" class="tour-card-x" id="tour-exit-btn" style="padding:0 8px;" aria-label="Exit product tour (Esc)" title="Exit tour (Esc)">Exit ✕</button></div>`;
         html += `<h3 class="tour-card-title" id="tour-card-title">${esc(stop.title)}</h3>
+            ${stop.vs ? `<div class="tour-vs-legacy">${esc(stop.vs)}</div>` : ''}
             <p class="tour-card-body">${esc(stop.body)}</p>
             ${stop.secondary ? `<button type="button" class="btn-std tour-secondary" id="tour-secondary-btn">${esc(sub ? stop.secondary.backLabel : stop.secondary.label)}</button>` : ''}
-            <div class="tour-dots" role="group" aria-label="Tour stops">${TOUR_STOPS.map((s, i) => `<button type="button" class="tour-dot ${i + 1 === n ? 'active' : (i + 1 < n ? 'done' : '')}" data-tour-dot="${i + 1}" aria-label="Go to step ${i + 1}: ${esc(s.short)}" ${i + 1 === n ? 'aria-current="step"' : ''} title="${i + 1}. ${esc(s.short)}"></button>`).join('')}</div>
+            <div class="tour-dots" role="group" aria-label="Tour stops">${TOUR_STOPS.map((rawS, i) => { const s = resolveTourStop(rawS); return `<button type="button" class="tour-dot ${i + 1 === n ? 'active' : (i + 1 < n ? 'done' : '')}" data-tour-dot="${i + 1}" aria-label="Go to step ${i + 1}: ${esc(s.short)}" ${i + 1 === n ? 'aria-current="step"' : ''} title="${i + 1}. ${esc(s.short)}"></button>`; }).join('')}</div>
             <details class="tour-demo-details"><summary>Demo Scenarios (Evaluator)</summary>${buildDemoSwitcherHtml()}</details>
-            <div class="tour-foot"><button type="button" class="btn-std" id="tour-back-btn">← Back</button><select id="tour-jump" class="field-select tour-jump" aria-label="Jump to step" title="Jump to step">${TOUR_STOPS.map((s, i) => `<option value="${i + 1}" ${i + 1 === n ? 'selected' : ''}>${i + 1}. ${esc(s.short)}</option>`).join('')}</select><button type="button" class="btn-custom-alert" id="tour-next-btn">${isLast ? 'Finish Tour' : 'Next →'}</button></div>
+            <div class="tour-foot"><button type="button" class="btn-std" id="tour-back-btn">← Back</button><select id="tour-jump" class="field-select tour-jump" aria-label="Jump to step" title="Jump to step">${TOUR_STOPS.map((rawS, i) => { const s = resolveTourStop(rawS); return `<option value="${i + 1}" ${i + 1 === n ? 'selected' : ''}>${i + 1}. ${esc(s.short)}</option>`; }).join('')}</select><button type="button" class="btn-custom-alert" id="tour-next-btn">${isLast ? 'Finish Tour' : 'Next →'}</button></div>
             <div class="tour-keys">Jump to step · ← → keys · Esc exits</div>`;
         tourCardEl.innerHTML = html;
         tourCardEl.classList.add('open');
@@ -15074,7 +15249,7 @@
         state.tourActive = true; state.tourPaused = false; state.tourAutoDocked = false; state.tourStep = n; state.tourSub = null;
         renderGlobalBanners();
         if (n === 0) { tourRenderCard(focusId); tourLayout(false); return; }
-        tourEnterCfg(TOUR_STOPS[n - 1], focusId);
+        tourEnterCfg(resolveTourStop(TOUR_STOPS[n - 1]), focusId);
       }
 
       function tourToggleSecondary() {
@@ -16895,7 +17070,7 @@
                       </div>
                     </div>
                   </div>
-                  <div class="desktop-monitor-bar"><span>NIPRNet Workstation · Bldg 420 · Non-Focus-Stealing</span><span class="tabular">Ping Alert Agent v9.4</span></div>
+                  <div class="desktop-monitor-bar"><span>NIPRNet Workstation · Wing HQ (Bldg 400) · Non-Focus-Stealing</span><span class="tabular">Ping Alert Agent v9.4</span></div>
                 </div>
               </div>
               <div class="card" id="pop-template-list-card">
@@ -17057,10 +17232,81 @@
       };
 
       /* --- 5. PERSONNEL ACCOUNTABILITY (AFPAAS / DAFI 36-3802 · DEF-006 / DEF-010 / DEF-018) --- */
+      function normAcctPersonName(name) {
+        return String(name || '').trim().toLowerCase().replace(/\s+/g, ' ');
+      }
+      function stripAcctNameParen(name) {
+        return normAcctPersonName(name).replace(/\s*\([^)]*\)\s*/g, '').trim();
+      }
+      function getAccountabilityTargetAlert() {
+        const active = getCurrentIncident();
+        if (active) return active;
+        const wantMode = state.mode === 'exercise' ? 'EXERCISE' : 'LIVE';
+        const hist = Array.isArray(state.historyAlerts) ? state.historyAlerts : [];
+        return hist.find(a => String(a.mode || '').toUpperCase() === wantMode) || hist[0] || null;
+      }
+      function findAlertRespByName(alertObj, name) {
+        if (!alertObj || !name) return null;
+        const arr = ensureAlertResponses(alertObj);
+        const target = normAcctPersonName(name);
+        const exact = arr.find(r => normAcctPersonName(r.name) === target);
+        if (exact) return exact;
+        const base = stripAcctNameParen(name);
+        if (!base) return null;
+        return arr.find(r => stripAcctNameParen(r.name) === base) || null;
+      }
+      function ensureNeedsAssistResponseOnAlert(alertObj, naCase) {
+        if (!alertObj || !naCase) return null;
+        const existing = findAlertRespByName(alertObj, naCase.name);
+        if (existing && respIsMapped(existing)) return existing;
+        if (naCase.locationEnabled === false || !Number.isFinite(naCase.lat) || !Number.isFinite(naCase.lng)) return null;
+        const arr = ensureAlertResponses(alertObj);
+        const locLabel = normalizeLegacyBuildingLabel(naCase.loc || naCase.locationLabel || naCase.building || respGpsLabel(naCase.lat, naCase.lng));
+        const rec = normalizeRespCoords({
+          id: 'NA-RESP-' + String(naCase.id || Date.now()),
+          name: naCase.name || 'Responder',
+          unit: naCase.unit || 'Sheppard AFB',
+          deviceType: /sms/i.test(String(naCase.channel || '')) ? 'Two-Way SMS' : GFE,
+          status: 'Needs Assistance',
+          locationEnabled: true,
+          lat: naCase.lat,
+          lng: naCase.lng,
+          locationLabel: locLabel,
+          building: naCase.building || '',
+          note: naCase.note || '',
+          timeZulu: naCase.time || getNowClocks().zulu
+        });
+        const idx = arr.findIndex(r => r.id === rec.id);
+        if (idx >= 0) arr[idx] = rec;
+        else arr.unshift(rec);
+        return rec;
+      }
+      function openAccountabilityResponseMap(opts) {
+        const o = opts || {};
+        const target = getAccountabilityTargetAlert();
+        if (!target) {
+          showToast('No alert responses to map yet.', 'warn');
+          return;
+        }
+        let focusId = o.respId || null;
+        if (!focusId && o.naCaseId) {
+          const na = (state.needsAssistCases || []).find(x => x.id === o.naCaseId);
+          if (na) {
+            const rec = ensureNeedsAssistResponseOnAlert(target, na);
+            if (rec) focusId = rec.id;
+          }
+        }
+        openAlertResponseReportModal(target);
+        alertReportTab = 'map';
+        alertReportFocusRespId = focusId;
+        renderAlertReportBody();
+      }
+
       VIEW_RENDERERS['accountability'] = function () {
         const el = document.getElementById('view-accountability');
         const r = getRoleObj();
         const inc = getCurrentIncident() || createTornadoDemoIncident();
+        const mapAlert = getAccountabilityTargetAlert();
         const isUccSlice = r.unitScoped && !state.uccViewAll;
         const denom = isUccSlice ? 1098 : inc.targets;
         const sOn = isUccSlice ? 682 : inc.safeOn;
@@ -17094,7 +17340,7 @@
               <select id="acct-gaoi-sel" class="field-select" style="width:165px;height:28px;">
                 ${['Base Perimeter', '50-Mile North Texas GAOI', '100-Mile Commuter Ring'].map(g => `<option ${state.acctGaoI === g ? 'selected' : ''}>${g}</option>`).join('')}
               </select>
-              <button type="button" class="btn-std" id="btn-mobile-sync-handoff">Mobile Sync / Handoff</button>
+              <button type="button" class="btn-custom-alert" id="btn-acct-response-map">📍 View Response Map</button>
               <button type="button" class="btn-std" id="btn-acct-metrics">Commander Metrics (Non-PII)</button>
               ${canCurrentRoleSend() ? `<button type="button" class="btn-std" id="btn-acct-suspend">${state.acctSuspended ? 'Resume Reporting' : 'Suspend Reporting'}</button>` : ''}
               ${canCurrentRoleSend() ? `<button type="button" class="btn-std" id="btn-acct-escalate">Escalate Unacknowledged</button>` : ''}
@@ -17144,17 +17390,22 @@
                   <thead><tr><th>Personnel</th><th>Unit &amp; Assigned COR</th><th>Channel &amp; Time</th><th>Situation Note</th><th>Status</th><th>Action</th></tr></thead>
                   <tbody>
                     ${scopedCases.map(c => {
-                      const locTxt = c.loc || c.locationLabel || c.building || 'Location Not Reported';
+                      const locTxt = normalizeLegacyBuildingLabel(c.loc || c.locationLabel || c.building || 'Location Not Reported');
                       const isLocOff = c.locationEnabled === false || /location disabled|location off/i.test(locTxt);
                       const noteTxt = c.note || c.responderNote || 'Needs Assistance check-in';
                       const coordExtra = (!isLocOff && Number.isFinite(c.lat) && Number.isFinite(c.lng) && !/\d+\.\d+°/.test(locTxt))
                         ? ` · ${Math.abs(c.lat).toFixed(4)}° ${c.lat >= 0 ? 'N' : 'S'}, ${Math.abs(c.lng).toFixed(4)}° ${c.lng >= 0 ? 'E' : 'W'}`
                         : '';
+                      const matchedResp = !isLocOff && mapAlert ? findAlertRespByName(mapAlert, c.name) : null;
+                      const canMapLink = !isLocOff && !!mapAlert && ((matchedResp && respIsMapped(matchedResp)) || (Number.isFinite(c.lat) && Number.isFinite(c.lng)));
+                      const locInner = canMapLink
+                        ? `<button type="button" class="acct-loc-link na-loc-line-btn" ${matchedResp && respIsMapped(matchedResp) ? `data-acct-map-resp="${esc(matchedResp.id)}"` : `data-acct-map-na="${esc(c.id)}"`} title="Locate ${esc(c.name || 'Responder')} on Response Location Map">📍 ${esc(locTxt + coordExtra)}</button>`
+                        : `<span>${isLocOff ? '🚫' : '📍'} ${esc(locTxt + coordExtra)}</span>`;
                       return `
                       <tr data-needs-assist-card="${esc(c.id)}">
                         <td>
                           <strong>${esc(c.name || 'Responder')}</strong>
-                          <div class="na-loc-line ${isLocOff ? 'is-off' : ''}"><span>${isLocOff ? '🚫' : '📍'} ${esc(locTxt + coordExtra)}</span></div>
+                          <div class="na-loc-line ${isLocOff ? 'is-off' : ''}">${locInner}</div>
                         </td>
                         <td>${esc(c.unit || '—')} · ${esc(c.cor || '—')}</td>
                         <td class="tabular">${esc(c.channel || '—')} · ${esc(c.time || '—')}</td>
@@ -17190,18 +17441,36 @@
               </div>
               <div class="tbl-wrap">
                 <table class="data-tbl">
-                  <thead><tr><th>Personnel &amp; Household</th><th>Category</th><th>Unit (COR)</th><th>Alert Response</th><th>Channel &amp; Time</th><th>Action</th></tr></thead>
+                  <thead><tr><th>Personnel &amp; Household</th><th>Category</th><th>Unit (COR)</th><th>Location</th><th>Alert Response</th><th>Channel &amp; Time</th><th>Action</th></tr></thead>
                   <tbody>
-                    ${roster.map(p => `
+                    ${roster.map(p => {
+                      const resp = mapAlert ? findAlertRespByName(mapAlert, p.name) : null;
+                      const naMatch = activeCasesForMode.find(c => normAcctPersonName(c.name) === normAcctPersonName(p.name) || stripAcctNameParen(c.name) === stripAcctNameParen(p.name));
+                      const dirMatch = (state.dirUsers || []).find(u => normAcctPersonName(u.name) === normAcctPersonName(p.name));
+                      let locCellHtml = '<span style="color:var(--ink-muted);">—</span>';
+                      if (resp && respIsMapped(resp)) {
+                        locCellHtml = `<button type="button" class="acct-loc-link" data-acct-map-resp="${esc(resp.id)}" title="Locate ${esc(p.name)} on Response Location Map">📍 ${esc(respLocText(resp))}</button>`;
+                      } else if (resp && resp.locationEnabled === false) {
+                        locCellHtml = '<span style="color:var(--ink-muted);">Location Off</span>';
+                      } else if (naMatch && naMatch.locationEnabled !== false && Number.isFinite(naMatch.lat) && Number.isFinite(naMatch.lng) && mapAlert) {
+                        const naLbl = normalizeLegacyBuildingLabel(naMatch.loc || respGpsLabel(naMatch.lat, naMatch.lng));
+                        locCellHtml = `<button type="button" class="acct-loc-link" data-acct-map-na="${esc(naMatch.id)}" title="Locate ${esc(p.name)} on Response Location Map">📍 ${esc(naLbl)}</button>`;
+                      } else if (naMatch && (naMatch.locationEnabled === false || /location disabled|location off/i.test(String(naMatch.loc || '')))) {
+                        locCellHtml = '<span style="color:var(--ink-muted);">Location Off</span>';
+                      } else if (dirMatch && dirMatch.bldg) {
+                        locCellHtml = `<span>${esc(normalizeLegacyBuildingLabel(dirMatch.bldg))}</span>`;
+                      }
+                      return `
                       <tr>
                         <td><strong>${esc(p.name)}</strong>${!p.dep ? '<div style="font-size:10.5px;color:var(--ink-muted);">DEERS Household: 1 linked dependent</div>' : ''}</td>
                         <td>${esc(p.cat)}</td>
                         <td>${esc(p.unit)} (${esc(p.cor)})</td>
+                        <td>${locCellHtml}</td>
                         <td><span class="pill ${p.status === 'Needs Assistance' ? 'pill-crit' : p.status === 'Unacknowledged' ? 'pill-warn' : 'pill-ok'}">${esc(p.status)}</span></td>
                         <td class="tabular">${esc(p.channel)} · ${esc(p.time)}</td>
                         <td>${p.status === 'Unacknowledged' && !r.readOnly ? `<button type="button" class="rail-mini-btn" data-proxy-id="${p.id}">Record proxy check-in</button>` : '<span style="font-size:11px;color:var(--ink-muted);">Accounted</span>'}</td>
-                      </tr>
-                    `).join('')}
+                      </tr>`;
+                    }).join('')}
                   </tbody>
                 </table>
               </div>
@@ -17225,8 +17494,14 @@
         `;
 
         document.getElementById('acct-gaoi-sel').addEventListener('change', e => { state.acctGaoI = e.target.value; showToast(`GAOI updated to ${state.acctGaoI}.`, ''); VIEW_RENDERERS['accountability'](); });
-        const bSyncMob = document.getElementById('btn-mobile-sync-handoff');
-        if (bSyncMob) bSyncMob.addEventListener('click', openMobileSyncHandoffModal);
+        const bRespMap = document.getElementById('btn-acct-response-map');
+        if (bRespMap) bRespMap.addEventListener('click', () => openAccountabilityResponseMap());
+        el.querySelectorAll('[data-acct-map-resp]').forEach(b => b.addEventListener('click', () => {
+          openAccountabilityResponseMap({ respId: b.getAttribute('data-acct-map-resp') });
+        }));
+        el.querySelectorAll('[data-acct-map-na]').forEach(b => b.addEventListener('click', () => {
+          openAccountabilityResponseMap({ naCaseId: b.getAttribute('data-acct-map-na') });
+        }));
         document.getElementById('btn-acct-metrics').addEventListener('click', () => {
           openGenericModal({
             title: 'Commander Accountability Metrics (Non-PII)', sub: 'Safe for Wing briefing slides & higher-HQ summaries · Zero PII',
@@ -18410,7 +18685,7 @@
           clinicgate: { name: 'Clinic Gate (9th Avenue)', lat: 33.978470, lng: -98.518280 }
         },
         sites: {
-          bldg420:    { lat: 33.971411, lng: -98.509048 },
+          bldg420:    { lat: 33.9744, lng: -98.5084 },
           medical:    { lat: 33.973109, lng: -98.509259 },
           dorms:      { lat: 33.974475, lng: -98.510124 },
           flightline: { lat: 33.998470, lng: -98.502960 }
@@ -18453,7 +18728,7 @@
         northgate:  { key: 'northgate',  group: 'Gates',        label: 'North Gate',    name: 'North Gate (Missile Road)',         shape: 'circle',  center: { lat: GIS_GEO.gates.northgate.lat, lng: GIS_GEO.gates.northgate.lng }, radiusM: 300, priority: 'P1' },
         maingate:   { key: 'maingate',   group: 'Gates',        label: 'Main Gate',     name: GIS_GEO.gates.maingate.name,         shape: 'circle',  center: { lat: GIS_GEO.gates.maingate.lat, lng: GIS_GEO.gates.maingate.lng },   radiusM: 250, priority: 'P1' },
         clinicgate: { key: 'clinicgate', group: 'Gates',        label: 'Clinic Gate',   name: GIS_GEO.gates.clinicgate.name,       shape: 'circle',  center: { lat: GIS_GEO.gates.clinicgate.lat, lng: GIS_GEO.gates.clinicgate.lng }, radiusM: 200, priority: 'P2' },
-        bldg420:    { key: 'bldg420',    group: 'Facilities',   label: 'Bldg 420',      name: 'Building 420 Cordon',               shape: 'circle',  center: { lat: GIS_GEO.sites.bldg420.lat, lng: GIS_GEO.sites.bldg420.lng },     radiusM: 500, priority: 'P1' },
+        bldg420:    { key: 'bldg420',    group: 'Facilities',   label: 'Wing HQ (Bldg 400)', name: 'Wing HQ (Bldg 400) Cordon',     shape: 'circle',  center: { lat: GIS_GEO.sites.bldg420.lat, lng: GIS_GEO.sites.bldg420.lng },     radiusM: 500, priority: 'P1' },
         dorms:      { key: 'dorms',      group: 'Facilities',   label: 'Dorms',         name: 'Student Dormitories',               shape: 'polygon', path: GIS_GEO.dorms,        priority: 'P1' },
         medical:    { key: 'medical',    group: 'Facilities',   label: '82 MDG Clinic', name: '82 MDG Medical Clinic',             shape: 'circle',  center: { lat: GIS_GEO.sites.medical.lat, lng: GIS_GEO.sites.medical.lng },     radiusM: 200, priority: 'P2' },
         ring20:     { key: 'ring20',     group: 'Regional',     label: '20-mi Ring',    name: '20-Mile Off-Base Ring',             shape: 'circle',  center: { lat: SHEPPARD_CENTER.lat, lng: SHEPPARD_CENTER.lng }, radiusM: 32187,  priority: 'P2' },
@@ -18469,7 +18744,7 @@
       ];
 
       const GIS_FACILITIES = {
-        bldg420:    { name: 'Building 420 — Wing Ops & Command Post', label: 'Bldg 420 (Wing Ops)', lat: GIS_GEO.sites.bldg420.lat,    lng: GIS_GEO.sites.bldg420.lng },
+        bldg420:    { name: 'Wing HQ (Bldg 400) — Wing Ops & Command Post', label: 'Wing HQ (Bldg 400)', lat: GIS_GEO.sites.bldg420.lat,    lng: GIS_GEO.sites.bldg420.lng },
         dorms:      { name: 'Student Dormitories',                    label: 'Student Dorms',       lat: GIS_GEO.sites.dorms.lat,      lng: GIS_GEO.sites.dorms.lng },
         medical:    { name: '82 MDG Medical Clinic',                  label: '82 MDG Clinic',       lat: GIS_GEO.sites.medical.lat,    lng: GIS_GEO.sites.medical.lng },
         flightline: { name: '80 FTW Flightline',                      label: '80 FTW Flightline',   lat: GIS_GEO.sites.flightline.lat, lng: GIS_GEO.sites.flightline.lng }
@@ -18478,14 +18753,14 @@
       const GIS_GV_POLES = [
         { id: 'GV-1', name: 'GV-1 (North Gate South)', lat: Number((GIS_GEO.gates.northgate.lat - 60 / GIS_METERS_PER_DEG_LAT).toFixed(6)), lng: GIS_GEO.gates.northgate.lng, r: 620 },
         { id: 'GV-2', name: 'GV-2 (Student Dorms)',    lat: GIS_GEO.sites.dorms.lat,      lng: GIS_GEO.sites.dorms.lng,      r: 650 },
-        { id: 'GV-4', name: 'GV-4 (Building 420)',     lat: GIS_GEO.sites.bldg420.lat,    lng: GIS_GEO.sites.bldg420.lng,    r: 680 },
+        { id: 'GV-4', name: 'GV-4 (Wing HQ · Bldg 400)', lat: GIS_GEO.sites.bldg420.lat,  lng: GIS_GEO.sites.bldg420.lng,    r: 680 },
         { id: 'GV-6', name: 'GV-6 (82 MDG Clinic)',    lat: GIS_GEO.sites.medical.lat,    lng: GIS_GEO.sites.medical.lng,    r: 600 },
         { id: 'GV-9', name: 'GV-9 (80 FTW Flightline)',lat: GIS_GEO.sites.flightline.lat, lng: GIS_GEO.sites.flightline.lng, r: 720 }
       ];
 
       const GIS_HEATMAP_SPOTS = [
         { lat: GIS_GEO.sites.dorms.lat,      lng: GIS_GEO.sites.dorms.lng,      r: 360, color: '#EF4444', label: 'Student Dorms · 79.3%' },
-        { lat: GIS_GEO.sites.bldg420.lat,    lng: GIS_GEO.sites.bldg420.lng,    r: 340, color: '#22C55E', label: 'Bldg 420 · 91.4%' },
+        { lat: GIS_GEO.sites.bldg420.lat,    lng: GIS_GEO.sites.bldg420.lng,    r: 340, color: '#22C55E', label: 'Wing HQ (Bldg 400) · 91.4%' },
         { lat: GIS_GEO.sites.flightline.lat, lng: GIS_GEO.sites.flightline.lng, r: 440, color: '#22C55E', label: '80 FTW Flightline · 94.4%' },
         { lat: GIS_GEO.sites.medical.lat,    lng: GIS_GEO.sites.medical.lng,    r: 260, color: '#F59E0B', label: '82 MDG · 86.2%' }
       ];
@@ -19794,7 +20069,7 @@
           if (nm.includes('north gate')) sup.add('northgate');
           if (nm.includes('main gate')) sup.add('maingate');
           if (nm.includes('clinic gate')) sup.add('clinicgate');
-          if (nm.includes('building 420') || nm.includes('bldg 420')) sup.add('bldg420');
+          if (nm.includes('building 420') || nm.includes('bldg 420') || nm.includes('bldg 400') || nm.includes('wing hq')) sup.add('bldg420');
           if (nm.includes('dormitor')) sup.add('dorms');
           if (nm.includes('82 mdg') || nm.includes('medical clinic')) sup.add('medical');
           if (nm.includes('flightline')) sup.add('flightline');
@@ -23658,7 +23933,7 @@
                   <thead><tr><th>Endpoint</th><th>Location</th><th>Classification</th><th>Behavior</th><th>Status</th></tr></thead>
                   <tbody>
                     <tr><td><strong>Giant Voice HPSAs (12 Poles)</strong></td><td>Installation-Wide + Flightline</td><td>Base LAN (DDIL)</td><td>Outdoor acoustic broadcast (STI 0.74)</td><td><span class="pill ${state.simulatedFault ? 'pill-warn' : 'pill-ok'}">${state.simulatedFault ? '11/12 (Pole 9 Fault)' : '12/12 Nominal'}</span></td></tr>
-                    <tr><td><strong>Digital Signage Displays (46)</strong></td><td>Bldg 420, Dorms, Entry Gates</td><td>Base LAN (DDIL)</td><td>HDMI-CEC takeover + Auto-Revert</td><td><span class="pill pill-ok">46/46 Online</span></td></tr>
+                    <tr><td><strong>Digital Signage Displays (46)</strong></td><td>Wing HQ (Bldg 400), Dorms, Entry Gates</td><td>Base LAN (DDIL)</td><td>HDMI-CEC takeover + Auto-Revert</td><td><span class="pill pill-ok">46/46 Online</span></td></tr>
                     <tr><td><strong>NIPRNet Desktop Agents</strong></td><td>5,022 Wing Workstations</td><td>Base LAN (DDIL)</td><td>Non-focus-stealing severity stack</td><td><span class="pill pill-ok">4,812 / 5,022 (95.8%)</span></td></tr>
                     <tr><td><strong>Base VoIP Desk Sets</strong></td><td>82 TRW / 80 FTW Offices</td><td>Base LAN (DDIL)</td><td>SIP multicast alert audio</td><td><span class="pill pill-ok">91.2% Reachable</span></td></tr>
                   </tbody>
@@ -23945,7 +24220,7 @@
                 rank,
                 fullName,
                 unit,
-                bldg: 'Bldg 420',
+                bldg: 'Wing HQ (Bldg 400)',
                 source: 'Manual Entry',
                 ownership: 'BYOD',
                 locTrack: 'User Off',
@@ -24587,7 +24862,20 @@
               </div>
             ` : ''}
           </div>
+
+          <div class="card" id="admin-sync-diagnostics-card">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">
+              <div>
+                <h2 style="font-size:14px;font-weight:800;margin:0 0 2px 0;color:var(--ink-primary);">System / Sync Diagnostics</h2>
+                <div style="font-size:12px;color:var(--ink-muted);">Inspect live same-origin <code>/mobile/</code> SSE + BroadcastChannel synchronization and generate cross-origin handoff links.</div>
+              </div>
+              <button type="button" class="btn-std" id="btn-mobile-sync-handoff">Console ↔ Mobile Live Sync &amp; Cross-Origin Handoff</button>
+            </div>
+          </div>
         `;
+
+        const bSyncMobAdmin = document.getElementById('btn-mobile-sync-handoff');
+        if (bSyncMobAdmin) bSyncMobAdmin.addEventListener('click', openMobileSyncHandoffModal);
 
         el.querySelectorAll('[data-perm-tab]').forEach(b => b.addEventListener('click', () => { state.permTab = b.getAttribute('data-perm-tab'); VIEW_RENDERERS['admin-permissions'](); }));
         el.querySelectorAll('[data-pa-flt]').forEach(b => b.addEventListener('click', () => { state.permAuditFilter = b.getAttribute('data-pa-flt'); VIEW_RENDERERS['admin-permissions'](); }));
@@ -25461,7 +25749,7 @@
           </div>
           <div class="card">
             <div class="grid-3">
-              ${[['standalone', 'Stand-alone Server', 'Single-node installation for small detachments'], ['active-active', 'Web farm (Active-Active)', 'Recommended for 82 TRW + Local DDIL Survivability Node'], ['shared-db', 'Primary-Secondary Shared DB', 'Warm standby failover across Bldg 400 & Bldg 420']].map(([k, t, d]) => `
+              ${[['standalone', 'Stand-alone Server', 'Single-node installation for small detachments'], ['active-active', 'Web farm (Active-Active)', 'Recommended for 82 TRW + Local DDIL Survivability Node'], ['shared-db', 'Primary-Secondary Shared DB', 'Warm standby failover across Wing HQ (Bldg 400) & Bldg 920']].map(([k, t, d]) => `
                 <button type="button" class="kpi-tile clickable ${S.topology === k ? 'active' : ''}" data-topo="${k}">
                   <span class="kpi-lbl">${S.topology === k ? '● SELECTED' : 'OPTION'}</span>
                   <strong style="font-size:13px;">${t}</strong>
@@ -25930,7 +26218,7 @@
                             <span class="tabular">${getNowClocks().local} / ${getNowClocks().zulu}</span>
                           </div>
                           <strong style="font-size:13px;">${isEx ? 'EXERCISE — ' : ''}${esc(inc.title)}</strong>
-                          <div style="font-size:11px;color:#38BDF8;"><strong>Affected Zone / Shelter:</strong> Bldg 420 / Lowest Interior Room</div>
+                          <div style="font-size:11px;color:#38BDF8;"><strong>Affected Zone / Shelter:</strong> Wing HQ (Bldg 400) / Lowest Interior Room</div>
                           ${P.simRole === 'base' ? `
                             <div style="font-size:11px;color:#D6DEE8;"><strong>Protective Action:</strong> ${esc(inc.message)}</div>
                           ` : `

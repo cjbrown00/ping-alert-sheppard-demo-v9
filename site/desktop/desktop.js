@@ -23,7 +23,7 @@
 
   // ARC-312 / ARC-313 / ARC-314: surveyed Sheppard AFB building stand-in coordinates (aligned with console.html getRespBldgs / GIS_GEO).
   const WORKSTATION_BUILDINGS = {
-    b420:  { key: 'b420',  building: 'Bldg 420 — 82 TRW Wing HQ',    lat: 33.971411, lng: -98.509048 },
+    b420:  { key: 'b420',  building: 'Wing HQ (Bldg 400)',            lat: 33.9744,   lng: -98.5084   },
     b920:  { key: 'b920',  building: 'Bldg 920 — Command Post',       lat: 33.97150,  lng: -98.51060  },
     b1900: { key: 'b1900', building: 'Bldg 1900 — 362 TRS',           lat: 33.97896,  lng: -98.50947  },
     b2100: { key: 'b2100', building: 'Bldg 2100 — 80 FTW Flightline', lat: 33.99858,  lng: -98.50679  }
@@ -51,6 +51,8 @@
     retryTimer: null,
     bc: null,
     audioCtx: null,
+    activeAudioEl: null,
+    lastPlayedAudioSrc: '',
     activeOscs: [],
     soundStopTimer: null,
     previousFocus: null
@@ -102,6 +104,7 @@
     for (const k of Object.keys(WORKSTATION_BUILDINGS)) {
       if (WORKSTATION_BUILDINGS[k].building === s) return k;
     }
+    if (/\b(?:bldg\.?|building)\s*(?:420|1420|400)\b|\bwing\s*hq\b/i.test(s)) return 'b420';
     return DEFAULT_WORKSTATION_BLDG_KEY;
   }
 
@@ -183,8 +186,21 @@
   }
 
   /* -----------------------------------------------------------------------
-     Web Audio Synthesizer (P1 Klaxon, Tornado Siren, Urgent Tone, Chime)
+     Alert Audio Playback (DoD / USAF MP3 Audio Pack + Web Audio Fallback)
      ----------------------------------------------------------------------- */
+  const DESKTOP_TONE_FILES = {
+    'tornado-siren':        '../sounds/severe-weather.mp3',
+    'active-threat-klaxon': '../sounds/emergency-klaxon.mp3',
+    'p1-klaxon':            '../sounds/emergency-klaxon.mp3',
+    'eas-attention':        '../sounds/severe-weather-eas-attention.mp3',
+    'fpcon-horn':           '../sounds/fpcon-horn.mp3',
+    'urgent-tone':          '../sounds/urgent-chime.mp3',
+    'standard-chime':       '../sounds/standard-notify.mp3',
+    'chime':                '../sounds/standard-notify.mp3',
+    'exercise-drill':       '../sounds/exercise-drill.mp3',
+    'all-clear':            '../sounds/all-clear.mp3'
+  };
+
   function ensureAudioContext() {
     const Ctx = window.AudioContext || window.webkitAudioContext;
     if (!Ctx) return null;
@@ -199,6 +215,15 @@
       clearTimeout(state.soundStopTimer);
       state.soundStopTimer = null;
     }
+    if (state.activeAudioEl) {
+      try {
+        state.activeAudioEl.onended = null;
+        state.activeAudioEl.onerror = null;
+        state.activeAudioEl.pause();
+        state.activeAudioEl.currentTime = 0;
+      } catch (_) {}
+      state.activeAudioEl = null;
+    }
     state.activeOscs.forEach(node => {
       try { node.stop(); } catch (_) {}
       try { node.disconnect(); } catch (_) {}
@@ -207,15 +232,26 @@
   }
 
   function mapToneName(raw) {
-    const s = String(raw || '').toLowerCase();
-    if (s.includes('tornado') || s.includes('siren')) return 'tornado-siren';
-    if (s.includes('klaxon') || s.includes('active-threat') || s.includes('p1')) return 'p1-klaxon';
-    if (s.includes('urgent') || s.includes('horn') || s.includes('fpcon')) return 'urgent-tone';
-    if (s.includes('chime') || s.includes('standard') || s.includes('exercise') || s.includes('drill')) return 'chime';
+    const s = String(raw || '').trim().toLowerCase();
+    if (!s) return 'urgent-tone';
+    if (DESKTOP_TONE_FILES[s]) return s;
+    if (s.includes('eas') || s.includes('853') || s.includes('attention signal')) return 'eas-attention';
+    if (s.includes('all-clear') || s.includes('all clear') || s.includes('stand down')) return 'all-clear';
+    if (s.includes('exercise') || s.includes('drill')) return 'exercise-drill';
+    if (s.includes('fpcon') || s.includes('horn')) return 'fpcon-horn';
+    if (s.includes('tornado') || s.includes('severe') || s.includes('siren') || s.includes('weather')) return 'tornado-siren';
+    if (s.includes('klaxon') || s.includes('active-threat') || s.includes('lockdown') || s.includes('p1')) return 'active-threat-klaxon';
+    if (s.includes('urgent')) return 'urgent-tone';
+    if (s.includes('chime') || s.includes('standard') || s.includes('advisory') || s.includes('notify')) return 'standard-chime';
     return 'urgent-tone';
   }
 
-  function playSynthesizedTone(toneKey, opts) {
+  function resolveToneFile(raw) {
+    const key = mapToneName(raw);
+    return DESKTOP_TONE_FILES[key] || '../sounds/urgent-chime.mp3';
+  }
+
+  function playSynthesizedFallback(toneKey, opts) {
     const options = opts || {};
     if (!options.force && !state.audioEnabled) return Promise.resolve(false);
     const ctx = ensureAudioContext();
@@ -231,7 +267,7 @@
       const tone = mapToneName(toneKey);
       let dur = 1.6;
 
-      if (tone === 'p1-klaxon') {
+      if (tone === 'p1-klaxon' || tone === 'active-threat-klaxon') {
         dur = 1.8;
         [0, 0.45, 0.9, 1.35].forEach(offset => {
           [440, 587.33].forEach(freq => {
@@ -267,13 +303,30 @@
         osc.start(t0);
         osc.stop(t0 + 2.4);
         state.activeOscs.push(osc);
-      } else if (tone === 'urgent-tone') {
+      } else if (tone === 'eas-attention') {
+        dur = 2.0;
+        [853, 960].forEach(freq => {
+          const osc = ctx.createOscillator();
+          const g = ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(freq, t0);
+          g.gain.setValueAtTime(0.001, t0);
+          g.gain.linearRampToValueAtTime(0.45, t0 + 0.03);
+          g.gain.setValueAtTime(0.45, t0 + 1.85);
+          g.gain.exponentialRampToValueAtTime(0.001, t0 + 2.0);
+          osc.connect(g);
+          g.connect(master);
+          osc.start(t0);
+          osc.stop(t0 + 2.02);
+          state.activeOscs.push(osc);
+        });
+      } else if (tone === 'urgent-tone' || tone === 'fpcon-horn') {
         dur = 1.4;
         [0, 0.35, 0.7].forEach(offset => {
           const osc = ctx.createOscillator();
           const g = ctx.createGain();
           osc.type = 'square';
-          osc.frequency.setValueAtTime(784, t0 + offset);
+          osc.frequency.setValueAtTime(tone === 'fpcon-horn' ? 349.23 : 784, t0 + offset);
           g.gain.setValueAtTime(0.001, t0 + offset);
           g.gain.linearRampToValueAtTime(0.32, t0 + offset + 0.02);
           g.gain.exponentialRampToValueAtTime(0.001, t0 + offset + 0.24);
@@ -285,7 +338,7 @@
         });
       } else {
         dur = 1.0;
-        const notes = options.short ? [659.25, 880] : [523.25, 659.25, 783.99];
+        const notes = options.short ? [659.25, 880] : (tone === 'exercise-drill' ? [783.99, 587.33, 659.25, 523.25] : [523.25, 659.25, 783.99]);
         notes.forEach((freq, idx) => {
           const osc = ctx.createOscillator();
           const g = ctx.createGain();
@@ -322,6 +375,46 @@
       return Promise.resolve(false);
     }
   }
+
+  function playSynthesizedTone(toneKey, opts) {
+    const options = opts || {};
+    if (!options.force && !state.audioEnabled) return Promise.resolve(false);
+    stopTone();
+    const resolvedKey = mapToneName(toneKey);
+    const fileUrl = resolveToneFile(resolvedKey);
+    state.lastPlayedAudioSrc = fileUrl;
+    try {
+      const audio = new Audio(fileUrl);
+      audio.preload = 'auto';
+      audio.volume = 1.0;
+      state.activeAudioEl = audio;
+      audio.onended = () => {
+        if (state.activeAudioEl === audio) state.activeAudioEl = null;
+      };
+      audio.onerror = () => {
+        if (state.activeAudioEl === audio) state.activeAudioEl = null;
+        playSynthesizedFallback(resolvedKey, options);
+      };
+      const p = audio.play();
+      if (p && typeof p.then === 'function') {
+        return p.then(() => true).catch(() => {
+          if (state.activeAudioEl === audio) state.activeAudioEl = null;
+          return playSynthesizedFallback(resolvedKey, options);
+        });
+      }
+      return Promise.resolve(true);
+    } catch (_) {
+      return playSynthesizedFallback(resolvedKey, options);
+    }
+  }
+
+  window.PingAlertDesktopAudio = {
+    TONE_FILES: Object.assign({}, DESKTOP_TONE_FILES),
+    mapToneName,
+    resolveToneFile,
+    getLastPlayedSrc: () => state.lastPlayedAudioSrc,
+    playTone: (toneKey, opts) => playSynthesizedTone(toneKey, opts)
+  };
 
   /* -----------------------------------------------------------------------
      OS Notifications
@@ -792,7 +885,9 @@
       body: String(raw.body || ''),
       priority,
       displayMode,
-      soundTone: raw.soundTone || (priority === 'P1' ? 'p1-klaxon' : (priority === 'P2' ? 'urgent-tone' : 'chime')),
+      soundTone: mode === 'exercise'
+        ? 'exercise-drill'
+        : (raw.soundTone || raw.alertSound || (priority === 'P1' ? 'active-threat-klaxon' : (priority === 'P2' ? 'urgent-tone' : 'standard-chime'))),
       responses,
       zuluTime: String(raw.zuluTime || nowZuluStamp()),
       mode,
@@ -1156,6 +1251,10 @@
       banner.hidden = false;
     }
 
+    if (state.audioEnabled) {
+      playSynthesizedTone('all-clear').catch(() => {});
+    }
+
     upsertLogEntry({
       id: 'ALLCLEAR-' + Date.now(),
       time: zulu,
@@ -1510,7 +1609,7 @@
       btnTestSound.addEventListener('click', () => {
         const label = selTone.options[selTone.selectedIndex].text;
         playSynthesizedTone(selTone.value, { force: true });
-        if (audioStatus) audioStatus.textContent = `Playing synthesized tone: ${label}`;
+        if (audioStatus) audioStatus.textContent = `Playing alert tone: ${label}`;
       });
     }
 

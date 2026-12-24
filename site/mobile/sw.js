@@ -6,7 +6,7 @@
  */
 
 /* Ping Alert Recipient PWA Service Worker */
-const CACHE_NAME = 'ping-alert-mobile-v10-3';
+const CACHE_NAME = 'ping-alert-mobile-v10-4';
 const APP_SHELL = [
   './',
   './index.html',
@@ -17,7 +17,15 @@ const APP_SHELL = [
   './icons/icon-192.png',
   './icons/icon-512.png',
   './icons/icon-maskable-512.png',
-  './icons/apple-touch-icon-180.png'
+  './icons/apple-touch-icon-180.png',
+  '../sounds/emergency-klaxon.mp3',
+  '../sounds/severe-weather.mp3',
+  '../sounds/fpcon-horn.mp3',
+  '../sounds/urgent-chime.mp3',
+  '../sounds/standard-notify.mp3',
+  '../sounds/all-clear.mp3',
+  '../sounds/exercise-drill.mp3',
+  '../sounds/severe-weather-eas-attention.mp3'
 ];
 
 self.addEventListener('install', event => {

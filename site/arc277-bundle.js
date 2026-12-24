@@ -2531,7 +2531,7 @@
     if (alertTitle) {
       alertTitle.textContent = (state.activeAlert && state.activeAlert.title) ? state.activeAlert.title : 'No active alert';
     }
-    const zName = (typeof gis !== 'undefined' && gis.zoneName) || ((document.getElementById('gis-zone-name') || {}).textContent || 'Building 420');
+    const zName = (typeof gis !== 'undefined' && gis.zoneName) || ((document.getElementById('gis-zone-name') || {}).textContent || 'Wing HQ (Bldg 400)');
     if (zoneTitle) zoneTitle.textContent = zName;
     if (clockEl) clockEl.textContent = zuluNow();
     if (hcEl && typeof gis !== 'undefined') {

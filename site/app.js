@@ -41,7 +41,7 @@ const ROLES = {
 
 /* AFMAN 10-207 Table 4.1 Complete Notification Scenarios (Initial 6: 4 P1 + 2 P2) */
 const SCENARIOS = [
-  { id: 'shooter', name: 'Active Shooter / Lockdown', priority: 'P1', scope: 'Building 420 Area (100-mi option)', targets: 2480, qrcId: '400-01', has100Mi: true, channels: ['Desktop Pop-Up', 'Mobile Push', 'Two-Way SMS', 'On-Base VoIP / Voice', 'External Email', 'Digital Signage', 'Giant / Small Voice'] },
+  { id: 'shooter', name: 'Active Shooter / Lockdown', priority: 'P1', scope: 'Wing HQ (Bldg 400) Area (100-mi option)', targets: 2480, qrcId: '400-01', has100Mi: true, channels: ['Desktop Pop-Up', 'Mobile Push', 'Two-Way SMS', 'On-Base VoIP / Voice', 'External Email', 'Digital Signage', 'Giant / Small Voice'] },
   { id: 'weather', name: 'Tornado / Severe Weather Warning', priority: 'P2', scope: 'Installation + 20-Mile Ring', targets: 5022, qrcId: '500-01', has100Mi: false, channels: ['Desktop Pop-Up', 'Mobile Push', 'Two-Way SMS', 'On-Base VoIP / Voice', 'External Email', 'Digital Signage', 'Giant / Small Voice'] },
   { id: 'cbrn', name: 'CBRN / Hazmat Release', priority: 'P1', scope: 'Downwind Shelter-in-Place Sector', targets: 2146, qrcId: '100-01', has100Mi: false, channels: ['Desktop Pop-Up', 'Mobile Push', 'Two-Way SMS', 'On-Base VoIP / Voice', 'External Email', 'Digital Signage', 'Giant / Small Voice'] },
   { id: 'recall', name: 'Recall / CAT / EOC Activation', priority: 'P1', scope: 'Crisis Action Team & EOC Roster', targets: 380, qrcId: '300-01', has100Mi: false, channels: ['Desktop Pop-Up', 'Mobile Push', 'Two-Way SMS', 'On-Base VoIP / Voice', 'External Email'] },
@@ -266,7 +266,7 @@ let drafts = [
 ];
 
 let templates = [
-  { id: 'TPL-1', name: 'Active Shooter / Lockdown', priority: 'Life Safety', langs: 'EN, DE, JA, KO', author: 'AFMAN 10-207', duty: 'For Sheppard AFB. Active shooter reported near Building Four Twenty. Lock and barricade doors, silence phones, and shelter in place until All Clear.', personal: 'For Sheppard AFB. Lockdown near Building Four Twenty. Stay clear and shelter in place.' },
+  { id: 'TPL-1', name: 'Active Shooter / Lockdown', priority: 'Life Safety', langs: 'EN, DE, JA, KO', author: 'AFMAN 10-207', duty: 'For Sheppard AFB. Active shooter reported near Wing HQ, Building Four Hundred. Lock and barricade doors, silence phones, and shelter in place until All Clear.', personal: 'For Sheppard AFB. Lockdown near Wing HQ, Building Four Hundred. Stay clear and shelter in place.' },
   { id: 'TPL-2', name: 'Tornado / Severe Weather Warning', priority: 'Urgent', langs: 'EN, ES', author: 'AFMAN 10-207', channels: ['Desktop Pop-Up', 'Giant / Small Voice', 'Mobile Push', 'Digital Signage', 'Two-Way SMS'], duty: 'For Sheppard AFB. Tornado Warning in effect for the installation. Move immediately to designated lowest interior storm shelters away from windows.', personal: 'For Sheppard AFB. Tornado Warning. Move immediately to interior storm shelter.' },
   { id: 'TPL-3', name: 'AFPAAS Verbatim Broadcast (Long + Condensed)', priority: 'Advisory', langs: 'EN, ES', author: 'DAFI 36-3802', duty: 'For Sheppard AFB. Air Force Personnel Accountability and Assessment System (AFPAAS) accounting has been initiated for the designated Geographical Area of Interest. All RegAF, Space Force, ANG, Reserve, DAF Civilian, NAF, DEERS family members, and overseas contractors must report duty and safety status via AFPAAS or through their unit COR within 48 hours.', personal: 'For Sheppard AFB. AFPAAS accounting active for GAOI. Report duty/family status in AFPAAS or to unit COR within 48 hours.' },
   { id: 'TPL-4', name: 'Base Closure / Delayed Reporting', priority: 'Advisory', langs: 'EN', author: 'AFMAN 10-207', duty: 'For Sheppard AFB. Installation operations are delayed by two hours due to severe winter weather. Follow supervisor reporting guidance.', personal: 'For Sheppard AFB. Two-hour delayed reporting in effect. Follow supervisor guidance.' }
@@ -347,7 +347,7 @@ const ROSTER = [
     name: 'TSgt M. Ramirez', cat: 'RegAF', unit: '82nd Communications Sq', cor: 'SMSgt J. Grant', resp: 'Unacknowledged', channel: 'Out of Area (Deployed)', escalated: false,
     deployed: true, outOfArea: true, localFamilyOnBase: true,
     dependents: [
-      { id: 'dep-ramirez-1', name: 'Camila Ramirez', rel: 'Spouse', location: 'On Base Housing (Bldg 1420)', resp: 'No Response', channel: 'Family SMS · Retry Queued', localOnBase: true },
+      { id: 'dep-ramirez-1', name: 'Camila Ramirez', rel: 'Spouse', location: 'On Base Housing', resp: 'No Response', channel: 'Family SMS · Retry Queued', localOnBase: true },
       { id: 'dep-ramirez-2', name: 'Mateo Ramirez', rel: 'Child (Dep.)', location: 'On Base CDC (Bldg 960)', resp: 'Safe On Base', channel: 'CDC Roster Check-In · 1924Z', localOnBase: true }
     ]
   },
@@ -1985,11 +1985,11 @@ const EXERCISE_PRESETS = ['Exercise Ready Eagle', 'Exercise Beverly Sentinel', '
 
 const SCENARIO_COMPOSER_PRESETS = {
   shooter: {
-    headline: 'Active Shooter / Lockdown — Building 420 Area',
+    headline: 'Active Shooter / Lockdown — Wing HQ (Bldg 400) Area',
     priority: 'Life Safety',
     groups: ['Wing-Wide'],
-    duty: 'For Sheppard AFB. Active shooter reported near Building Four Twenty. Lock and barricade doors, turn off lights, silence phones, and shelter in place until All Clear.',
-    personal: 'For Sheppard AFB. Lockdown near Building Four Twenty. Stay clear and shelter in place until All Clear.'
+    duty: 'For Sheppard AFB. Active shooter reported near Wing HQ, Building Four Hundred. Lock and barricade doors, turn off lights, silence phones, and shelter in place until All Clear.',
+    personal: 'For Sheppard AFB. Lockdown near Wing HQ, Building Four Hundred. Stay clear and shelter in place until All Clear.'
   },
   weather: {
     headline: 'Tornado / Severe Weather Warning — Take Shelter',
@@ -2770,7 +2770,7 @@ const LOG_TEMPLATES = [
     fields: [
       { name: 'team', label: 'Recalled Group / Team', type: 'text', required: true, placeholder: 'e.g., CAT / EOC / 82 CES' },
       { name: 'authorizedBy', label: 'Authorized By', type: 'text', required: true, defaultFn: () => 'Col R. Hayes (82 TRW/CC)' },
-      { name: 'reportLocation', label: 'Report Location', type: 'text', required: true, placeholder: 'e.g., Bldg 420 EOC Conference Room' },
+      { name: 'reportLocation', label: 'Report Location', type: 'text', required: true, placeholder: 'e.g., Wing HQ (Bldg 400) EOC Conference Room' },
       { name: 'reportTime', label: 'Report Date & Time (Sheppard Local)', type: 'datetime-local', required: true, defaultFn: () => localDateTimeNowInputValue() }
     ],
     format: v => `Recall ordered for ${v.team} — Authorized by: ${v.authorizedBy} — Report to ${v.reportLocation} NLT ${parseLocalDateTimeToFullZulu(v.reportTime)}.`
@@ -6383,7 +6383,7 @@ function renderGroups() {
   document.getElementById('dir-groups-tbody').innerHTML = groups.filter(g => !q || g.name.toLowerCase().includes(q)).map(g => `<tr><td><strong>${g.name}</strong></td><td><span class="pill ${g.type === 'Assigned' ? 'pill-blue' : 'pill-p3'}">${g.type}</span></td><td>${g.members.toLocaleString()}</td><td class="muted">${g.source}</td><td><button class="btn btn-sm" type="button" onclick="switchView('composer')">Alert Group</button></td></tr>`).join('');
   document.getElementById('dir-endpoints-tbody').innerHTML = `
     <tr><td><strong>WS-ATC-04 (Tower Cab)</strong></td><td class="muted">Bldg 430</td><td><span class="pill pill-p1">Mission-Critical</span></td><td class="muted">Non-blocking strip + visual strobe</td><td><span class="pill pill-p3">Online</span></td></tr>
-    <tr><td><strong>WS-CP-02 (Command Post)</strong></td><td class="muted">Bldg 420</td><td><span class="pill pill-blue">GFE Desktop</span></td><td class="muted">Priority console banner</td><td><span class="pill pill-p3">Online</span></td></tr>
+    <tr><td><strong>WS-CP-02 (Command Post)</strong></td><td class="muted">Wing HQ (Bldg 400)</td><td><span class="pill pill-blue">GFE Desktop</span></td><td class="muted">Priority console banner</td><td><span class="pill pill-p3">Online</span></td></tr>
     <tr><td><strong>Personal BYOD Pool (2,734)</strong></td><td class="muted">Off-Base / Mobile</td><td><span class="pill">Receive-Only</span></td><td class="muted">Location Off default</td><td><span class="pill pill-p3">91.8% Healthy</span></td></tr>
   `;
 }
@@ -7364,7 +7364,7 @@ const STRUCTURES = [
   },
   {
     id: 'bldg-420',
-    label: 'Bldg 420 · 82 TRW Command Post',
+    label: 'Wing HQ (Bldg 400) · 82 TRW Command Post',
     kind: 'bldg',
     llPts: [
       { lat: 33.9852, lng: -98.5076 },
@@ -7514,7 +7514,7 @@ const GV_TOWERS = [
 const SIGNAGE = [
   { id: 'North Gate', count: 8, lat: 33.9986, lng: -98.5090 },
   { id: 'West Gate', count: 6, lat: 33.9819, lng: -98.5184 },
-  { id: 'Bldg 420 / HQ', count: 10, lat: 33.9844, lng: -98.5048 },
+  { id: 'Wing HQ (Bldg 400)', count: 10, lat: 33.9744, lng: -98.5084 },
   { id: 'Dorms / Clinic', count: 12, lat: 33.9760, lng: -98.5095 },
   { id: 'Hangar Line', count: 10, lat: 33.9960, lng: -98.5046 }
 ].map(s => {
@@ -7522,9 +7522,9 @@ const SIGNAGE = [
   return { ...s, x: w.x, y: w.y };
 });
 
-const BLDG420_CENTER_W = latLngToWorld(33.9839, -98.5048);
+const BLDG420_CENTER_W = latLngToWorld(33.9744, -98.5084);
 const GIS_PRESETS = {
-  bldg420: { name: 'Building 420 — 500 m Cordon', prio: 'P1', type: 'radius', circle: { cx: BLDG420_CENTER_W.x, cy: BLDG420_CENTER_W.y, meters: 500 } },
+  bldg420: { name: 'Wing HQ (Bldg 400) — 500 m Cordon', prio: 'P1', type: 'radius', circle: { cx: BLDG420_CENTER_W.x, cy: BLDG420_CENTER_W.y, meters: 500 } },
   northgate: {
     name: 'North Gate Corridor', prio: 'P2', type: 'polygon',
     pts: [
@@ -7596,7 +7596,7 @@ const gis = {
   circle: null,
   panning: false, panMoved: false, panStart: null, panCam: null, panTarget: null,
   dragRad: false, radMoved: false, radStart: null, radStartScreen: null,
-  zoneName: 'Building 420 — 500 m Cordon', zonePrio: 'P1', zoneDesc: '500 m radius · 0.79 km²',
+  zoneName: 'Wing HQ (Bldg 400) — 500 m Cordon', zonePrio: 'P1', zoneDesc: '500 m radius · 0.79 km²',
   last: { duty: 0, byod: 0, tdy: 0, fam: 0, excluded: 0, total: 0, gv: [], sigCount: 0, matched: [] },
   lastEmbedSig: '',
   embedTimer: null,
@@ -7607,7 +7607,7 @@ const gis = {
   jsMap: null,
   earth3dEl: null,
   saved: [
-    { id: 'geo-1', name: 'Bldg 420 Lockdown (500 m)', prio: 'P1', type: 'radius', circle: { cx: BLDG420_CENTER_W.x, cy: BLDG420_CENTER_W.y, meters: 500 } },
+    { id: 'geo-1', name: 'Wing HQ (Bldg 400) Lockdown (500 m)', prio: 'P1', type: 'radius', circle: { cx: BLDG420_CENTER_W.x, cy: BLDG420_CENTER_W.y, meters: 500 } },
     { id: 'geo-2', name: '100-Mile Active Shooter Ring', prio: 'P1', type: 'radius', circle: { cx: 0, cy: 0, meters: 160934 } }
   ]
 };
@@ -9290,13 +9290,13 @@ function formatCountdownMMSS(sec) {
 
 function toVisualBuildingText(str) {
   return String(str || '')
-    .replace(/\bBuilding\s+Four\s+Twenty\b/gi, 'Bldg 420')
-    .replace(/\bBuilding\s+420\b/gi, 'Bldg 420');
+    .replace(/\bBuilding\s+Four\s+Twenty\b/gi, 'Wing HQ (Bldg 400)')
+    .replace(/\bBuilding\s+420\b/gi, 'Wing HQ (Bldg 400)');
 }
 
 function toSpokenBuildingText(str) {
   return String(str || '')
-    .replace(/\b(?:Bldg\.?|Building)\s+420\b/gi, 'Building Four Twenty');
+    .replace(/\b(?:Bldg\.?|Building)\s+(?:420|400)\b/gi, 'Wing HQ, Building Four Hundred');
 }
 
 function renderRecipientPreviewLanguage(langCode) {
@@ -9453,16 +9453,16 @@ function openRecipientPreview(source) {
     if (state.activeAlert) {
       const a = state.activeAlert;
       isEx = a.mode === 'EXERCISE';
-      rawTitle = stripExerciseWrappers(a.title || 'Active Shooter / Lockdown — Bldg 420 Area');
-      rawDuty = stripExerciseWrappers(a.bodyDuty || 'For Sheppard AFB. Active shooter reported near Bldg 420. Lock and barricade doors, silence phones, and shelter in place until All Clear.');
+      rawTitle = stripExerciseWrappers(a.title || 'Active Shooter / Lockdown — Wing HQ (Bldg 400) Area');
+      rawDuty = stripExerciseWrappers(a.bodyDuty || 'For Sheppard AFB. Active shooter reported near Wing HQ (Bldg 400). Lock and barricade doors, silence phones, and shelter in place until All Clear.');
       rawPers = stripExerciseWrappers(a.bodyPersonal || rawDuty);
       prio = a.category === 'P1' || a.category === 'Life Safety' ? 'Life Safety' : (a.category === 'P2' || a.category === 'Urgent' ? 'Urgent' : 'Advisory');
       languages = getAlertLanguages(a);
       prebuiltBundle = hydrateAlertTranslations(a, languages);
     } else {
-      rawTitle = 'Active Shooter / Lockdown — Bldg 420 Area';
-      rawDuty = 'For Sheppard AFB. Active shooter reported near Bldg 420. Lock and barricade doors, silence phones, and shelter in place until All Clear.';
-      rawPers = 'For Sheppard AFB. Lockdown near Bldg 420. Stay clear and shelter in place until All Clear.';
+      rawTitle = 'Active Shooter / Lockdown — Wing HQ (Bldg 400) Area';
+      rawDuty = 'For Sheppard AFB. Active shooter reported near Wing HQ (Bldg 400). Lock and barricade doors, silence phones, and shelter in place until All Clear.';
+      rawPers = 'For Sheppard AFB. Lockdown near Wing HQ (Bldg 400). Stay clear and shelter in place until All Clear.';
       prio = 'Life Safety';
       languages = getAllOfferedLangCodes();
       prebuiltBundle = null;
@@ -9795,7 +9795,7 @@ function tickLiveDemo() {
     liveDemo.milestones.add('assist');
     const card = document.getElementById('demo-needs-assist-card');
     if (card) card.classList.remove('hidden');
-    appendEventsLog('EXERCISE', 'Exercise Incident Demo: Simulated Needs Assistance response from SrA J. Carter (Bldg 420 East Wing · Reply 3).', 'EXERCISE');
+    appendEventsLog('EXERCISE', 'Exercise Incident Demo: Simulated Needs Assistance response from SrA J. Carter (Wing HQ (Bldg 400) East Wing · Reply 3).', 'EXERCISE');
   }
 
   /* Milestone 4 (~9.5s): Wave 2 -> 93.8% */

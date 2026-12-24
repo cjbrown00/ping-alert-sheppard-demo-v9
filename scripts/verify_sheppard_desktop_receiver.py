@@ -316,7 +316,7 @@ def run_desktop_receiver_checks(browser, base_url: str):
             for tone_val in ["p1-klaxon", "tornado-siren", "urgent-tone", "chime"]:
                 page.select_option("#sel-sound-tone", tone_val)
                 page.click("#btn-test-sound")
-                record("Playing synthesized tone" in page.locator("#audio-status").inner_text(), f"Test Sound plays {tone_val}")
+                record("Playing alert tone" in page.locator("#audio-status").inner_text(), f"Test Sound plays {tone_val}")
             page.click("#btn-stop-sound")
             record("stopped" in page.locator("#audio-status").inner_text().lower(), "Stop Sound stops playback")
 

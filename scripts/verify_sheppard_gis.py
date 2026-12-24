@@ -451,7 +451,7 @@ def dispatch_test(page):
     page.locator("[data-comp-ch]").first.evaluate("e => e.click()"); page.wait_for_timeout(400)
     page.eval_on_selector("#comp-stage-launch", "e => e.click()"); page.wait_for_timeout(900)
     sheet = page.locator("#btn-p2-transmit").locator("xpath=ancestor::*[contains(concat(' ',@class,' '),' modal-sheet ')][1]").inner_text()
-    record("Building 420 Cordon" in sheet and "North Gate" in sheet and "33.9824" in sheet, "Final review lists every zone with coordinates")
+    record("Wing HQ (Bldg 400) Cordon" in sheet and "North Gate" in sheet and "33.9824" in sheet, "Final review lists every zone with coordinates")
     page.locator("label:visible", has_text="I verified the target audience").locator("input").check()
     page.click("#btn-p2-transmit"); page.wait_for_timeout(8000)
     if page.locator("#drawer-qrc.open").count():

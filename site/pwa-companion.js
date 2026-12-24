@@ -763,11 +763,11 @@
       : 'Confirm gate posture before traveling to Sheppard AFB.';
 
     if (lowTitle.indexOf('shooter') >= 0 || lowTitle.indexOf('lockdown') >= 0) {
-      zone = 'Building 420 Area — Lockdown Sector';
+      zone = 'Wing HQ (Bldg 400) Area — Lockdown Sector';
       instructions = 'Lock and barricade doors, silence devices, move out of sight, and shelter in place until All Clear.';
       familyText = mode === 'EXERCISE'
         ? 'EXERCISE: Simulated lockdown drill at Sheppard AFB. No real-world emergency.'
-        : 'Base lockdown in progress near Building 420. Do not approach the installation until All Clear.';
+        : 'Base lockdown in progress near Wing HQ (Bldg 400). Do not approach the installation until All Clear.';
       gateStatus = mode === 'EXERCISE'
         ? 'Exercise mode — physical gates unaffected.'
         : 'All installation gates restricted to emergency responders.';

@@ -64,10 +64,10 @@
         {
           type: 'Feature',
           id: 'SAF-FAC-420',
-          geometry: { type: 'Point', coordinates: [-98.509048, 33.971411] },
+          geometry: { type: 'Point', coordinates: [-98.5084, 33.9744] },
           properties: {
-            Facility_Name: 'Building 420 — 82 TRW Command Post & Wing Ops',
-            Building: 'Bldg 420',
+            Facility_Name: 'Wing HQ (Bldg 400) — 82 TRW Command Post & Wing Ops',
+            Building: 'Wing HQ (Bldg 400)',
             Type: 'Command & Control / Hardened EOC',
             Capacity: '185 personnel',
             Status: 'Operational — 24/7 Watch',
@@ -631,7 +631,7 @@
         id: 'feed-nws-alerts',
         name: 'NWS Weather Alerts (Live CAP/GeoJSON)',
         type: 'webeoc',
-        url: 'https://api.weather.gov/alerts/active?point=33.9714,-98.5090',
+        url: 'https://api.weather.gov/alerts/active?point=33.9744,-98.5084',
         wmsLayers: '',
         color: '#D97706',
         builtIn: true,
@@ -1976,7 +1976,7 @@
         urlInp.placeholder = 'https://host/arcgis/rest/services/.../FeatureServer/0';
         urlHint.innerHTML = 'FeatureServer / MapServer URLs automatically query GeoJSON (<code>/query?where=1%3D1&amp;outFields=*&amp;f=geojson</code>) unless Tile Overlay is selected.';
       } else if (t === 'webeoc') {
-        urlInp.placeholder = 'https://api.weather.gov/alerts/active?point=33.9714,-98.5090 or /sample-incidents.json';
+        urlInp.placeholder = 'https://api.weather.gov/alerts/active?point=33.9744,-98.5084 or /sample-incidents.json';
         urlHint.textContent = 'Accepts GeoJSON FeatureCollections (including NWS CAP) or WebEOC incident JSON arrays with lat/lng coordinates.';
       } else if (t === 'wms') {
         urlInp.placeholder = 'https://mesonet.agron.iastate.edu/cgi-bin/wms/nexrad/n0r.cgi';
@@ -2181,4 +2181,11 @@
   };
 
   global.__getGisFeedState = getDebugState;
+
+  global.PA_TOUR_GIS_FEEDS_STEP = {
+    short: 'Base GIS Layers & Feeds',
+    title: 'Live ArcGIS, WebEOC & CAP Layer Ingestion',
+    vs: 'vs. Legacy: siloed maps disconnected from base GIS',
+    body: 'Pull live ArcGIS REST services, WebEOC and CAP GeoJSON feeds, OGC WMS layers, and KML uploads directly onto the command map with auto-refresh polling, opacity sliders, and feature popups. Watch officers see current base infrastructure, hazards, and responder boundaries in one operational picture instead of flipping between tools.'
+  };
 })(window);

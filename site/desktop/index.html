@@ -152,12 +152,12 @@
           <div class="wkstn-bldg-block">
             <label for="sel-wkstn-building" class="wkstn-label">Building:</label>
             <select id="sel-wkstn-building" class="select-input input-compact" aria-label="Workstation building location">
-              <option value="b420">Bldg 420 — 82 TRW Wing HQ</option>
+              <option value="b420">Wing HQ (Bldg 400)</option>
               <option value="b920">Bldg 920 — Command Post</option>
               <option value="b1900">Bldg 1900 — 362 TRS</option>
               <option value="b2100">Bldg 2100 — 80 FTW Flightline</option>
             </select>
-            <span id="wkstn-bldg-coords" class="wkstn-coords tabular" title="Surveyed Sheppard AFB building coordinates">33.9714° N, 98.5090° W</span>
+            <span id="wkstn-bldg-coords" class="wkstn-coords tabular" title="Surveyed Sheppard AFB building coordinates">33.9744° N, 98.5084° W</span>
           </div>
           <div id="wkstn-id-feedback" class="inline-note" role="status" aria-live="polite"></div>
         </div>
@@ -188,7 +188,7 @@
         <!-- Audio Alerts -->
         <div class="card control-card">
           <div class="card-head">
-            <h2 class="card-title">Audio Alerts (Web Audio Synthesizer)</h2>
+            <h2 class="card-title">Audio Alerts (DoD / USAF Alert Tones)</h2>
             <span id="audio-state-badge" class="pill pill-ok">Enabled</span>
           </div>
           <div class="audio-controls-row">
@@ -198,15 +198,19 @@
             </label>
             <label for="sel-sound-tone" class="sr-only">Alert Tone</label>
             <select id="sel-sound-tone" class="select-input">
-              <option value="p1-klaxon">P1 Klaxon</option>
-              <option value="tornado-siren">Tornado Siren</option>
-              <option value="urgent-tone">Urgent Tone</option>
-              <option value="chime">Chime</option>
+              <option value="p1-klaxon">Active Threat / Lockdown Klaxon (UFC 4-021-01 · 4.0s)</option>
+              <option value="tornado-siren">Tornado / Severe Weather Siren (UFC 4-021-01 · 4.9s)</option>
+              <option value="eas-attention">EAS 853+960 Hz Attention Signal (47 CFR § 11.31 · 3.5s)</option>
+              <option value="fpcon-horn">FPCON / Security Posture Horn (MIL-STD-1472 · 3.0s)</option>
+              <option value="urgent-tone">Urgent Operational Tone (MIL-STD-1472 · 2.7s)</option>
+              <option value="chime">Standard Advisory Chime (MIL-STD-1472 · 2.2s)</option>
+              <option value="exercise-drill">Exercise / Drill Cadence (MIL-STD-1472 · 3.2s)</option>
+              <option value="all-clear">All Clear / Stand Down (UFC 4-021-01 · 2.1s)</option>
             </select>
             <button type="button" id="btn-test-sound" class="btn-secondary btn-compact">Test Sound</button>
             <button type="button" id="btn-stop-sound" class="btn-ghost btn-compact">Stop</button>
           </div>
-          <div id="audio-status" class="inline-note" role="status" aria-live="polite">Synthesizes tones locally with zero external audio files.</div>
+          <div id="audio-status" class="inline-note" role="status" aria-live="polite">Plays locally cached DoD / USAF MP3 alert tones with automatic Web Audio fallback.</div>
         </div>
 
         <!-- Local Display Mode Tests & Clear -->

@@ -745,6 +745,61 @@
     el.pairErr.classList.remove('hidden');
   }
 
+  var MOBILE_TONE_FILES = {
+    'tornado-siren':        '../sounds/severe-weather.mp3',
+    'active-threat-klaxon': '../sounds/emergency-klaxon.mp3',
+    'p1-klaxon':            '../sounds/emergency-klaxon.mp3',
+    'eas-attention':        '../sounds/severe-weather-eas-attention.mp3',
+    'fpcon-horn':           '../sounds/fpcon-horn.mp3',
+    'urgent-tone':          '../sounds/urgent-chime.mp3',
+    'standard-chime':       '../sounds/standard-notify.mp3',
+    'chime':                '../sounds/standard-notify.mp3',
+    'exercise-drill':       '../sounds/exercise-drill.mp3',
+    'all-clear':            '../sounds/all-clear.mp3'
+  };
+  var activeMobileAudio = null;
+
+  function resolveMobileToneFile(payload, isExercise) {
+    if (isExercise) return MOBILE_TONE_FILES['exercise-drill'];
+    var raw = String((payload && (payload.soundTone || payload.alertSound)) || '').trim().toLowerCase();
+    if (raw && MOBILE_TONE_FILES[raw]) return MOBILE_TONE_FILES[raw];
+    if (raw) {
+      if (raw.indexOf('eas') >= 0 || raw.indexOf('853') >= 0) return MOBILE_TONE_FILES['eas-attention'];
+      if (raw.indexOf('all-clear') >= 0 || raw.indexOf('all clear') >= 0) return MOBILE_TONE_FILES['all-clear'];
+      if (raw.indexOf('exercise') >= 0 || raw.indexOf('drill') >= 0) return MOBILE_TONE_FILES['exercise-drill'];
+      if (raw.indexOf('fpcon') >= 0 || raw.indexOf('horn') >= 0) return MOBILE_TONE_FILES['fpcon-horn'];
+      if (raw.indexOf('tornado') >= 0 || raw.indexOf('siren') >= 0 || raw.indexOf('weather') >= 0) return MOBILE_TONE_FILES['tornado-siren'];
+      if (raw.indexOf('klaxon') >= 0 || raw.indexOf('threat') >= 0 || raw.indexOf('lockdown') >= 0) return MOBILE_TONE_FILES['active-threat-klaxon'];
+      if (raw.indexOf('urgent') >= 0) return MOBILE_TONE_FILES['urgent-tone'];
+      if (raw.indexOf('chime') >= 0 || raw.indexOf('standard') >= 0 || raw.indexOf('notify') >= 0) return MOBILE_TONE_FILES['standard-chime'];
+    }
+    var prio = String((payload && payload.priority) || '').toUpperCase();
+    if (prio === 'P1' || prio.indexOf('LIFE') >= 0 || prio.indexOf('CRIT') >= 0) return MOBILE_TONE_FILES['active-threat-klaxon'];
+    if (prio === 'P2' || prio.indexOf('URGENT') >= 0 || prio.indexOf('HIGH') >= 0) return MOBILE_TONE_FILES['urgent-tone'];
+    return MOBILE_TONE_FILES['standard-chime'];
+  }
+
+  function playAlertAudio(payload, isExercise) {
+    try {
+      if (activeMobileAudio) {
+        try { activeMobileAudio.pause(); activeMobileAudio.currentTime = 0; } catch (_) {}
+        activeMobileAudio = null;
+      }
+      var src = resolveMobileToneFile(payload, isExercise);
+      var audio = new Audio(src);
+      audio.preload = 'auto';
+      audio.volume = 1.0;
+      activeMobileAudio = audio;
+      audio.onerror = function () { playChime(isExercise); };
+      var p = audio.play();
+      if (p && typeof p.catch === 'function') {
+        p.catch(function () { playChime(isExercise); });
+      }
+    } catch (_) {
+      playChime(isExercise);
+    }
+  }
+
   function playChime(isExercise) {
     try {
       var AudioCtx = window.AudioContext || window.webkitAudioContext;
@@ -1276,7 +1331,7 @@
 
     resetAckButtons();
     renderRoleUI();
-    playChime(isEx);
+    playAlertAudio(payload, isEx);
     vibrateAlert();
 
     if (payload.liveSse && !DEMO_ALERT && !IS_SIM && 'Notification' in window && Notification.permission === 'granted') {
@@ -1311,6 +1366,7 @@
     el.allclearBanner.textContent = isEx ? 'EXERCISE ALL CLEAR — STAND DOWN' : 'ALL CLEAR — STAND DOWN';
     el.allclearTitle.textContent = payload.title ? formatAlertTitle(payload.title, isEx) : 'Stand-Down Issued';
     el.allclearMeta.textContent = (isEx ? 'EXERCISE' : 'LIVE OPS') + ' · ID ' + (payload.id || '--') + ' · ' + zuluStamp(payload.sentAt);
+    playAlertAudio({ soundTone: 'all-clear', priority: 'P3' }, false);
   }
 
   function deliverRoomActiveAlerts(room) {
@@ -1453,7 +1509,8 @@
       body: bodyText,
       priority: raw.priority || (isEx ? 'Exercise' : 'P1'),
       displayMode: raw.displayMode || '',
-      soundTone: raw.soundTone || '',
+      soundTone: raw.soundTone || raw.alertSound || '',
+      alertSound: raw.alertSound || raw.soundTone || '',
       responses: responses,
       zuluTime: raw.zuluTime || '',
       sentAt: sentAt,

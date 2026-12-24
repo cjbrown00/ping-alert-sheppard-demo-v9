@@ -6,7 +6,7 @@
  */
 
 /* Ping Alert Workstation Receiver Service Worker */
-const CACHE_NAME = 'ping-alert-desktop-v3';
+const CACHE_NAME = 'ping-alert-desktop-v4';
 const APP_SHELL = [
   './',
   './index.html',
@@ -16,7 +16,15 @@ const APP_SHELL = [
   '../mobile/icons/icon-192.png',
   '../mobile/icons/icon-512.png',
   '../mobile/icons/icon-maskable-512.png',
-  '../mobile/icons/apple-touch-icon-180.png'
+  '../mobile/icons/apple-touch-icon-180.png',
+  '../sounds/emergency-klaxon.mp3',
+  '../sounds/severe-weather.mp3',
+  '../sounds/fpcon-horn.mp3',
+  '../sounds/urgent-chime.mp3',
+  '../sounds/standard-notify.mp3',
+  '../sounds/all-clear.mp3',
+  '../sounds/exercise-drill.mp3',
+  '../sounds/severe-weather-eas-attention.mp3'
 ];
 
 self.addEventListener('install', event => {
@@ -42,6 +50,7 @@ self.addEventListener('activate', event => {
 function isAllowedAssetPath(pathname, scopePath) {
   if (pathname.startsWith(scopePath)) return true;
   if (pathname.includes('/mobile/icons/')) return true;
+  if (pathname.includes('/sounds/')) return true;
   return false;
 }
 

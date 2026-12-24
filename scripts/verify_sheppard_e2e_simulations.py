@@ -48,8 +48,8 @@ SITE_DIR = REPO_ROOT / "site"
 DEFAULT_BASE_URL = "https://100.28.181.231.sslip.io"
 DEFAULT_SHOTS_DIR = Path("/workspace/arc313-e2e/shots")
 DEMO_CODE = "LeMay"
-BLDG420_LAT = 33.971411
-BLDG420_LNG = -98.509048
+BLDG420_LAT = 33.9744
+BLDG420_LNG = -98.5084
 OLD_RUNWAY_LAT = 33.9888
 OLD_RUNWAY_LNG = -98.4919
 FORBIDDEN_BRAND_RE = re.compile(r"desktop\s+alert", re.IGNORECASE)
@@ -497,7 +497,7 @@ def run_suite_a_static():
 
     d_js = (SITE_DIR / "desktop" / "desktop.js").read_text(encoding="utf-8")
     c_html = (SITE_DIR / "console.html").read_text(encoding="utf-8")
-    record("33.971411" in d_js and "-98.509048" in d_js and "33.9888" not in d_js, "A5: desktop.js uses surveyed Bldg 420 coordinates (33.971411, -98.509048)")
+    record("33.9744" in d_js and "-98.5084" in d_js and "33.9888" not in d_js, "A5: desktop.js uses surveyed Wing HQ (Bldg 400) coordinates (33.9744, -98.5084)")
     record("Street (OpenStreetMap)" in c_html and "https://tile.openstreetmap.org/{z}/{x}/{y}.png" in c_html, "A6: console.html Response Report uses OSM street tiles and neutral label")
 
 
@@ -799,7 +799,7 @@ def run_sim1_live_p1_lifecycle(browser, base_url, shots_dir: Path, is_local: boo
         roster_txt = p_con.locator("#view-accountability").inner_text()
         p_con.screenshot(path=str(shots_dir / "sim1_multi_device_roster.png"))
 
-        has_desktop_ack = "NIPR-WKSTN" in roster_txt or "Workstation" in roster_txt or "Bldg 420" in roster_txt
+        has_desktop_ack = "NIPR-WKSTN" in roster_txt or "Workstation" in roster_txt or "Wing HQ (Bldg 400)" in roster_txt
         has_mobile_ack = "Mobile" in roster_txt
         has_needs_assist = "Needs Assistance" in acct_txt or "Needs Assistance" in roster_txt
         record(
@@ -824,7 +824,7 @@ def run_sim1_live_p1_lifecycle(browser, base_url, shots_dir: Path, is_local: boo
         p_con.locator(f'[data-alert-report="{alert_id}"]').first.click()
         p_con.wait_for_selector("#resp-report-table", timeout=8000)
         table_txt = p_con.locator("#resp-report-table").inner_text()
-        tbl_has_dsk = "Bldg 420" in table_txt and ("NIPR" in table_txt or "Desktop" in table_txt)
+        tbl_has_dsk = "Wing HQ (Bldg 400)" in table_txt and ("NIPR" in table_txt or "Desktop" in table_txt)
         tbl_has_gfe = "Mobile App (GFE)" in table_txt
         tbl_has_byod_off = ("Mobile App (BYOD)" in table_txt) and ("Location Disabled" in table_txt or "Location Off" in table_txt)
         tbl_has_assist = "Needs Assistance" in table_txt
@@ -867,7 +867,7 @@ def run_sim1_live_p1_lifecycle(browser, base_url, shots_dir: Path, is_local: boo
             const all = [].concat(st.activeIncidentsLive || [], st.historyAlerts || []);
             const al = all.find(x => x.id === aid);
             if (!al || !Array.isArray(al.responses)) return null;
-            const dsk = al.responses.find(r => /desktop|workstation|nipr/i.test(r.deviceType || '') || /420/.test(r.building || ''));
+            const dsk = al.responses.find(r => /desktop|workstation|nipr/i.test(r.deviceType || '') || /420|400|wing hq/i.test(r.building || ''));
             return dsk ? { lat: dsk.lat, lng: dsk.lng, building: dsk.building } : null;
           } catch (e) { return null; }
         }""", alert_id)
@@ -917,7 +917,7 @@ def run_sim1_live_p1_lifecycle(browser, base_url, shots_dir: Path, is_local: boo
             rep_hist_btn.first.click()
             p_con.wait_for_selector("#resp-report-table", timeout=8000)
             persisted_txt = p_con.locator("#resp-report-table").inner_text()
-            resp_persisted = ("Bldg 420" in persisted_txt) and ("Mobile" in persisted_txt)
+            resp_persisted = ("Wing HQ (Bldg 400)" in persisted_txt) and ("Mobile" in persisted_txt)
             p_con.locator("#modal-generic [data-close-modal='modal-generic']").first.click()
         record(
             has_closed_hist and resp_persisted,
@@ -1049,7 +1049,7 @@ def run_sim2_gis_geofencing(browser, base_url, shots_dir: Path):
         p.wait_for_selector("#view-composer.active", timeout=8000)
         p.wait_for_timeout(300)
         comp_txt = p.locator("#view-composer").inner_text()
-        handoff_ok = ("Building 420 Cordon" in comp_txt) and ("North Gate" in comp_txt)
+        handoff_ok = ("Wing HQ (Bldg 400) Cordon" in comp_txt) and ("North Gate" in comp_txt)
         p.screenshot(path=str(shots_dir / "sim2_gis_geofence_handoff.png"))
         record(handoff_ok, "Sim2-5: 'Send Alert to Geofence' hands off selected zones into New Alert Composer")
 

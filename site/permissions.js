@@ -412,7 +412,7 @@
         online: 'Online',
         role: 'Emergency Actions Controller',
         unit: '82nd Training Wing Command Post',
-        dutyLocation: 'Sheppard AFB · Bldg 420, 82 TRW Command Post',
+        dutyLocation: 'Sheppard AFB · Wing HQ (Bldg 400), 82 TRW Command Post',
         mobilePhone: '(940) 555-0142',
         email: 'alex.morgan@us.af.mil',
         homeAddress: { street: '412 Falcon Crest Dr', city: 'Wichita Falls', state: 'TX', zip: '76311' },
@@ -446,7 +446,7 @@
         role: 'Super User',
         isCommandPostChief: true,
         unit: '82nd Training Wing Command Post',
-        dutyLocation: 'Sheppard AFB · Bldg 420, CP Superintendent',
+        dutyLocation: 'Sheppard AFB · Wing HQ (Bldg 400), CP Superintendent',
         mobilePhone: '(940) 555-0101',
         email: 'ricardo.alvarez@us.af.mil',
         homeAddress: { street: '118 Wing Commander Way', city: 'Wichita Falls', state: 'TX', zip: '76311' },
@@ -506,7 +506,7 @@
         online: 'Online',
         role: 'Command Post Chief',
         unit: '82nd Training Wing Command Post',
-        dutyLocation: 'Sheppard AFB · Bldg 420, Operations NCOIC',
+        dutyLocation: 'Sheppard AFB · Wing HQ (Bldg 400), Operations NCOIC',
         mobilePhone: '(940) 555-0164',
         email: 'julian.grant@us.af.mil',
         homeAddress: { street: '715 Burkburnett Rd', city: 'Wichita Falls', state: 'TX', zip: '76306' },
@@ -2394,7 +2394,7 @@
     if (epBody) {
       epBody.innerHTML =
         '<tr><td><strong>WS-ATC-04 (Tower Cab)</strong></td><td class="muted">Bldg 430</td><td><span class="pill pill-p1">Mission-Critical</span></td><td class="muted">Non-blocking strip + visual strobe</td><td><span class="pill pill-p3">Online</span></td></tr>' +
-        '<tr><td><strong>WS-CP-02 (Command Post)</strong></td><td class="muted">Bldg 420</td><td><span class="device-badge-gfe">GFE · MDM Verified</span></td><td class="muted">Priority console banner</td><td><span class="pill pill-p3">Online</span></td></tr>' +
+        '<tr><td><strong>WS-CP-02 (Command Post)</strong></td><td class="muted">Wing HQ (Bldg 400)</td><td><span class="device-badge-gfe">GFE · MDM Verified</span></td><td class="muted">Priority console banner</td><td><span class="pill pill-p3">Online</span></td></tr>' +
         '<tr><td><strong>Personal BYOD Pool (2,734)</strong></td><td class="muted">Off-Base / Mobile</td><td><span class="device-badge-byod">BYOD</span></td><td class="muted">User-controlled location toggle</td><td><span class="pill pill-p3">91.8% Healthy</span></td></tr>';
     }
   }
