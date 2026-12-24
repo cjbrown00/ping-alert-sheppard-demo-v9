@@ -1730,20 +1730,20 @@
     }
     .desktop-popup-overlay.open { display: flex; }
 
-    /* Tactical GIS Map Container */
+    /* Tactical SVG GIS Map Container */
     .gis-canvas-wrap {
       background: #0B1020;
-      border: none;
-      border-radius: 0;
+      border: 1px solid var(--border-strong);
+      border-radius: 8px;
       position: relative;
       overflow: hidden;
-      min-height: 0;
+      min-height: 420px;
       display: flex;
       flex-direction: column;
     }
     .gis-canvas-wrap.style-roadmap { background: #EBF0F5; }
     .gis-canvas-wrap.style-satellite { background: #14221C; }
-    .gis-svg { width: 100%; height: 100%; display: block; user-select: none; }
+    .gis-svg { width: 100%; height: 420px; display: block; }
 
     /* Embedded Mobile PWA Phone Simulator */
     .phone-frame {
@@ -2247,32 +2247,33 @@
     .health-status-txt.ex { color: var(--ex-ink); }
 
     /* =========================================================================
-       GIS & Geofences Workstation (Command-Center Layout, Map Hero, Live Tools)
+       C3: GIS & Geofences Layout (Upper-Right Map, Left Rail, Bottom Dock, Projection)
        ========================================================================= */
-    #view-gis { --gis-rail-w: 300px; font-size: 12px; }
+    #view-gis { --gis-rail-w: 296px; --gis-dock-h: 58px; }
     #view-gis.active { flex: 1 1 0; min-height: 0; overflow: hidden; }
     #view-gis .gis-workspace {
       display: grid;
       grid-template-columns: var(--gis-rail-w) minmax(0, 1fr);
-      gap: 8px;
+      grid-template-rows: minmax(0, 1fr) var(--gis-dock-h);
+      grid-template-areas:
+        "rail map"
+        "dock dock";
+      gap: 6px 10px;
       flex: 1 1 0;
       min-height: 0;
       height: 100%;
-      overflow: hidden;
     }
-    /* Left Panel (Inspector, Presets, Radius, Collapsible Layers & Saved Sets) */
     .gis-rail-left {
+      grid-area: rail;
       overflow-y: auto;
-      overflow-x: hidden;
       overscroll-behavior: contain;
       display: flex;
       flex-direction: column;
       gap: 6px;
       padding-right: 2px;
       min-height: 0;
-      min-width: 0;
     }
-    .gis-rail-card {
+    .gis-rail-group {
       background: var(--bg-card);
       border: 1px solid var(--border);
       border-radius: var(--radius-md);
@@ -2282,298 +2283,42 @@
       gap: 6px;
       flex-shrink: 0;
     }
-    .gis-rail-head {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 6px;
-      font-size: 12px;
-      font-weight: 700;
-      color: var(--ink-primary);
-      margin: 0;
-      min-height: 24px;
-    }
-    .gis-rail-collapse-btn {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 6px;
-      width: 100%;
-      min-height: 28px;
-      padding: 2px 2px;
-      background: transparent;
-      border: none;
-      color: var(--ink-primary);
-      font-size: 12px;
-      font-weight: 700;
-      cursor: pointer;
-      text-align: left;
-    }
-    .gis-rail-collapse-btn:hover { color: var(--cobalt-ink); }
-    .gis-rail-collapse-btn:focus-visible { outline: 2px solid var(--cobalt-focus); outline-offset: 2px; border-radius: 4px; }
-    .gis-collapse-chevron { transition: transform 150ms ease; flex-shrink: 0; color: var(--ink-muted); }
-    .gis-rail-collapse-btn[aria-expanded="true"] .gis-collapse-chevron { transform: rotate(180deg); }
-
-    /* Inspector */
-    .gis-insp-title-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 6px;
-      min-width: 0;
-    }
-    .gis-insp-name {
-      font-size: 13px;
-      font-weight: 700;
-      color: var(--ink-primary);
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      min-width: 0;
-      flex: 1;
-    }
-    .gis-insp-meta {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 6px;
-      font-size: 12px;
-      color: var(--ink-secondary);
-      flex-wrap: wrap;
-    }
-    .gis-rad-controls {
-      display: flex;
-      flex-direction: column;
-      gap: 5px;
-      padding: 6px 7px;
-      border-radius: 6px;
-      background: var(--bg-subtle);
-      border: 1px solid var(--border);
-    }
-    .gis-rad-input-row {
-      display: flex;
-      align-items: center;
-      gap: 5px;
-    }
-    .gis-rad-slider {
-      width: 100%;
-      height: 24px;
-      margin: 0;
-      accent-color: var(--cobalt);
-      cursor: pointer;
-    }
-    #gis-rad-val {
-      width: 82px;
-      height: 28px;
-      padding: 0 7px;
-      font-size: 12px;
-    }
-    #gis-rad-unit {
-      width: 62px;
-      height: 28px;
-      padding: 0 6px;
-      font-size: 12px;
-    }
-    .gis-est-box {
-      background: var(--bg-subtle);
-      border: 1px solid var(--border);
-      border-radius: 6px;
-      padding: 6px 8px;
-      display: flex;
-      flex-direction: column;
-      gap: 3px;
-    }
-    .gis-est-head {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 6px;
-      padding-bottom: 3px;
-      border-bottom: 1px solid var(--border);
-    }
-    .gis-est-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 6px;
-      font-size: 12px;
-      color: var(--ink-secondary);
-      line-height: 1.3;
-    }
-    .gis-est-row strong { color: var(--ink-primary); font-weight: 700; }
-
-    /* Base Presets Grouped */
-    .gis-preset-groups {
-      display: flex;
-      flex-direction: column;
-      gap: 5px;
-    }
-    .gis-preset-grp-lbl {
-      font-size: 12px;
-      font-weight: 600;
-      color: var(--ink-muted);
-      margin-bottom: 2px;
-    }
-    .gis-preset-row {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 4px;
-    }
-    .gis-preset-btn {
-      min-height: 28px;
-      padding: 2px 8px;
-      border-radius: 5px;
-      border: 1px solid var(--border);
-      background: var(--bg-subtle);
-      color: var(--ink-primary);
-      font-size: 12px;
-      font-weight: 600;
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      gap: 4px;
-      line-height: 1.2;
-      transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease;
-    }
-    .gis-preset-btn:hover { border-color: var(--cobalt); background: var(--cobalt-soft); }
-    .gis-preset-btn[aria-pressed="true"] {
-      background: var(--cobalt);
-      border-color: var(--cobalt);
-      color: #FFFFFF;
-    }
-    html[data-mode="exercise"] .gis-preset-btn[aria-pressed="true"] {
-      background: var(--ex-strong);
-      border-color: var(--ex-strong);
-      color: #FFFFFF;
-    }
-    .gis-preset-btn:focus-visible { outline: 2px solid var(--cobalt-focus); outline-offset: 1px; }
-
-    /* Radius Presets */
-    .gis-radius-row {
-      display: grid;
-      grid-template-columns: repeat(5, minmax(0, 1fr));
-      gap: 4px;
-    }
-    .gis-radius-btn {
-      min-height: 28px;
-      padding: 2px 3px;
-      border-radius: 5px;
-      border: 1px solid var(--border);
-      background: var(--bg-subtle);
-      color: var(--ink-primary);
-      font-size: 12px;
-      font-weight: 600;
-      cursor: pointer;
-      text-align: center;
-      white-space: nowrap;
-    }
-    .gis-radius-btn:hover { border-color: var(--cobalt); background: var(--cobalt-soft); }
-    .gis-radius-btn.active { background: var(--cobalt); border-color: var(--cobalt); color: #FFFFFF; }
-    .gis-radius-btn:focus-visible { outline: 2px solid var(--cobalt-focus); outline-offset: 1px; }
-
-    /* Layers & Legend */
-    .gis-layer-list {
-      display: flex;
-      flex-direction: column;
-      gap: 3px;
-    }
+    .gis-rail-group.sticky-top { position: sticky; top: 0; z-index: 4; box-shadow: 0 2px 6px rgba(11, 31, 63, 0.08); }
+    .gis-rail-heading { font-size: 12px; font-weight: 700; color: var(--ink-primary); margin: 0; display: flex; align-items: center; justify-content: space-between; }
     .gis-layer-row {
       display: flex;
       align-items: center;
       gap: 7px;
-      min-height: 28px;
+      min-height: 32px;
       padding: 2px 6px;
       border-radius: 5px;
       border: 1px solid var(--border);
       background: var(--bg-subtle);
       font-size: 12px;
-      color: var(--ink-primary);
       cursor: pointer;
     }
     .gis-layer-row:hover { border-color: var(--cobalt); }
-    .gis-layer-row input[type="checkbox"] { width: 15px; height: 15px; margin: 0; accent-color: var(--cobalt); flex-shrink: 0; cursor: pointer; }
-    .gis-swatch {
-      width: 16px;
-      height: 12px;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      flex-shrink: 0;
-    }
-    .gis-layer-actions {
-      display: flex;
-      gap: 4px;
-      align-items: center;
-    }
-    .gis-mini-btn {
-      min-height: 26px;
-      padding: 2px 8px;
-      border-radius: 5px;
-      border: 1px solid var(--border);
-      background: var(--bg-subtle);
-      color: var(--ink-primary);
-      font-size: 12px;
-      font-weight: 600;
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      gap: 4px;
-    }
-    .gis-mini-btn:hover { border-color: var(--cobalt); color: var(--cobalt-ink); }
-    .gis-mini-btn:focus-visible { outline: 2px solid var(--cobalt-focus); outline-offset: 1px; }
-
-    /* Saved Sets */
-    .gis-saved-item {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 6px;
-      padding: 5px 7px;
-      border-radius: 5px;
-      border: 1px solid var(--border);
-      background: var(--bg-subtle);
-      font-size: 12px;
-    }
-    .gis-saved-load {
-      background: transparent;
-      border: none;
-      padding: 0;
-      text-align: left;
-      flex: 1;
-      min-width: 0;
-      cursor: pointer;
-      color: var(--ink-primary);
-      font-size: 12px;
-    }
-    .gis-saved-load:hover strong { color: var(--cobalt-ink); }
-    .gis-saved-sub { font-size: 12px; color: var(--ink-muted); }
-    .gis-rail-util-row {
-      display: flex;
-      gap: 5px;
-      flex-wrap: wrap;
-    }
-    .gis-rail-util-row .btn-std { min-height: 30px; font-size: 12px; flex: 1; justify-content: center; padding: 0 8px; }
-
-    /* Right Stage Column (Map Hero + Zone Chips Bar + Status Bar) */
-    .gis-stage-col {
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-      min-height: 0;
-      min-width: 0;
-      overflow: hidden;
-    }
     .gis-map-cell {
+      grid-area: map;
       display: flex;
       flex-direction: column;
-      flex: 1 1 0;
       min-height: 0;
       min-width: 0;
-      background: #0B1020;
+      background: var(--bg-card);
       border: 1px solid var(--border);
       border-radius: var(--radius-md);
       overflow: hidden;
-      position: relative;
+    }
+    #gis-map-toolbar {
+      height: 40px;
+      padding: 0 10px;
+      background: var(--bg-card-elev);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 8px;
+      flex-shrink: 0;
     }
     #gis-stage-fs-root {
       display: flex;
@@ -2586,7 +2331,13 @@
     #gis-stage-fs-root .gis-canvas-wrap {
       flex: 1 1 0;
       min-height: 0;
-      position: relative;
+      border: none;
+      border-radius: 0;
+    }
+    #gis-stage-fs-root .gis-svg {
+      width: 100%;
+      height: 100%;
+      min-height: 0;
     }
     #gis-stage-fs-root.gis-fs-fallback,
     #gis-stage-fs-root:fullscreen {
@@ -2597,360 +2348,9 @@
       height: 100dvh;
       background: #0B1020;
     }
-
-    /* Floating Map Controls (Toolbar Top-Left, Basemap Top-Right, Camera Stack Right) */
-    .gis-float-bar {
-      position: absolute;
-      z-index: 14;
-      display: flex;
-      align-items: center;
-      gap: 3px;
-      padding: 4px;
-      border-radius: 8px;
-      background: var(--bg-card);
-      border: 1px solid var(--border-strong);
-      box-shadow: 0 4px 14px rgba(11, 16, 32, 0.28);
-    }
-    html[data-theme="dark"] .gis-float-bar {
-      background: rgba(14, 22, 41, 0.94);
-      border-color: rgba(148, 163, 184, 0.45);
-    }
-    #gis-tool-bar {
-      top: 10px;
-      left: 10px;
-    }
-    .gis-tool-sep {
-      width: 1px;
-      height: 24px;
-      background: var(--border);
-      margin: 0 2px;
-      flex-shrink: 0;
-    }
-    .gis-icon-btn {
-      width: 36px;
-      height: 36px;
-      min-width: 36px;
-      min-height: 36px;
-      padding: 0;
-      border-radius: 6px;
-      border: 1px solid transparent;
-      background: transparent;
-      color: var(--ink-primary);
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      cursor: pointer;
-      transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease;
-    }
-    .gis-icon-btn:hover:not(:disabled) {
-      background: var(--bg-subtle);
-      border-color: var(--border);
-      color: var(--cobalt-ink);
-    }
-    .gis-icon-btn[aria-pressed="true"] {
-      background: var(--cobalt);
-      border-color: var(--cobalt);
-      color: #FFFFFF;
-    }
-    html[data-mode="exercise"] .gis-icon-btn[aria-pressed="true"] {
-      background: var(--ex-strong);
-      border-color: var(--ex-strong);
-      color: #FFFFFF;
-    }
-    .gis-icon-btn:disabled {
-      opacity: 0.38;
-      cursor: not-allowed;
-    }
-    .gis-icon-btn:focus-visible {
-      outline: 2px solid var(--cobalt-focus);
-      outline-offset: 1px;
-    }
-    .gis-icon-btn.danger:hover:not(:disabled) {
-      background: var(--crit-bg);
-      border-color: var(--crit-accent);
-      color: var(--crit-ink);
-    }
-
-    #gis-basemap-bar {
-      top: 10px;
-      right: 10px;
-      gap: 2px;
-    }
-    .gis-style-btn {
-      min-height: 30px;
-      padding: 0 9px;
-      border-radius: 5px;
-      border: 1px solid transparent;
-      background: transparent;
-      color: var(--ink-primary);
-      font-size: 12px;
-      font-weight: 600;
-      cursor: pointer;
-      white-space: nowrap;
-    }
-    .gis-style-btn:hover { background: var(--bg-subtle); color: var(--cobalt-ink); }
-    .gis-style-btn[aria-pressed="true"] {
-      background: var(--cobalt);
-      border-color: var(--cobalt);
-      color: #FFFFFF;
-    }
-    .gis-style-btn:focus-visible { outline: 2px solid var(--cobalt-focus); outline-offset: 1px; }
-
-    #gis-cam-stack {
-      top: 56px;
-      right: 10px;
-      flex-direction: column;
-      gap: 3px;
-    }
-
-    /* Drawing Hint Strip */
-    #gis-hint-strip {
-      position: absolute;
-      left: 50%;
-      bottom: 14px;
-      transform: translateX(-50%);
-      z-index: 15;
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      padding: 6px 12px;
-      border-radius: 8px;
-      background: rgba(11, 16, 32, 0.93);
-      border: 1px solid rgba(56, 189, 248, 0.55);
-      color: #F8FAFC;
-      font-size: 12px;
-      font-weight: 600;
-      max-width: calc(100% - 140px);
-      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
-      white-space: nowrap;
-    }
-    #gis-hint-strip .gis-hint-btn {
-      min-height: 26px;
-      padding: 0 10px;
-      border-radius: 5px;
-      border: 1px solid rgba(255, 255, 255, 0.35);
-      background: var(--cobalt);
-      color: #FFFFFF;
-      font-size: 12px;
-      font-weight: 700;
-      cursor: pointer;
-    }
-    #gis-hint-strip .gis-hint-btn:disabled { opacity: 0.45; cursor: not-allowed; }
-    #gis-hint-strip .gis-hint-btn.secondary { background: rgba(30, 46, 74, 0.9); }
-
-    /* Zone Chips Bar under Map */
-    #gis-chips-bar {
-      min-height: 36px;
-      max-height: 36px;
-      padding: 3px 8px;
-      background: var(--bg-card);
-      border: 1px solid var(--border);
-      border-radius: var(--radius-md);
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      overflow-x: auto;
-      overflow-y: hidden;
-      flex-shrink: 0;
-      scrollbar-width: thin;
-    }
-    .gis-zone-chip {
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
-      min-height: 26px;
-      padding: 0 4px 0 8px;
-      border-radius: 6px;
-      border: 1px solid var(--border);
-      background: var(--bg-subtle);
-      color: var(--ink-primary);
-      font-size: 12px;
-      font-weight: 600;
-      white-space: nowrap;
-      flex-shrink: 0;
-      cursor: pointer;
-    }
-    .gis-zone-chip:hover { border-color: var(--cobalt); }
-    .gis-zone-chip.active {
-      background: var(--crit-bg);
-      border-color: var(--crit-accent);
-      color: var(--crit-ink);
-    }
-    html[data-mode="exercise"] .gis-zone-chip.active {
-      background: var(--ex-bg);
-      border-color: var(--ex-accent);
-      color: var(--ex-ink);
-    }
-    .gis-zone-chip-area {
-      font-size: 12px;
-      font-weight: 500;
-      color: var(--ink-muted);
-    }
-    .gis-zone-chip.active .gis-zone-chip-area { color: inherit; opacity: 0.85; }
-    .gis-zone-chip-rm {
-      width: 24px;
-      height: 24px;
-      min-width: 24px;
-      min-height: 24px;
-      padding: 0;
-      border: none;
-      border-radius: 4px;
-      background: transparent;
-      color: inherit;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      cursor: pointer;
-      font-size: 15px;
-      line-height: 1;
-    }
-    .gis-zone-chip-rm:hover { background: rgba(200, 30, 30, 0.16); color: var(--crit-ink); }
-    .gis-zone-chip-rm:focus-visible { outline: 2px solid var(--cobalt-focus); outline-offset: 1px; }
-
-    /* Single Status & Primary Action Row */
-    #gis-status-bar {
-      min-height: 44px;
-      padding: 4px 10px;
-      background: var(--bg-card);
-      border: 1px solid var(--border);
-      border-radius: var(--radius-md);
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      flex-shrink: 0;
-      min-width: 0;
-      overflow: hidden;
-    }
-    .gis-status-metrics {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      min-width: 0;
-      flex: 1;
-      overflow: hidden;
-      font-size: 12px;
-      color: var(--ink-secondary);
-    }
-    .gis-metric {
-      display: inline-flex;
-      align-items: baseline;
-      gap: 4px;
-      white-space: nowrap;
-      flex-shrink: 0;
-    }
-    .gis-metric strong { color: var(--ink-primary); font-weight: 700; }
-    .gis-metric-sep { width: 1px; height: 18px; background: var(--border); flex-shrink: 0; }
-    #gis-btn-send-alert {
-      min-height: 34px;
-      padding: 0 14px;
-      font-size: 12px;
-      font-weight: 700;
-      white-space: nowrap;
-      flex-shrink: 0;
-    }
-
-    /* Interactive Map Handles (DOM OverlayView + SVG Shared Visual Language) */
-    .gis-handle-layer {
-      position: absolute;
-      inset: 0;
-      pointer-events: none;
-    }
-    .gis-handle {
-      position: absolute;
-      transform: translate(-50%, -50%);
-      pointer-events: auto;
-      box-sizing: border-box;
-      user-select: none;
-      touch-action: none;
-      z-index: 30;
-    }
-    .gis-handle-center {
-      width: 20px;
-      height: 20px;
-      border-radius: 50%;
-      background: #EF4444;
-      border: 3px solid #FFFFFF;
-      box-shadow: 0 1px 6px rgba(0, 0, 0, 0.55);
-      cursor: grab;
-    }
-    .gis-handle-center:active { cursor: grabbing; }
-    html[data-mode="exercise"] .gis-handle-center { background: #7C3AED; }
-    .gis-handle-resize {
-      width: 18px;
-      height: 18px;
-      border-radius: 50%;
-      background: #FFFFFF;
-      border: 3px solid #EF4444;
-      box-shadow: 0 1px 6px rgba(0, 0, 0, 0.55);
-      cursor: ew-resize;
-    }
-    html[data-mode="exercise"] .gis-handle-resize { border-color: #7C3AED; }
-    .gis-handle-vertex {
-      width: 15px;
-      height: 15px;
-      border-radius: 50%;
-      background: #FFFFFF;
-      border: 2.5px solid #EF4444;
-      box-shadow: 0 1px 5px rgba(0, 0, 0, 0.5);
-      cursor: move;
-    }
-    html[data-mode="exercise"] .gis-handle-vertex { border-color: #7C3AED; }
-    .gis-handle-vertex.selected {
-      background: #00308F;
-      border-color: #FFFFFF;
-      transform: translate(-50%, -50%) scale(1.2);
-    }
-    .gis-handle-midpoint {
-      width: 11px;
-      height: 11px;
-      border-radius: 50%;
-      background: rgba(255, 255, 255, 0.85);
-      border: 2px solid #EF4444;
-      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.4);
-      cursor: copy;
-      opacity: 0.82;
-    }
-    .gis-handle-midpoint:hover { opacity: 1; transform: translate(-50%, -50%) scale(1.25); }
-    html[data-mode="exercise"] .gis-handle-midpoint { border-color: #7C3AED; }
-    .gis-handle-corner {
-      width: 15px;
-      height: 15px;
-      border-radius: 3px;
-      background: #FFFFFF;
-      border: 2.5px solid #EF4444;
-      box-shadow: 0 1px 5px rgba(0, 0, 0, 0.5);
-    }
-    html[data-mode="exercise"] .gis-handle-corner { border-color: #7C3AED; }
-    .gis-rect-size-label {
-      position: absolute;
-      transform: translate(-50%, -140%);
-      padding: 3px 8px;
-      border-radius: 5px;
-      background: rgba(11, 16, 32, 0.92);
-      border: 1px solid rgba(255, 255, 255, 0.45);
-      color: #FFFFFF;
-      font-size: 12px;
-      font-weight: 700;
-      white-space: nowrap;
-      pointer-events: none;
-      z-index: 35;
-    }
-    .gis-draw-catcher {
-      position: absolute;
-      inset: 0;
-      z-index: 11;
-      cursor: crosshair;
-      background: transparent;
-    }
-
-    /* Projection Mode (Full Screen) */
     .gis-fs-only { display: none; }
     body.gis-projection .gis-fs-only { display: flex; }
-    body.gis-projection #gis-tool-bar,
-    body.gis-projection #gis-basemap-bar,
-    body.gis-projection #gis-cam-stack,
-    body.gis-projection #gis-hint-strip { display: none !important; }
+    body.gis-projection #gis-map-toolbar { display: none; }
 
     #gis-fs-header {
       position: absolute;
@@ -2996,7 +2396,6 @@
       align-items: center;
       justify-content: center;
       gap: 6px;
-      cursor: pointer;
     }
     #gis-btn-map-exit-fs:hover { background: #1E2E4A; border-color: #38BDF8; }
     #gis-fs-headcount {
@@ -3037,7 +2436,6 @@
       color: #FFFFFF;
       font-size: 13px;
       font-weight: 700;
-      cursor: pointer;
     }
     #gis-fs-dock button:hover, #gis-fs-dock button.active { background: #0070D2; border-color: #38BDF8; }
     #gis-fs-layers-wrap {
@@ -3058,9 +2456,7 @@
       background: rgba(11, 16, 32, 0.94);
       border: 1px solid rgba(214, 222, 232, 0.35);
       color: #F1F5F9;
-      min-width: 230px;
-      max-height: 60vh;
-      overflow-y: auto;
+      min-width: 220px;
     }
     #gis-fs-layers-pop.open { display: flex; }
 
@@ -3068,7 +2464,7 @@
       position: absolute;
       left: 12px;
       bottom: 12px;
-      z-index: 12;
+      z-index: 10;
       padding: 6px 10px;
       border-radius: 6px;
       background: rgba(11, 16, 32, 0.88);
@@ -3084,20 +2480,19 @@
       position: absolute;
       right: 12px;
       bottom: 12px;
-      z-index: 12;
+      z-index: 10;
       padding: 4px 8px;
       border-radius: 5px;
       background: rgba(11, 16, 32, 0.88);
       border: 1px solid rgba(214, 222, 232, 0.28);
       color: #F1F5F9;
-      font-size: 12px;
+      font-size: 11.5px;
       font-family: var(--font-mono);
-      pointer-events: none;
     }
     body.gis-projection .gis-scalebar { font-size: 16px; bottom: 68px; }
     .gis-canvas-banner {
-      padding: 6px 10px;
-      font-size: 12px;
+      padding: 5px 10px;
+      font-size: 11.5px;
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -3107,6 +2502,23 @@
       border-top: 1px solid var(--warn-accent);
       flex-shrink: 0;
     }
+    .gis-bottom-dock {
+      grid-area: dock;
+      height: var(--gis-dock-h);
+      padding: 0 10px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      min-width: 0;
+      overflow: hidden;
+    }
+    .gis-dock-sec { display: flex; align-items: center; gap: 5px; min-width: 0; flex-shrink: 0; }
+    .gis-dock-mid { display: flex; align-items: center; gap: 8px; min-width: 0; flex: 1; overflow: hidden; font-size: 11.5px; color: var(--ink-secondary); }
+    .gis-dock-div { width: 1px; height: 22px; background: var(--border); flex-shrink: 0; }
 
     /* Live Google Maps 2D & 3D Photorealistic Containers */
     .gis-gmaps-host, .gis-gmaps3d-host {
@@ -3120,9 +2532,9 @@
     .gis-gmaps3d-host gmp-map-3d { width: 100%; height: 100%; display: block; }
     #gis-3d-controls {
       position: absolute;
-      top: 56px;
+      top: 10px;
       left: 10px;
-      z-index: 14;
+      z-index: 12;
       display: flex;
       flex-wrap: wrap;
       align-items: center;
@@ -3132,7 +2544,7 @@
       background: rgba(11, 16, 32, 0.90);
       border: 1px solid rgba(214, 222, 232, 0.35);
       color: #F1F5F9;
-      font-size: 12px;
+      font-size: 11px;
     }
     #gis-3d-controls button {
       min-height: 26px;
@@ -3141,89 +2553,11 @@
       border: 1px solid rgba(214, 222, 232, 0.32);
       background: rgba(22, 34, 56, 0.92);
       color: #FFFFFF;
-      font-size: 12px;
+      font-size: 11px;
       font-weight: 700;
-      cursor: pointer;
     }
     #gis-3d-controls button:hover { background: #0070D2; border-color: #38BDF8; }
     body.gis-projection #gis-3d-controls { top: 72px; left: 16px; }
-
-    /* Geographic Targeting Card in New Alert Composer & Launch Sheet */
-    #composer-geo-card {
-      background: var(--bg-subtle);
-      border: 1px solid var(--border);
-      border-radius: var(--radius-md);
-      padding: 9px 11px;
-      display: flex;
-      flex-direction: column;
-      gap: 7px;
-    }
-    #composer-geo-card.has-zones {
-      border-color: var(--cobalt);
-      background: var(--cobalt-soft);
-    }
-    html[data-mode="exercise"] #composer-geo-card.has-zones {
-      border-color: var(--ex-accent);
-      background: var(--ex-bg-soft);
-    }
-    .comp-geo-head {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      flex-wrap: wrap;
-    }
-    .comp-geo-list {
-      display: flex;
-      flex-direction: column;
-      gap: 5px;
-    }
-    .comp-geo-item {
-      background: var(--bg-card);
-      border: 1px solid var(--border);
-      border-radius: 6px;
-      padding: 7px 9px;
-      display: flex;
-      flex-direction: column;
-      gap: 4px;
-      font-size: 12px;
-    }
-    .comp-geo-item-top {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-    }
-    .comp-geo-coords {
-      margin-top: 3px;
-      padding: 5px 7px;
-      border-radius: 4px;
-      background: var(--bg-subtle);
-      font-family: var(--font-mono);
-      font-size: 11.5px;
-      color: var(--ink-secondary);
-      max-height: 110px;
-      overflow-y: auto;
-      line-height: 1.45;
-    }
-    .comp-geo-summary-bar {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      flex-wrap: wrap;
-      font-size: 12px;
-      color: var(--ink-primary);
-      padding-top: 4px;
-      border-top: 1px solid var(--border);
-    }
-
-    @media (prefers-reduced-motion: reduce) {
-      .gis-collapse-chevron,
-      .gis-preset-btn,
-      .gis-icon-btn,
-      #gis-fs-dock { transition: none !important; }
-    }
 
     /* Dynamic QRC Event-Specific Details & Manual-Entry Field Authoring */
     .modal-sheet.compact-alert.has-event-fields {
@@ -3735,14 +3069,13 @@
     .sound-status-live:empty { display: none; }
 
     /* Responsive Breakpoints (1440+, 1366x768, 1024x768 — 0 px horizontal overflow) */
-    @media (min-width: 1440px) { #view-gis { --gis-rail-w: 316px; } }
+    @media (min-width: 1440px) { #view-gis { --gis-rail-w: 320px; } }
     @media (max-width: 1365px) {
       #home-qrc-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
     }
     @media (max-width: 1279px) {
-      #view-gis { --gis-rail-w: 272px; }
-      .gis-status-metrics { gap: 6px; }
-      .gis-metric-hide-sm { display: none; }
+      #view-gis { --gis-rail-w: 260px; }
+      .gis-dock-engine { display: none; }
     }
     @media (max-width: 1120px) {
       .app-shell { grid-template-columns: 60px minmax(0, 1fr); }
@@ -4362,9 +3695,6 @@
               <span>+100-mi Off-Base Ring (+3,904)</span>
             </label>
           </div>
-
-          <!-- Geographic Targeting Summary (populated when staged with GIS zones) -->
-          <div id="launch-geo-summary" style="display:none;"></div>
 
           <!-- Dynamic Event-Specific Details (populated when QRC/Template contains {{Field}} tokens) -->
           <div id="launch-event-fields-wrap" style="display:none;"></div>
@@ -5915,7 +5245,7 @@
         'accountability':      ['Personnel Accountability (AFPAAS / DAFI 36-3802)', 'GAOI tracking · 48-hr duty-status compliance · COR/CSS escalation'],
         'events':              ['Wing Command Post Events Log (24-Hr Zulu Day)', 'AFMAN 10-207 4.2.4.3 chronological entries & immutable amendments'],
         'scenarios':           ['Scenarios & Quick Reaction Checklists (QRCs)', 'AFMAN 10-207 100–700 Series · DoDI 6055.17 Table 4.1 · Inbound CAP v1.2'],
-        'gis':                 ['GIS & Geofences', 'Sheppard AFB surveyed sectors, interactive geofence tools & OPSEC exclusions'],
+        'gis':                 ['GIS & Geofences Workbench', 'DDIL-first Tactical Vector map · Sheppard AFB sectors & OPSEC exclusions'],
         'drafts':              ['Saved Drafts', 'Pre-staged watch-floor, UCC & EOC drafts ready for review'],
         'history':             ['Alert History & After-Action Review', 'Sent, Scheduled, Recurring, Archived & DoDI 6055.17 Timeliness Benchmarks'],
         'scheduled':           ['Scheduled Alerts', 'Mode-isolated one-time and recurring operational runs'],
@@ -6628,39 +5958,33 @@
         scenariosTab: 'qrcs',
         selectedQrcId: '400-01',
 
-        /* GIS Workbench (Surveyed Geometry, Multi-Zone Tools, Live Google Maps 2D/3D, Offline Vector) */
+        /* GIS Workbench (C3 + Full-Screen Projection Mode + Live Google Maps 2D/3D) */
         gis: {
-          style: 'hybrid',           // 'roadmap' | 'satellite' | 'hybrid' | 'earth3d' | 'vector'
+          style: 'hybrid',           // 'satellite' | 'hybrid' | 'roadmap' | 'earth3d' | 'vector'
           priorStyle: 'hybrid',
           userPickedStyle: false,
-          tool: 'select',            // 'select' | 'ring' | 'polygon' | 'rect'
-          zones: [],                 // Populated from GIS_GEO on boot/reset (default: bldg420)
-          activeZoneId: null,
-          undoStack: [],
-          redoStack: [],
-          radiusUnit: 'm',           // Display only: 'm' | 'km' | 'mi' (radii always stored in metres)
-          mapCenter: { lat: 33.9868, lng: -98.4980 },
+          tool: 'select',            // 'select' | 'polygon' | 'radius'
+          preset: 'bldg420',
+          cleared: false,
+          scale: 'base',             // 'base' | '20mi' | '100mi'
+          zoom: 1.0,
           mapZoom: 14,
+          customRadiusVal: 500,
+          customRadiusUnit: 'm',
+          customRadiusActive: false,
           opsecExclude: true,
+          polyPts: [],
+          selectedFacility: 'bldg420',
           projectionOpen: false,
           fsLayersOpen: false,
-          layersOpen: false,
-          savedOpen: false,
           layers: {
-            perimeter: true,
-            gates: true,
-            flightline: false,
-            facilities: true,
-            labels: true,
-            gvRings: false,
-            gvSignage: false,
-            opsec: true,
-            heatmap: false,
-            ring20: false,
-            ring100: false,
-            offbase: false
+            facilities: true, labels: true, ring20: true, ring100: false,
+            opsec: true, gvRings: true, heatmap: false, gvSignage: true, offbase: true
           },
-          savedGeofences: []         // Populated from GIS_GEO on boot/reset
+          savedGeofences: [
+            { id: 'GEO-1', name: 'Bldg 420 Lockdown (500 m)', preset: 'bldg420', priority: 'P1', targets: 2368 },
+            { id: 'GEO-2', name: '100-Mile Active Shooter Ring', preset: 'ring100', priority: 'P1', targets: 8786 }
+          ]
         },
 
         /* Drafts */
@@ -7188,7 +6512,20 @@
             if (state.gis) state.gis.style = 'vector';
           }
           if (state.gis && typeof state.gis === 'object') {
-            if (typeof migrateGisState === 'function') migrateGisState(state.gis);
+            state.gis.projectionOpen = false;
+            state.gis.fsLayersOpen = false;
+            if (!Array.isArray(state.gis.polyPts)) state.gis.polyPts = [];
+            if (!state.gis.layers || typeof state.gis.layers !== 'object') {
+              state.gis.layers = { facilities: true, labels: true, ring20: true, ring100: false, opsec: true, gvRings: true, heatmap: false, gvSignage: true, offbase: true };
+            }
+            if (state.gis.cleared === undefined) {
+              state.gis.cleared = (!state.gis.preset && !state.gis.customRadiusActive && state.gis.polyPts.length === 0);
+            }
+            if (state.gis.cleared) {
+              state.gis.preset = null;
+              state.gis.customRadiusActive = false;
+              state.gis.polyPts = [];
+            }
           }
           if (dirMigrated) {
             persistOperationalState();
@@ -7231,8 +6568,18 @@
           state.settings.gisKeySet = !!DEFAULT_GIS_API_KEY;
           if (state.settings.telemetryUrl === undefined) state.settings.telemetryUrl = '';
         }
-        if (typeof resetGisToDefault === 'function') {
-          resetGisToDefault();
+        if (state.gis) {
+          state.gis.style = DEFAULT_GIS_API_KEY ? 'hybrid' : 'vector';
+          state.gis.priorStyle = 'hybrid';
+          state.gis.userPickedStyle = false;
+          state.gis.polyPts = [];
+          state.gis.preset = 'bldg420';
+          state.gis.cleared = false;
+          state.gis.selectedFacility = 'bldg420';
+          state.gis.scale = 'base';
+          state.gis.customRadiusActive = false;
+          state.gis.projectionOpen = false;
+          state.gis.fsLayersOpen = false;
         }
         if (typeof clearGmapsOverlays === 'function') clearGmapsOverlays();
         if (typeof clearGmaps3dOverlays === 'function') clearGmaps3dOverlays();
@@ -20870,11 +20217,9 @@
          11. BOOT (SHA-256 Seed Init, Full State Rehydration & Theme Light Default)
          ===================================================================== */
       ensureInitialHashChains();
-      if (typeof resetGisToDefault === 'function') resetGisToDefault();
       if (!Array.isArray(state.apiSavedCountries)) state.apiSavedCountries = JSON.parse(JSON.stringify(state.apiCountries));
       INITIAL_SEED_SNAPSHOT = JSON.parse(JSON.stringify(extractPersistableState()));
       rehydrateOperationalState();
-      if (typeof migrateGisState === 'function') migrateGisState(state.gis);
       ensureInitialHashChains();
 
       setTheme('light');
