@@ -8,6 +8,7 @@
 /* ==========================================================================
    Ping Alert — Mobile Recipient PWA Logic & Registration Onboarding
    Zero PII · Zero Login · Receive-Only · Relay SSE + Local Simulator Sync
+   Daylight Light Default + Watch-Floor Dark · iOS/Android Install · Alerts
    ========================================================================== */
 (function () {
   'use strict';
@@ -24,6 +25,15 @@
   var GFE_STORAGE_KEY = 'pingalert_gfe_overrides_v9';
   var BYOD_LOC_KEY = 'ping_alert_mob_byod_loc';
   var MDM_OWNERSHIP_KEY = 'ping_alert_mob_ownership';
+  var THEME_STORAGE_KEY = 'ping_alert_mob_theme';
+
+  function detectInitialTheme() {
+    try {
+      var saved = window.localStorage.getItem(THEME_STORAGE_KEY);
+      if (saved === 'dark' || saved === 'light') return saved;
+    } catch (_) {}
+    return 'light';
+  }
 
   function detectInitialOwnership() {
     if (window.__PING_ALERT_MDM__ && window.__PING_ALERT_MDM__.managed === true) return 'GFE';
@@ -53,6 +63,26 @@
     } catch (_) {
       return null;
     }
+  }
+
+  function isStandaloneMode() {
+    try {
+      if (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) return true;
+      if (window.navigator && window.navigator.standalone === true) return true;
+    } catch (_) {}
+    return false;
+  }
+
+  function isIOSDevice() {
+    var ua = (window.navigator && window.navigator.userAgent) || '';
+    var plat = (window.navigator && window.navigator.platform) || '';
+    var touchMac = /Macintosh/i.test(ua) && (window.navigator.maxTouchPoints || 0) > 1;
+    return /iPhone|iPad|iPod/i.test(ua) || /iPhone|iPad|iPod/i.test(plat) || touchMac;
+  }
+
+  function isAndroidDevice() {
+    var ua = (window.navigator && window.navigator.userAgent) || '';
+    return /Android/i.test(ua);
   }
 
   function localTimeLabel(iso) {
@@ -146,6 +176,7 @@
   }
 
   var state = {
+    theme: detectInitialTheme(),
     code: '',
     role: PARAM_ROLE,
     deviceOwnership: detectInitialOwnership(),
@@ -161,10 +192,12 @@
     activeAlertPayload: null,
     installBannerEligible: false,
     installDismissed: false,
+    installedStandalone: isStandaloneMode(),
     sse: null,
     bc: null,
     swReg: null,
     deferredPrompt: null,
+    sheetOpener: null,
     activeAlert: null,
     seenMsgs: new Set(),
     ackLockUntil: 0,
@@ -177,6 +210,27 @@
   var ACK_QUEUE_KEY = 'ping_alert_mob_ack_queue';
 
   var el = {
+    metaThemeColor: document.getElementById('mob-meta-theme-color'),
+    themeToggle: document.getElementById('mob-theme-toggle'),
+    installAppBtn: document.getElementById('mob-install-app-btn'),
+    installedBadge: document.getElementById('mob-installed-badge'),
+    profileInstallBtn: document.getElementById('mob-profile-install-btn'),
+    testNotifyBtn: document.getElementById('mob-test-notify-btn'),
+    notifyPermStatus: document.getElementById('mob-notify-perm-status'),
+    notifyFallback: document.getElementById('mob-notify-fallback'),
+    notifyFallbackTitle: document.getElementById('mob-notify-fallback-title'),
+    notifyFallbackMsg: document.getElementById('mob-notify-fallback-msg'),
+    notifyFallbackNote: document.getElementById('mob-notify-fallback-note'),
+    notifyFallbackClose: document.getElementById('mob-notify-fallback-close'),
+    installSheet: document.getElementById('mob-install-sheet'),
+    installSheetPanel: document.querySelector('#mob-install-sheet .mob-sheet-panel'),
+    installSheetClose: document.getElementById('mob-install-sheet-close'),
+    installSheetPlatform: document.getElementById('mob-install-sheet-platform'),
+    installStepsIos: document.getElementById('mob-install-steps-ios'),
+    installStepsAndroid: document.getElementById('mob-install-steps-android'),
+    installUrl: document.getElementById('mob-install-url'),
+    installCopyLink: document.getElementById('mob-install-copy-link'),
+    installCopyStatus: document.getElementById('mob-install-copy-status'),
     ownershipBadge: document.getElementById('mob-ownership-badge'),
     profileOwnBadge: document.getElementById('mob-profile-own-badge'),
     setupOwnBadge: document.getElementById('mob-setup-own-badge'),
@@ -265,6 +319,349 @@
     pushStatus: document.getElementById('mob-push-status')
   };
 
+  /* ------------------------------------------------------------------------
+     Theme Management: Daylight Light (default) + Watch-Floor Dark
+     ------------------------------------------------------------------------ */
+  function applyTheme(theme, persist) {
+    var next = theme === 'dark' ? 'dark' : 'light';
+    state.theme = next;
+    document.documentElement.setAttribute('data-theme', next);
+    if (el.metaThemeColor) {
+      el.metaThemeColor.setAttribute('content', next === 'dark' ? '#0F172A' : '#00308F');
+    }
+    if (el.themeToggle) {
+      var isDark = next === 'dark';
+      var lbl = isDark ? 'Switch to Daylight Light' : 'Switch to Watch-Floor Dark';
+      el.themeToggle.setAttribute('aria-pressed', String(isDark));
+      el.themeToggle.setAttribute('aria-label', lbl);
+      el.themeToggle.setAttribute('title', lbl);
+      el.themeToggle.textContent = isDark ? 'Light' : 'Dark';
+    }
+    if (persist) {
+      try { window.localStorage.setItem(THEME_STORAGE_KEY, next); } catch (_) {}
+    }
+  }
+
+  /* ------------------------------------------------------------------------
+     In-App Alert Fallback Banner
+     ------------------------------------------------------------------------ */
+  function showInAppBanner(title, msg, note, tone) {
+    if (!el.notifyFallback) return;
+    if (el.notifyFallbackTitle) el.notifyFallbackTitle.textContent = title || 'Ping Alert — Test Alert';
+    if (el.notifyFallbackMsg) el.notifyFallbackMsg.textContent = msg || '';
+    if (el.notifyFallbackNote) {
+      el.notifyFallbackNote.textContent = note || '';
+      el.notifyFallbackNote.classList.toggle('hidden', !note);
+    }
+    el.notifyFallback.classList.toggle('is-ok', tone === 'ok');
+    el.notifyFallback.classList.remove('hidden');
+  }
+
+  function hideInAppBanner() {
+    if (el.notifyFallback) el.notifyFallback.classList.add('hidden');
+  }
+
+  /* ------------------------------------------------------------------------
+     Install App Flow & iOS / Android Bottom Sheet
+     ------------------------------------------------------------------------ */
+  function syncInstallControls() {
+    var installed = state.installedStandalone;
+    if (el.installAppBtn) {
+      el.installAppBtn.classList.toggle('hidden', installed || IS_SIM);
+    }
+    if (el.installedBadge) {
+      el.installedBadge.classList.toggle('hidden', !installed || IS_SIM);
+    }
+    if (el.profileInstallBtn) {
+      el.profileInstallBtn.disabled = installed;
+      el.profileInstallBtn.textContent = installed ? 'Installed on Device' : 'Install App';
+    }
+    if (el.btnInstall) {
+      el.btnInstall.classList.toggle('hidden', installed);
+    }
+    if (el.installHint) {
+      if (state.deferredPrompt) {
+        el.installHint.textContent = 'Install Ping Alert to your home screen for full-screen alerts and offline access.';
+      } else if (isIOSDevice()) {
+        el.installHint.textContent = 'On iPhone/iPad Safari: tap Share, then "Add to Home Screen", then "Add".';
+      } else {
+        el.installHint.textContent = 'Install Ping Alert for full-screen alerts. Tap Install App for iPhone / Android steps.';
+      }
+    }
+  }
+
+  function getInstallShareUrl() {
+    try {
+      return new URL('./', window.location.href).href;
+    } catch (_) {
+      return window.location.href;
+    }
+  }
+
+  function openInstallSheet(opener) {
+    if (!el.installSheet) return;
+    state.sheetOpener = opener || document.activeElement;
+    if (el.installUrl) el.installUrl.textContent = getInstallShareUrl();
+    if (el.installCopyStatus) {
+      el.installCopyStatus.textContent = '';
+      el.installCopyStatus.classList.add('hidden');
+    }
+    var ios = isIOSDevice();
+    var android = isAndroidDevice();
+    if (el.installSheetPlatform) {
+      el.installSheetPlatform.textContent = ios
+        ? 'iPhone / iPad Safari Detected'
+        : (android ? 'Android Chrome Detected' : 'iOS & Android PWA');
+    }
+    if (el.installStepsIos) el.installStepsIos.classList.toggle('is-highlighted', ios);
+    if (el.installStepsAndroid) el.installStepsAndroid.classList.toggle('is-highlighted', android);
+
+    el.installSheet.classList.remove('hidden');
+    if (el.installSheetClose) {
+      el.installSheetClose.focus();
+    } else if (el.installSheetPanel) {
+      el.installSheetPanel.focus();
+    }
+  }
+
+  function closeInstallSheet() {
+    if (!el.installSheet || el.installSheet.classList.contains('hidden')) return;
+    el.installSheet.classList.add('hidden');
+    var opener = state.sheetOpener;
+    state.sheetOpener = null;
+    if (opener && typeof opener.focus === 'function' && document.contains(opener)) {
+      opener.focus();
+    }
+  }
+
+  function copyInstallLink() {
+    var url = getInstallShareUrl();
+    function showCopied(ok) {
+      if (!el.installCopyStatus) return;
+      el.installCopyStatus.classList.remove('hidden', 'is-ok', 'is-warn');
+      if (ok) {
+        el.installCopyStatus.classList.add('is-ok');
+        el.installCopyStatus.textContent = 'Link copied to clipboard.';
+      } else {
+        el.installCopyStatus.classList.add('is-warn');
+        el.installCopyStatus.textContent = 'Copy unavailable — select and copy the link above.';
+      }
+    }
+
+    function fallbackCopy() {
+      try {
+        var ta = document.createElement('textarea');
+        ta.value = url;
+        ta.setAttribute('readonly', '');
+        ta.style.position = 'fixed';
+        ta.style.top = '-9999px';
+        document.body.appendChild(ta);
+        ta.select();
+        ta.setSelectionRange(0, url.length);
+        var ok = document.execCommand('copy');
+        document.body.removeChild(ta);
+        showCopied(Boolean(ok));
+      } catch (_) {
+        showCopied(false);
+      }
+    }
+
+    if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+      navigator.clipboard.writeText(url).then(function () {
+        showCopied(true);
+      }).catch(function () {
+        fallbackCopy();
+      });
+    } else {
+      fallbackCopy();
+    }
+  }
+
+  function triggerInstallApp(opener) {
+    if (state.installedStandalone) {
+      showInAppBanner(
+        'Ping Alert Installed',
+        'Ping Alert is already running in standalone app mode on this device.',
+        '',
+        'ok'
+      );
+      return;
+    }
+    if (state.deferredPrompt) {
+      var promptEvent = state.deferredPrompt;
+      state.deferredPrompt = null;
+      try {
+        promptEvent.prompt();
+        Promise.resolve(promptEvent.userChoice).then(function (choice) {
+          var outcome = choice && choice.outcome;
+          if (outcome === 'accepted') {
+            showInAppBanner(
+              'Ping Alert Installation Accepted',
+              'Ping Alert is being added to your home screen.',
+              'Launch Ping Alert from your home screen for full-screen emergency alerts.',
+              'ok'
+            );
+          } else {
+            showInAppBanner(
+              'Installation Dismissed',
+              'You can install Ping Alert anytime using the Install App button.',
+              '',
+              'warn'
+            );
+          }
+          syncInstallControls();
+        }).catch(function () {
+          openInstallSheet(opener);
+        });
+      } catch (_) {
+        openInstallSheet(opener);
+      }
+      return;
+    }
+    openInstallSheet(opener);
+  }
+
+  /* ------------------------------------------------------------------------
+     Browser Alert Notifications & Test Alert
+     ------------------------------------------------------------------------ */
+  function updateNotificationStatusUI(customMsg, tone) {
+    if (!el.notifyPermStatus) return;
+    el.notifyPermStatus.classList.remove('is-ok', 'is-warn');
+    if (customMsg) {
+      if (tone === 'ok') el.notifyPermStatus.classList.add('is-ok');
+      else if (tone === 'warn') el.notifyPermStatus.classList.add('is-warn');
+      el.notifyPermStatus.textContent = customMsg;
+      return;
+    }
+    if (!('Notification' in window)) {
+      el.notifyPermStatus.classList.add('is-warn');
+      el.notifyPermStatus.textContent = 'Browser notifications are not supported here. In-app fallback banners are active.';
+      return;
+    }
+    var perm = Notification.permission;
+    if (perm === 'granted') {
+      el.notifyPermStatus.classList.add('is-ok');
+      el.notifyPermStatus.textContent = 'Browser notifications: Allowed. Tap Send Test Alert to verify delivery.';
+    } else if (perm === 'denied') {
+      el.notifyPermStatus.classList.add('is-warn');
+      el.notifyPermStatus.textContent = 'Browser notifications: Blocked in browser settings. In-app fallback alert will display.';
+    } else {
+      el.notifyPermStatus.textContent = 'Browser notifications: Not yet enabled. Tap Send Test Alert to request permission.';
+    }
+  }
+
+  function dispatchLocalNotification(title, body, tag) {
+    var options = {
+      body: body,
+      icon: './icons/icon-192.png',
+      badge: './icons/icon-192.png',
+      tag: tag || 'ping-alert-test',
+      data: { url: './' }
+    };
+
+    function tryServiceWorkerNotify(reg) {
+      if (reg && typeof reg.showNotification === 'function') {
+        return reg.showNotification(title, options).then(function () {
+          return true;
+        });
+      }
+      return Promise.resolve(false);
+    }
+
+    function tryWindowNotify() {
+      try {
+        var n = new Notification(title, options);
+        return Boolean(n);
+      } catch (_) {
+        return false;
+      }
+    }
+
+    if (state.swReg && typeof state.swReg.showNotification === 'function') {
+      return tryServiceWorkerNotify(state.swReg).catch(function () {
+        return tryWindowNotify();
+      });
+    }
+
+    if ('serviceWorker' in navigator && navigator.serviceWorker.ready) {
+      var readyRace = new Promise(function (resolve) {
+        var settled = false;
+        var timer = setTimeout(function () {
+          if (!settled) { settled = true; resolve(null); }
+        }, 600);
+        navigator.serviceWorker.ready.then(function (reg) {
+          if (!settled) {
+            settled = true;
+            clearTimeout(timer);
+            state.swReg = reg;
+            resolve(reg);
+          }
+        }).catch(function () {
+          if (!settled) { settled = true; clearTimeout(timer); resolve(null); }
+        });
+      });
+
+      return readyRace.then(function (reg) {
+        if (reg) {
+          return tryServiceWorkerNotify(reg).catch(function () {
+            return tryWindowNotify();
+          });
+        }
+        return tryWindowNotify();
+      });
+    }
+
+    return Promise.resolve(tryWindowNotify());
+  }
+
+  function requestNotificationPermissionSafe() {
+    if (!('Notification' in window)) return Promise.resolve('unsupported');
+    if (Notification.permission === 'granted' || Notification.permission === 'denied') {
+      return Promise.resolve(Notification.permission);
+    }
+    try {
+      var res = Notification.requestPermission();
+      if (res && typeof res.then === 'function') return res;
+      return Promise.resolve(res || Notification.permission);
+    } catch (_) {
+      return Promise.resolve('denied');
+    }
+  }
+
+  function sendTestAlertNotification() {
+    var title = 'Ping Alert — Test Alert';
+    var body = 'Test alert from Ping Alert. Notifications are working on this device.';
+
+    if (!('Notification' in window)) {
+      updateNotificationStatusUI('Browser notifications are unsupported in this browser. Displayed in-app fallback alert.', 'warn');
+      showInAppBanner(title, body, 'Browser Notification API is not available on this device; showing in-app alert banner instead.', 'warn');
+      return Promise.resolve(false);
+    }
+
+    return requestNotificationPermissionSafe().then(function (perm) {
+      if (perm !== 'granted') {
+        updateNotificationStatusUI('Browser notifications are blocked or dismissed (' + perm + '). Displayed in-app fallback alert.', 'warn');
+        showInAppBanner(
+          title,
+          body,
+          'Browser notifications are blocked or not granted. Allow notifications in browser settings for background alerts.',
+          'warn'
+        );
+        return false;
+      }
+
+      return dispatchLocalNotification(title, body, 'ping-alert-test').then(function (sent) {
+        if (sent) {
+          updateNotificationStatusUI('Test alert notification sent via browser notifications · ' + zuluStamp(), 'ok');
+          return true;
+        }
+        updateNotificationStatusUI('Browser blocked notification dispatch. Displayed in-app fallback alert.', 'warn');
+        showInAppBanner(title, body, 'Unable to display system notification in this browser; showing in-app fallback alert instead.', 'warn');
+        return false;
+      });
+    });
+  }
+
   function setBadge(text, cls) {
     el.connBadge.textContent = text;
     el.connBadge.className = 'mob-status-badge ' + cls;
@@ -325,11 +722,13 @@
     if (!el.onboardPushStatus || !el.onboardBtnEnablePush || !el.onboardBtnContinue) return;
     el.onboardPushStatus.classList.remove('is-ok', 'is-warn');
 
+    var notifGranted = 'Notification' in window && Notification.permission === 'granted';
+
     if (state.pushSubscribed) {
       el.onboardPushStatus.classList.add('is-ok');
       el.onboardPushStatus.textContent = customMsg || 'Web Push notifications are enabled for this session.';
-      el.onboardBtnEnablePush.disabled = true;
-      el.onboardBtnEnablePush.textContent = 'Notifications Enabled';
+      el.onboardBtnEnablePush.disabled = false;
+      el.onboardBtnEnablePush.textContent = 'Send Test Notification';
       el.onboardBtnContinue.textContent = 'Continue to Ping Alert';
       return;
     }
@@ -340,20 +739,22 @@
       el.onboardPushStatus.textContent = customMsg;
     } else if (canOfferWebPush()) {
       el.onboardPushStatus.textContent = 'Web Push is available. Enable notifications for background alerts or skip to continue immediately.';
+    } else if (notifGranted) {
+      el.onboardPushStatus.classList.add('is-ok');
+      el.onboardPushStatus.textContent = 'Browser notifications are allowed. Tap Enable Notifications to send a test alert or continue.';
+    } else if (!('Notification' in window)) {
+      el.onboardPushStatus.textContent = 'This browser does not support Web Push here (for iOS, Add to Home Screen first). Tap Enable Notifications to verify in-app alerts or continue.';
     } else if (!state.relayAvailable) {
-      el.onboardPushStatus.textContent = 'Local session mode active — Web Push is unavailable without a relay. Real-time in-app alerts still work immediately.';
+      el.onboardPushStatus.textContent = 'Local session mode active — enable browser notifications for local alerts, or continue for real-time in-app alerts.';
     } else if (!state.pushEnabled) {
-      el.onboardPushStatus.textContent = 'Web Push is not configured on this evaluator server (optional). Real-time alerts deliver immediately while Ping Alert is open.';
-    } else if (!('Notification' in window) || !('PushManager' in window)) {
-      el.onboardPushStatus.textContent = 'This browser does not support Web Push here (for iOS, Add to Home Screen first). Continue to receive real-time alerts.';
+      el.onboardPushStatus.textContent = 'Enable browser alert notifications on this device (optional). Real-time alerts deliver immediately while Ping Alert is open.';
     } else {
-      el.onboardPushStatus.textContent = 'Notification service worker is initializing. You can continue immediately without waiting.';
+      el.onboardPushStatus.textContent = 'Enable browser notifications now or continue immediately without waiting.';
     }
 
-    var offer = canOfferWebPush();
-    el.onboardBtnEnablePush.disabled = !offer;
-    el.onboardBtnEnablePush.textContent = offer ? 'Enable Notifications' : 'Enable Notifications (Optional / Unavailable)';
-    el.onboardBtnContinue.textContent = offer ? 'Skip for now — Continue' : 'Continue to Ping Alert';
+    el.onboardBtnEnablePush.disabled = false;
+    el.onboardBtnEnablePush.textContent = notifGranted ? 'Send Test Notification' : 'Enable Notifications';
+    el.onboardBtnContinue.textContent = canOfferWebPush() ? 'Skip for now — Continue' : 'Continue to Ping Alert';
   }
 
   function renderDevicePolicyUI() {
@@ -545,6 +946,10 @@
       if (el.idleCard) el.idleCard.classList.add('hidden');
     } else {
       if (el.idleCard) el.idleCard.classList.remove('hidden');
+    }
+    if (showProfile) {
+      updateNotificationStatusUI();
+      syncInstallControls();
     }
   }
 
@@ -986,7 +1391,11 @@
 
   function checkPushSupport() {
     if (IS_SIM || IS_FILE) return;
+    state.installedStandalone = isStandaloneMode();
+    syncInstallControls();
     updateOnboardingPushUI();
+    updateNotificationStatusUI();
+
     var isDismissed = false;
     try { isDismissed = window.sessionStorage.getItem('ping_alert_install_dismissed') === '1'; } catch (_) {}
     state.installDismissed = isDismissed;
@@ -997,16 +1406,15 @@
     }
 
     var showBanner = false;
-    if (canOfferWebPush()) {
+    if (el.btnPush) {
       el.btnPush.classList.remove('hidden');
       showBanner = true;
     }
-    if (state.deferredPrompt) {
+    if (el.btnInstall && !state.installedStandalone) {
       el.btnInstall.classList.remove('hidden');
       showBanner = true;
     }
-    var isStandalone = window.matchMedia && window.matchMedia('(display-mode: standalone)').matches;
-    if (!isStandalone && !isDismissed) {
+    if (!state.installedStandalone && !isDismissed) {
       showBanner = true;
     }
     state.installBannerEligible = showBanner;
@@ -1110,6 +1518,7 @@
     else if (state.relayAvailable) setBadge('Connected', 'mob-status-live');
     else setBadge('Local Mode', 'mob-status-local');
     showView('connected');
+    setMobTab('home');
     renderRoleUI();
     renderIdleState();
     sendRoleJoin();
@@ -1294,47 +1703,146 @@
       .catch(function () {});
   }
 
+  function setPushBannerStatus(msg, tone) {
+    if (!el.pushStatus) return;
+    el.pushStatus.classList.remove('hidden', 'is-ok', 'is-warn');
+    if (tone === 'ok') el.pushStatus.classList.add('is-ok');
+    else if (tone === 'warn') el.pushStatus.classList.add('is-warn');
+    el.pushStatus.textContent = msg;
+  }
+
   function enablePush() {
-    if (!canOfferWebPush()) {
-      updateOnboardingPushUI('Web Push is optional/unavailable on this browser. Tap Continue to proceed.', 'warn');
+    if (!('Notification' in window)) {
+      var unsup = 'Browser notifications are unsupported here (on iOS, Add to Home Screen first). Showing in-app alert banner instead.';
+      setPushBannerStatus(unsup, 'warn');
+      updateOnboardingPushUI(unsup, 'warn');
+      updateNotificationStatusUI(unsup, 'warn');
+      showInAppBanner('Ping Alert — Test Alert', 'Test alert from Ping Alert. Notifications are working on this device.', unsup, 'warn');
       return;
     }
-    el.pushStatus.classList.remove('hidden');
-    el.pushStatus.textContent = 'Requesting notification permission...';
-    updateOnboardingPushUI('Requesting notification permission...');
-    Notification.requestPermission().then(function (perm) {
+
+    setPushBannerStatus('Requesting notification permission…');
+    updateOnboardingPushUI('Requesting notification permission…');
+
+    requestNotificationPermissionSafe().then(function (perm) {
       if (perm !== 'granted') {
-        var deniedMsg = 'Notification permission was not granted. You can still continue and receive real-time in-app alerts.';
-        el.pushStatus.textContent = deniedMsg;
+        var deniedMsg = 'Notification permission was not granted (' + perm + '). Showing in-app fallback alert; real-time in-app alerts remain active.';
+        setPushBannerStatus(deniedMsg, 'warn');
         updateOnboardingPushUI(deniedMsg, 'warn');
+        updateNotificationStatusUI(deniedMsg, 'warn');
+        showInAppBanner(
+          'Ping Alert — Test Alert',
+          'Test alert from Ping Alert. Notifications are working on this device.',
+          'Browser notifications are blocked or dismissed. Allow notifications in browser settings for background alerts.',
+          'warn'
+        );
         return null;
       }
-      return state.swReg.pushManager.subscribe({
-        userVisibleOnly: true,
-        applicationServerKey: urlBase64ToUint8Array(state.vapidPublicKey)
-      });
-    }).then(function (sub) {
-      if (!sub || !state.code) return null;
-      return fetch('/api/pair/' + encodeURIComponent(state.code) + '/subscribe', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ deviceId: state.deviceId, subscription: sub.toJSON ? sub.toJSON() : sub })
-      });
-    }).then(function (res) {
-      if (res && res.ok) {
-        state.pushSubscribed = true;
-        el.pushStatus.textContent = 'Push notifications enabled for this session.';
-        el.btnPush.classList.add('hidden');
-        updateOnboardingPushUI('Push notifications enabled for this session.', 'ok');
+
+      // If Web Push relay & VAPID are configured, subscribe as well
+      if (canOfferWebPush() && state.code) {
+        return state.swReg.pushManager.subscribe({
+          userVisibleOnly: true,
+          applicationServerKey: urlBase64ToUint8Array(state.vapidPublicKey)
+        }).then(function (sub) {
+          return fetch('/api/pair/' + encodeURIComponent(state.code) + '/subscribe', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ deviceId: state.deviceId, subscription: sub.toJSON ? sub.toJSON() : sub })
+          });
+        }).then(function (res) {
+          if (res && res.ok) {
+            state.pushSubscribed = true;
+            setPushBannerStatus('Push notifications enabled for this session.', 'ok');
+            updateOnboardingPushUI('Push notifications enabled for this session.', 'ok');
+            updateNotificationStatusUI('Push notifications enabled for this session.', 'ok');
+            return dispatchLocalNotification(
+              'Ping Alert — Test Alert',
+              'Test alert from Ping Alert. Notifications are working on this device.',
+              'ping-alert-test'
+            );
+          }
+          return sendTestAlertNotification().then(function () {
+            var localOk = 'Browser notifications enabled (local mode — relay push endpoint unavailable).';
+            setPushBannerStatus(localOk, 'ok');
+            updateOnboardingPushUI(localOk, 'ok');
+          });
+        }).catch(function () {
+          return sendTestAlertNotification().then(function () {
+            var localOk = 'Browser notifications enabled on this device (background relay push unavailable).';
+            setPushBannerStatus(localOk, 'ok');
+            updateOnboardingPushUI(localOk, 'ok');
+          });
+        });
       }
+
+      // No relay push endpoint: still send a real local browser notification and report status
+      return sendTestAlertNotification().then(function (sent) {
+        var okMsg = sent
+          ? 'Browser notifications enabled and test alert sent.'
+          : 'Notification permission granted; displayed in-app alert banner.';
+        setPushBannerStatus(okMsg, sent ? 'ok' : 'warn');
+        updateOnboardingPushUI(okMsg, sent ? 'ok' : 'warn');
+      });
     }).catch(function () {
-      var errMsg = 'Unable to enable push notifications on this browser. Tap Continue to proceed.';
-      el.pushStatus.textContent = errMsg;
+      var errMsg = 'Unable to enable browser notifications. Showing in-app fallback alert instead.';
+      setPushBannerStatus(errMsg, 'warn');
       updateOnboardingPushUI(errMsg, 'warn');
+      updateNotificationStatusUI(errMsg, 'warn');
+      showInAppBanner('Ping Alert — Test Alert', 'Test alert from Ping Alert. Notifications are working on this device.', errMsg, 'warn');
     });
   }
 
   // Event bindings
+  if (el.themeToggle) {
+    el.themeToggle.addEventListener('click', function () {
+      applyTheme(state.theme === 'dark' ? 'light' : 'dark', true);
+    });
+  }
+
+  if (el.installAppBtn) {
+    el.installAppBtn.addEventListener('click', function () {
+      triggerInstallApp(el.installAppBtn);
+    });
+  }
+
+  if (el.profileInstallBtn) {
+    el.profileInstallBtn.addEventListener('click', function () {
+      triggerInstallApp(el.profileInstallBtn);
+    });
+  }
+
+  if (el.testNotifyBtn) {
+    el.testNotifyBtn.addEventListener('click', function () {
+      sendTestAlertNotification();
+    });
+  }
+
+  if (el.notifyFallbackClose) {
+    el.notifyFallbackClose.addEventListener('click', hideInAppBanner);
+  }
+
+  if (el.installSheetClose) {
+    el.installSheetClose.addEventListener('click', closeInstallSheet);
+  }
+
+  if (el.installSheet) {
+    el.installSheet.addEventListener('click', function (ev) {
+      if (ev.target === el.installSheet) closeInstallSheet();
+    });
+  }
+
+  if (el.installCopyLink) {
+    el.installCopyLink.addEventListener('click', copyInstallLink);
+  }
+
+  document.addEventListener('keydown', function (ev) {
+    if (ev.key === 'Escape' && el.installSheet && !el.installSheet.classList.contains('hidden')) {
+      ev.preventDefault();
+      closeInstallSheet();
+    }
+  });
+
   el.pairForm.addEventListener('submit', function (ev) {
     ev.preventDefault();
     joinSession(el.codeInput.value);
@@ -1438,28 +1946,6 @@
     });
   }
 
-  if (el.btnSwitchBase) {
-    el.btnSwitchBase.addEventListener('click', function () {
-      if (el.selfServiceStatus) {
-        el.selfServiceStatus.textContent = 'Switch Base requested — ready to pair with gaining installation code (zero Command Post outprocessing required).';
-        el.selfServiceStatus.classList.remove('hidden');
-      }
-    });
-  }
-
-  if (el.btnUnlinkDevice) {
-    el.btnUnlinkDevice.addEventListener('click', function () {
-      if (state.deviceOwnership === 'GFE') {
-        if (el.selfServiceStatus) {
-          el.selfServiceStatus.textContent = 'GFE devices offboard automatically via Active Directory / DEERS upon PCS or separation.';
-          el.selfServiceStatus.classList.remove('hidden');
-        }
-        return;
-      }
-      leaveSession(false);
-    });
-  }
-
   el.btnStandby.addEventListener('click', function () {
     renderIdleState();
   });
@@ -1472,12 +1958,7 @@
   });
 
   el.btnInstall.addEventListener('click', function () {
-    if (!state.deferredPrompt) return;
-    state.deferredPrompt.prompt();
-    state.deferredPrompt.userChoice.then(function () {
-      state.deferredPrompt = null;
-      el.btnInstall.classList.add('hidden');
-    }).catch(function () {});
+    triggerInstallApp(el.btnInstall);
   });
 
   el.btnPush.addEventListener('click', enablePush);
@@ -1486,6 +1967,18 @@
     ev.preventDefault();
     state.deferredPrompt = ev;
     checkPushSupport();
+  });
+
+  window.addEventListener('appinstalled', function () {
+    state.installedStandalone = true;
+    state.deferredPrompt = null;
+    syncInstallControls();
+    showInAppBanner(
+      'Ping Alert Installed',
+      'Ping Alert has been installed on your device.',
+      '',
+      'ok'
+    );
   });
 
   window.addEventListener('message', function (ev) {
@@ -1571,6 +2064,9 @@
   }
 
   // Boot
+  applyTheme(state.theme, false);
+  syncInstallControls();
+  updateNotificationStatusUI();
   loadHomeAddress();
   loadQuietHours();
   registerServiceWorker();

@@ -523,6 +523,97 @@
     .btn-topbar-signout:hover { background: var(--bg-subtle); border-color: var(--cobalt-focus); }
     .app-shell.sidebar-collapsed .btn-topbar-signout { display: inline-flex; }
 
+    .btn-install-mobile {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      width: 100%;
+      min-height: 34px;
+      padding: 6px 8px;
+      border-radius: 6px;
+      border: 1px solid var(--cobalt);
+      background: var(--cobalt-soft);
+      color: var(--cobalt-ink);
+      font-size: 11.5px;
+      font-weight: 700;
+      text-align: left;
+      cursor: pointer;
+      transition: background 0.14s ease, color 0.14s ease, border-color 0.14s ease;
+    }
+    .btn-install-mobile:hover {
+      background: var(--cobalt);
+      color: #FFFFFF;
+      border-color: var(--cobalt);
+    }
+    .btn-install-mobile:focus-visible {
+      outline: 2px solid var(--cobalt-focus);
+      outline-offset: 2px;
+    }
+    .install-mobile-ico {
+      width: 16px;
+      height: 16px;
+      flex-shrink: 0;
+    }
+    .install-mobile-label {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .mobile-qr-tile {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 10px;
+      border-radius: 10px;
+      border: 1px solid var(--border-strong);
+      background: #FFFFFF !important;
+      box-shadow: 0 2px 8px rgba(11, 31, 63, 0.10);
+      flex-shrink: 0;
+      line-height: 0;
+    }
+    .mobile-qr-tile svg {
+      display: block;
+      max-width: 100%;
+      height: auto;
+    }
+    .mobile-qr-layout {
+      display: flex;
+      align-items: flex-start;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+    .mobile-qr-meta {
+      flex: 1 1 220px;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+    .mobile-qr-url {
+      display: inline-block;
+      color: var(--cobalt-ink);
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 700;
+      text-decoration: underline;
+      word-break: break-all;
+      overflow-wrap: anywhere;
+    }
+    .mobile-qr-url:hover { color: var(--cobalt-focus); }
+    .mobile-qr-note {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--ink-secondary);
+      line-height: 1.4;
+    }
+    .install-qr-modal-body {
+      display: flex;
+      align-items: center;
+      gap: 18px;
+      flex-wrap: wrap;
+    }
+
     .app-shell.sidebar-collapsed .brand-text,
     .app-shell.sidebar-collapsed .nav-group-label,
     .app-shell.sidebar-collapsed .nav-group-toggle,
@@ -530,8 +621,10 @@
     .app-shell.sidebar-collapsed .nav-badge,
     .app-shell.sidebar-collapsed .op-info,
     .app-shell.sidebar-collapsed .role-switcher-wrap,
+    .app-shell.sidebar-collapsed .install-mobile-label,
     .app-shell.sidebar-collapsed .btn-signout { display: none; }
     .app-shell.sidebar-collapsed .nav-item { justify-content: center; padding: 4px; }
+    .app-shell.sidebar-collapsed .btn-install-mobile { justify-content: center; padding: 6px 4px; }
     .app-shell.sidebar-collapsed .operator-chip { justify-content: center; padding: 4px; }
     .app-shell.sidebar-collapsed .sidebar-brand {
       height: auto;
@@ -2953,9 +3046,11 @@
       .app-shell .nav-badge,
       .app-shell .op-info,
       .app-shell .role-switcher-wrap,
+      .app-shell .install-mobile-label,
       .app-shell .btn-signout { display: none; }
       .app-shell .btn-topbar-signout { display: inline-flex; }
       .app-shell .nav-item { justify-content: center; padding: 4px; }
+      .app-shell .btn-install-mobile { justify-content: center; padding: 6px 4px; }
       .app-shell .operator-chip { justify-content: center; padding: 4px; }
       .app-shell .sidebar-brand {
         height: auto;
@@ -3312,6 +3407,16 @@
       </nav>
 
       <div class="sidebar-footer">
+        <button type="button" class="btn-install-mobile" id="btn-install-mobile-app" title="Install Mobile Web App (Scan QR Code)" aria-label="Install Mobile Web App" aria-haspopup="dialog" aria-controls="install-mobile-app-modal">
+          <svg class="install-mobile-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="3" y="3" width="7" height="7" rx="1"/>
+            <rect x="14" y="3" width="7" height="7" rx="1"/>
+            <rect x="3" y="14" width="7" height="7" rx="1"/>
+            <path d="M14 14h3v3h-3zM20 14v3h-3M14 20h6M20 20v.01"/>
+          </svg>
+          <span class="install-mobile-label">Install Mobile Web App</span>
+        </button>
+
         <button type="button" class="operator-chip" id="btn-open-profile" data-view="profile" title="Open Operator Profile &amp; Mobile Companion">
           <div class="avatar" id="sidebar-avatar">AM</div>
           <div class="op-info">
@@ -3935,6 +4040,37 @@
     </div>
   </div>
 
+  <!-- MODAL 4: INSTALL MOBILE WEB APP (SCANNABLE QR CODE) -->
+  <div class="modal-backdrop" id="install-mobile-app-modal" role="dialog" aria-modal="true" aria-labelledby="install-mobile-modal-title">
+    <div class="modal-sheet" style="max-width:560px;">
+      <div class="modal-head">
+        <div>
+          <h3 class="modal-title" id="install-mobile-modal-title">Install Mobile Web App</h3>
+          <div class="modal-sub">Scan with your phone camera to open the installable Ping Alert mobile app directly</div>
+        </div>
+        <button type="button" class="btn-close-modal" id="install-mobile-x-btn" data-close-modal="install-mobile-app-modal" aria-label="Close">×</button>
+      </div>
+      <div class="modal-body">
+        <div class="install-qr-modal-body">
+          <div class="mobile-qr-tile" id="install-mobile-qr" data-qr-url=""></div>
+          <div class="mobile-qr-meta">
+            <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.05em;color:var(--ink-muted);">Mobile Web App URL</div>
+            <a class="mobile-qr-url" id="install-mobile-url-link" href="https://100.28.181.231.sslip.io/mobile/" target="_blank" rel="noopener noreferrer">https://100.28.181.231.sslip.io/mobile/</a>
+            <div class="mobile-qr-note" id="install-mobile-note">Scan with iPhone or Android camera → Add to Home Screen / Install App</div>
+            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:2px;">
+              <button type="button" class="btn-custom-alert" id="install-mobile-copy-btn" data-autofocus-safe>Copy Link</button>
+              <span class="pill pill-ok" id="install-mobile-copied-badge" hidden role="status" aria-live="polite">Copied</span>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="modal-foot">
+        <a class="btn-std" id="install-mobile-open-tab" href="https://100.28.181.231.sslip.io/mobile/" target="_blank" rel="noopener noreferrer" style="text-decoration:none;">Open Mobile Web App ↗</a>
+        <button type="button" class="btn-std" id="install-mobile-close-btn" data-close-modal="install-mobile-app-modal">Close</button>
+      </div>
+    </div>
+  </div>
+
   <!-- RIGHT SLIDE-OVER DRAWER (Rich Alert Detail & Device Preview) -->
   <div class="drawer-backdrop" id="drawer-detail" role="dialog" aria-modal="true" aria-labelledby="drawer-title">
     <div class="drawer-panel">
@@ -3952,6 +4088,7 @@
 
   <div class="toast-region" id="toast-region" aria-live="polite"></div>
 
+  <script src="qrcode.js"></script>
   <script>
     /* Copyright (c) 2026 Christopher Brown. All rights reserved. Proprietary and confidential. */
     (function () {
@@ -7108,7 +7245,7 @@
         const gate = document.getElementById('gate-403-overlay');
         const shell = document.getElementById('app-shell');
         if (roleKey === 'recipient') {
-          ['modal-launch', 'modal-mode-switch', 'modal-generic', 'modal-fpcon', 'modal-composer-discard', 'modal-template', 'modal-import-templates', 'modal-mismatch-override', 'modal-failover', 'modal-override', 'recipient-preview-modal'].forEach(closeModal);
+          ['modal-launch', 'modal-mode-switch', 'modal-generic', 'install-mobile-app-modal', 'modal-fpcon', 'modal-composer-discard', 'modal-template', 'modal-import-templates', 'modal-mismatch-override', 'modal-failover', 'modal-override', 'recipient-preview-modal'].forEach(closeModal);
           closeDetailDrawer();
           if (state.tourActive) { state.tourPaused = true; tourSuspend(); }   // 403 lockout must stay unobstructed
           const soBox = document.getElementById('gate-403-signedout');
@@ -11845,7 +11982,7 @@
       ];
 
       const TOUR_RESTRICTED_ROLES = ['ucc', 'ig', 'recipient', 'eoc'];
-      const TOUR_MODAL_IDS = ['modal-launch', 'modal-fpcon', 'modal-import-templates', 'modal-failover', 'modal-generic', 'modal-mode-switch', 'modal-template', 'recipient-preview-modal'];
+      const TOUR_MODAL_IDS = ['modal-launch', 'modal-fpcon', 'modal-import-templates', 'modal-failover', 'modal-generic', 'install-mobile-app-modal', 'modal-mode-switch', 'modal-template', 'recipient-preview-modal'];
       let tourCardEl = null;
       let tourSpotLayer = null;
       let tourRaf = 0;
@@ -17290,6 +17427,108 @@
         });
       };
 
+      const MOBILE_APP_FALLBACK_URL = 'https://100.28.181.231.sslip.io/mobile/';
+      const MOBILE_APP_SCAN_NOTE = 'Scan with iPhone or Android camera → Add to Home Screen / Install App';
+
+      function getMobileAppUrl() {
+        try {
+          const loc = window.location;
+          if (
+            loc &&
+            (loc.protocol === 'http:' || loc.protocol === 'https:') &&
+            loc.origin &&
+            loc.origin !== 'null'
+          ) {
+            return new URL('mobile/', loc.href).href;
+          }
+        } catch (_) {}
+        return MOBILE_APP_FALLBACK_URL;
+      }
+
+      function buildMobileQrSvg(url, pxSize) {
+        if (window.PingAlertQR && typeof window.PingAlertQR.toSVG === 'function') {
+          return window.PingAlertQR.toSVG(url, {
+            size: pxSize || 196,
+            margin: 4,
+            darkColor: '#000000',
+            lightColor: '#FFFFFF'
+          });
+        }
+        return '';
+      }
+
+      async function copyTextWithFallback(text) {
+        let copied = false;
+        try {
+          if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+            await navigator.clipboard.writeText(text);
+            copied = true;
+          }
+        } catch (_) {}
+        if (!copied) {
+          try {
+            const ta = document.createElement('textarea');
+            ta.value = text;
+            ta.setAttribute('readonly', '');
+            ta.style.position = 'fixed';
+            ta.style.top = '-9999px';
+            ta.style.opacity = '0';
+            document.body.appendChild(ta);
+            ta.focus();
+            ta.select();
+            copied = document.execCommand('copy');
+            ta.remove();
+          } catch (_) {}
+        }
+        return copied;
+      }
+
+      function renderInstallMobileModalQr() {
+        const mobileUrl = getMobileAppUrl();
+        const qrEl = document.getElementById('install-mobile-qr');
+        if (qrEl) {
+          qrEl.setAttribute('data-qr-url', mobileUrl);
+          qrEl.innerHTML = buildMobileQrSvg(mobileUrl, 204);
+        }
+        const linkEl = document.getElementById('install-mobile-url-link');
+        if (linkEl) {
+          linkEl.href = mobileUrl;
+          linkEl.textContent = mobileUrl;
+        }
+        const openTabEl = document.getElementById('install-mobile-open-tab');
+        if (openTabEl) {
+          openTabEl.href = mobileUrl;
+        }
+      }
+
+      function renderProfileMobileQr() {
+        const mobileUrl = getMobileAppUrl();
+        const qrEl = document.getElementById('prof-mobile-qr');
+        if (qrEl) {
+          qrEl.setAttribute('data-qr-url', mobileUrl);
+          qrEl.innerHTML = buildMobileQrSvg(mobileUrl, 196);
+        }
+        const linkEl = document.getElementById('prof-mobile-url-link');
+        if (linkEl) {
+          linkEl.href = mobileUrl;
+          linkEl.textContent = mobileUrl;
+        }
+      }
+
+      function openInstallMobileModal(openerEl) {
+        if (openerEl && typeof openerEl.focus === 'function') {
+          try { openerEl.focus(); } catch (_) {}
+        }
+        renderInstallMobileModalQr();
+        const badge = document.getElementById('install-mobile-copied-badge');
+        if (badge) badge.hidden = true;
+        const m = document.getElementById('install-mobile-app-modal');
+        if (m) {
+          m.classList.add('open');
+          onDialogOpened(m);
+        }
+      }
+
       /* --- 21. OPERATOR PROFILE & LIVE INTERACTIVE MOBILE PWA COMPANION (V-21 & W-01–W-16) --- */
       VIEW_RENDERERS['profile'] = function () {
         const el = document.getElementById('view-profile');
@@ -17298,6 +17537,7 @@
         const inc = getCurrentIncident() || P.simTestPush;
         const isEx = state.mode === 'exercise';
         const isAcctAlert = P.simAlertType === 'accountability';
+        const mobileUrl = getMobileAppUrl();
 
         el.innerHTML = `
           <div class="page-header">
@@ -17360,18 +17600,23 @@
                 </div>
                 ${P.profileTab === 'registration' ? `
                   <div style="font-size:11px;color:var(--ink-secondary);"><strong>4 Steps:</strong> 1. Pair Device → 2. Role → 3. Installation → 4. Critical Alerts</div>
-                  <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
-                    <div style="width:72px;height:72px;border-radius:8px;border:1px solid var(--border-strong);background:#FFFFFF;display:grid;place-items:center;padding:5px;flex-shrink:0;">
-                      <svg viewBox="0 0 36 36" width="58" height="58" aria-label="Pairing QR Code"><rect x="2" y="2" width="10" height="10" fill="#0F172A"/><rect x="4" y="4" width="6" height="6" fill="#FFF"/><rect x="5" y="5" width="4" height="4" fill="#0F172A"/><rect x="24" y="2" width="10" height="10" fill="#0F172A"/><rect x="26" y="4" width="6" height="6" fill="#FFF"/><rect x="27" y="5" width="4" height="4" fill="#0F172A"/><rect x="2" y="24" width="10" height="10" fill="#0F172A"/><rect x="4" y="26" width="6" height="6" fill="#FFF"/><rect x="5" y="27" width="4" height="4" fill="#0F172A"/><rect x="15" y="6" width="5" height="5" fill="#0F172A"/><rect x="15" y="15" width="6" height="6" fill="#0F172A"/><rect x="24" y="16" width="5" height="5" fill="#0F172A"/><rect x="16" y="25" width="6" height="6" fill="#0F172A"/><rect x="26" y="26" width="6" height="6" fill="#0F172A"/></svg>
+                  <div class="mobile-qr-layout">
+                    <div class="mobile-qr-tile" id="prof-mobile-qr" data-qr-url="${esc(mobileUrl)}">
+                      ${buildMobileQrSvg(mobileUrl, 196)}
                     </div>
-                    <div style="font-size:12px;display:flex;flex-direction:column;gap:4px;flex:1;">
-                      <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                    <div class="mobile-qr-meta">
+                      <div>
+                        <div style="font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:0.05em;color:var(--ink-muted);margin-bottom:2px;">Installable Mobile Web App</div>
+                        <a class="mobile-qr-url" id="prof-mobile-url-link" href="${esc(mobileUrl)}" target="_blank" rel="noopener noreferrer">${esc(mobileUrl)}</a>
+                      </div>
+                      <div class="mobile-qr-note" id="prof-mobile-note">${esc(MOBILE_APP_SCAN_NOTE)}</div>
+                      <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:12px;">
                         <strong>Code:</strong> <span class="tabular" style="font-size:14px;font-weight:800;color:var(--cobalt-ink);">${esc(P.pairCode)}</span>
                         <button type="button" class="rail-mini-btn" id="prof-copy-link">Copy Link</button>
                         <button type="button" class="rail-mini-btn" id="prof-replay-setup">Replay Setup (W-01–W-03)</button>
                         ${P.lastCopiedLink ? `<span class="pill pill-ok" id="prof-copied-badge">Copied</span>` : ''}
                       </div>
-                      <div style="font-size:11px;color:var(--ink-muted);">iOS: Share → Add to Home Screen · Android: Menu → Install App · Zero PII in QR</div>
+                      <div style="font-size:11px;color:var(--ink-muted);">Zero PII in QR · Direct HTTPS launch</div>
                       <div style="display:flex;gap:4px;flex-wrap:wrap;">
                         <button type="button" class="chip-btn ${P.simRole === 'base' ? 'active' : ''}" data-sim-role="base">Base Personnel</button>
                         <button type="button" class="chip-btn ${P.simRole === 'family' ? 'active' : ''}" data-sim-role="family">Family Member</button>
@@ -17685,31 +17930,12 @@
         el.querySelectorAll('[data-prof-tab]').forEach(b => b.addEventListener('click', () => { P.profileTab = b.getAttribute('data-prof-tab'); VIEW_RENDERERS['profile'](); }));
         const bCopyL = document.getElementById('prof-copy-link');
         if (bCopyL) bCopyL.addEventListener('click', async () => {
-          const baseOrigin = (window.location.origin && window.location.origin !== 'null') ? window.location.origin : 'https://pingalert.sheppard.af.mil';
-          const pairUrl = `${baseOrigin}${window.location.pathname || '/'}?code=${P.pairCode}`;
-          let copied = false;
-          try {
-            if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
-              await navigator.clipboard.writeText(pairUrl);
-              copied = true;
-            }
-          } catch (_) {}
-          if (!copied) {
-            try {
-              const ta = document.createElement('textarea');
-              ta.value = pairUrl;
-              ta.style.position = 'fixed';
-              ta.style.opacity = '0';
-              document.body.appendChild(ta);
-              ta.select();
-              copied = document.execCommand('copy');
-              ta.remove();
-            } catch (_) {}
-          }
-          P.lastCopiedLink = pairUrl;
+          const targetUrl = getMobileAppUrl();
+          await copyTextWithFallback(targetUrl);
+          P.lastCopiedLink = targetUrl;
           persistOperationalState();
           VIEW_RENDERERS['profile']();
-          showToast(`Copied pairing link (${pairUrl}).`, 'ok');
+          showToast(`Copied mobile web app link (${targetUrl}).`, 'ok');
         });
         const bReplay = document.getElementById('prof-replay-setup'); if (bReplay) bReplay.addEventListener('click', () => { P.simSetupStep = 1; VIEW_RENDERERS['profile'](); });
         el.querySelectorAll('[data-sim-role]').forEach(b => b.addEventListener('click', () => { P.simRole = b.getAttribute('data-sim-role'); VIEW_RENDERERS['profile'](); }));
@@ -17760,6 +17986,8 @@
         state.theme = next;
         document.documentElement.setAttribute('data-theme', state.theme);
         document.getElementById('theme-icon').textContent = state.theme === 'light' ? '☾' : '☀';
+        renderInstallMobileModalQr();
+        if (state.currentView === 'profile') renderProfileMobileQr();
       }
 
       function tickClocks() {
@@ -17837,6 +18065,20 @@
         });
         document.getElementById('btn-open-profile').addEventListener('click', () => navigateTo('profile'));
         document.getElementById('btn-mobile-quick').addEventListener('click', () => navigateTo('profile'));
+        const btnInstallMobile = document.getElementById('btn-install-mobile-app');
+        if (btnInstallMobile) {
+          btnInstallMobile.addEventListener('click', () => openInstallMobileModal(btnInstallMobile));
+        }
+        const btnInstallCopy = document.getElementById('install-mobile-copy-btn');
+        if (btnInstallCopy) {
+          btnInstallCopy.addEventListener('click', async () => {
+            const targetUrl = getMobileAppUrl();
+            await copyTextWithFallback(targetUrl);
+            const badge = document.getElementById('install-mobile-copied-badge');
+            if (badge) badge.hidden = false;
+            showToast(`Copied mobile web app link (${targetUrl}).`, 'ok');
+          });
+        }
         document.getElementById('btn-header-tour').addEventListener('click', () => openTourModal(0));
         installTourListeners();
         const doSignOut = () => {
@@ -18076,7 +18318,7 @@
             e.preventDefault();
             enterGisProjection();
           } else if (e.key === 'Escape') {
-            const openModals = ['modal-override', 'modal-mismatch-override', 'modal-composer-discard', 'modal-fpcon', 'modal-template', 'modal-import-templates', 'modal-failover', 'recipient-preview-modal', 'modal-launch', 'modal-mode-switch', 'modal-generic'].filter(id => {
+            const openModals = ['install-mobile-app-modal', 'modal-override', 'modal-mismatch-override', 'modal-composer-discard', 'modal-fpcon', 'modal-template', 'modal-import-templates', 'modal-failover', 'recipient-preview-modal', 'modal-launch', 'modal-mode-switch', 'modal-generic'].filter(id => {
               const el = document.getElementById(id); return el && el.classList.contains('open');
             });
             if (openModals.length > 0) {

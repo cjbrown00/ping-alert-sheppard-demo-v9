@@ -6,7 +6,7 @@
  */
 
 /* Ping Alert Recipient PWA Service Worker */
-const CACHE_NAME = 'ping-alert-mobile-v9-3';
+const CACHE_NAME = 'ping-alert-mobile-v10-1';
 const APP_SHELL = [
   './',
   './index.html',
@@ -15,7 +15,9 @@ const APP_SHELL = [
   './manifest.webmanifest',
   './icons/icon.svg',
   './icons/icon-192.png',
-  './icons/icon-512.png'
+  './icons/icon-512.png',
+  './icons/icon-maskable-512.png',
+  './icons/apple-touch-icon-180.png'
 ];
 
 self.addEventListener('install', event => {
@@ -39,20 +41,58 @@ self.addEventListener('activate', event => {
 self.addEventListener('fetch', event => {
   const req = event.request;
   if (req.method !== 'GET') return;
+
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
-  if (url.pathname.includes('/api/')) return;
 
+  // Network-first for /api/ requests (with cache fallback if offline)
+  if (url.pathname.includes('/api/')) {
+    event.respondWith(
+      fetch(req).catch(() =>
+        caches.match(req).then(cached => cached || new Response(
+          JSON.stringify({ ok: false, offline: true }),
+          { status: 503, headers: { 'Content-Type': 'application/json' } }
+        ))
+      )
+    );
+    return;
+  }
+
+  // Network-first for navigation and HTML requests with cached index.html offline fallback
+  const acceptHeader = req.headers.get('accept') || '';
+  const isNavigation = req.mode === 'navigate' || acceptHeader.includes('text/html');
+  if (isNavigation) {
+    event.respondWith(
+      fetch(req)
+        .then(res => {
+          if (res && res.ok && res.type === 'basic') {
+            const clone = res.clone();
+            caches.open(CACHE_NAME).then(cache => cache.put(req, clone)).catch(() => {});
+          }
+          return res;
+        })
+        .catch(() =>
+          caches.match(req, { ignoreSearch: true })
+            .then(cached => cached || caches.match('./index.html') || caches.match('./'))
+        )
+    );
+    return;
+  }
+
+  // Cache-first (with background stale-while-revalidate) for static assets
   event.respondWith(
     caches.match(req).then(cached => {
-      if (cached) return cached;
-      return fetch(req).then(res => {
-        if (res && res.ok && res.type === 'basic') {
-          const clone = res.clone();
-          caches.open(CACHE_NAME).then(cache => cache.put(req, clone)).catch(() => {});
-        }
-        return res;
-      });
+      const networkFetch = fetch(req)
+        .then(res => {
+          if (res && res.ok && res.type === 'basic') {
+            const clone = res.clone();
+            caches.open(CACHE_NAME).then(cache => cache.put(req, clone)).catch(() => {});
+          }
+          return res;
+        })
+        .catch(() => cached);
+
+      return cached || networkFetch;
     })
   );
 });
@@ -94,13 +134,18 @@ self.addEventListener('push', event => {
 
 self.addEventListener('notificationclick', event => {
   event.notification.close();
-  const targetUrl = (event.notification.data && event.notification.data.url) || './';
+  const targetRel = (event.notification.data && event.notification.data.url) || './';
+  const scopeUrl = self.registration.scope || new URL('./', self.location.href).href;
+  const resolvedTarget = new URL(targetRel, scopeUrl).href;
+
   event.waitUntil(
     self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(clients => {
       for (const client of clients) {
-        if ('focus' in client) return client.focus();
+        if (client.url && (client.url.startsWith(scopeUrl) || client.url.includes('/mobile/'))) {
+          if ('focus' in client) return client.focus();
+        }
       }
-      if (self.clients.openWindow) return self.clients.openWindow(targetUrl);
+      if (self.clients.openWindow) return self.clients.openWindow(resolvedTarget);
       return undefined;
     })
   );

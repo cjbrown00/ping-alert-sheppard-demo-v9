@@ -6,28 +6,167 @@
  */
 
 /* ==========================================================================
-   Ping Alert — Mobile Recipient PWA Styles
-   High-contrast dark command aesthetic, safe-area aware, WCAG AA >= 4.5:1,
-   body text >= 14px, floor >= 12px, targets >= 44x44px (ACK >= 56px).
+   Ping Alert — Sheppard AFB Mobile Recipient PWA Styles
+   Daylight Light Default (Air Force Palette) + Watch-Floor Dark Toggle
+   Safe-area aware, WCAG 2.2 AA >= 4.5:1 in both themes, body >= 14px,
+   floor >= 12px, targets >= 44x44px (ACK >= 56px).
    ========================================================================== */
-:root {
+:root,
+html[data-theme="light"] {
+  --m-bg: #F4F7FA;
+  --m-surface: #FFFFFF;
+  --m-surface-2: #EBF0F5;
+  --m-surface-inset: #F8FAFC;
+  --m-header-bg: #FFFFFF;
+  --m-header-border: #CBD5E1;
+  --m-border: #CBD5E1;
+  --m-border-strong: #5C6E7C;
+  --m-ink: #0B1F3F;
+  --m-ink-2: #2B3E59;
+  --m-muted: #4B5D6E;
+
+  --m-blue: #00308F;
+  --m-blue-hover: #00236B;
+  --m-blue-soft: #E4ECF8;
+  --m-blue-ink: #00308F;
+  --m-blue-border: #00308F;
+  --m-accent-text: #00308F;
+  --m-focus: #00338D;
+
+  --m-green: #15803D;
+  --m-green-hover: #166534;
+  --m-green-soft: #DCFCE7;
+  --m-green-ink: #14532D;
+  --m-green-border: #15803D;
+
+  --m-amber: #F59E0B;
+  --m-amber-soft: #FEF3C7;
+  --m-amber-ink: #78350F;
+  --m-amber-border: #B45309;
+
+  --m-red: #B91C1C;
+  --m-red-hover: #991B1B;
+  --m-red-banner: #C81E1E;
+  --m-red-soft: #FEE2E2;
+  --m-red-ink: #7F1D1D;
+  --m-red-border: #C81E1E;
+
+  --m-ex-banner: #6D28D9;
+  --m-ex-border: #7C3AED;
+  --m-ex-assist: #5B21B6;
+  --m-ex-assist-hover: #4C1D95;
+  --m-ex-assist-confirmed: #3B0764;
+  --m-ex-soft: #EDE9FE;
+  --m-ex-ink: #4C1D95;
+
+  --m-input-bg: #FFFFFF;
+  --m-placeholder: #4B5D6E;
+  --m-role-track: #EBF0F5;
+  --m-role-card-active-bg: #E4ECF8;
+  --m-role-card-active-border: #00308F;
+
+  --m-btn-sec-bg: #F4F7FA;
+  --m-btn-sec-hover: #E4ECF8;
+  --m-btn-sec-border: #5C6E7C;
+  --m-btn-sec-ink: #0B1F3F;
+  --m-btn-ghost-border: #5C6E7C;
+  --m-btn-ghost-ink: #0B1F3F;
+  --m-btn-ghost-hover: #E4ECF8;
+  --m-btn-dis-bg: #EBF0F5;
+  --m-btn-dis-ink: #334155;
+  --m-btn-dis-border: #64748B;
+
+  --m-badge-idle-bg: #EBF0F5;
+  --m-badge-idle-ink: #0B1F3F;
+  --m-badge-idle-border: #64748B;
+
+  --m-nav-bg: #FFFFFF;
+  --m-nav-border: #CBD5E1;
+  --m-nav-ink: #2B3E59;
+  --m-nav-active-bg: #00308F;
+  --m-nav-active-ink: #FFFFFF;
+
+  --m-sheet-backdrop: rgba(11, 31, 63, 0.56);
+  --m-sheet-shadow: 0 -8px 32px rgba(11, 31, 63, 0.24);
+  --m-font: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, system-ui, sans-serif;
+}
+
+html[data-theme="dark"] {
   --m-bg: #0B1120;
   --m-surface: #111827;
   --m-surface-2: #1E293B;
+  --m-surface-inset: #0B1120;
+  --m-header-bg: #0F172A;
+  --m-header-border: #1E293B;
   --m-border: #334155;
+  --m-border-strong: #64748B;
   --m-ink: #F8FAFC;
   --m-ink-2: #E2E8F0;
   --m-muted: #CBD5E1;
+
   --m-blue: #2563EB;
   --m-blue-hover: #1D4ED8;
+  --m-blue-soft: #1E3A8A;
+  --m-blue-ink: #DBEAFE;
+  --m-blue-border: #60A5FA;
+  --m-accent-text: #93C5FD;
+  --m-focus: #60A5FA;
+
   --m-green: #15803D;
   --m-green-hover: #166534;
+  --m-green-soft: #14532D;
+  --m-green-ink: #DCFCE7;
+  --m-green-border: #22C55E;
+
   --m-amber: #F59E0B;
-  --m-amber-ink: #0F172A;
+  --m-amber-soft: #451A03;
+  --m-amber-ink: #FEF3C7;
+  --m-amber-border: #F59E0B;
+
   --m-red: #B91C1C;
   --m-red-hover: #991B1B;
   --m-red-banner: #DC2626;
-  --m-font: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, system-ui, sans-serif;
+  --m-red-soft: #7F1D1D;
+  --m-red-ink: #FEE2E2;
+  --m-red-border: #EF4444;
+
+  --m-ex-banner: #6D28D9;
+  --m-ex-border: #A78BFA;
+  --m-ex-assist: #4C1D95;
+  --m-ex-assist-hover: #5B21B6;
+  --m-ex-assist-confirmed: #3B0764;
+  --m-ex-soft: #3B0764;
+  --m-ex-ink: #F5F3FF;
+
+  --m-input-bg: #0B1120;
+  --m-placeholder: #94A3B8;
+  --m-role-track: #0B1120;
+  --m-role-card-active-bg: #172554;
+  --m-role-card-active-border: #60A5FA;
+
+  --m-btn-sec-bg: #1E293B;
+  --m-btn-sec-hover: #334155;
+  --m-btn-sec-border: #64748B;
+  --m-btn-sec-ink: #F8FAFC;
+  --m-btn-ghost-border: #475569;
+  --m-btn-ghost-ink: #F1F5F9;
+  --m-btn-ghost-hover: #1E293B;
+  --m-btn-dis-bg: #1E293B;
+  --m-btn-dis-ink: #CBD5E1;
+  --m-btn-dis-border: #64748B;
+
+  --m-badge-idle-bg: #1E293B;
+  --m-badge-idle-ink: #F1F5F9;
+  --m-badge-idle-border: #64748B;
+
+  --m-nav-bg: #0F172A;
+  --m-nav-border: #334155;
+  --m-nav-ink: #CBD5E1;
+  --m-nav-active-bg: #1E3A8A;
+  --m-nav-active-ink: #FFFFFF;
+
+  --m-sheet-backdrop: rgba(2, 6, 23, 0.72);
+  --m-sheet-shadow: 0 -8px 36px rgba(0, 0, 0, 0.55);
 }
 
 *, *::before, *::after {
@@ -70,10 +209,11 @@ html, body {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
-  padding: 12px 14px;
-  background: #0F172A;
-  border-bottom: 1px solid #1E293B;
+  flex-wrap: wrap;
+  gap: 6px 8px;
+  padding: calc(10px + env(safe-area-inset-top, 0px)) calc(12px + env(safe-area-inset-right, 0px)) 10px calc(12px + env(safe-area-inset-left, 0px));
+  background: var(--m-header-bg);
+  border-bottom: 1px solid var(--m-header-border);
   position: sticky;
   top: 0;
   z-index: 20;
@@ -82,9 +222,9 @@ html, body {
 .mob-brand {
   display: flex;
   align-items: center;
-  gap: 9px;
+  gap: 8px;
   min-width: 0;
-  flex: 1 1 auto;
+  flex: 1 1 170px;
 }
 
 .mob-radar {
@@ -108,7 +248,7 @@ html, body {
   font-size: 17px;
   font-weight: 800;
   line-height: 1.15;
-  color: #FFFFFF;
+  color: var(--m-ink);
 }
 
 .mob-subtitle {
@@ -122,8 +262,17 @@ html, body {
 .mob-header-actions {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
+  justify-content: flex-end;
   gap: 6px;
   flex-shrink: 0;
+  max-width: 100%;
+}
+
+.mob-hdr-btn {
+  padding: 6px 10px;
+  font-size: 12.5px;
+  white-space: nowrap;
 }
 
 .mob-status-badge {
@@ -135,27 +284,33 @@ html, body {
 }
 
 .mob-status-idle {
-  background: #1E293B;
-  color: #F1F5F9;
-  border: 1px solid #475569;
+  background: var(--m-badge-idle-bg);
+  color: var(--m-badge-idle-ink);
+  border: 1px solid var(--m-badge-idle-border);
 }
 
 .mob-status-live {
-  background: #14532D;
-  color: #DCFCE7;
-  border: 1px solid #22C55E;
+  background: var(--m-green-soft);
+  color: var(--m-green-ink);
+  border: 1px solid var(--m-green-border);
 }
 
 .mob-status-local {
-  background: #1E3A8A;
-  color: #DBEAFE;
-  border: 1px solid #60A5FA;
+  background: var(--m-blue-soft);
+  color: var(--m-blue-ink);
+  border: 1px solid var(--m-blue-border);
 }
 
 .mob-status-error {
-  background: #7F1D1D;
-  color: #FEE2E2;
-  border: 1px solid #EF4444;
+  background: var(--m-red-soft);
+  color: var(--m-red-ink);
+  border: 1px solid var(--m-red-border);
+}
+
+.mob-status-warn {
+  background: var(--m-amber-soft);
+  border: 1px solid var(--m-amber-border);
+  color: var(--m-amber-ink);
 }
 
 .mob-main {
@@ -177,6 +332,57 @@ html, body {
   border: 1px solid var(--m-border);
   border-radius: 14px;
   padding: 16px;
+}
+
+/* In-app Notification Fallback / Feedback Banner */
+.mob-notify-fallback {
+  background: var(--m-amber-soft);
+  border: 2px solid var(--m-amber-border);
+  color: var(--m-amber-ink);
+  border-radius: 12px;
+  padding: 12px 14px;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.mob-notify-fallback.is-ok {
+  background: var(--m-green-soft);
+  border-color: var(--m-green-border);
+  color: var(--m-green-ink);
+}
+
+.mob-notify-fallback-body {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.mob-notify-fallback-title {
+  font-size: 14.5px;
+  font-weight: 800;
+  color: inherit;
+}
+
+.mob-notify-fallback-msg {
+  margin: 0;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: inherit;
+}
+
+.mob-notify-fallback-note {
+  margin: 0;
+  font-size: 12.5px;
+  color: inherit;
+}
+
+.mob-fallback-close {
+  flex-shrink: 0;
+  border-color: currentColor;
+  color: inherit;
 }
 
 .mob-onboard-card {
@@ -205,9 +411,9 @@ html, body {
   font-weight: 700;
   padding: 3px 9px;
   border-radius: 999px;
-  background: #1E3A8A;
-  border: 1px solid #60A5FA;
-  color: #DBEAFE;
+  background: var(--m-blue-soft);
+  border: 1px solid var(--m-blue-border);
+  color: var(--m-blue-ink);
 }
 
 .mob-sandbox-badge {
@@ -215,16 +421,16 @@ html, body {
   font-weight: 700;
   padding: 3px 8px;
   border-radius: 999px;
-  background: #451A03;
-  border: 1px solid #F59E0B;
-  color: #FDE68A;
+  background: var(--m-amber-soft);
+  border: 1px solid var(--m-amber-border);
+  color: var(--m-amber-ink);
   white-space: nowrap;
 }
 
 .mob-onboard-install {
   font-size: 14px;
   font-weight: 700;
-  color: #93C5FD;
+  color: var(--m-accent-text);
 }
 
 .mob-section-title {
@@ -232,7 +438,7 @@ html, body {
   font-size: 19px;
   font-weight: 800;
   line-height: 1.25;
-  color: #FFFFFF;
+  color: var(--m-ink);
 }
 
 .mob-body-copy {
@@ -267,9 +473,9 @@ html, body {
   min-height: 56px;
   padding: 10px 14px;
   border-radius: 10px;
-  border: 2px solid var(--m-border);
-  background: #0B1120;
-  color: #FFFFFF;
+  border: 2px solid var(--m-border-strong);
+  background: var(--m-input-bg);
+  color: var(--m-ink);
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
   font-size: 26px;
   font-weight: 800;
@@ -279,22 +485,26 @@ html, body {
 }
 
 .mob-code-input::placeholder {
-  color: #94A3B8;
+  color: var(--m-placeholder);
   opacity: 1;
 }
 
 .mob-code-input:focus {
   outline: none;
-  border-color: #60A5FA;
+  border-color: var(--m-focus);
+  box-shadow: 0 0 0 3px rgba(0, 48, 143, 0.22);
+}
+
+html[data-theme="dark"] .mob-code-input:focus {
   box-shadow: 0 0 0 3px rgba(96, 165, 250, 0.32);
 }
 
 .mob-error {
   padding: 10px 12px;
   border-radius: 8px;
-  background: #7F1D1D;
-  border: 1px solid #EF4444;
-  color: #FEE2E2;
+  background: var(--m-red-soft);
+  border: 1px solid var(--m-red-border);
+  color: var(--m-red-ink);
   font-size: 14px;
   font-weight: 600;
 }
@@ -302,8 +512,8 @@ html, body {
 .mob-pending-alert {
   padding: 9px 12px;
   border-radius: 8px;
-  background: #7F1D1D;
-  border: 2px solid #EF4444;
+  background: var(--m-red);
+  border: 2px solid var(--m-red-border);
   color: #FFFFFF;
   font-size: 13.5px;
   font-weight: 700;
@@ -311,11 +521,9 @@ html, body {
 }
 
 .mob-pending-alert.is-exercise {
-  background: #6D28D9;
-  border-color: #A78BFA;
+  background: var(--m-ex-banner);
+  border-color: var(--m-ex-border);
   color: #FFFFFF;
-}
-  color: #0F172A;
 }
 
 /* Onboarding Step 1: Role Selection Cards */
@@ -333,8 +541,8 @@ html, body {
   min-height: 88px;
   padding: 14px;
   border-radius: 12px;
-  border: 2px solid #475569;
-  background: #0B1120;
+  border: 2px solid var(--m-border-strong);
+  background: var(--m-surface-inset);
   color: var(--m-ink);
   display: flex;
   flex-direction: column;
@@ -344,8 +552,8 @@ html, body {
 }
 
 .mob-onboard-role-btn.active {
-  background: #172554;
-  border-color: #60A5FA;
+  background: var(--m-role-card-active-bg);
+  border-color: var(--m-role-card-active-border);
 }
 
 .mob-onboard-role-top {
@@ -359,13 +567,13 @@ html, body {
 .mob-onboard-role-title {
   font-size: 16px;
   font-weight: 800;
-  color: #FFFFFF;
+  color: var(--m-ink);
 }
 
 .mob-onboard-role-sub {
   font-size: 12.5px;
   font-weight: 700;
-  color: #93C5FD;
+  color: var(--m-accent-text);
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 }
 
@@ -393,9 +601,9 @@ html, body {
 }
 
 .mob-alert-explain-item {
-  background: #0B1120;
-  border: 1px solid #334155;
-  border-left: 3px solid #60A5FA;
+  background: var(--m-surface-inset);
+  border: 1px solid var(--m-border);
+  border-left: 3px solid var(--m-blue);
   border-radius: 9px;
   padding: 7px 10px;
   display: flex;
@@ -408,30 +616,30 @@ html, body {
 
 .mob-alert-explain-item strong {
   font-size: 13.5px;
-  color: #FFFFFF;
+  color: var(--m-ink);
 }
 
 .mob-status-callout {
-  background: #1E293B;
-  border: 1px solid #475569;
+  background: var(--m-surface-2);
+  border: 1px solid var(--m-border-strong);
   border-radius: 9px;
   padding: 8px 10px;
   font-size: 13px;
   line-height: 1.32;
   font-weight: 600;
-  color: #F1F5F9;
+  color: var(--m-ink);
 }
 
 .mob-status-callout.is-ok {
-  background: #14532D;
-  border-color: #22C55E;
-  color: #DCFCE7;
+  background: var(--m-green-soft);
+  border-color: var(--m-green-border);
+  color: var(--m-green-ink);
 }
 
 .mob-status-callout.is-warn {
-  background: #451A03;
-  border-color: #F59E0B;
-  color: #FEF3C7;
+  background: var(--m-amber-soft);
+  border-color: var(--m-amber-border);
+  color: var(--m-amber-ink);
 }
 
 .mob-onboard-actions {
@@ -455,8 +663,8 @@ html, body {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 6px;
-  background: #0B1120;
-  border: 1px solid #1E293B;
+  background: var(--m-role-track);
+  border: 1px solid var(--m-border);
   border-radius: 10px;
   padding: 4px;
 }
@@ -484,8 +692,10 @@ html, body {
 .mob-role-btn:focus-visible,
 .mob-onboard-role-btn:focus-visible,
 .mob-btn:focus-visible,
-.mob-btn-ghost:focus-visible {
-  outline: 3px solid #60A5FA;
+.mob-btn-ghost:focus-visible,
+.mob-text-input:focus-visible,
+.mob-select:focus-visible {
+  outline: 3px solid var(--m-focus);
   outline-offset: 2px;
 }
 
@@ -503,8 +713,8 @@ html, body {
   width: 56px;
   height: 56px;
   border-radius: 50%;
-  background: rgba(34, 197, 94, 0.14);
-  border: 2px solid rgba(34, 197, 94, 0.55);
+  background: rgba(21, 128, 61, 0.14);
+  border: 2px solid rgba(21, 128, 61, 0.55);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -514,7 +724,7 @@ html, body {
   width: 18px;
   height: 18px;
   border-radius: 50%;
-  background: #22C55E;
+  background: var(--m-green);
 }
 
 .mob-idle-title {
@@ -522,7 +732,7 @@ html, body {
   font-size: 18px;
   font-weight: 700;
   line-height: 1.3;
-  color: #FFFFFF;
+  color: var(--m-ink);
 }
 
 .mob-idle-meta {
@@ -537,12 +747,12 @@ html, body {
   position: relative;
   border-radius: 14px;
   overflow: hidden;
-  border: 2px solid #EF4444;
+  border: 2px solid var(--m-red-border);
   background: var(--m-surface);
 }
 
 .mob-alert-card.is-exercise {
-  border-color: #7C3AED;
+  border-color: var(--m-ex-border);
 }
 
 .mob-ex-watermark {
@@ -554,8 +764,8 @@ html, body {
   font-size: 46px;
   font-weight: 900;
   letter-spacing: 0.14em;
-  color: #A78BFA;
-  opacity: 0.08;
+  color: var(--m-ex-border);
+  opacity: 0.09;
   transform: rotate(-24deg);
   pointer-events: none;
   user-select: none;
@@ -567,7 +777,7 @@ html, body {
 }
 
 .mob-allclear-card {
-  border-color: #22C55E;
+  border-color: var(--m-green-border);
 }
 
 .mob-banner {
@@ -587,7 +797,7 @@ html, body {
 }
 
 .mob-banner-exercise {
-  background: #6D28D9;
+  background: var(--m-ex-banner);
   color: #FFFFFF;
 }
 
@@ -610,7 +820,7 @@ html, body {
   font-size: 18px;
   font-weight: 800;
   line-height: 1.22;
-  color: #FFFFFF;
+  color: var(--m-ink);
 }
 
 .mob-alert-meta {
@@ -621,8 +831,8 @@ html, body {
 }
 
 .mob-guidance-box {
-  background: #0B1120;
-  border: 1px solid #1E293B;
+  background: var(--m-surface-inset);
+  border: 1px solid var(--m-border);
   border-radius: 10px;
   padding: 10px 12px;
   display: flex;
@@ -635,7 +845,7 @@ html, body {
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.04em;
-  color: #93C5FD;
+  color: var(--m-accent-text);
   margin-top: 4px;
 }
 
@@ -647,13 +857,13 @@ html, body {
   margin: 0;
   font-size: 15px;
   font-weight: 700;
-  color: #FFFFFF;
+  color: var(--m-ink);
 }
 
 .mob-guidance-text {
   margin: 0;
   font-size: 15px;
-  color: #F1F5F9;
+  color: var(--m-ink-2);
 }
 
 .mob-ack-actions {
@@ -686,9 +896,9 @@ html, body {
 }
 
 .mob-btn:disabled {
-  border: 1.5px dashed #64748B;
-  background: #1E293B;
-  color: #CBD5E1;
+  border: 1.5px dashed var(--m-btn-dis-border);
+  background: var(--m-btn-dis-bg);
+  color: var(--m-btn-dis-ink);
   opacity: 1;
   cursor: not-allowed;
 }
@@ -703,13 +913,13 @@ html, body {
 }
 
 .mob-btn-secondary {
-  background: #1E293B;
-  border-color: #64748B;
-  color: #F8FAFC;
+  background: var(--m-btn-sec-bg);
+  border-color: var(--m-btn-sec-border);
+  color: var(--m-btn-sec-ink);
 }
 
 .mob-btn-secondary:hover:not(:disabled) {
-  background: #334155;
+  background: var(--m-btn-sec-hover);
 }
 
 .mob-btn-safe {
@@ -725,8 +935,8 @@ html, body {
 
 .mob-btn-safe.is-confirmed {
   background: #14532D;
-  border: 2px solid #4ADE80;
-  color: #DCFCE7;
+  border: 2px solid #22C55E;
+  color: #FFFFFF;
 }
 
 .mob-btn-assist {
@@ -743,46 +953,39 @@ html, body {
 .mob-btn-assist.is-confirmed {
   background: #7F1D1D;
   border: 2px solid #FCA5A5;
-  color: #FEE2E2;
+  color: #FFFFFF;
 }
 
 /* DEF-014 (SM-92): Non-red purple Need Assistance button on Exercise alerts */
 .mob-alert-card.is-exercise .mob-btn-assist {
-  background: #4C1D95;
-  border: 2px solid #A78BFA;
+  background: var(--m-ex-assist);
+  border: 2px solid var(--m-ex-border);
   color: #FFFFFF;
   min-height: 56px;
 }
 
 .mob-alert-card.is-exercise .mob-btn-assist:hover:not(:disabled) {
-  background: #5B21B6;
+  background: var(--m-ex-assist-hover);
 }
 
 .mob-alert-card.is-exercise .mob-btn-assist.is-confirmed {
-  background: #3B0764;
+  background: var(--m-ex-assist-confirmed);
   border: 2px solid #C4B5FD;
-  color: #F5F3FF;
+  color: #FFFFFF;
 }
 
 .mob-alert-card.is-exercise .mob-ack-status.is-assist {
-  background: #3B0764;
-  border-color: #A78BFA;
-  color: #F5F3FF;
-}
-
-/* DEF-011 (SM-77): Amber reconnecting/offline status badge */
-.mob-status-warn {
-  background: #78350F;
-  border: 1px solid #F59E0B;
-  color: #FEF3C7;
+  background: var(--m-ex-soft);
+  border-color: var(--m-ex-border);
+  color: var(--m-ex-ink);
 }
 
 .mob-btn-ghost {
   appearance: none;
   background: transparent;
-  border: 1px solid #475569;
+  border: 1px solid var(--m-btn-ghost-border);
   border-radius: 8px;
-  color: #F1F5F9;
+  color: var(--m-btn-ghost-ink);
   font-family: inherit;
   font-size: 13px;
   font-weight: 700;
@@ -796,8 +999,8 @@ html, body {
 }
 
 .mob-btn-ghost:hover {
-  background: #1E293B;
-  border-color: #60A5FA;
+  background: var(--m-btn-ghost-hover);
+  border-color: var(--m-focus);
 }
 
 .mob-btn-back {
@@ -809,16 +1012,16 @@ html, body {
   border-radius: 8px;
   font-size: 14px;
   font-weight: 700;
-  background: #14532D;
-  border: 1px solid #22C55E;
-  color: #DCFCE7;
+  background: var(--m-green-soft);
+  border: 1px solid var(--m-green-border);
+  color: var(--m-green-ink);
   text-align: center;
 }
 
 .mob-ack-status.is-assist {
-  background: #7F1D1D;
-  border-color: #EF4444;
-  color: #FEE2E2;
+  background: var(--m-red-soft);
+  border-color: var(--m-red-border);
+  color: var(--m-red-ink);
 }
 
 /* Install & Push card */
@@ -834,11 +1037,13 @@ html, body {
   justify-content: space-between;
   gap: 8px;
   font-size: 14px;
+  color: var(--m-ink);
 }
 
-.mob-install-actions {
-  display: flex;
-  flex-direction: column;
+.mob-install-actions,
+.mob-profile-pwa-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
   gap: 10px;
 }
 
@@ -847,39 +1052,10 @@ html, body {
   text-align: center;
   font-size: 12px;
   color: var(--m-muted);
-  border-top: 1px solid #1E293B;
-}
-
-@media (max-width: 375px) {
-  .mob-header {
-    padding: 10px 10px;
-  }
-  .mob-main {
-    padding: 12px;
-  }
-  .mob-card {
-    padding: 14px;
-  }
-  .mob-title {
-    font-size: 16px;
-  }
+  border-top: 1px solid var(--m-border);
 }
 
 /* Batch B: GFE/BYOD Badges, MDM Selector, Location Switch & Response Mode Pill */
-.mob-header {
-  flex-wrap: wrap;
-  row-gap: 8px;
-}
-
-.mob-brand {
-  min-width: 180px;
-}
-
-.mob-header-actions {
-  flex-wrap: wrap;
-  justify-content: flex-end;
-}
-
 .mob-own-badge {
   display: inline-flex;
   align-items: center;
@@ -891,20 +1067,20 @@ html, body {
 }
 
 .mob-own-gfe {
-  background: #1E3A8A;
-  color: #DBEAFE;
-  border: 1px solid #60A5FA;
+  background: var(--m-blue-soft);
+  color: var(--m-blue-ink);
+  border: 1px solid var(--m-blue-border);
 }
 
 .mob-own-byod {
-  background: #1E293B;
-  color: #E2E8F0;
-  border: 1px solid #64748B;
+  background: var(--m-badge-idle-bg);
+  color: var(--m-badge-idle-ink);
+  border: 1px solid var(--m-badge-idle-border);
 }
 
 .mob-mdm-setup-box {
-  background: #0B1120;
-  border: 1px solid #334155;
+  background: var(--m-surface-inset);
+  border: 1px solid var(--m-border);
   border-radius: 10px;
   padding: 10px 12px;
   display: flex;
@@ -931,7 +1107,7 @@ html, body {
   display: block;
   font-size: 12px;
   font-weight: 700;
-  color: #93C5FD;
+  color: var(--m-accent-text);
   margin-top: 2px;
 }
 
@@ -947,8 +1123,8 @@ html, body {
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  background: #0B1120;
-  border: 1px solid #334155;
+  background: var(--m-surface-inset);
+  border: 1px solid var(--m-border);
   border-radius: 10px;
   padding: 10px 12px;
   min-height: 56px;
@@ -960,6 +1136,10 @@ html, body {
   flex-direction: column;
   gap: 2px;
   min-width: 0;
+}
+
+.mob-track-copy strong {
+  color: var(--m-ink);
 }
 
 .mob-switch-wrap {
@@ -975,12 +1155,12 @@ html, body {
 .mob-switch-wrap input {
   width: 48px;
   height: 44px;
-  accent-color: #2563EB;
+  accent-color: var(--m-blue);
   cursor: pointer;
 }
 
 .mob-switch-wrap input:focus-visible {
-  outline: 3px solid #60A5FA;
+  outline: 3px solid var(--m-focus);
   outline-offset: 2px;
   border-radius: 8px;
 }
@@ -991,7 +1171,7 @@ html, body {
 }
 
 .mob-self-service-box {
-  border-top: 1px solid #334155;
+  border-top: 1px solid var(--m-border);
   padding-top: 10px;
   display: flex;
   flex-direction: column;
@@ -1013,20 +1193,20 @@ html, body {
 }
 
 .mob-resp-pill {
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 700;
   padding: 3px 8px;
   border-radius: 999px;
-  background: #1E293B;
-  color: #E2E8F0;
-  border: 1px solid #64748B;
+  background: var(--m-badge-idle-bg);
+  color: var(--m-badge-idle-ink);
+  border: 1px solid var(--m-badge-idle-border);
   white-space: nowrap;
 }
 
 .mob-resp-pill.is-acct {
-  background: #14532D;
-  color: #DCFCE7;
-  border-color: #22C55E;
+  background: var(--m-green-soft);
+  color: var(--m-green-ink);
+  border-color: var(--m-green-border);
 }
 
 /* DEF-012 (SM-81..SM-87): Bottom nav, Profile, Household, Quiet Hours */
@@ -1036,9 +1216,9 @@ html, body {
   z-index: 20;
   display: flex;
   align-items: stretch;
-  background: #0F172A;
-  border-top: 1px solid #334155;
-  padding: 4px 4px calc(4px + env(safe-area-inset-bottom, 0px));
+  background: var(--m-nav-bg);
+  border-top: 1px solid var(--m-nav-border);
+  padding: 4px calc(4px + env(safe-area-inset-right, 0px)) calc(4px + env(safe-area-inset-bottom, 0px)) calc(4px + env(safe-area-inset-left, 0px));
 }
 
 .mob-bnav-btn {
@@ -1053,27 +1233,27 @@ html, body {
   border: none;
   border-radius: 8px;
   background: transparent;
-  color: #CBD5E1;
+  color: var(--m-nav-ink);
   font-family: inherit;
-  font-size: 10.5px;
+  font-size: 12px;
   font-weight: 700;
   cursor: pointer;
   padding: 4px 2px;
 }
 
 .mob-bnav-btn.active {
-  background: #1E3A8A;
-  color: #FFFFFF;
+  background: var(--m-nav-active-bg);
+  color: var(--m-nav-active-ink);
 }
 
 .mob-bnav-btn:focus-visible {
-  outline: 3px solid #60A5FA;
+  outline: 3px solid var(--m-focus);
   outline-offset: 1px;
 }
 
 .mob-readonly-row {
-  background: #0B1120;
-  border: 1px solid #334155;
+  background: var(--m-surface-inset);
+  border: 1px solid var(--m-border);
   border-radius: 10px;
   padding: 9px 11px;
   display: flex;
@@ -1089,26 +1269,26 @@ html, body {
 }
 
 .mob-lock-badge {
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 800;
-  color: #CBD5E1;
-  background: #1E293B;
-  border: 1px solid #475569;
+  color: var(--m-badge-idle-ink);
+  background: var(--m-badge-idle-bg);
+  border: 1px solid var(--m-badge-idle-border);
   border-radius: 999px;
-  padding: 2px 6px;
+  padding: 2px 7px;
 }
 
 .mob-readonly-val {
   font-size: 15px;
   font-weight: 700;
-  color: #FFFFFF;
+  color: var(--m-ink);
 }
 
 .mob-addr-form {
   display: flex;
   flex-direction: column;
   gap: 6px;
-  border-top: 1px solid #334155;
+  border-top: 1px solid var(--m-border);
   padding-top: 10px;
 }
 
@@ -1120,9 +1300,9 @@ html, body {
 
 .mob-field-lbl {
   display: block;
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 700;
-  color: #CBD5E1;
+  color: var(--m-ink-2);
   margin-bottom: 2px;
 }
 
@@ -1132,15 +1312,20 @@ html, body {
   min-height: 44px;
   padding: 8px 10px;
   border-radius: 8px;
-  border: 1px solid #475569;
-  background: #0B1120;
-  color: #FFFFFF;
+  border: 1px solid var(--m-border-strong);
+  background: var(--m-input-bg);
+  color: var(--m-ink);
   font-family: inherit;
   font-size: 14px;
 }
 
+.mob-text-input::placeholder {
+  color: var(--m-placeholder);
+  opacity: 1;
+}
+
 .mob-tiers-box {
-  border-top: 1px solid #334155;
+  border-top: 1px solid var(--m-border);
   padding-top: 10px;
   display: flex;
   flex-direction: column;
@@ -1152,15 +1337,20 @@ html, body {
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  background: #0B1120;
-  border: 1px solid #334155;
+  background: var(--m-surface-inset);
+  border: 1px solid var(--m-border);
   border-radius: 10px;
   padding: 9px 11px;
+}
+
+.mob-tier-row strong {
+  color: var(--m-ink);
 }
 
 .mob-tier-row input[type="checkbox"] {
   width: 24px;
   height: 24px;
+  accent-color: var(--m-blue);
   flex-shrink: 0;
 }
 
@@ -1170,10 +1360,11 @@ html, body {
 }
 
 .mob-stop-note {
-  background: #1E293B;
-  border: 1px solid #475569;
+  background: var(--m-surface-2);
+  border: 1px solid var(--m-border-strong);
   border-radius: 8px;
   padding: 8px 10px;
+  color: var(--m-ink-2);
 }
 
 .mob-hh-list {
@@ -1183,13 +1374,17 @@ html, body {
 }
 
 .mob-hh-item {
-  background: #0B1120;
-  border: 1px solid #334155;
+  background: var(--m-surface-inset);
+  border: 1px solid var(--m-border);
   border-radius: 10px;
   padding: 10px 12px;
   display: flex;
   flex-direction: column;
   gap: 6px;
+}
+
+.mob-hh-item strong {
+  color: var(--m-ink);
 }
 
 .mob-hh-actions {
@@ -1204,15 +1399,173 @@ html, body {
   font-size: 13px;
 }
 
-/* V9-UX-05: keep Safe / Need Assistance fully above the fold and clear of the sticky bottom nav on narrow phones (<=375px, e.g. 360x740) across font stacks */
+/* Install App Bottom Sheet / Modal Dialog */
+.mob-sheet-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  background: var(--m-sheet-backdrop);
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding: 16px 0 0;
+}
+
+@media (min-width: 600px) {
+  .mob-sheet-backdrop {
+    align-items: center;
+    padding: 16px;
+  }
+}
+
+.mob-sheet-panel {
+  width: 100%;
+  max-width: 480px;
+  max-height: 90dvh;
+  overflow-y: auto;
+  background: var(--m-surface);
+  color: var(--m-ink);
+  border: 1px solid var(--m-border);
+  border-radius: 18px 18px 0 0;
+  box-shadow: var(--m-sheet-shadow);
+  padding: 18px calc(16px + env(safe-area-inset-right, 0px)) calc(18px + env(safe-area-inset-bottom, 0px)) calc(16px + env(safe-area-inset-left, 0px));
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+@media (min-width: 600px) {
+  .mob-sheet-panel {
+    border-radius: 16px;
+    padding: 20px;
+  }
+}
+
+.mob-sheet-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.mob-sheet-head .mob-step-pill {
+  display: inline-block;
+  margin-bottom: 4px;
+}
+
+.mob-sheet-close {
+  flex-shrink: 0;
+}
+
+.mob-sheet-section {
+  background: var(--m-surface-inset);
+  border: 1px solid var(--m-border);
+  border-radius: 10px;
+  padding: 10px 12px;
+}
+
+.mob-sheet-section.is-highlighted {
+  border-color: var(--m-blue-border);
+  background: var(--m-blue-soft);
+}
+
+.mob-sheet-subtitle {
+  margin: 0 0 6px;
+  font-size: 14px;
+  font-weight: 800;
+  color: var(--m-ink);
+}
+
+.mob-sheet-steps {
+  margin: 0;
+  padding-left: 20px;
+  font-size: 13.5px;
+  line-height: 1.45;
+  color: var(--m-ink-2);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.mob-sheet-link-box {
+  background: var(--m-surface-inset);
+  border: 1px solid var(--m-border);
+  border-radius: 10px;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.mob-sheet-url {
+  display: block;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 12.5px;
+  color: var(--m-ink);
+  background: var(--m-surface-2);
+  border: 1px solid var(--m-border);
+  border-radius: 6px;
+  padding: 7px 9px;
+  word-break: break-all;
+}
+
+/* Narrow phones (<= 375px, e.g., 360x740): keep Safe / Need Assistance above the fold */
 @media (max-width: 375px) {
-  .mob-header { padding-top: 6px; padding-bottom: 6px; row-gap: 4px; }
-  .mob-main { padding-top: 8px; padding-bottom: 8px; }
-  .mob-stack { gap: 8px; }
-  .mob-role-card { padding-top: 6px; padding-bottom: 6px; gap: 4px; }
-  .mob-alert-banner { padding-top: 8px; padding-bottom: 8px; }
-  #mob-alert-title { font-size: 17px; }
-  .mob-alert-body { padding-top: 6px; padding-bottom: 6px; gap: 6px; }
-  .mob-guidance-box { padding-top: 6px; padding-bottom: 6px; }
-  .mob-ack-actions { gap: 14px; margin-top: 0; }
+  .mob-header {
+    padding: calc(5px + env(safe-area-inset-top, 0px)) 6px 5px;
+    row-gap: 4px;
+  }
+  .mob-header-actions {
+    gap: 4px;
+    width: 100%;
+    justify-content: space-between;
+  }
+  .mob-hdr-btn {
+    padding: 4px 7px;
+    font-size: 12px;
+  }
+  .mob-own-badge,
+  .mob-status-badge {
+    padding: 2px 6px;
+    font-size: 12px;
+  }
+  .mob-main {
+    padding: 6px 8px;
+  }
+  .mob-card {
+    padding: 12px;
+  }
+  .mob-title {
+    font-size: 16px;
+  }
+  .mob-stack {
+    gap: 6px;
+  }
+  .mob-role-card {
+    padding: 5px 8px;
+    gap: 4px;
+  }
+  .mob-banner {
+    padding-top: 7px;
+    padding-bottom: 7px;
+  }
+  #mob-alert-title {
+    font-size: 16.5px;
+  }
+  .mob-alert-body {
+    padding-top: 6px;
+    padding-bottom: 6px;
+    gap: 6px;
+  }
+  .mob-guidance-box {
+    padding: 6px 10px;
+  }
+  .mob-ack-actions {
+    gap: 14px;
+    margin-top: 0;
+  }
+  .mob-install-actions,
+  .mob-profile-pwa-actions {
+    grid-template-columns: 1fr;
+  }
 }

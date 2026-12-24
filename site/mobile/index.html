@@ -5,18 +5,31 @@
   modification, or use of this file, via any medium, is strictly prohibited
   without the express prior written permission of Christopher Brown.
 -->
-<html lang="en">
+<html lang="en" data-theme="light">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <meta name="theme-color" content="#0F172A" />
+  <meta id="mob-meta-theme-color" name="theme-color" content="#00308F" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Ping Alert" />
-  <title>Ping Alert</title>
+  <title>Ping Alert — Sheppard AFB Mobile</title>
   <link rel="manifest" href="./manifest.webmanifest" />
   <link rel="icon" type="image/svg+xml" href="./icons/icon.svg" />
-  <link rel="apple-touch-icon" href="./icons/icon-192.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon-180.png" />
+  <script>
+    (function () {
+      var theme = 'light';
+      try {
+        var saved = window.localStorage.getItem('ping_alert_mob_theme');
+        if (saved === 'dark' || saved === 'light') theme = saved;
+      } catch (_) {}
+      document.documentElement.setAttribute('data-theme', theme);
+      var meta = document.getElementById('mob-meta-theme-color');
+      if (meta) meta.setAttribute('content', theme === 'dark' ? '#0F172A' : '#00308F');
+    })();
+  </script>
   <link rel="stylesheet" href="./mobile.css" />
 </head>
 <body>
@@ -40,11 +53,24 @@
       <div class="mob-header-actions">
         <span id="mob-ownership-badge" class="mob-own-badge mob-own-byod">BYOD</span>
         <span id="mob-conn-badge" class="mob-status-badge mob-status-idle">Not Paired</span>
-        <button id="mob-leave-btn" class="mob-btn-ghost hidden" type="button" aria-label="Leave registration session">Leave</button>
+        <span id="mob-installed-badge" class="mob-status-badge mob-status-live hidden">Installed</span>
+        <button id="mob-install-app-btn" class="mob-btn-ghost mob-hdr-btn" type="button" aria-label="Install Ping Alert app">Install App</button>
+        <button id="mob-theme-toggle" class="mob-btn-ghost mob-hdr-btn" type="button" aria-pressed="false" aria-label="Switch to Watch-Floor Dark" title="Switch to Watch-Floor Dark">Dark</button>
+        <button id="mob-leave-btn" class="mob-btn-ghost mob-hdr-btn hidden" type="button" aria-label="Leave registration session">Leave</button>
       </div>
     </header>
 
     <main class="mob-main">
+      <!-- In-app notification fallback / install feedback banner -->
+      <aside id="mob-notify-fallback" class="mob-notify-fallback hidden" role="alert" aria-live="assertive">
+        <div class="mob-notify-fallback-body">
+          <strong id="mob-notify-fallback-title" class="mob-notify-fallback-title">Ping Alert — Test Alert</strong>
+          <p id="mob-notify-fallback-msg" class="mob-notify-fallback-msg">Test alert from Ping Alert. Notifications are working on this device.</p>
+          <p id="mob-notify-fallback-note" class="mob-notify-fallback-note"></p>
+        </div>
+        <button id="mob-notify-fallback-close" class="mob-btn-ghost mob-fallback-close" type="button" aria-label="Dismiss alert banner">Dismiss</button>
+      </aside>
+
       <!-- Unpaired: Manual 6-character code entry -->
       <section id="mob-pair-view" class="mob-card" aria-label="Pair with registration session">
         <div class="mob-chip-row">
@@ -241,7 +267,7 @@
           <div id="mob-household-list" class="mob-hh-list"></div>
         </section>
 
-        <!-- DEF-012 (SM-82..SM-87): Recipient Profile & Quiet Hours Panel (shown on Profile tab) -->
+        <!-- DEF-012 (SM-82..SM-87): Recipient Profile, Quiet Hours & PWA Alert Controls Panel (shown on Profile tab) -->
         <section id="mob-profile-panel" class="mob-card mob-settings-card hidden" aria-label="Recipient profile and quiet hours">
           <div class="mob-settings-head">
             <span class="mob-label">Profile &amp; Targeting Address</span>
@@ -299,6 +325,18 @@
           </form>
 
           <div class="mob-tiers-box">
+            <span class="mob-label">Browser Alert Notifications &amp; App Install</span>
+            <p class="mob-mdm-note">Verify browser alert delivery on this device or install Ping Alert to your home screen.</p>
+            <div id="mob-notify-perm-status" class="mob-status-callout" role="status" aria-live="polite">
+              Notification permission: checking…
+            </div>
+            <div class="mob-profile-pwa-actions">
+              <button id="mob-test-notify-btn" class="mob-btn mob-btn-primary" type="button">Send Test Alert</button>
+              <button id="mob-profile-install-btn" class="mob-btn mob-btn-secondary" type="button">Install App</button>
+            </div>
+          </div>
+
+          <div class="mob-tiers-box">
             <span class="mob-label">Notification Tiers &amp; Quiet Hours</span>
             <div class="mob-tier-row">
               <div>
@@ -343,15 +381,15 @@
         <!-- Optional Install & Push banner -->
         <aside id="mob-install-banner" class="mob-card mob-install-card hidden" aria-label="Install app and notifications">
           <div class="mob-install-head">
-            <strong>Add to Home Screen &amp; Enable Push</strong>
+            <strong>Add to Home Screen &amp; Enable Alerts</strong>
             <button id="mob-install-dismiss" class="mob-btn-ghost" type="button" aria-label="Dismiss install banner">Dismiss</button>
           </div>
           <p id="mob-install-hint" class="mob-body-copy">Install Ping Alert for full-screen alerts. On iPhone/iPad: tap Share, then Add to Home Screen.</p>
           <div class="mob-install-actions">
-            <button id="mob-btn-install" class="mob-btn mob-btn-secondary hidden" type="button">Install App</button>
-            <button id="mob-btn-push" class="mob-btn mob-btn-primary hidden" type="button">Enable Notifications</button>
+            <button id="mob-btn-install" class="mob-btn mob-btn-secondary" type="button">Install App</button>
+            <button id="mob-btn-push" class="mob-btn mob-btn-primary" type="button">Enable Notifications</button>
           </div>
-          <div id="mob-push-status" class="mob-body-copy hidden" role="status"></div>
+          <div id="mob-push-status" class="mob-status-callout hidden" role="status" aria-live="polite"></div>
         </aside>
       </section>
     </main>
@@ -378,6 +416,46 @@
     <footer class="mob-footer">
       <span>Zero PII · Receive-only companion · Sheppard AFB (82 TRW)</span>
     </footer>
+  </div>
+
+  <!-- Install App Bottom Sheet / Modal Dialog -->
+  <div id="mob-install-sheet" class="mob-sheet-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="mob-install-sheet-title">
+    <div class="mob-sheet-panel" tabindex="-1">
+      <div class="mob-sheet-head">
+        <div>
+          <span id="mob-install-sheet-platform" class="mob-step-pill">iOS &amp; Android PWA</span>
+          <h2 id="mob-install-sheet-title" class="mob-section-title">Install on iPhone / Android</h2>
+        </div>
+        <button id="mob-install-sheet-close" class="mob-btn-ghost mob-sheet-close" type="button" aria-label="Close install instructions">Close</button>
+      </div>
+
+      <p class="mob-body-copy">Add Ping Alert to your home screen for full-screen emergency alerts and offline shell access.</p>
+
+      <div id="mob-install-steps-ios" class="mob-sheet-section">
+        <h3 class="mob-sheet-subtitle">iPhone / iPad (Safari)</h3>
+        <ol class="mob-sheet-steps">
+          <li>Tap the <strong>Share</strong> button</li>
+          <li>Scroll and tap <strong>"Add to Home Screen"</strong></li>
+          <li>Tap <strong>"Add"</strong></li>
+        </ol>
+      </div>
+
+      <div id="mob-install-steps-android" class="mob-sheet-section">
+        <h3 class="mob-sheet-subtitle">Android (Chrome)</h3>
+        <ol class="mob-sheet-steps">
+          <li>Tap the <strong>&#8942;</strong> menu</li>
+          <li>Tap <strong>"Install app"</strong> or <strong>"Add to Home screen"</strong></li>
+          <li>Tap <strong>"Install"</strong></li>
+        </ol>
+      </div>
+
+      <div class="mob-sheet-link-box">
+        <span class="mob-label">App Link</span>
+        <code id="mob-install-url" class="mob-sheet-url">/mobile/</code>
+        <button id="mob-install-copy-link" class="mob-btn mob-btn-primary" type="button">Copy Link</button>
+        <div id="mob-install-copy-status" class="mob-status-callout is-ok hidden" role="status" aria-live="polite"></div>
+      </div>
+    </div>
   </div>
 
   <script src="./mobile.js"></script>

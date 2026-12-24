@@ -1,31 +1,33 @@
 {
-  "name": "Ping Alert",
+  "_copyright": "Copyright (c) 2026 Christopher Brown. All rights reserved.",
+  "id": "/mobile/",
+  "name": "Ping Alert — Sheppard AFB Mobile",
   "short_name": "Ping Alert",
-  "description": "Emergency notification recipient companion for Ping Alert evaluator sessions.",
-  "start_url": "./",
-  "scope": "./",
+  "description": "Emergency notification recipient PWA for Sheppard AFB (82d Training Wing · AETC) Ping Alert sessions.",
+  "start_url": "/mobile/",
+  "scope": "/mobile/",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#0F172A",
-  "theme_color": "#0F172A",
+  "background_color": "#F4F7FA",
+  "theme_color": "#00308F",
   "icons": [
-    {
-      "src": "./icons/icon.svg",
-      "sizes": "any",
-      "type": "image/svg+xml",
-      "purpose": "any"
-    },
     {
       "src": "./icons/icon-192.png",
       "sizes": "192x192",
       "type": "image/png",
-      "purpose": "any maskable"
+      "purpose": "any"
     },
     {
       "src": "./icons/icon-512.png",
       "sizes": "512x512",
       "type": "image/png",
-      "purpose": "any maskable"
+      "purpose": "any"
+    },
+    {
+      "src": "./icons/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
     }
   ]
 }
