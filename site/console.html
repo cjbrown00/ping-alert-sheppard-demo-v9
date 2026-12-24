@@ -1942,6 +1942,7 @@
     .field-item.full { grid-column: 1 / -1; }
     .field-item label { font-size: 11px; font-weight: 700; color: var(--ink-secondary); }
     .field-input, .field-select, .field-textarea { width: 100%; border-radius: 5px; border: 1px solid var(--border-strong); background: var(--bg-input); color: var(--ink-primary); padding: 6px 8px; font-size: 12px; }
+    .field-input::placeholder, .field-textarea::placeholder { color: var(--ink-muted); opacity: 0.72; font-style: italic; }
     .field-textarea { min-height: 56px; resize: vertical; }
 
     .chk-grid { display: flex; flex-wrap: wrap; gap: 6px; }
@@ -4382,7 +4383,341 @@
     .na-loc-line { font-size: 11px; color: var(--ink-secondary); margin-top: 2px; display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
     .na-loc-line.is-off { color: var(--ink-muted); font-style: italic; }
     .na-note-body { font-size: 12px; color: var(--ink-primary); line-height: 1.4; }
-    @media print { .resp-map { height: 420px; } }
+
+    /* Dynamic Base GIS Layers & Feeds Panel (Daylight Light + Watch-Floor Dark, >=12px) */
+    #gis-btn-feeds { position: relative; }
+    .gis-feeds-btn-badge {
+      position: absolute;
+      top: 1px;
+      right: 1px;
+      min-width: 16px;
+      height: 16px;
+      padding: 0 3px;
+      border-radius: 999px;
+      background: var(--ok-strong, #15803D);
+      color: #FFFFFF;
+      font-size: 12px;
+      font-weight: 700;
+      line-height: 1;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+    }
+    #gis-feeds-panel {
+      position: absolute;
+      top: 56px;
+      right: 62px;
+      left: auto;
+      z-index: 23;
+      width: 326px;
+      max-width: calc(100% - 76px);
+      max-height: calc(100% - 94px);
+      display: flex;
+      flex-direction: column;
+      background: var(--bg-card);
+      border: 1px solid var(--border-strong);
+      border-radius: 8px;
+      box-shadow: 0 8px 24px rgba(11, 16, 32, 0.34);
+      overflow: hidden;
+      color: var(--ink-primary);
+      font-size: 12px;
+    }
+    #gis-feeds-panel[hidden] { display: none !important; }
+    html[data-theme="dark"] #gis-feeds-panel {
+      background: rgba(14, 22, 41, 0.97);
+      border-color: rgba(148, 163, 184, 0.48);
+    }
+    body.gis-projection #gis-feeds-panel {
+      top: 70px;
+      right: 16px;
+      left: auto;
+      max-height: calc(100vh - 150px);
+    }
+    .gis-feed-point-icon {
+      background: transparent !important;
+      border: none !important;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .gis-feed-point-icon svg {
+      display: block;
+      overflow: visible;
+      filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.82));
+    }
+    path.gis-feed-feature {
+      filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.55));
+    }
+    .gis-feeds-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 6px;
+      padding: 8px 10px;
+      border-bottom: 1px solid var(--border);
+      background: var(--bg-subtle);
+      flex-shrink: 0;
+    }
+    .gis-feeds-title { font-size: 13px; font-weight: 700; color: var(--ink-primary); line-height: 1.25; }
+    .gis-feeds-sub { font-size: 12px; color: var(--ink-muted); line-height: 1.3; margin-top: 1px; }
+    .gis-feeds-head-actions { display: flex; align-items: center; gap: 4px; flex-shrink: 0; }
+    .gis-feeds-add-btn {
+      background: var(--cobalt);
+      border-color: var(--cobalt);
+      color: #FFFFFF;
+    }
+    .gis-feeds-add-btn:hover { background: var(--cobalt-hover); border-color: var(--cobalt-hover); color: #FFFFFF; }
+    .gis-feeds-scroll {
+      overflow-y: auto;
+      padding: 6px 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .gis-feed-item {
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 6px 8px;
+      background: var(--bg-card);
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      font-size: 12px;
+    }
+    .gis-feed-item.is-on {
+      border-color: var(--cobalt);
+      background: var(--bg-subtle);
+    }
+    html[data-theme="dark"] .gis-feed-item { background: rgba(15, 23, 42, 0.82); }
+    html[data-theme="dark"] .gis-feed-item.is-on { background: rgba(30, 41, 59, 0.88); border-color: #38BDF8; }
+    .gis-feed-row-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 6px; }
+    .gis-feed-toggle-lbl {
+      display: flex;
+      align-items: flex-start;
+      gap: 6px;
+      cursor: pointer;
+      min-width: 0;
+      flex: 1;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--ink-primary);
+      line-height: 1.3;
+    }
+    .gis-feed-toggle-lbl input[type="checkbox"] {
+      width: 15px;
+      height: 15px;
+      margin: 2px 0 0 0;
+      accent-color: var(--cobalt);
+      flex-shrink: 0;
+      cursor: pointer;
+    }
+    .gis-feed-swatch {
+      width: 11px;
+      height: 11px;
+      border-radius: 3px;
+      border: 1px solid rgba(255, 255, 255, 0.7);
+      flex-shrink: 0;
+      margin-top: 3px;
+    }
+    .gis-feed-name { word-break: break-word; font-size: 12px; }
+    .gis-feed-type-tag {
+      font-size: 12px;
+      font-weight: 600;
+      padding: 1px 6px;
+      border-radius: 4px;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+      color: var(--ink-secondary);
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .gis-feed-status-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .gis-feed-status-pill {
+      display: inline-flex;
+      align-items: center;
+      padding: 1px 7px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      border: 1px solid var(--border);
+      line-height: 1.3;
+    }
+    .gis-feed-st-live { background: #DCFCE7; color: #166534; border-color: #86EFAC; }
+    .gis-feed-st-warn { background: #FEF3C7; color: #92400E; border-color: #FCD34D; }
+    .gis-feed-st-err  { background: #FEE2E2; color: #991B1B; border-color: #FCA5A5; }
+    .gis-feed-st-off  { background: var(--bg-subtle); color: var(--ink-muted); border-color: var(--border); }
+    html[data-theme="dark"] .gis-feed-st-live { background: rgba(22, 101, 52, 0.35); color: #86EFAC; border-color: #22C55E; }
+    html[data-theme="dark"] .gis-feed-st-warn { background: rgba(146, 64, 14, 0.35); color: #FDE68A; border-color: #F59E0B; }
+    html[data-theme="dark"] .gis-feed-st-err  { background: rgba(153, 27, 27, 0.38); color: #FCA5A5; border-color: #EF4444; }
+    .gis-feed-zulu { font-size: 12px; color: var(--ink-muted); }
+    .gis-feed-detail { font-size: 12px; color: var(--ink-secondary); line-height: 1.35; }
+    .gis-feed-detail.is-err { color: var(--crit-ink); font-weight: 600; }
+    .gis-feed-detail.is-warn { color: var(--warn-ink); font-weight: 600; }
+    .gis-feed-advisories {
+      font-size: 12px;
+      color: var(--warn-ink);
+      background: var(--warn-bg);
+      border: 1px solid var(--warn-border, #FCD34D);
+      border-radius: 5px;
+      padding: 5px 7px;
+      line-height: 1.35;
+    }
+    .gis-feed-controls { display: flex; flex-direction: column; gap: 5px; }
+    .gis-feed-op-wrap {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      color: var(--ink-secondary);
+    }
+    .gis-feed-op-wrap input[type="range"] { flex: 1; height: 22px; accent-color: var(--cobalt); cursor: pointer; margin: 0; }
+    .gis-feed-op-val { min-width: 36px; text-align: right; font-weight: 700; color: var(--ink-primary); font-size: 12px; }
+    .gis-feed-ctrl-btns { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
+    .gis-feed-interval {
+      height: 28px;
+      min-height: 28px;
+      padding: 0 6px;
+      border-radius: 5px;
+      border: 1px solid var(--border);
+      background: var(--bg-input);
+      color: var(--ink-primary);
+      font-size: 12px;
+      font-weight: 600;
+      flex: 1;
+      min-width: 78px;
+    }
+    .gis-feed-rm-btn { color: var(--crit-ink); border-color: var(--crit-accent, #FCA5A5); }
+    .gis-feed-rm-btn:hover { background: var(--crit-bg); color: var(--crit-ink); border-color: var(--crit-accent); }
+
+    /* Interactive Feature Popups (Leaflet + Google + Vector SVG) */
+    .gis-feed-dom-popup {
+      position: absolute;
+      z-index: 25;
+      width: 296px;
+      max-width: calc(100% - 24px);
+      background: var(--bg-card);
+      color: var(--ink-primary);
+      border: 1px solid var(--border-strong);
+      border-radius: 8px;
+      box-shadow: 0 10px 26px rgba(11, 16, 32, 0.36);
+      padding: 10px 11px;
+      font-size: 12px;
+    }
+    .gis-feed-dom-popup-close {
+      position: absolute;
+      top: 6px;
+      right: 6px;
+      width: 24px;
+      height: 24px;
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      background: var(--bg-subtle);
+      color: var(--ink-primary);
+      font-size: 15px;
+      line-height: 1;
+      cursor: pointer;
+    }
+    .gis-feed-popup-content { font-size: 12px; color: #0B1F3F; min-width: 220px; }
+    html[data-theme="dark"] .gis-feed-dom-popup .gis-feed-popup-content { color: var(--ink-primary); }
+    .gis-feed-popup-layer { font-size: 12px; font-weight: 700; color: #00308F; margin-bottom: 3px; padding-right: 22px; }
+    html[data-theme="dark"] .gis-feed-dom-popup .gis-feed-popup-layer { color: #7DD3FC; }
+    .gis-feed-popup-title { font-size: 13px; font-weight: 800; margin-bottom: 6px; line-height: 1.3; }
+    .gis-feed-popup-tbl { width: 100%; border-collapse: collapse; font-size: 12px; }
+    .gis-feed-popup-tbl th, .gis-feed-popup-tbl td {
+      border-top: 1px solid #E2E8F0;
+      padding: 3px 5px;
+      text-align: left;
+      vertical-align: top;
+      font-size: 12px;
+    }
+    .gis-feed-popup-tbl th { font-weight: 700; color: #334155; width: 38%; white-space: nowrap; }
+    html[data-theme="dark"] .gis-feed-dom-popup .gis-feed-popup-tbl th { color: #CBD5E1; border-color: #334155; }
+    html[data-theme="dark"] .gis-feed-dom-popup .gis-feed-popup-tbl td { color: #F8FAFC; border-color: #334155; }
+
+    /* Printable Shift Log Sheet (hidden on screen, sole output during Shift Log print) */
+    .shift-log-print-root { display: none; }
+    .modal-sheet.wide.shift-log-modal {
+      max-width: 1120px;
+      width: min(1120px, 96vw);
+      max-height: 95vh;
+    }
+    .modal-sheet.wide.shift-log-modal .modal-head { padding: 10px 16px; }
+    .modal-sheet.wide.shift-log-modal .modal-body { padding: 10px 16px; gap: 7px; }
+    .modal-sheet.wide.shift-log-modal .modal-foot { padding: 9px 16px; }
+    .modal-sheet.wide.shift-log-modal .summary-card { padding: 7px 10px; gap: 4px; }
+    .shift-log-meta-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 4px 12px;
+      font-size: 12px;
+    }
+    .shift-log-meta-grid > div { line-height: 1.3; }
+    .shift-log-table-wrap {
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: var(--bg-card);
+      overflow-x: auto;
+      overflow-y: visible;
+    }
+    .shift-log-table-wrap.is-scrollable {
+      overflow-y: scroll;
+      scrollbar-gutter: stable;
+      scrollbar-width: auto;
+      scrollbar-color: var(--cobalt) var(--bg-subtle);
+    }
+    .shift-log-table-wrap.is-scrollable::-webkit-scrollbar { width: 10px; }
+    .shift-log-table-wrap.is-scrollable::-webkit-scrollbar-track { background: var(--bg-subtle); border-left: 1px solid var(--border); }
+    .shift-log-table-wrap.is-scrollable::-webkit-scrollbar-thumb { background: var(--cobalt); border-radius: 5px; border: 2px solid var(--bg-subtle); }
+    .shift-log-tbl thead th {
+      position: sticky;
+      top: 0;
+      z-index: 2;
+      padding: 5px 8px;
+    }
+    .shift-log-tbl td {
+      padding: 5px 8px;
+      line-height: 1.3;
+      vertical-align: top;
+    }
+    .shift-log-scroll-cue {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 4px 10px;
+      border-radius: 5px;
+      background: var(--cobalt-soft);
+      border: 1px solid var(--cobalt-border);
+      color: var(--cobalt-ink);
+      font-size: 12px;
+      font-weight: 700;
+      margin-top: 4px;
+    }
+    .shift-log-scroll-cue.is-visible { display: flex; }
+    @media print {
+      .resp-map { height: 420px; }
+      body.printing-shift-log > *:not(#shift-log-print-root) { display: none !important; }
+      body.printing-shift-log #shift-log-print-root {
+        display: block !important;
+        padding: 10mm;
+        background: #FFFFFF !important;
+        color: #111827 !important;
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+        font-size: 11.5px;
+      }
+      #shift-log-print-root h1 { font-size: 17px; margin: 0 0 4px 0; color: #00308F; }
+      #shift-log-print-root table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 11px; }
+      #shift-log-print-root th, #shift-log-print-root td { border: 1px solid #94A3B8; padding: 5px 7px; text-align: left; vertical-align: top; }
+      #shift-log-print-root th { background: #F1F5F9; font-weight: 700; }
+    }
   </style>
 </head>
 <body>
@@ -5226,9 +5561,11 @@
     </div>
   </div>
 
+  <div id="shift-log-print-root" class="shift-log-print-root" aria-hidden="true"></div>
   <div class="toast-region" id="toast-region" aria-live="polite"></div>
 
   <script src="qrcode.js"></script>
+  <script src="gis-feeds.js"></script>
   <script>
     /* Copyright (c) 2026 Christopher Brown. All rights reserved. Proprietary and confidential. */
     (function () {
@@ -10396,11 +10733,11 @@
         if (id === 'modal-launch') { cancelAbortCountdown(); resetHoldState(); }
       }
 
-      function openGenericModal({ title, sub, bodyHtml, footHtml, headClass, compact, wide }) {
+      function openGenericModal({ title, sub, bodyHtml, footHtml, headClass, compact, wide, sheetClass }) {
         parkRoleSwitcher();
         const sheet = document.getElementById('generic-modal-sheet');
         if (sheet) {
-          sheet.className = `modal-sheet ${compact ? 'compact-alert' : (wide ? 'wide' : 'narrow')}`;
+          sheet.className = `modal-sheet ${compact ? 'compact-alert' : (wide ? 'wide' : 'narrow')}${sheetClass ? ' ' + sheetClass : ''}`;
         }
         document.getElementById('generic-modal-head').className = `modal-head ${headClass || ''}`;
         document.getElementById('generic-modal-title').textContent = title;
@@ -17165,6 +17502,7 @@
                       <td><span class="pill ${sh.reviewedBy ? 'pill-ok' : 'pill-warn'}">${esc(sh.status)}${sh.reviewedBy ? ` · ${esc(sh.reviewedBy)} (${esc(normalizeZuluDtg(sh.reviewedAt))})` : ''}</span></td>
                       <td>
                         <div style="display:flex;gap:4px;flex-wrap:wrap;align-items:center;">
+                          <button type="button" class="rail-mini-btn" data-shift-view="${esc(sh.id)}">View</button>
                           ${sh.reliefBrief ? `<button type="button" class="rail-mini-btn" data-shift-brief="${esc(sh.id)}">View Brief</button>` : ''}
                           ${sh.reviewedBy ? '<span style="font-size:11px;color:var(--ink-muted);">🔒 Locked</span>' : (canShiftReview ? `<button type="button" class="rail-mini-btn" data-shift-rev="${sh.id}">Review / Initial Log</button>` : '<span style="font-size:11px;color:var(--ink-muted);">CP Chief / SU Only</span>')}
                         </div>
@@ -17395,19 +17733,433 @@
             showToast('Downloaded attached Shift Relief Brief.', 'ok');
           });
         }));
+        const SHIFT_LOG_SEED_ENTRIES = {
+          'SH-261223-A': [
+            { id: 'SH23A-1', mode: 'live', time: '23 Dec 2026 0005Z', cat: 'Shift Changeover', sev: 'Routine', op: 'SSgt D. Morales', text: 'Day Shift A assumed 82 TRW Command Post watch (SSgt D. Morales, A1C T. Brooks). Completed AF Form 4377 checklist; NIPRNet/SIPRNet circuits and all 7 EMNS channels verified nominal.', amendments: [] },
+            { id: 'SH23A-2', mode: 'live', time: '23 Dec 2026 0215Z', cat: 'CAP / Inbound', sev: 'Routine', op: 'A1C T. Brooks', text: 'Verified NWS CAP / IPAWS inbound gateway heartbeat and Wichita County weather polygon monitor — zero active severe weather watches.', amendments: [] },
+            { id: 'SH23A-3', mode: 'live', time: '23 Dec 2026 0430Z', cat: 'QRC Check', sev: 'Routine', op: 'SSgt D. Morales', text: 'Completed scheduled audit of AFMAN 10-207 QRC 100–500 binders (QRC 400-01 Lockdown, QRC 500-01 Tornado Warning, QRC 300-01 CAT Recall); all notification rosters current.', amendments: [] },
+            { id: 'SH23A-4', mode: 'live', time: '23 Dec 2026 0645Z', cat: 'EMNS TEST', sev: 'Routine', op: 'A1C T. Brooks', text: 'Executed silent Giant Voice pole diagnostics and indoor digital signage polling: 12/12 Giant Voice speaker poles and 46/46 signage endpoints reported green.', amendments: [] },
+            { id: 'SH23A-5', mode: 'live', time: '23 Dec 2026 0900Z', cat: 'FPCON', sev: 'Advisory', op: 'MSgt R. Alvarez', text: 'Confirmed installation Force Protection Condition BRAVO with 82 SFS BDOC across all Sheppard AFB entry control points and all 46 digital signage endpoints.', amendments: [] },
+            { id: 'SH23A-6', mode: 'live', time: '23 Dec 2026 1150Z', cat: 'Shift Changeover', sev: 'Routine', op: 'SSgt D. Morales', text: 'Day Shift A watch log verified complete (zero active life-safety incidents); conducted guardmount relief brief and turned over watch to oncoming team.', amendments: [] }
+          ],
+          'SH-261222-C': [
+            { id: 'SH22C-1', mode: 'live', time: '22 Dec 2026 1205Z', cat: 'Shift Changeover', sev: 'Routine', op: 'TSgt A. Morgan', text: 'Swing Shift C assumed watch (TSgt A. Morgan, SSgt K. Brooks). Verified AF Form 4377 equipment status, Cloud + Local Survivability Node sync, and FPCON BRAVO posture.', amendments: [] },
+            { id: 'SH22C-2', mode: 'live', time: '22 Dec 2026 1330Z', cat: 'CAP / Inbound', sev: 'Routine', op: 'SSgt K. Brooks', text: 'Validated CAP/IPAWS alert relay certificate and automated NWS Norman weather advisory feed; latency 180 ms nominal.', amendments: [] },
+            { id: 'SH22C-3', mode: 'live', time: '22 Dec 2026 1420Z', cat: 'Weather', sev: 'Advisory', op: 'TSgt A. Morgan', text: '82 OSS Weather Flight issued flightline high-wind advisory (35 kt gusts across Runway 15L/33R); coordinated ramp caution with 80 FTW SOF and staged QRC 500-01.', amendments: [] },
+            { id: 'SH22C-4', mode: 'live', time: '22 Dec 2026 1615Z', cat: 'EMNS TEST', sev: 'Routine', op: 'SSgt K. Brooks', text: 'Performed silent Giant Voice battery/AC health check across Poles GV-1 through GV-12; all 12 poles and 46 digital signage displays nominal.', amendments: [] },
+            { id: 'SH22C-5', mode: 'live', time: '22 Dec 2026 1745Z', cat: 'Weather', sev: 'Routine', op: 'TSgt A. Morgan', text: '82 OSS Weather Flight cancelled high-wind advisory; 80 FTW resumed normal ENJJPT flightline sortie operations.', amendments: [] },
+            { id: 'SH22C-6', mode: 'live', time: '22 Dec 2026 2010Z', cat: 'Base Status', sev: 'Routine', op: 'SSgt K. Brooks', text: 'Completed daily AF Form 4377 EMNS channel readiness check and off-base DEERS SMS carrier delivery verification (99.4% nominal).', amendments: [] },
+            { id: 'SH22C-7', mode: 'live', time: '22 Dec 2026 2356Z', cat: 'Log Close-Out', sev: 'Routine', op: 'TSgt A. Morgan', text: '22 Dec 2026 Swing Shift C Zulu log closed out and routed for AFMAN 10-207 independent CP Chief next-duty-day review.', amendments: [] }
+          ]
+        };
+
+        const parseZuluDtgToMs = (dtgStr) => {
+          const s = normalizeZuluDtg(dtgStr || '');
+          const m = s.match(/^(\d{1,2})\s+([A-Za-z]{3})\s+(\d{4})\s+(\d{2})(\d{2})Z$/);
+          if (!m) return 0;
+          const mons = { jan: 0, feb: 1, mar: 2, apr: 3, may: 4, jun: 5, jul: 6, aug: 7, sep: 8, oct: 9, nov: 10, dec: 11 };
+          const mon = mons[m[2].toLowerCase()];
+          if (mon === undefined) return 0;
+          const day = parseInt(m[1], 10);
+          const yr = parseInt(m[3], 10);
+          const hh = parseInt(m[4], 10);
+          const mm = parseInt(m[5], 10);
+          if (hh === 24 && mm === 0) return Date.UTC(yr, mon, day, 0, 0, 0) + 86400000;
+          return Date.UTC(yr, mon, day, hh, mm, 0);
+        };
+
+        const parseShiftWindow = (sh) => {
+          const raw = String((sh && sh.name) || '');
+          const m = raw.match(/\(([^–-]+)[–-]([^)]+)\)/);
+          if (m) {
+            const startStr = normalizeZuluDtg(m[1].trim());
+            const endStr = normalizeZuluDtg(m[2].trim());
+            const startMs = parseZuluDtgToMs(startStr);
+            const endMs = parseZuluDtgToMs(endStr);
+            if (startMs > 0 && endMs >= startMs) {
+              return { label: `${startStr} – ${endStr}`, startMs, endMs };
+            }
+          }
+          return { label: sh && sh.reliefBrief && sh.reliefBrief.generatedZulu ? `Relief @ ${sh.reliefBrief.generatedZulu}` : 'Current Watch Window', startMs: null, endMs: null };
+        };
+
+        const inferEntrySeverity = (e) => {
+          if (e.sev) return e.sev;
+          const c = String(e.cat || '').toLowerCase();
+          if (c.includes('abort') || c.includes('alert') || c.includes('lockdown')) return 'Critical';
+          if (c.includes('fpcon') || c.includes('weather') || c.includes('exercise')) return 'Advisory';
+          return 'Routine';
+        };
+
+        const getChronologicalEntriesForShift = (sh) => {
+          const win = parseShiftWindow(sh);
+          const byKey = new Map();
+          const byTimeCat = new Set();
+          const pushEntry = (e, preferExisting) => {
+            if (!e || !e.text) return;
+            const zTime = normalizeZuluDtg(e.time);
+            const catNorm = String(e.cat || 'Base Status').trim().toLowerCase();
+            const tcKey = `${zTime}|${catNorm}`;
+            const key = `${zTime}|${normalizeZuluInText(e.text).slice(0, 48).toLowerCase()}`;
+            if (preferExisting && (byKey.has(key) || byTimeCat.has(tcKey))) return;
+            byTimeCat.add(tcKey);
+            byKey.set(key, {
+              id: e.id || `ENT-${byKey.size + 1}`,
+              mode: e.mode || 'live',
+              time: zTime,
+              cst: e.cst || zuluToCstFull(zTime),
+              cat: e.cat || 'Base Status',
+              sev: inferEntrySeverity(e),
+              op: e.op || 'Watch Team',
+              text: normalizeZuluInText(e.text),
+              amendments: Array.isArray(e.amendments) ? e.amendments : []
+            });
+          };
+
+          // 1. Pull dynamic entries from state.zuluLog and state.historicalLogs inside the shift's Zulu window
+          const pool = [];
+          (state.zuluLog || []).forEach(e => pool.push(e));
+          (state.historicalLogs || []).forEach(h => {
+            (h.entries || []).forEach(e => pool.push(e));
+          });
+          if (win.startMs !== null && win.endMs !== null) {
+            pool.forEach(e => {
+              if (e.mode === 'exercise') return;
+              const ms = parseZuluDtgToMs(e.time);
+              if (ms >= win.startMs && ms <= win.endMs) {
+                pushEntry(e, false);
+              }
+            });
+          } else {
+            // Newly handed-over shift: pull current mode live entries (and any relief brief snapshot entries)
+            const curMode = (sh.reliefBrief && sh.reliefBrief.mode === 'EXERCISE') ? 'exercise' : 'live';
+            (state.zuluLog || []).filter(e => e.mode === curMode).forEach(e => pushEntry(e, false));
+            if (sh.reliefBrief && Array.isArray(sh.reliefBrief.recentEvents)) {
+              sh.reliefBrief.recentEvents.forEach(e => pushEntry(e, true));
+            }
+          }
+
+          // 2. Merge seeded realistic AF Command Post entries for pre-wired historical shifts
+          const seeded = SHIFT_LOG_SEED_ENTRIES[sh.id];
+          if (Array.isArray(seeded)) {
+            seeded.forEach(e => pushEntry(e, true));
+          }
+
+          // 3. Fallback if a custom shift still has no entries
+          if (byKey.size === 0) {
+            const zNow = getNowClocks().zuluFull;
+            pushEntry({
+              id: `SH-GEN-${sh.id}`,
+              mode: 'live',
+              time: zNow,
+              cat: 'Shift Changeover',
+              sev: 'Routine',
+              op: sh.author || 'Watch Team',
+              text: `Shift log record opened for ${sh.name}. All 7 EMNS channels verified nominal.`,
+              amendments: []
+            }, false);
+          }
+
+          return [...byKey.values()].sort((a, b) => parseZuluDtgToMs(a.time) - parseZuluDtgToMs(b.time));
+        };
+
+        const renderShiftLogTableHtml = (entries) => `
+          <div class="tbl-wrap shift-log-table-wrap" data-shift-log-table="1">
+            <table class="data-tbl shift-log-tbl">
+              <thead>
+                <tr>
+                  <th style="width:164px;white-space:nowrap;">Zulu DTG / CST</th>
+                  <th style="width:130px;">Category / Severity</th>
+                  <th style="width:124px;">Controller</th>
+                  <th>Chronological Entry &amp; Amendments</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${entries.map((e, idx) => `
+                  <tr data-shift-entry-row="${idx}" data-shift-entry-zulu="${esc(e.time)}">
+                    <td class="tabular" style="white-space:nowrap;">
+                      <strong>${esc(e.time)}</strong>
+                      <div style="font-size:11px;color:var(--ink-muted);">${esc(e.cst)}</div>
+                    </td>
+                    <td>
+                      <span class="pill ${e.mode === 'exercise' ? 'pill-ex' : ''}">${esc(e.cat)}</span>
+                      <div style="font-size:11px;color:var(--ink-muted);margin-top:2px;">${esc(e.sev)}</div>
+                    </td>
+                    <td>${esc(e.op)}</td>
+                    <td>
+                      <div>${esc(e.text)}</div>
+                      ${(e.amendments || []).map(a => `<div style="margin-top:4px;font-size:11px;color:var(--warn-ink);background:var(--warn-bg);padding:3px 6px;border-radius:4px;"><strong>Amendment (${esc(normalizeZuluDtg(a.time))} · ${esc(a.op)}):</strong> ${esc(normalizeZuluInText(a.note))}</div>`).join('')}
+                    </td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+          <div class="shift-log-scroll-cue" data-shift-log-scroll-cue="1" role="status" aria-live="polite">
+            <span data-scroll-cue-text="1">↕ Scroll to see all ${entries.length} entries</span>
+            <span style="font-weight:600;opacity:0.85;">Full chronological log</span>
+          </div>
+        `;
+
+        const fitShiftLogTable = (entryCount) => {
+          const sheet = document.getElementById('generic-modal-sheet');
+          const body = document.getElementById('generic-modal-body');
+          const wrap = body ? body.querySelector('[data-shift-log-table="1"]') : null;
+          const cue = body ? body.querySelector('[data-shift-log-scroll-cue="1"]') : null;
+          if (!sheet || !body || !wrap) return;
+
+          wrap.style.maxHeight = 'none';
+          wrap.style.overflowY = 'visible';
+          wrap.classList.remove('is-scrollable');
+          if (cue) cue.classList.remove('is-visible');
+
+          const vh = window.innerHeight || 900;
+          const sheetMaxH = Math.floor(vh * 0.95);
+          const head = document.getElementById('generic-modal-head');
+          const foot = document.getElementById('generic-modal-foot');
+          const headH = head ? head.getBoundingClientRect().height : 52;
+          const footH = foot ? foot.getBoundingClientRect().height : 50;
+          const bodyStyle = window.getComputedStyle(body);
+          const padV = (parseFloat(bodyStyle.paddingTop) || 0) + (parseFloat(bodyStyle.paddingBottom) || 0);
+          const availBodyH = Math.max(220, sheetMaxH - headH - footH - padV);
+
+          const bodyTotalH = body.scrollHeight;
+          const wrapH = wrap.getBoundingClientRect().height;
+          const nonTableH = Math.max(0, bodyTotalH - wrapH);
+          const availTableH = Math.max(160, availBodyH - nonTableH - 2);
+
+          if (wrap.scrollHeight <= availTableH + 1) {
+            return;
+          }
+
+          // Snap max-height to an exact whole-row boundary so no row is ever clipped mid-row
+          const thead = wrap.querySelector('thead');
+          const rows = [...wrap.querySelectorAll('tbody tr')];
+          const theadH = thead ? thead.getBoundingClientRect().height : 28;
+          const cueReserve = 34;
+          const budget = Math.max(140, availTableH - cueReserve);
+          let accH = theadH + 2;
+          let visibleRows = 0;
+          for (const tr of rows) {
+            const rh = tr.getBoundingClientRect().height;
+            if (visibleRows > 0 && accH + rh > budget) break;
+            accH += rh;
+            visibleRows += 1;
+          }
+          wrap.style.maxHeight = `${Math.ceil(accH)}px`;
+          wrap.style.overflowY = 'scroll';
+          wrap.classList.add('is-scrollable');
+          if (cue) {
+            cue.classList.add('is-visible');
+            const txt = cue.querySelector('[data-scroll-cue-text="1"]');
+            if (txt) txt.textContent = `↕ Scroll to see all ${entryCount} entries (showing ${visibleRows} of ${entryCount})`;
+          }
+        };
+
+        const csvCellSafe = (val) => {
+          let s = String(val === null || val === undefined ? '' : val);
+          if (/^[=+\-@\t\r]/.test(s)) s = "'" + s;
+          return '"' + s.replace(/"/g, '""') + '"';
+        };
+
+        const buildShiftLogCsv = (sh, entries) => {
+          const header = [
+            'Shift_ID', 'Shift_Name', 'Watch_Team', 'Handover_Status', 'Review_Status',
+            'Reviewed_By', 'Reviewed_At_Zulu', 'Remark',
+            'Entry_Seq', 'Entry_ID', 'Zulu_DTG', 'Local_CST', 'Category', 'Severity', 'Controller', 'Description', 'Amendments'
+          ].join(',');
+          const rows = entries.map((e, idx) => {
+            const amendTxt = (e.amendments || []).map(a => `${normalizeZuluDtg(a.time)} (${a.op}): ${normalizeZuluInText(a.note)}`).join(' | ');
+            return [
+              csvCellSafe(sh.id),
+              csvCellSafe(normalizeZuluInText(sh.name)),
+              csvCellSafe(sh.author),
+              csvCellSafe(sh.handoverDone ? 'Shift Changeover Completed' : 'Pending'),
+              csvCellSafe(sh.status),
+              csvCellSafe(sh.reviewedBy || 'Pending Independent Review'),
+              csvCellSafe(sh.reviewedAt ? normalizeZuluDtg(sh.reviewedAt) : ''),
+              csvCellSafe(sh.remark || ''),
+              csvCellSafe(idx + 1),
+              csvCellSafe(e.id),
+              csvCellSafe(e.time),
+              csvCellSafe(e.cst),
+              csvCellSafe(e.cat),
+              csvCellSafe(e.sev),
+              csvCellSafe(e.op),
+              csvCellSafe(e.text),
+              csvCellSafe(amendTxt)
+            ].join(',');
+          });
+          return [header, ...rows].join('\r\n');
+        };
+
+        const printShiftLogNow = (sh, entries) => {
+          const win = parseShiftWindow(sh);
+          const clocks = getNowClocks();
+          const printRoot = document.getElementById('shift-log-print-root');
+          if (printRoot) {
+            printRoot.innerHTML = `
+              <div style="border-bottom:3px solid #00308F;padding-bottom:8px;margin-bottom:10px;display:flex;justify-content:space-between;align-items:flex-start;gap:12px;">
+                <div>
+                  <h1>Ping Alert — 82 TRW Command Post Shift Log (AFMAN 10-207)</h1>
+                  <div style="font-weight:700;font-size:13px;">${esc(normalizeZuluInText(sh.name))}</div>
+                  <div style="color:#475569;font-size:11px;">Shift ID: ${esc(sh.id)} · Window: ${esc(win.label)} · ${entries.length} Chronological Zulu Entries (Oldest First)</div>
+                </div>
+                <div style="text-align:right;font-family:monospace;font-size:10.5px;">
+                  <div><strong>Printed (Zulu):</strong> ${esc(clocks.zuluFull)}</div>
+                  <div><strong>Printed (CST):</strong> ${esc(clocks.cstFull)}</div>
+                  <div><strong>Status:</strong> ${esc(sh.reviewedBy ? 'LOCKED / REVIEWED' : sh.status)}</div>
+                </div>
+              </div>
+              <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:6px 14px;background:#F8FAFC;border:1px solid #CBD5E1;border-radius:5px;padding:8px 10px;margin-bottom:10px;font-size:11px;">
+                <div><strong>Watch Team / Controllers:</strong> ${esc(sh.author)}</div>
+                <div><strong>Shift Changeover:</strong> ${sh.handoverDone ? 'Completed' : 'Pending'}</div>
+                <div><strong>CP Chief / Independent Reviewer:</strong> ${esc(sh.reviewedBy || 'Pending Independent Review')}</div>
+                <div><strong>Initialed / Reviewed Timestamp:</strong> ${esc(sh.reviewedAt ? normalizeZuluDtg(sh.reviewedAt) : '—')}</div>
+                <div style="grid-column:1 / -1;"><strong>Reviewer Remark:</strong> ${esc(sh.remark ? normalizeZuluInText(sh.remark) : 'None recorded')}</div>
+              </div>
+              <table>
+                <thead>
+                  <tr>
+                    <th style="width:140px;">Zulu DTG / CST</th>
+                    <th style="width:115px;">Category / Sev</th>
+                    <th style="width:115px;">Controller</th>
+                    <th>Chronological Entry &amp; Amendments</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  ${entries.map(e => `
+                    <tr>
+                      <td style="font-family:monospace;font-size:10.5px;"><strong>${esc(e.time)}</strong><br/><span style="color:#475569;">${esc(e.cst)}</span></td>
+                      <td><strong>${esc(e.cat)}</strong><br/><span style="color:#475569;">${esc(e.sev)}</span></td>
+                      <td>${esc(e.op)}</td>
+                      <td>${esc(e.text)}${(e.amendments || []).map(a => `<div style="margin-top:3px;font-size:10px;color:#92400E;"><strong>Amendment (${esc(normalizeZuluDtg(a.time))} · ${esc(a.op)}):</strong> ${esc(normalizeZuluInText(a.note))}</div>`).join('')}</td>
+                    </tr>
+                  `).join('')}
+                </tbody>
+              </table>
+              <div style="margin-top:12px;border-top:1px solid #CBD5E1;padding-top:6px;display:flex;justify-content:space-between;font-size:10.5px;color:#475569;">
+                <span>Ping Alert · Sheppard AFB 82 TRW Command Post · AFMAN 10-207 Shift Log Record</span>
+                <span>${entries.length} Entries · ${esc(sh.id)}</span>
+              </div>
+            `;
+            document.body.classList.add('printing-shift-log');
+            const cleanup = () => {
+              document.body.classList.remove('printing-shift-log');
+              window.removeEventListener('afterprint', cleanup);
+            };
+            window.addEventListener('afterprint', cleanup);
+            try { window.print(); } finally { setTimeout(cleanup, 1200); }
+          } else {
+            window.print();
+          }
+        };
+
+        const openShiftLogViewModal = (sh) => {
+          const entries = getChronologicalEntriesForShift(sh);
+          const win = parseShiftWindow(sh);
+          const isLocked = !!sh.reviewedBy;
+          openGenericModal({
+            title: `Shift Log View — ${normalizeZuluInText(sh.name)}`,
+            sub: `Read-Only Shift Record · ${sh.id} · ${entries.length} Chronological Zulu Entries (Oldest First) · ${isLocked ? '🔒 Locked & Certified' : 'Pending CP Chief Review'}`,
+            wide: true,
+            sheetClass: 'shift-log-modal',
+            bodyHtml: `
+              <div class="summary-card" id="shift-view-meta" data-shift-view-modal="${esc(sh.id)}">
+                <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:4px;">
+                  <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                    <span class="pill pill-cobalt">${esc(sh.id)}</span>
+                    <span class="pill pill-ok">Shift Changeover Completed</span>
+                    <span class="pill ${isLocked ? 'pill-ok' : 'pill-warn'}">${isLocked ? '🔒 Locked · Reviewed / Initialed' : esc(sh.status)}</span>
+                  </div>
+                  <span class="pill">Read-Only View</span>
+                </div>
+                <div class="shift-log-meta-grid">
+                  <div><strong>Shift:</strong> ${esc(normalizeZuluInText(sh.name))}</div>
+                  <div><strong>Zulu Window:</strong> <span class="tabular">${esc(win.label)}</span></div>
+                  <div><strong>Watch Team / Controllers:</strong> ${esc(sh.author)}</div>
+                  <div><strong>CP Chief / Reviewer:</strong> ${esc(sh.reviewedBy || 'Pending Independent Review')}</div>
+                  <div><strong>Initialed / Reviewed At:</strong> <span class="tabular">${esc(sh.reviewedAt ? normalizeZuluDtg(sh.reviewedAt) : '—')}</span></div>
+                  <div><strong>Reviewer Remark:</strong> ${esc(sh.remark ? normalizeZuluInText(sh.remark) : 'None recorded')}</div>
+                </div>
+              </div>
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+                <strong style="font-size:12.5px;color:var(--ink-primary);">Complete Chronological Zulu Log (${entries.length} Entries · Oldest First)</strong>
+                <span style="font-size:11.5px;color:var(--ink-muted);">AFMAN 10-207 Immutable Record</span>
+              </div>
+              ${renderShiftLogTableHtml(entries)}
+            `,
+            footHtml: `
+              <button type="button" class="btn-std" data-close-modal="modal-generic">Close</button>
+              <button type="button" class="btn-std" id="btn-shift-view-csv">Export CSV</button>
+              <button type="button" class="btn-custom-alert" id="btn-shift-view-print">Print / Save PDF</button>
+            `
+          });
+          fitShiftLogTable(entries.length);
+          requestAnimationFrame(() => fitShiftLogTable(entries.length));
+          document.getElementById('btn-shift-view-csv').addEventListener('click', () => {
+            const safeId = String(sh.id || 'shift').replace(/[^A-Za-z0-9_-]/g, '_');
+            const filename = `PingAlert-ShiftLog-${safeId}.csv`;
+            triggerDownloadFile(filename, buildShiftLogCsv(sh, entries), 'text/csv;charset=utf-8');
+            showToast(`Exported ${filename} (${entries.length} entries).`, 'ok');
+          });
+          document.getElementById('btn-shift-view-print').addEventListener('click', () => {
+            printShiftLogNow(sh, entries);
+          });
+        };
+
+        el.querySelectorAll('[data-shift-view]').forEach(b => b.addEventListener('click', () => {
+          const sh = state.shiftsList.find(x => x.id === b.getAttribute('data-shift-view'));
+          if (sh) openShiftLogViewModal(sh);
+        }));
+
         el.querySelectorAll('[data-shift-rev]').forEach(b => b.addEventListener('click', () => {
           if (!canManageTemplatesAndQrcs()) return denyCapability('Review / Initial Shift Log');
           const sh = state.shiftsList.find(x => x.id === b.getAttribute('data-shift-rev'));
           if (!sh || sh.reviewedBy) return;
+          const entries = getChronologicalEntriesForShift(sh);
+          const win = parseShiftWindow(sh);
           openGenericModal({
-            title: 'Review / Initial Shift Log', sub: `${sh.name} · Independent Reviewer`, compact: true,
-            bodyHtml: `<div class="summary-card" style="font-size:12px;"><div><strong>Watch Team:</strong> ${esc(sh.author)}</div><div><strong>Independent Reviewer:</strong> ${esc(r.name)} (${esc(r.role)})</div></div><div class="field-item"><label for="sh-rev-rem">Optional Remark</label><input id="sh-rev-rem" class="field-input" placeholder="Verified chronological entries..." /></div>`,
+            title: 'Review / Initial Shift Log',
+            sub: `${normalizeZuluInText(sh.name)} · Independent Reviewer (${r.name}) · Inspect Complete Log Before Initialing`,
+            wide: true,
+            sheetClass: 'shift-log-modal',
+            bodyHtml: `
+              <div class="summary-card" id="sh-rev-meta">
+                <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:4px;">
+                  <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                    <span class="pill pill-cobalt">${esc(sh.id)}</span>
+                    <span class="pill pill-ok">Shift Changeover Completed</span>
+                    <span class="pill pill-warn">${entries.length} Chronological Entries Ready for Review</span>
+                  </div>
+                  <span class="tabular" style="font-size:11.5px;color:var(--ink-muted);">${esc(win.label)}</span>
+                </div>
+                <div class="shift-log-meta-grid">
+                  <div><strong>Watch Team:</strong> ${esc(sh.author)}</div>
+                  <div><strong>Independent Reviewer:</strong> ${esc(r.name)} (${esc(r.role)})</div>
+                </div>
+              </div>
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+                <strong style="font-size:12.5px;color:var(--ink-primary);">Complete Chronological Shift Log (${entries.length} Entries · Oldest First)</strong>
+                <span style="font-size:11.5px;color:var(--ink-muted);">Verify every entry before initialing off</span>
+              </div>
+              <div id="sh-rev-log-wrap">
+                ${renderShiftLogTableHtml(entries)}
+              </div>
+              <div class="field-item" style="margin-top:2px;">
+                <label for="sh-rev-rem">Optional Remark</label>
+                <input id="sh-rev-rem" class="field-input" value="" placeholder="Optional: enter reviewer remark (e.g., Verified AF Form 4377 &amp; CAP logs)..." />
+              </div>
+            `,
             footHtml: '<button type="button" class="btn-std" data-close-modal="modal-generic">Cancel</button><button type="button" class="btn-custom-alert" id="btn-sh-rev-confirm">Confirm Reviewed / Initialed</button>'
           });
+          fitShiftLogTable(entries.length);
+          requestAnimationFrame(() => fitShiftLogTable(entries.length));
           document.getElementById('btn-sh-rev-confirm').addEventListener('click', () => {
             sh.reviewedBy = `${r.name} (${r.short})`; sh.reviewedAt = getNowClocks().zuluFull;
             sh.status = 'Reviewed / Initialed'; sh.remark = normalizeZuluInText(document.getElementById('sh-rev-rem').value.trim());
             addZuluLog('Log Review', `CP Chief / SU signed independent Reviewed / Initialed for ${sh.name}.`);
+            persistOperationalState();
             closeModal('modal-generic'); VIEW_RENDERERS['events'](); showToast(`Signed and locked ${sh.name}.`, 'ok');
           });
         }));
@@ -17774,6 +18526,7 @@
           case 'trash':      return `<svg ${attrs}><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/></svg>`;
           case 'clear':      return `<svg ${attrs}><circle cx="12" cy="12" r="9"/><path d="M15 9l-6 6"/><path d="M9 9l6 6"/></svg>`;
           case 'layers':     return `<svg ${attrs}><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 12 12 17 22 12"/><polyline points="2 17 12 22 22 17"/></svg>`;
+          case 'feeds':      return `<svg ${attrs}><path d="M4 11a9 9 0 0 1 9 9"/><path d="M4 4a16 16 0 0 1 16 16"/><circle cx="5" cy="19" r="1.5"/></svg>`;
           case 'zoom-in':    return `<svg ${attrs}><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>`;
           case 'zoom-out':   return `<svg ${attrs}><line x1="5" y1="12" x2="19" y2="12"/></svg>`;
           case 'recenter':   return `<svg ${attrs}><circle cx="12" cy="12" r="3"/><path d="M12 2v4"/><path d="M12 18v4"/><path d="M2 12h4"/><path d="M18 12h4"/></svg>`;
@@ -18609,6 +19362,7 @@
       }
 
       function detachAllMapHosts() {
+        if (window.GisFeeds) window.GisFeeds.hideVectorPopup();
         if (gmapsHostEl.parentNode) gmapsHostEl.parentNode.removeChild(gmapsHostEl);
         if (gmaps3dHostEl.parentNode) gmaps3dHostEl.parentNode.removeChild(gmaps3dHostEl);
         if (leafletHostEl.parentNode) leafletHostEl.parentNode.removeChild(leafletHostEl);
@@ -19841,6 +20595,7 @@
         if (shouldFit) {
           fitGisZones();
         }
+        if (window.GisFeeds) window.GisFeeds.syncLeafletFeeds(leafletInstance, L);
         renderGisHandles();
         renderDomCollisionLabels();
         renderGisDraftOverlay();
@@ -20228,6 +20983,7 @@
         });
 
         if (shouldFit) fitGisZones();
+        if (window.GisFeeds) window.GisFeeds.syncGoogleFeeds(gmapsInstance, gm);
         renderGisHandles();
         renderDomCollisionLabels();
         renderGisDraftOverlay();
@@ -20538,6 +21294,10 @@
           const p = pt(t.lat, t.lng);
           return `<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="4" fill="#64748B" stroke="#FFFFFF" stroke-width="1.3"/>`;
         }).join('') : ''}</g>`;
+
+        if (window.GisFeeds) {
+          html += window.GisFeeds.renderVectorSvgMarkup(pt);
+        }
 
         const dashAttr = isEx ? 'stroke-dasharray="8 5"' : '';
         G.zones.forEach(z => {
@@ -21115,6 +21875,9 @@
         const G = state.gis;
         if (!G) return;
         G.layersOpen = (forceState !== undefined) ? !!forceState : !G.layersOpen;
+        if (G.layersOpen && window.GisFeeds && window.GisFeeds.isPanelOpen()) {
+          window.GisFeeds.togglePanel(false);
+        }
         const panel = document.getElementById('gis-layers-panel');
         const btn = document.getElementById('gis-btn-layers');
         const fsBtn = document.getElementById('gis-fs-layers-btn');
@@ -21443,6 +22206,8 @@
                 </div>
               </div>
 
+              ${window.GisFeeds ? window.GisFeeds.renderRailCardHtml() : ''}
+
               <div class="gis-rail-card" id="gis-saved-card">
                 <button type="button" class="gis-rail-collapse-btn" id="gis-saved-toggle" aria-expanded="${G.savedOpen ? 'true' : 'false'}" aria-controls="gis-saved-body">
                   <span>Saved sets (<span id="gis-saved-cnt">${G.savedGeofences.length}</span>)</span>
@@ -21505,7 +22270,11 @@
                     <button type="button" class="gis-icon-btn danger" id="gis-btn-clear" ${G.zones.length === 0 ? 'disabled' : ''} aria-label="Clear all zones" title="Clear all zones (undoable)">${gisSvgIcon('clear')}</button>
                     <span class="gis-tool-sep" aria-hidden="true"></span>
                     <button type="button" class="gis-icon-btn" id="gis-btn-layers" aria-expanded="${G.layersOpen ? 'true' : 'false'}" aria-controls="gis-layers-panel" aria-label="Layers and legend (L)" title="Layers and legend (L)">${gisSvgIcon('layers')}</button>
+                    <button type="button" class="gis-icon-btn" id="gis-btn-feeds" aria-expanded="${window.GisFeeds && window.GisFeeds.isPanelOpen() ? 'true' : 'false'}" aria-controls="gis-feeds-panel" aria-label="Base GIS layers and dynamic feeds" title="Base GIS layers and dynamic feeds">${gisSvgIcon('feeds')}<span class="gis-feeds-btn-badge" aria-hidden="true"></span></button>
                   </div>
+
+                  <!-- Dynamic Base GIS Layers & Feeds Panel -->
+                  <div id="gis-feeds-panel" role="region" aria-label="Base GIS layers and dynamic feeds" hidden></div>
 
                   <!-- Single Authoritative Floating Layers & Legend Panel -->
                   <div id="gis-layers-panel" role="region" aria-label="Layers and legend" ${G.layersOpen ? '' : 'hidden'}>
@@ -21673,6 +22442,54 @@
         const newRail = el.querySelector('.gis-rail-left');
         if (newRail && prevRailScroll > 0) newRail.scrollTop = prevRailScroll;
 
+        if (window.GisFeeds) {
+          window.GisFeeds.init({
+            getEngine: () => gisActiveEngine,
+            getLeafletInstance: () => leafletInstance,
+            getGoogleInstance: () => gmapsInstance,
+            renderVector: () => { if (gisActiveEngine === 'vector') renderVectorSvgInto(); },
+            project: (lat, lng) => gisLatLngToContainerPx(lat, lng),
+            fitBoundsAside: (minLat, maxLat, minLng, maxLng, rightPadPx) => {
+              const G = state.gis;
+              if (!G) return;
+              const padR = Math.max(48, Math.round(rightPadPx || 0) + 28);
+              if (gisActiveEngine === 'leaflet' && leafletInstance) {
+                try {
+                  leafletInstance.fitBounds([[minLat, minLng], [maxLat, maxLng]], {
+                    paddingTopLeft: [28, 66],
+                    paddingBottomRight: [padR, 42],
+                    maxZoom: 14,
+                    animate: false
+                  });
+                  const c = leafletInstance.getCenter();
+                  G.mapCenter = { lat: Number(c.lat.toFixed(6)), lng: Number(c.lng.toFixed(6)) };
+                  G.mapZoom = leafletInstance.getZoom();
+                  updateScaleBarDom(G.mapZoom);
+                  renderGisHandles();
+                  renderDomCollisionLabels();
+                  renderGisDraftOverlay();
+                } catch (_) {}
+              } else if (gisActiveEngine === 'google' && !gisActiveModeIs3d && gmapsInstance && window.google && window.google.maps) {
+                try {
+                  const b = new window.google.maps.LatLngBounds({ lat: minLat, lng: minLng }, { lat: maxLat, lng: maxLng });
+                  gmapsInstance.fitBounds(b, { top: 70, right: padR, bottom: 50, left: 36 });
+                } catch (_) {}
+              } else if (gisActiveEngine === 'vector') {
+                const cLat = (minLat + maxLat) / 2;
+                const cLng = (minLng + maxLng) / 2;
+                G.mapCenter = { lat: Number(cLat.toFixed(6)), lng: Number((cLng + 0.012).toFixed(6)) };
+                renderVectorSvgInto();
+                renderGisHandles();
+                renderGisDraftOverlay();
+              }
+            },
+            openModal: (opts) => openGenericModal(opts),
+            closeModal: () => closeModal('modal-generic'),
+            closeLayersPanel: () => toggleGisLayersPanel(false, false),
+            showToast: (msg, kind) => showToast(msg, kind)
+          });
+        }
+
         const wrapEl = document.getElementById('gis-canvas-wrap');
         if (wrapEl) {
           if (engine === 'google') {
@@ -21686,6 +22503,7 @@
             renderGisDraftOverlay();
           }
         }
+        if (window.GisFeeds) window.GisFeeds.mountUiBindings();
 
         const chipsBar = document.getElementById('gis-chips-bar');
         if (chipsBar) {
@@ -22151,6 +22969,10 @@
           }, { passive: false });
           svgEl.addEventListener('mousedown', (ev) => {
             if (ev.button !== 0 || G.tool !== 'select') return;
+            if (window.GisFeeds && ev.target && ev.target.closest && ev.target.closest('[data-gis-feed-idx]')) {
+              window.GisFeeds.handleVectorSvgClick(ev);
+              return;
+            }
             const bodyTarget = ev.target.closest('[data-gis-zone-body]');
             if (bodyTarget) {
               const zid = bodyTarget.getAttribute('data-gis-zone-body');
