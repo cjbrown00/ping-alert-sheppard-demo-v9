@@ -20,10 +20,10 @@
   const CHANNEL_NAME = 'ping-alert-desktop-v1';
   const LS_MSG_KEY = 'ping-alert-desktop-v1-msg';
 
-  // ARC-312: workstation building location reported with each desktop acknowledgement.
+  // ARC-312 / ARC-313: surveyed Bldg 420 stand-in coordinates (aligned with GIS_GEO.sites.bldg420).
   const DESKTOP_WORKSTATION_BUILDING = 'Bldg 420 — 82 TRW Wing HQ';
-  const DESKTOP_WORKSTATION_LAT = 33.9888;
-  const DESKTOP_WORKSTATION_LNG = -98.4919;
+  const DESKTOP_WORKSTATION_LAT = 33.971411;
+  const DESKTOP_WORKSTATION_LNG = -98.509048;
 
   const state = {
     unlocked: false,

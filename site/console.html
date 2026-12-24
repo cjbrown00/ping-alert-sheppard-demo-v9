@@ -2025,15 +2025,15 @@
     .checklist-item.done { border-color: var(--ok-border); background: var(--ok-bg-soft); }
     .checklist-item input { margin-top: 2px; }
 
-    /* Toast Notification (anchored top-right below 56px topbar so it never overlaps QRC cards or modal footers) */
-    .toast-region { position: fixed; top: 62px; right: 16px; bottom: auto; z-index: 1250; display: flex; flex-direction: column; gap: 6px; max-width: min(340px, calc(100vw - 32px)); pointer-events: none; }
-    .toast { background: var(--bg-card-elev); border: 1px solid var(--border-strong); border-left: 4px solid var(--cobalt); color: var(--ink-primary); padding: 9px 12px; border-radius: 7px; box-shadow: var(--shadow-modal); font-size: 12px; display: flex; align-items: center; justify-content: space-between; gap: 10px; pointer-events: auto; max-width: 100%; }
+    /* Toast Notification (anchored bottom-center with pass-through body so it never blocks .page-actions or table action columns) */
+    .toast-region { position: fixed; top: auto; left: 50%; right: auto; bottom: 14px; transform: translateX(-50%); z-index: 1250; display: flex; flex-direction: column-reverse; align-items: center; gap: 6px; max-width: min(380px, calc(100vw - 32px)); pointer-events: none; }
+    .toast { background: var(--bg-card-elev); border: 1px solid var(--border-strong); border-left: 4px solid var(--cobalt); color: var(--ink-primary); padding: 9px 12px; border-radius: 7px; box-shadow: var(--shadow-modal); font-size: 12px; display: flex; align-items: center; justify-content: space-between; gap: 10px; pointer-events: none; max-width: 100%; }
     .toast.crit { border-left-color: var(--crit-accent); }
     .toast.warn { border-left-color: var(--warn-accent); }
     .toast.ok { border-left-color: var(--ok-dot); }
     .toast.ex { border-left-color: var(--ex-accent); }
-    .toast-undo { min-height: 24px; padding: 0 8px; border-radius: 5px; border: 1px solid var(--cobalt); background: var(--cobalt-soft); color: var(--cobalt-ink); font-size: 11px; font-weight: 700; flex-shrink: 0; }
-    .toast-dismiss { min-width: 24px; min-height: 24px; border-radius: 4px; color: var(--ink-muted); font-weight: 700; flex-shrink: 0; }
+    .toast-undo { min-height: 24px; padding: 0 8px; border-radius: 5px; border: 1px solid var(--cobalt); background: var(--cobalt-soft); color: var(--cobalt-ink); font-size: 11px; font-weight: 700; flex-shrink: 0; pointer-events: auto; }
+    .toast-dismiss { min-width: 24px; min-height: 24px; border-radius: 4px; color: var(--ink-muted); font-weight: 700; flex-shrink: 0; pointer-events: auto; }
     .toast-dismiss:hover { color: var(--ink-primary); background: var(--bg-subtle); }
 
     /* =========================================================================
@@ -12158,7 +12158,7 @@
         const senderUnit = String(d.unit || '362 TRS').trim();
         const reply = String(d.reply || '').trim();
         const note = String(d.note || '').trim();
-        const gpsStr = d.gpsAttached ? (d.gpsCoords || '33.9888° N, 98.4919° W (GFE/Opt-In GPS)') : 'GPS Off (Policy)';
+        const gpsStr = d.gpsAttached ? (d.gpsCoords || '33.9714° N, 98.5090° W (GFE/Opt-In GPS)') : 'GPS Off (Policy)';
         const statusLabel = reply === 'safe_on' ? 'Safe On Base' : (reply === 'safe_off' ? 'Safe Off Base' : (reply === 'assist' || reply === 'help' ? 'Needs Assistance' : 'Safe On Base'));
 
         if (targetInc) {
@@ -12176,15 +12176,16 @@
         }
 
         // Update or insert into rosterSample
+        const chLabel = String(d.channelLabel || 'Mobile App (Live Sync)').trim();
         const existingRoster = state.rosterSample.find(p => p.name === senderName);
         if (existingRoster) {
           existingRoster.status = statusLabel;
-          existingRoster.channel = 'Mobile App (Live Sync)';
+          existingRoster.channel = chLabel;
           existingRoster.time = clocks.zulu;
         } else {
           state.rosterSample.unshift({
             id: 'R-MOB-' + Date.now(), name: senderName, cat: 'RegAF', unit: senderUnit,
-            cor: 'MSgt K. Shaw', status: statusLabel, channel: 'Mobile App (Live Sync)',
+            cor: 'MSgt K. Shaw', status: statusLabel, channel: chLabel,
             time: clocks.zulu, tdy: false, dep: false
           });
         }
@@ -12234,22 +12235,61 @@
          ARC-312: PER-ALERT RESPONSE REPORT & MAP (By-Name Response Table + Response Location Map)
          Copyright (c) 2026 Christopher Brown. All rights reserved.
          ===================================================================== */
-      const RESP_BLDGS = {
-        b420:  { building: 'Bldg 420 — 82 TRW Wing HQ',        lat: 33.9888, lng: -98.4919 },
-        b920:  { building: 'Bldg 920 — Command Post',           lat: 33.9862, lng: -98.4965 },
-        b1900: { building: 'Bldg 1900 — 362 TRS',               lat: 33.9835, lng: -98.4872 },
-        b2100: { building: 'Bldg 2100 — 80 FTW Flightline',     lat: 33.9921, lng: -98.4988 }
-      };
+      // Surveyed on-base building stand-ins aligned with GIS_GEO.sites / GIS_GEO.buildings (never on runways).
+      function getRespBldgs() {
+        let b420Site = { lat: 33.971411, lng: -98.509048 };
+        try {
+          if (GIS_GEO && GIS_GEO.sites && GIS_GEO.sites.bldg420) b420Site = GIS_GEO.sites.bldg420;
+        } catch (_) {}
+        return {
+          b420:  { building: 'Bldg 420 — 82 TRW Wing HQ',        lat: b420Site.lat, lng: b420Site.lng },
+          b920:  { building: 'Bldg 920 — Command Post',           lat: 33.97150,     lng: -98.51060 },
+          b1900: { building: 'Bldg 1900 — 362 TRS',               lat: 33.97896,     lng: -98.50947 },
+          b2100: { building: 'Bldg 2100 — 80 FTW Flightline',     lat: 33.99858,     lng: -98.50679 }
+        };
+      }
+      const RESP_BLDGS = getRespBldgs();
+      function matchRespBldgByText(text) {
+        const s = String(text || '');
+        const bldgs = getRespBldgs();
+        if (/\b(?:bldg|building)\s*420\b/i.test(s)) return bldgs.b420;
+        if (/\b(?:bldg|building)\s*920\b/i.test(s)) return bldgs.b920;
+        if (/\b(?:bldg|building)\s*1900\b/i.test(s)) return bldgs.b1900;
+        if (/\b(?:bldg|building)\s*2100\b/i.test(s)) return bldgs.b2100;
+        return null;
+      }
+      function normalizeRespCoords(r) {
+        if (!r || typeof r !== 'object' || r.locationEnabled === false) return r;
+        const bldgs = getRespBldgs();
+        const isDsk = /desktop|workstation|nipr/i.test(String(r.deviceType || '')) || /^NIPR-/i.test(String(r.workstationId || ''));
+        const matched = matchRespBldgByText(r.building) || matchRespBldgByText(r.locationLabel);
+        if (matched && (isDsk || (Number.isFinite(r.lat) && Math.abs(r.lat - 33.9888) < 0.006))) {
+          r.lat = matched.lat;
+          r.lng = matched.lng;
+          if (!r.building) r.building = matched.building;
+        } else if (isDsk && Number.isFinite(r.lat) && Number.isFinite(r.lng) && Math.abs(r.lat - 33.9888) < 0.0015 && Math.abs(r.lng - (-98.4919)) < 0.0015) {
+          r.lat = bldgs.b420.lat;
+          r.lng = bldgs.b420.lng;
+        } else if (!isDsk && Number.isFinite(r.lat) && Number.isFinite(r.lng) && Math.abs(r.lat - 33.9879) < 0.0005 && Math.abs(r.lng - (-98.4932)) < 0.0005) {
+          r.lat = 33.974475;
+          r.lng = -98.510124;
+          if (/33\.9879/.test(String(r.locationLabel || ''))) {
+            r.locationLabel = 'Mobile GPS · Sheppard AFB (33.9745° N, 98.5101° W)';
+          }
+        }
+        return r;
+      }
       function respGpsLabel(lat, lng) {
         return `${Math.abs(lat).toFixed(4)}° ${lat >= 0 ? 'N' : 'S'}, ${Math.abs(lng).toFixed(4)}° ${lng >= 0 ? 'E' : 'W'} (Mobile GPS)`;
       }
       function mkResp(id, name, unit, deviceType, status, loc, timeZulu) {
         const o = { id, name, unit, deviceType, status, locationEnabled: true, lat: null, lng: null, locationLabel: '', building: '', timeZulu };
+        const bldgs = getRespBldgs();
         if (loc === 'off') {
           o.locationEnabled = false;
           o.locationLabel = /BYOD/i.test(deviceType) ? 'Location Disabled (BYOD Policy)' : 'Location Disabled';
-        } else if (loc && RESP_BLDGS[loc]) {
-          const b = RESP_BLDGS[loc];
+        } else if (loc && bldgs[loc]) {
+          const b = bldgs[loc];
           o.building = b.building; o.lat = b.lat; o.lng = b.lng;
           o.locationLabel = /Desktop/i.test(deviceType) ? `${b.building} (NIPRNet Workstation)` : `${b.building} · ${respGpsLabel(b.lat, b.lng)}`;
         } else if (Array.isArray(loc)) {
@@ -12261,8 +12301,8 @@
       const SEEDED_ALERT_RESPONSES = {
         'EX-SPS-2026-1219-042': [
           mkResp('SR-EX1219-1', 'MSgt R. Alvarez', '82 TRW Staff & CP', DSK, 'Acknowledged', 'b420', '1924Z'),
-          mkResp('SR-EX1219-2', 'SSgt Marcus A. Jones', '362 TRS', GFE, 'Safe On Base', [33.9841, -98.4879], '1925Z'),
-          mkResp('SR-EX1219-3', 'A1C D. Ramirez', '362 TRS', GFE, 'Needs Assistance', [33.9836, -98.4868], '1926Z'),
+          mkResp('SR-EX1219-2', 'SSgt Marcus A. Jones', '362 TRS', GFE, 'Safe On Base', [33.97894, -98.50787], '1925Z'),
+          mkResp('SR-EX1219-3', 'A1C D. Ramirez', '362 TRS', GFE, 'Needs Assistance', [33.97779, -98.50959], '1926Z'),
           mkResp('SR-EX1219-4', 'Sarah M. Jones (Spouse)', 'DEERS Household · 362 TRS', BYOD, 'Safe Off Base', 'off', '1927Z'),
           mkResp('SR-EX1219-5', 'TSgt A. Morgan', '80 FTW Command Post', DSK, 'Safe On Base', 'b920', '1928Z'),
           mkResp('SR-EX1219-6', 'Capt J. Vance', '362 TRS', BYOD, 'Safe On Base', 'off', '1929Z'),
@@ -12271,20 +12311,20 @@
         'PA-SPS-2026-1218-039': [
           mkResp('SR-1218-1', 'NIPR-WKSTN-82TRW-04', 'Bldg 420 Wing HQ', DSK, 'Acknowledged', 'b420', '1401Z'),
           mkResp('SR-1218-2', 'SSgt K. Brooks', '82 TRW Staff & CP', DSK, 'Acknowledged', 'b920', '1402Z'),
-          mkResp('SR-1218-3', 'TSgt D. Morales', '362 TRS', GFE, 'Acknowledged', [33.9838, -98.4875], '1403Z'),
+          mkResp('SR-1218-3', 'TSgt D. Morales', '362 TRS', GFE, 'Acknowledged', [33.97721, -98.51056], '1403Z'),
           mkResp('SR-1218-4', 'Liam Jones (Child)', 'DEERS Household · 362 TRS', BYOD, 'Acknowledged', 'off', '1404Z')
         ],
         'PA-SPS-2026-1215-031': [
           mkResp('SR-1215-1', 'Maj E. Chen', '80 FTW Supervisor of Flying', DSK, 'Acknowledged', 'b2100', '2111Z'),
-          mkResp('SR-1215-2', 'SrA M. Okafor', '80 FTW / ENJJPT', GFE, 'Safe On Base', [33.9918, -98.4981], '2112Z'),
+          mkResp('SR-1215-2', 'SrA M. Okafor', '80 FTW / ENJJPT', GFE, 'Safe On Base', [33.99843, -98.50843], '2112Z'),
           mkResp('SR-1215-3', 'SSgt K. Brooks', '82 TRW Staff & CP', DSK, 'Safe On Base', 'b920', '2113Z'),
           mkResp('SR-1215-4', 'J. Vance (Spouse)', 'DEERS Household · 82 MDG', BYOD, 'Safe Off Base', 'off', '2115Z'),
-          mkResp('SR-1215-5', 'A1C P. Nguyen', '82 MXG Flightline', GFE, 'Needs Assistance', [33.9930, -98.4975], '2116Z'),
+          mkResp('SR-1215-5', 'A1C P. Nguyen', '82 MXG Flightline', GFE, 'Needs Assistance', [34.00015, -98.50736], '2116Z'),
           mkResp('SR-1215-6', 'MSgt K. Shaw', '362 TRS', DSK, 'Safe On Base', 'b1900', '2118Z')
         ],
         'EX-SPS-2026-1212-018': [
           mkResp('SR-EX1212-1', 'TSgt A. Morgan', '82 TRW Command Post', DSK, 'Safe On Base', 'b920', '1502Z'),
-          mkResp('SR-EX1212-2', 'SSgt Marcus A. Jones', '362 TRS', GFE, 'Safe On Base', [33.9872, -98.4925], '1503Z'),
+          mkResp('SR-EX1212-2', 'SSgt Marcus A. Jones', '362 TRS', GFE, 'Safe On Base', [33.97448, -98.51075], '1503Z'),
           mkResp('SR-EX1212-3', 'Sarah M. Jones (Spouse)', 'DEERS Household · 362 TRS', BYOD, 'Safe Off Base', 'off', '1505Z'),
           mkResp('SR-EX1212-4', 'Capt J. Vance', '362 TRS', DSK, 'Safe On Base', 'b1900', '1506Z'),
           mkResp('SR-EX1212-5', 'A1C D. Ramirez', '362 TRS', GFE, 'Needs Assistance', 'b1900', '1508Z')
@@ -12293,8 +12333,8 @@
       function seededTornadoResponses() {
         return [
           mkResp('SR-TOR-1', 'TSgt A. Morgan', '82 TRW Command Post', DSK, 'Safe On Base', 'b920', ''),
-          mkResp('SR-TOR-2', 'SSgt Marcus A. Jones', '362 TRS', GFE, 'Safe On Base', [33.9876, -98.4930], ''),
-          mkResp('SR-TOR-3', 'A1C D. Ramirez', '362 TRS', GFE, 'Needs Assistance', [33.9833, -98.4870], ''),
+          mkResp('SR-TOR-2', 'SSgt Marcus A. Jones', '362 TRS', GFE, 'Safe On Base', [33.97447, -98.50950], ''),
+          mkResp('SR-TOR-3', 'A1C D. Ramirez', '362 TRS', GFE, 'Needs Assistance', [33.97779, -98.50959], ''),
           mkResp('SR-TOR-4', 'Sarah M. Jones (Spouse)', 'DEERS Household · 362 TRS', BYOD, 'Safe Off Base', 'off', ''),
           mkResp('SR-TOR-5', 'MSgt R. Alvarez', '82 TRW Staff & CP', DSK, 'Acknowledged', 'b420', ''),
           mkResp('SR-TOR-6', 'SrA M. Okafor', '80 FTW / ENJJPT', GFE, 'Safe On Base', 'b2100', '')
@@ -12310,6 +12350,7 @@
           else if (isTornadoDemoIncident(a)) a.responses = seededTornadoResponses();
           else a.responses = [];
         }
+        a.responses.forEach(normalizeRespCoords);
         return a.responses;
       }
       function seedAllAlertResponses() {
@@ -12386,7 +12427,7 @@
         let locationLabel = String(ackObj.locationLabel || '').trim();
         if (!locationLabel) locationLabel = !locationEnabled ? 'Location Disabled (BYOD Policy)' : (building || (lat !== null ? respGpsLabel(lat, lng) : 'Location not reported'));
         const unit = isDesktop ? (building || 'Workstation Receiver') : (/family|spouse|child|household/i.test(label) ? 'DEERS Household · Mobile' : 'Mobile Companion');
-        const entry = {
+        const entry = normalizeRespCoords({
           id: 'SRV-' + wsId,
           workstationId: wsId,
           name: label,
@@ -12397,7 +12438,7 @@
           lat, lng, locationLabel, building,
           timeZulu: respTimeLabel(ackObj.at),
           live: true
-        };
+        });
         const upsert = (alertObj) => {
           const arr = ensureAlertResponses(alertObj);
           const idx = arr.findIndex(r => r.id === entry.id || (r.workstationId && r.workstationId === wsId));
@@ -12524,7 +12565,7 @@
           <div class="resp-map-toolbar">
             <div class="series-chips" role="group" aria-label="Map base layer">
               <button type="button" class="chip-btn ${alertReportLayer === 'sat' ? 'active' : ''}" data-resp-layer="sat">Satellite (Esri World Imagery)</button>
-              <button type="button" class="chip-btn ${alertReportLayer === 'street' ? 'active' : ''}" data-resp-layer="street">Street (CartoDB Voyager)</button>
+              <button type="button" class="chip-btn ${alertReportLayer === 'street' ? 'active' : ''}" data-resp-layer="street">Street (OpenStreetMap)</button>
             </div>
             <div class="resp-legend">
               <span><i style="background:#16A34A;"></i>Safe</span>
@@ -12543,8 +12584,9 @@
 
       function renderFallbackMap(container, mapped) {
         // Offline / Leaflet-unavailable fallback: self-contained SVG plot of Sheppard AFB responder positions.
-        const lats = mapped.map(r => r.lat).concat([33.9888]);
-        const lngs = mapped.map(r => r.lng).concat([-98.4919]);
+        const bldgs = getRespBldgs();
+        const lats = mapped.map(r => r.lat).concat([bldgs.b420.lat]);
+        const lngs = mapped.map(r => r.lng).concat([bldgs.b420.lng]);
         const pad = 0.006;
         const minLat = Math.min(...lats) - pad, maxLat = Math.max(...lats) + pad;
         const minLng = Math.min(...lngs) - pad, maxLng = Math.max(...lngs) + pad;
@@ -12556,7 +12598,7 @@
             <defs><pattern id="respGrid" width="45" height="44" patternUnits="userSpaceOnUse"><path d="M 45 0 L 0 0 0 44" fill="none" stroke="#c3d1bb" stroke-width="1"/></pattern></defs>
             <rect width="${W}" height="${H}" fill="url(#respGrid)"/>
             <text x="10" y="20" font-size="13" fill="#334155" font-weight="700">Sheppard AFB · Response Locations (offline map fallback)</text>
-            ${Object.values(RESP_BLDGS).map(b => `<g><rect x="${X(b.lng) - 5}" y="${Y(b.lat) - 5}" width="10" height="10" fill="#475569"/><text x="${X(b.lng) + 8}" y="${Y(b.lat) - 7}" font-size="11" fill="#1e293b">${esc(b.building)}</text></g>`).join('')}
+            ${Object.values(bldgs).map(b => `<g><rect x="${X(b.lng) - 5}" y="${Y(b.lat) - 5}" width="10" height="10" fill="#475569"/><text x="${X(b.lng) + 8}" y="${Y(b.lat) - 7}" font-size="11" fill="#1e293b">${esc(b.building)}</text></g>`).join('')}
             ${mapped.map(r => `<g class="resp-fallback-pin" data-resp-pin="${esc(r.id)}"><circle cx="${X(r.lng)}" cy="${Y(r.lat)}" r="9" fill="${respPinColor(r.status)}" stroke="#fff" stroke-width="2"><title>${esc(r.name)} · ${esc(r.deviceType)} · ${esc(r.status)} · ${esc(r.locationLabel || r.building)} · ${esc(r.timeZulu || '')}</title></circle></g>`).join('')}
           </svg>
           <div id="resp-fallback-popup" class="resp-popup" style="display:none;position:absolute;background:#fff;border:1px solid #94a3b8;border-radius:6px;padding:6px 8px;font-size:11.5px;z-index:5;"></div>`;
@@ -12586,10 +12628,11 @@
           if (document.getElementById('resp-report-map') !== container) return;
           if (!L) { renderFallbackMap(container, mapped); return; }
           try {
-            const map = L.map(container, { zoomControl: true, attributionControl: true }).setView([33.9888, -98.4919], 14);
+            const b420Center = getRespBldgs().b420;
+            const map = L.map(container, { zoomControl: true, attributionControl: true }).setView([b420Center.lat, b420Center.lng], 14);
             alertReportMap = map;
             const sat = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { maxZoom: 19, attribution: 'Imagery &copy; Esri, Maxar, Earthstar Geographics' });
-            const street = L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', { maxZoom: 20, subdomains: 'abcd', attribution: '&copy; OpenStreetMap contributors &copy; CARTO' });
+            const street = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '&copy; OpenStreetMap contributors' });
             (alertReportLayer === 'street' ? street : sat).addTo(map);
             map.__paLayers = { sat, street };
             let tileErrors = 0, tileLoaded = 0;
@@ -12734,6 +12777,7 @@
         try { recordServerAckResponse(ackObj, alertIdHint); } catch (e) { console.warn('response report ingest', e); }
         if (seenSyncSeqs.has(seqKey)) return false;
         const reply = /assist|help/i.test(respRaw) ? 'assist' : (/off/i.test(respRaw) ? 'safe_off' : 'safe_on');
+        const isDskAck = String(ackObj.channel || '').toLowerCase() === 'desktop' || /desktop|workstation|nipr|wkstn/i.test(String(ackObj.deviceType || '') + ' ' + wsId);
         return handleIncomingMobileSync({
           source: 'mobile',
           type: 'MOBILE_REPLY',
@@ -12742,7 +12786,8 @@
           data: {
             alertId: aId,
             senderName: String(ackObj.userLabel || wsId),
-            unit: /mobile/i.test(String(ackObj.userLabel || '')) ? 'Mobile Companion' : 'Workstation Receiver',
+            unit: isDskAck ? (String(ackObj.building || '').trim() || 'Workstation Receiver') : 'Mobile Companion',
+            channelLabel: isDskAck ? 'Desktop Workstation (Live Sync)' : 'Mobile App (Live Sync)',
             reply,
             note: ''
           }

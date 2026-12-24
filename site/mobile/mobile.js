@@ -267,7 +267,9 @@
     activeAlert: null,
     seenMsgs: new Set(),
     ackLockUntil: 0,
-    sentAckStatus: ''
+    sentAckStatus: '',
+    onboardingPushMsg: '',
+    onboardingPushTone: ''
   };
 
   var HOME_ADDR_KEY = 'ping_alert_mob_home_addr';
@@ -790,19 +792,26 @@
 
     var notifGranted = 'Notification' in window && Notification.permission === 'granted';
 
+    if (customMsg && !/^Requesting\b/i.test(customMsg)) {
+      state.onboardingPushMsg = customMsg;
+      state.onboardingPushTone = tone || '';
+    }
+    var effectiveMsg = customMsg || state.onboardingPushMsg;
+    var effectiveTone = customMsg ? tone : state.onboardingPushTone;
+
     if (state.pushSubscribed) {
       el.onboardPushStatus.classList.add('is-ok');
-      el.onboardPushStatus.textContent = customMsg || 'Web Push notifications are enabled for this session.';
+      el.onboardPushStatus.textContent = effectiveMsg || 'Web Push notifications are enabled for this session.';
       el.onboardBtnEnablePush.disabled = false;
       el.onboardBtnEnablePush.textContent = 'Send Test Notification';
       el.onboardBtnContinue.textContent = 'Continue to Ping Alert';
       return;
     }
 
-    if (customMsg) {
-      if (tone === 'ok') el.onboardPushStatus.classList.add('is-ok');
-      else if (tone === 'warn') el.onboardPushStatus.classList.add('is-warn');
-      el.onboardPushStatus.textContent = customMsg;
+    if (effectiveMsg) {
+      if (effectiveTone === 'ok') el.onboardPushStatus.classList.add('is-ok');
+      else if (effectiveTone === 'warn') el.onboardPushStatus.classList.add('is-warn');
+      el.onboardPushStatus.textContent = effectiveMsg;
     } else if (canOfferWebPush()) {
       el.onboardPushStatus.textContent = 'Web Push is available. Enable notifications for background alerts or skip to continue immediately.';
     } else if (notifGranted) {
@@ -1743,6 +1752,8 @@
     state.seenMsgs.clear();
     state.pendingAlert = null;
     state.activeAlertPayload = null;
+    state.onboardingPushMsg = '';
+    state.onboardingPushTone = '';
     state.onboardingDone = IS_SIM && !FORCE_ONBOARD;
 
     openLocalChannels();
@@ -1966,8 +1977,8 @@
       meta.lng = Number(lastKnownGeo.lng.toFixed(6));
       meta.locationLabel = 'Mobile GPS \u00B7 ' + fmtLatLng(meta.lat, meta.lng);
     } else {
-      meta.lat = 33.9879; meta.lng = -98.4932;
-      meta.locationLabel = 'Mobile GPS \u00B7 Sheppard AFB (33.9879\u00B0 N, 98.4932\u00B0 W)';
+      meta.lat = 33.974475; meta.lng = -98.510124;
+      meta.locationLabel = 'Mobile GPS \u00B7 Sheppard AFB (33.9745\u00B0 N, 98.5101\u00B0 W)';
     }
     return meta;
   }
