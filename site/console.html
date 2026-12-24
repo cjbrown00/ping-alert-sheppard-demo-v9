@@ -5638,13 +5638,11 @@
 
         /* Desktop Pop-Ups Builder (7 Standard Templates + Icon + 4 Placements + Response Modes) */
         popups: [
-          { id: 'POP-1', isStandard: true, title: 'Life Safety — Active Shooter Takeover', severity: '1 - Life Safety (Top Stack)', color: '#C81E1E', icon: 'lockdown', placement: 'fullscreen', responseMode: 'accountability', headline: 'ACTIVE SHOOTER — LOCKDOWN {{Building / Location}}', body: 'For Sheppard AFB. Active shooter reported at {{Building / Location}}. Lock and barricade doors, silence phones, and await All Clear.', requiredFields: ['Building / Location'], responses: ['I Am Safe', 'Need Assistance'], sound: true, alertSound: 'active-threat-klaxon', soundSec: 2.4 },
-          { id: 'POP-2', isStandard: true, title: 'Severe Weather — Tornado Warning', severity: '1 - Life Safety (Top Stack)', color: '#C81E1E', icon: 'weather', placement: 'fullscreen', responseMode: 'accountability', headline: 'TORNADO WARNING — TAKE SHELTER NOW', body: 'For Sheppard AFB. Tornado Warning in effect for Wichita County and Sheppard AFB. Move to lowest interior room away from windows.', responses: ['I Am Safe', 'Need Assistance'], sound: true, alertSound: 'tornado-siren', soundSec: 2.0 },
-          { id: 'POP-3', isStandard: true, title: 'CBRN / Hazmat Shelter-in-Place', severity: '1 - Life Safety (Top Stack)', color: '#C81E1E', icon: 'warning', placement: 'fullscreen', responseMode: 'custom', headline: 'HAZMAT RELEASE — SHELTER IN PLACE', body: 'For Sheppard AFB. Hazardous material release detected at {{Building / Location}}. Move indoors, close windows, and shut off HVAC.', requiredFields: ['Building / Location'], responses: ['Sheltered', 'Evacuating', 'Need Assistance'], sound: true, alertSound: 'active-threat-klaxon', soundSec: 2.5 },
-          { id: 'POP-4', isStandard: true, title: 'Flightline Lightning — Bottom Ticker', severity: '3 - Advisory', color: '#00308F', icon: 'weather', placement: 'bottom-ticker', responseMode: 'ack', headline: 'FLIGHTLINE LIGHTNING WITHIN 5 NM — RAMP HOLD', body: 'For Sheppard AFB. Outdoor flightline and ramp operations suspended due to lightning within 5 nautical miles.', responses: ['Acknowledge'], sound: false, alertSound: 'standard-chime', soundSec: 0 },
-          { id: 'POP-5', isStandard: true, title: 'Base Closure / Delayed Reporting', severity: '3 - Advisory', color: '#00308F', icon: 'broadcast', placement: 'top-right', responseMode: 'ack', headline: 'DELAYED REPORTING AUTHORIZED — {{Effective Time}}', body: 'For Sheppard AFB. Delayed reporting authorized effective {{Effective Time}} due to winter road conditions. Mission-essential personnel report as directed.', requiredFields: ['Effective Time'], responses: ['Acknowledge'], sound: true, alertSound: 'standard-chime', soundSec: 1.5 },
-          { id: 'POP-6', isStandard: true, title: 'CAT / EOC Battle Staff Recall', severity: '2 - Urgent / Warning', color: '#B45309', icon: 'shield', placement: 'center-modal', responseMode: 'custom', headline: 'CAT / EOC BATTLE STAFF RECALL', body: 'For Sheppard AFB. Wing Commander activated the Crisis Action Team. Primary and alternate members report to {{Safe Shelter / Rally Point}}.', requiredFields: ['Safe Shelter / Rally Point'], responses: ['Acknowledged', 'En Route', 'Unable'], sound: true, alertSound: 'urgent-tone', soundSec: 1.8 },
-          { id: 'POP-7', isStandard: true, title: 'All Clear — Stand Down', severity: '4 - Routine', color: '#15803D', icon: 'allclear', placement: 'top-right', responseMode: 'ack', headline: 'ALL CLEAR — RESUME NORMAL OPS', body: 'For Sheppard AFB. The active emergency alert has ended. Resume normal operations unless directed by supervision.', responses: ['Acknowledge'], sound: false, alertSound: 'standard-chime', soundSec: 0 }
+          { id: 'POP-1', isStandard: true, title: '1 — Critical / Life Safety', severity: '1 - Life Safety (Top Stack)', color: '#C81E1E', icon: 'warning', placement: 'fullscreen', responseMode: 'accountability', headline: 'CRITICAL LIFE-SAFETY ALERT — {{Incident / Location}}', body: 'Sheppard AFB Command Post critical emergency notification. Follow immediate protective actions for {{Incident / Location}} and report accountability status.', requiredFields: ['Incident / Location'], responses: ['I Am Safe', 'Need Assistance'], sound: true, alertSound: 'active-threat-klaxon', soundSec: 2.4 },
+          { id: 'POP-2', isStandard: true, title: '2 — High / Urgent Warning', severity: '2 - Urgent / Warning', color: '#B45309', icon: 'shield', placement: 'center-modal', responseMode: 'accountability', headline: 'URGENT WARNING — {{Affected Area / Action}}', body: 'Sheppard AFB Command Post urgent warning. Take directed action for {{Affected Area / Action}} and acknowledge receipt.', requiredFields: ['Affected Area / Action'], responses: ['I Am Safe', 'Need Assistance'], sound: true, alertSound: 'urgent-tone', soundSec: 1.8 },
+          { id: 'POP-3', isStandard: true, title: '3 — Medium / Operational Advisory', severity: '3 - Advisory', color: '#00308F', icon: 'broadcast', placement: 'bottom-ticker', responseMode: 'ack', headline: 'OPERATIONAL ADVISORY — {{Advisory Subject}}', body: 'Sheppard AFB operational advisory regarding {{Advisory Subject}}. Monitor official channels for updates.', requiredFields: ['Advisory Subject'], responses: ['Acknowledge'], sound: true, alertSound: 'standard-chime', soundSec: 1.5 },
+          { id: 'POP-4', isStandard: true, title: '4 — Low / Routine Notice', severity: '4 - Routine', color: '#334155', icon: 'broadcast', placement: 'top-right', responseMode: 'ack', headline: 'ROUTINE NOTICE — {{Notice Subject}}', body: 'Sheppard AFB informational notice regarding {{Notice Subject}}. No immediate emergency action required.', requiredFields: ['Notice Subject'], responses: ['Acknowledge'], sound: false, alertSound: 'standard-chime', soundSec: 0 },
+          { id: 'POP-5', isStandard: true, title: '5 — All Clear / Stand Down', severity: '5 - All Clear / Stand Down', color: '#15803D', icon: 'allclear', placement: 'top-right', responseMode: 'ack', headline: 'ALL CLEAR — RESUME NORMAL OPERATIONS', body: 'Sheppard AFB Command Post has terminated the active emergency alert. Resume normal operations unless directed by supervision.', responses: ['Acknowledge'], sound: false, alertSound: 'standard-chime', soundSec: 0 }
         ],
         selectedPopupId: 'POP-1',
 
@@ -14353,14 +14351,14 @@
           <div class="split-50">
             <div class="card">
               <div class="card-head">
-                <h2 class="card-title">Template Library (7 Standard) &amp; Editor</h2>
+                <h2 class="card-title">Severity Categories (Most to Least Severe) &amp; Editor</h2>
                 <div style="display:flex;gap:5px;">
                   <button type="button" class="rail-mini-btn" id="btn-pop-dup">Duplicate</button>
                   ${!pop.isStandard ? '<button type="button" class="rail-mini-btn" id="btn-pop-del" style="color:var(--crit-ink);">Delete</button>' : ''}
                 </div>
               </div>
               <div class="series-chips">
-                ${state.popups.map(p => `<button type="button" class="chip-btn ${p.id === pop.id ? 'active' : ''}" data-sel-pop="${p.id}" data-pop-title-for="${p.id}" ${p.id === pop.id ? 'aria-current="true"' : ''}>${esc(p.title)}</button>`).join('')}
+                ${[...state.popups].sort((a, b) => parseInt(a.severity || '9', 10) - parseInt(b.severity || '9', 10)).map(p => `<button type="button" class="chip-btn ${p.id === pop.id ? 'active' : ''}" data-sel-pop="${p.id}" data-pop-title-for="${p.id}" ${p.id === pop.id ? 'aria-current="true"' : ''}>${esc(p.title)}</button>`).join('')}
               </div>
               <div id="pop-editing-label" role="status" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:6px 10px;border:1px solid var(--cobalt);border-left-width:4px;border-radius:var(--radius-sm);background:var(--bg-subtle);font-size:12px;">
                 <span style="font-weight:700;color:var(--cobalt-ink);">✎ Editing:</span>
@@ -14373,7 +14371,7 @@
                 <div class="field-item">
                   <label for="pop-inp-sev">Severity Tier</label>
                   <select id="pop-inp-sev" class="field-select">
-                    ${['1 - Life Safety (Top Stack)', '2 - Urgent / Warning', '3 - Advisory', '4 - Routine'].map(s => `<option ${pop.severity === s ? 'selected' : ''}>${s}</option>`).join('')}
+                    ${['1 - Life Safety (Top Stack)', '2 - Urgent / Warning', '3 - Advisory', '4 - Routine', '5 - All Clear / Stand Down'].map(s => `<option ${pop.severity === s ? 'selected' : ''}>${s}</option>`).join('')}
                   </select>
                 </div>
                 <div class="field-item">
