@@ -97,6 +97,9 @@
       </div>
 
       <div class="header-right">
+        <button type="button" id="btn-header-enable-notifs" class="btn-primary btn-compact" aria-label="Enable OS Notifications">
+          Enable OS Notifications
+        </button>
         <div class="zulu-chip tabular" id="zulu-clock" aria-label="Current Zulu time">--:--:--Z</div>
         <button type="button" id="btn-theme-toggle" class="btn-secondary" aria-pressed="false">
           <span id="theme-toggle-label">Watch-Floor Dark</span>
@@ -303,30 +306,32 @@
         </div>
       </div>
       <div class="takeover-content">
-        <h2 id="takeover-title" class="takeover-title"></h2>
-        <p id="takeover-body" class="takeover-body"></p>
-        <div class="alert-meta-row tabular">
-          <span id="takeover-zulu"></span>
-          <span id="takeover-sender"></span>
-          <span id="takeover-source"></span>
-        </div>
+        <div class="takeover-inner">
+          <h2 id="takeover-title" class="takeover-title"></h2>
+          <p id="takeover-body" class="takeover-body"></p>
+          <div class="alert-meta-row tabular">
+            <span id="takeover-zulu"></span>
+            <span id="takeover-sender"></span>
+            <span id="takeover-source"></span>
+          </div>
 
-        <div id="takeover-sound-hint" class="sound-hint-bar" hidden>
-          <span id="takeover-sound-hint-text">Browser paused alert audio before user interaction.</span>
-          <button type="button" id="btn-takeover-play-sound" class="btn-secondary btn-compact">Enable &amp; Play Sound</button>
-        </div>
+          <div id="takeover-sound-hint" class="sound-hint-bar" hidden>
+            <span id="takeover-sound-hint-text">Browser paused alert audio before user interaction.</span>
+            <button type="button" id="btn-takeover-play-sound" class="btn-secondary btn-compact">Enable &amp; Play Sound</button>
+          </div>
 
-        <div class="response-section">
-          <div class="response-label">Required Action — Select Your Status:</div>
-          <div id="takeover-responses" class="response-buttons"></div>
-        </div>
+          <div class="response-section">
+            <div class="response-label">Required Action — Select Your Status:</div>
+            <div id="takeover-responses" class="response-buttons"></div>
+          </div>
 
-        <div id="takeover-ack-status" class="ack-status-box" role="status" aria-live="polite" hidden></div>
-        <div id="takeover-ack-counts" class="ack-counts-bar tabular" hidden></div>
+          <div id="takeover-ack-status" class="ack-status-box" role="status" aria-live="polite" hidden></div>
+          <div id="takeover-ack-counts" class="ack-counts-bar tabular" hidden></div>
 
-        <div class="takeover-footer">
-          <span class="non-dismiss-note">Non-auto-dismissing workstation alert · Acknowledge to enable dismissal</span>
-          <button type="button" id="btn-takeover-dismiss" class="btn-secondary" hidden>Dismiss Alert</button>
+          <div class="takeover-footer">
+            <span class="non-dismiss-note">Non-auto-dismissing workstation alert · Acknowledge to enable dismissal</span>
+            <button type="button" id="btn-takeover-dismiss" class="btn-secondary" hidden>Dismiss Alert</button>
+          </div>
         </div>
       </div>
     </div>

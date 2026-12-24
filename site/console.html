@@ -4965,9 +4965,91 @@
         return out;
       }
 
+      function isSyntheticDirUser(raw) {
+        if (!raw || typeof raw !== 'object') return true;
+        // Always keep manually added recipients
+        if (raw.temporary === true || String(raw.source || '').trim().toLowerCase() === 'manual entry') {
+          return false;
+        }
+        if (raw.synthetic === true || raw.generated === true || raw.padded === true || raw.bulk === true) {
+          return true;
+        }
+        const src = String(raw.source || '');
+        if (/\b(synthetic|generated|padded|bulk|mock)\b/i.test(src)) return true;
+        const id = String(raw.id || '').trim();
+        if (/^(?:gen|syn|bulk|pad|auto|sim|mock|dir-bulk|u-gen|u-bulk|u-syn)/i.test(id)) return true;
+        const mNum = id.match(/^u(\d+)$/i);
+        if (mNum && Number(mNum[1]) > 9) return true;
+        return false;
+      }
+
+      function reconcileDirectoryState() {
+        let changed = false;
+        const prevTotal = state.dirTotalRecords;
+        const seedUsers = (INITIAL_SEED_SNAPSHOT && Array.isArray(INITIAL_SEED_SNAPSHOT.dirUsers))
+          ? INITIAL_SEED_SNAPSHOT.dirUsers
+          : [];
+        const seedGroups = (INITIAL_SEED_SNAPSHOT && Array.isArray(INITIAL_SEED_SNAPSHOT.dirGroups))
+          ? INITIAL_SEED_SNAPSHOT.dirGroups
+          : [];
+
+        if (!Array.isArray(state.dirUsers) || state.dirUsers.length === 0) {
+          if (seedUsers.length > 0) {
+            state.dirUsers = JSON.parse(JSON.stringify(seedUsers));
+            changed = true;
+          } else {
+            state.dirUsers = [];
+          }
+        }
+
+        const beforeFilterLen = state.dirUsers.length;
+        const filteredUsers = state.dirUsers.filter(u => !isSyntheticDirUser(u));
+        if (filteredUsers.length !== beforeFilterLen) changed = true;
+
+        const dedupedUsers = deduplicateDirUsers(filteredUsers);
+        if (dedupedUsers.length !== filteredUsers.length) changed = true;
+        state.dirUsers = dedupedUsers;
+        state.dirTotalRecords = state.dirUsers.length;
+        if (prevTotal !== state.dirTotalRecords) changed = true;
+
+        const validIds = new Set(state.dirUsers.map(u => u.id));
+        if (!Array.isArray(state.dirGroups)) {
+          state.dirGroups = seedGroups.length ? JSON.parse(JSON.stringify(seedGroups)) : [];
+          changed = true;
+        }
+        const seedGroupMap = new Map(seedGroups.map(sg => [sg.id, sg]));
+
+        state.dirGroups.forEach(g => {
+          if (!g || typeof g !== 'object') return;
+          if ('extraRosterCount' in g) {
+            delete g.extraRosterCount;
+            changed = true;
+          }
+          let nextIds;
+          if (Array.isArray(g.memberIds)) {
+            nextIds = [...new Set(g.memberIds.filter(id => validIds.has(id)))];
+            if (nextIds.length !== g.memberIds.length) changed = true;
+          } else {
+            const sg = seedGroupMap.get(g.id);
+            nextIds = sg && Array.isArray(sg.memberIds)
+              ? [...new Set(sg.memberIds.filter(id => validIds.has(id)))]
+              : [];
+            changed = true;
+          }
+          g.memberIds = nextIds;
+          if (g.members !== nextIds.length) {
+            g.members = nextIds.length;
+            changed = true;
+          }
+        });
+
+        return changed;
+      }
+
       const OPERATOR_ROLE_TIERS = [
         'Emergency Actions Controller',
         'Command Post Controller',
+        'Watch Officer',
         'Senior Controller / TPI Approver',
         'Command Post Chief',
         'Super User',
@@ -4975,6 +5057,7 @@
         'Emergency Manager',
         'EOC / CAT',
         'UCC / Commander',
+        'Unit COR',
         'Wing Commander (82 TRW/CC)',
         'IG / Auditor',
         'MAJCOM Read-Only Auditor',
@@ -4983,26 +5066,28 @@
 
       function buildDefaultOperators() {
         const seedContact = {
-          eac:       { email: 'a.morgan@us.af.mil',  phone: '+1 (940) 555-0104', tpi: true },
-          su:        { email: 't.mercer@us.af.mil',  phone: '+1 (940) 555-0101', tpi: true },
-          cpc:       { email: 'r.alvarez@us.af.mil', phone: '+1 (940) 555-0112', tpi: true },
-          eoc:       { email: 'e.chen@us.af.mil',    phone: '+1 (940) 555-0188', tpi: false },
-          ucc:       { email: 'j.vance@us.af.mil',   phone: '+1 (940) 555-0219', tpi: false },
-          wgcc:      { email: 'r.holloway@us.af.mil',phone: '+1 (940) 555-0100', tpi: false },
-          ig:        { email: 'm.grant@us.af.mil',   phone: '+1 (940) 555-0195', tpi: false },
-          recipient: { email: 'd.ramirez@us.af.mil', phone: '+1 (940) 555-0341', tpi: false }
+          eac:       { sourceUserId: 'u1', email: 'a.morgan@us.af.mil',  phone: '+1 (940) 555-0104', tpi: true },
+          su:        { sourceUserId: 'u2', email: 't.mercer@us.af.mil',  phone: '+1 (940) 555-0101', tpi: true },
+          cpc:       { sourceUserId: 'u3', email: 'r.alvarez@us.af.mil', phone: '+1 (940) 555-0112', tpi: true },
+          eoc:       { sourceUserId: 'u4', email: 'e.chen@us.af.mil',    phone: '+1 (940) 555-0188', tpi: false },
+          ucc:       { sourceUserId: 'u5', email: 'j.vance@us.af.mil',   phone: '+1 (940) 555-0219', tpi: false },
+          wgcc:      { sourceUserId: null, email: 'r.holloway@us.af.mil',phone: '+1 (940) 555-0100', tpi: false },
+          ig:        { sourceUserId: 'u6', email: 'm.grant@us.af.mil',   phone: '+1 (940) 555-0195', tpi: false },
+          recipient: { sourceUserId: 'u7', email: 'd.ramirez@us.af.mil', phone: '+1 (940) 555-0341', tpi: false }
         };
         return Object.values(ROLES).map(r => {
           const ident = inferPersonIdentity({ name: r.name, branch: 'U.S. Air Force' });
-          const sc = seedContact[r.key] || { email: 'operator@us.af.mil', phone: '', tpi: false };
+          const sc = seedContact[r.key] || { sourceUserId: null, email: 'operator@us.af.mil', phone: '', tpi: false };
           return {
             id: 'op-' + r.key,
+            sourceUserId: sc.sourceUserId,
             roleKey: r.key,
             name: r.name,
             branch: ident.branch,
             rank: ident.rank,
             fullName: ident.fullName,
             unit: r.unit,
+            scope: r.unit,
             email: sc.email,
             phone: sc.phone,
             cac: r.cac,
@@ -5013,9 +5098,65 @@
         });
       }
 
+      function getLinkedDirUserForOperator(op) {
+        if (!op || !op.sourceUserId || !Array.isArray(state.dirUsers)) return null;
+        return state.dirUsers.find(u => u && u.id === op.sourceUserId) || null;
+      }
+
+      function resolveOperatorRecord(op) {
+        if (!op) return null;
+        const linked = getLinkedDirUserForOperator(op);
+        if (!linked) {
+          const ident = inferPersonIdentity(op);
+          return Object.assign({}, op, {
+            branch: ident.branch,
+            rank: ident.rank,
+            fullName: ident.fullName,
+            name: op.name || formatPersonDisplayName(ident.branch, ident.rank, ident.fullName),
+            unit: op.scope || op.unit || '82 TRW CP',
+            dirUnit: op.unit || '',
+            email: op.email || '',
+            phone: op.phone || '',
+            linkedDirUser: null
+          });
+        }
+        const ident = inferPersonIdentity(linked);
+        const linkedName = linked.name || formatPersonDisplayName(ident.branch, ident.rank, ident.fullName);
+        const resolvedUnit = op.scopeCustomized
+          ? (op.scope || op.unit || linked.unit || '82 TRW CP')
+          : (linked.unit || op.scope || op.unit || '82 TRW CP');
+        return Object.assign({}, op, {
+          name: linkedName,
+          branch: ident.branch,
+          rank: ident.rank,
+          fullName: ident.fullName,
+          unit: resolvedUnit,
+          dirUnit: linked.unit || '',
+          email: linked.email || linked.contact || op.email || '',
+          phone: linked.phone || op.phone || '',
+          linkedDirUser: linked
+        });
+      }
+
+      function findMatchingOperatorForDirUser(dirUser) {
+        if (!dirUser || !Array.isArray(state.operators)) return null;
+        const uId = String(dirUser.id || '').trim();
+        const uEmail = String(dirUser.email || dirUser.contact || '').trim().toLowerCase();
+        const uName = String(dirUser.name || '').trim().toLowerCase();
+        return state.operators.find(op => {
+          if (!op) return false;
+          if (uId && op.sourceUserId && String(op.sourceUserId).trim() === uId) return true;
+          const opEmail = String(op.email || '').trim().toLowerCase();
+          if (uEmail && uEmail !== 'user@us.af.mil' && opEmail && opEmail === uEmail) return true;
+          const opName = String(op.name || '').trim().toLowerCase();
+          if (uName && opName && opName === uName) return true;
+          return false;
+        }) || null;
+      }
+
       function getTpiQualifiedOperators() {
         const list = Array.isArray(state.operators) ? state.operators : [];
-        return list.filter(o => o && o.status === 'Active' && o.tpiQualified);
+        return list.filter(o => o && o.status === 'Active' && o.tpiQualified).map(o => resolveOperatorRecord(o));
       }
 
       function syncOperatorDropdowns() {
@@ -5846,23 +5987,23 @@
           { id: 'u9', name: 'TSgt B. Hollis', branch: 'U.S. Air Force', rank: 'TSgt', fullName: 'B. Hollis', unit: '82 CES', bldg: 'Bldg 1600', source: 'AD + MilPDS', ownership: 'GFE', locTrack: 'Managed (ON)', role: 'User (Recipient)', email: 'b.hollis@us.af.mil', contact: 'b.hollis@us.af.mil', phone: '+1 (940) 555-0419', smsStop: false, tdy: true, status: 'TDY' }
         ],
         dirGroups: [
-          { id: 'G-1', name: '82 TRW Wing All Personnel', description: 'Installation-wide 82d Training Wing active duty, civilian, and assigned personnel.', owner: 'WING', type: 'Assigned', members: 5022, source: 'Active Directory', memberIds: ['u1', 'u2', 'u3', 'u4', 'u5', 'u6', 'u7', 'u8', 'u9'] },
-          { id: 'G-2', name: '80 FTW Flightline & ENJJPT', description: '80th Flying Training Wing aircrew, maintenance, and NATO ENJJPT personnel.', owner: '80 FTW', type: 'Assigned', members: 1420, source: 'AD + NATO Sync', memberIds: ['u8'] },
-          { id: 'G-3', name: '362 TRS Tech Training Students', description: '362d Training Squadron instructors, leadership, and technical training dorms.', owner: '362 TRS', type: 'Assigned', members: 1098, source: 'Active Directory', memberIds: ['u5', 'u7'] },
-          { id: 'G-4', name: 'Crisis Action Team (CAT) & EOC', description: '82 TRW Emergency Operations Center and Crisis Action Team battle staff.', owner: 'WING', type: 'Assigned', members: 380, source: 'Command Post', memberIds: ['u1', 'u2', 'u3', 'u4'] },
-          { id: 'G-5', name: 'DEERS Families & 20-Mi Ring', description: 'Opt-in DEERS dependents and off-base family ring within 20 miles of Sheppard AFB.', owner: 'WING', type: 'Opt-In', members: 832, source: 'DEERS / MilPDS', memberIds: ['u7', 'u9'] }
+          { id: 'G-1', name: '82 TRW Wing All Personnel', description: 'Installation-wide 82d Training Wing active duty, civilian, and assigned personnel.', owner: 'WING', type: 'Assigned', members: 9, source: 'Active Directory', memberIds: ['u1', 'u2', 'u3', 'u4', 'u5', 'u6', 'u7', 'u8', 'u9'] },
+          { id: 'G-2', name: '80 FTW Flightline & ENJJPT', description: '80th Flying Training Wing aircrew, maintenance, and NATO ENJJPT personnel.', owner: '80 FTW', type: 'Assigned', members: 1, source: 'AD + NATO Sync', memberIds: ['u8'] },
+          { id: 'G-3', name: '362 TRS Tech Training Students', description: '362d Training Squadron instructors, leadership, and technical training dorms.', owner: '362 TRS', type: 'Assigned', members: 2, source: 'Active Directory', memberIds: ['u5', 'u7'] },
+          { id: 'G-4', name: 'Crisis Action Team (CAT) & EOC', description: '82 TRW Emergency Operations Center and Crisis Action Team battle staff.', owner: 'WING', type: 'Assigned', members: 4, source: 'Command Post', memberIds: ['u1', 'u2', 'u3', 'u4'] },
+          { id: 'G-5', name: 'DEERS Families & 20-Mi Ring', description: 'Opt-in DEERS dependents and off-base family ring within 20 miles of Sheppard AFB.', owner: 'WING', type: 'Opt-In', members: 2, source: 'DEERS / MilPDS', memberIds: ['u7', 'u9'] }
         ],
 
         /* Admin subtabs & settings */
         operators: [
-          { id: 'op-eac',       roleKey: 'eac',       name: 'TSgt A. Morgan',  branch: 'U.S. Air Force', rank: 'TSgt',   fullName: 'A. Morgan',  unit: '82 TRW CP',  email: 'a.morgan@us.af.mil',   phone: '+1 (940) 555-0104', cac: 'EDIPI-820104', role: 'Emergency Actions Controller', tpiQualified: true,  status: 'Active' },
-          { id: 'op-su',        roleKey: 'su',        name: 'SMSgt T. Mercer', branch: 'U.S. Air Force', rank: 'SMSgt',  fullName: 'T. Mercer',  unit: '82 TRW CP',  email: 't.mercer@us.af.mil',   phone: '+1 (940) 555-0101', cac: 'EDIPI-820001', role: 'Super User',                   tpiQualified: true,  status: 'Active' },
-          { id: 'op-cpc',       roleKey: 'cpc',       name: 'MSgt R. Alvarez', branch: 'U.S. Air Force', rank: 'MSgt',   fullName: 'R. Alvarez', unit: '82 TRW CP',  email: 'r.alvarez@us.af.mil',  phone: '+1 (940) 555-0112', cac: 'EDIPI-820012', role: 'Command Post Chief',           tpiQualified: true,  status: 'Active' },
-          { id: 'op-eoc',       roleKey: 'eoc',       name: 'Maj E. Chen',     branch: 'U.S. Air Force', rank: 'Maj',    fullName: 'E. Chen',    unit: '82 TRW EOC', email: 'e.chen@us.af.mil',     phone: '+1 (940) 555-0188', cac: 'EDIPI-820188', role: 'EOC / CAT',                    tpiQualified: false, status: 'Active' },
-          { id: 'op-ucc',       roleKey: 'ucc',       name: 'Capt J. Vance',   branch: 'U.S. Air Force', rank: 'Capt',   fullName: 'J. Vance',   unit: '362 TRS',    email: 'j.vance@us.af.mil',    phone: '+1 (940) 555-0219', cac: 'EDIPI-820219', role: 'UCC / Commander',              tpiQualified: false, status: 'Active' },
-          { id: 'op-wgcc',      roleKey: 'wgcc',      name: 'Col R. Holloway', branch: 'U.S. Air Force', rank: 'Col',    fullName: 'R. Holloway',unit: '82 TRW',     email: 'r.holloway@us.af.mil', phone: '+1 (940) 555-0100', cac: 'EDIPI-820000', role: 'Wing Commander (82 TRW/CC)',   tpiQualified: false, status: 'Active' },
-          { id: 'op-ig',        roleKey: 'ig',        name: 'Lt Col M. Grant', branch: 'U.S. Air Force', rank: 'Lt Col', fullName: 'M. Grant',   unit: '82 TRW/IG',  email: 'm.grant@us.af.mil',    phone: '+1 (940) 555-0195', cac: 'EDIPI-820095', role: 'IG / Auditor',                 tpiQualified: false, status: 'Active' },
-          { id: 'op-recipient', roleKey: 'recipient', name: 'A1C D. Ramirez',  branch: 'U.S. Air Force', rank: 'A1C',    fullName: 'D. Ramirez', unit: '362 TRS',    email: 'd.ramirez@us.af.mil',  phone: '+1 (940) 555-0341', cac: 'EDIPI-820341', role: 'User (Recipient)',             tpiQualified: false, status: 'Active' }
+          { id: 'op-eac',       sourceUserId: 'u1', roleKey: 'eac',       name: 'TSgt A. Morgan',  branch: 'U.S. Air Force', rank: 'TSgt',   fullName: 'A. Morgan',  unit: '82 TRW CP',  scope: '82 TRW CP',  email: 'a.morgan@us.af.mil',   phone: '+1 (940) 555-0104', cac: 'EDIPI-820104', role: 'Emergency Actions Controller', tpiQualified: true,  status: 'Active' },
+          { id: 'op-su',        sourceUserId: 'u2', roleKey: 'su',        name: 'SMSgt T. Mercer', branch: 'U.S. Air Force', rank: 'SMSgt',  fullName: 'T. Mercer',  unit: '82 TRW CP',  scope: '82 TRW CP',  email: 't.mercer@us.af.mil',   phone: '+1 (940) 555-0101', cac: 'EDIPI-820001', role: 'Super User',                   tpiQualified: true,  status: 'Active' },
+          { id: 'op-cpc',       sourceUserId: 'u3', roleKey: 'cpc',       name: 'MSgt R. Alvarez', branch: 'U.S. Air Force', rank: 'MSgt',   fullName: 'R. Alvarez', unit: '82 TRW CP',  scope: '82 TRW CP',  email: 'r.alvarez@us.af.mil',  phone: '+1 (940) 555-0112', cac: 'EDIPI-820012', role: 'Command Post Chief',           tpiQualified: true,  status: 'Active' },
+          { id: 'op-eoc',       sourceUserId: 'u4', roleKey: 'eoc',       name: 'Maj E. Chen',     branch: 'U.S. Air Force', rank: 'Maj',    fullName: 'E. Chen',    unit: '82 TRW EOC', scope: '82 TRW EOC', email: 'e.chen@us.af.mil',     phone: '+1 (940) 555-0188', cac: 'EDIPI-820188', role: 'EOC / CAT',                    tpiQualified: false, status: 'Active' },
+          { id: 'op-ucc',       sourceUserId: 'u5', roleKey: 'ucc',       name: 'Capt J. Vance',   branch: 'U.S. Air Force', rank: 'Capt',   fullName: 'J. Vance',   unit: '362 TRS',    scope: '362 TRS',    email: 'j.vance@us.af.mil',    phone: '+1 (940) 555-0219', cac: 'EDIPI-820219', role: 'UCC / Commander',              tpiQualified: false, status: 'Active' },
+          { id: 'op-wgcc',      sourceUserId: null, roleKey: 'wgcc',      name: 'Col R. Holloway', branch: 'U.S. Air Force', rank: 'Col',    fullName: 'R. Holloway',unit: '82 TRW',     scope: '82 TRW',     email: 'r.holloway@us.af.mil', phone: '+1 (940) 555-0100', cac: 'EDIPI-820000', role: 'Wing Commander (82 TRW/CC)',   tpiQualified: false, status: 'Active' },
+          { id: 'op-ig',        sourceUserId: 'u6', roleKey: 'ig',        name: 'Lt Col M. Grant', branch: 'U.S. Air Force', rank: 'Lt Col', fullName: 'M. Grant',   unit: '82 TRW/IG',  scope: '82 TRW/IG',  email: 'm.grant@us.af.mil',    phone: '+1 (940) 555-0195', cac: 'EDIPI-820095', role: 'IG / Auditor',                 tpiQualified: false, status: 'Active' },
+          { id: 'op-recipient', sourceUserId: 'u7', roleKey: 'recipient', name: 'A1C D. Ramirez',  branch: 'U.S. Air Force', rank: 'A1C',    fullName: 'D. Ramirez', unit: '362 TRS',    scope: '362 TRS',    email: 'd.ramirez@us.af.mil',  phone: '+1 (940) 555-0341', cac: 'EDIPI-820341', role: 'User (Recipient)',             tpiQualified: false, status: 'Active' }
         ],
         permTab: 'users',
         monTab: 'incident',
@@ -6307,10 +6448,7 @@
             QRCS.splice(0, QRCS.length, ...parsed.qrcs);
           }
           state.qrcs = QRCS;
-          if (Array.isArray(state.dirUsers)) {
-            state.dirUsers = deduplicateDirUsers(state.dirUsers);
-            state.dirTotalRecords = state.dirUsers.length;
-          }
+          const dirMigrated = reconcileDirectoryState();
           if (!Array.isArray(state.operators) || state.operators.length === 0) {
             state.operators = buildDefaultOperators();
           }
@@ -6339,6 +6477,9 @@
               state.gis.customRadiusActive = false;
               state.gis.polyPts = [];
             }
+          }
+          if (dirMigrated) {
+            persistOperationalState();
           }
           return true;
         } catch (_) {
@@ -6908,17 +7049,19 @@
         const s = String(text == null ? '' : text);
         const vals = values || {};
         const forSend = !!(opts && opts.forSend);
+        const unfilledMode = (opts && opts.unfilledMode) || '';
         const defMap = new Map((fieldDefs || []).map(d => [d.name, d]));
         let out = s.replace(new RegExp(TOKEN_RE.source, 'g'), (_, rawName) => {
           const name = rawName.trim();
           const v = (vals[name] != null ? String(vals[name]).trim() : '');
           if (v) return v;
+          if (unfilledMode === 'bracket') return `[${name}]`;
           if (forSend) return '';
           const def = defMap.get(name);
           if (def && def.required === false) return `[OPTIONAL: ${name.toUpperCase()}]`;
           return `[ENTER ${name.toUpperCase()}]`;
         });
-        if (forSend) {
+        if (forSend || unfilledMode === 'bracket') {
           out = out.replace(/\s{2,}/g, ' ').replace(/\s+([.,;:!?])/g, '$1').replace(/—\s*$/g, '').trim();
         }
         return out;
@@ -8804,7 +8947,7 @@
         if (!validateLaunchRequiredFields(true)) return;
         stopAlertSound();
         const L = state.launch, count = getLaunchTargetCount(), isEx = state.mode === 'exercise';
-        const resolvedTitle = substituteTokensPlain(L.title, L.fieldValues, L.fieldDefs, { forSend: true });
+        const resolvedTitle = substituteTokensPlain(L.title, L.fieldValues, L.fieldDefs, { forSend: true, unfilledMode: 'bracket' });
         abortRemainMs = 5000;
         lastAnnouncedAbortSec = null;
         document.getElementById('launch-summary-stack').style.display = 'none';
@@ -8888,8 +9031,8 @@
         cancelAbortCountdown();
         const countdownOverride = !!(opts && opts.countdownOverride);
         const L = state.launch, isEx = state.mode === 'exercise', count = getLaunchTargetCount(), clocks = getNowClocks();
-        const resolvedTitle = substituteTokensPlain(L.title, L.fieldValues, L.fieldDefs, { forSend: true });
-        const resolvedMessage = substituteTokensPlain(L.message, L.fieldValues, L.fieldDefs, { forSend: true });
+        const resolvedTitle = substituteTokensPlain(L.title, L.fieldValues, L.fieldDefs, { forSend: true, unfilledMode: 'bracket' });
+        const resolvedMessage = substituteTokensPlain(L.message, L.fieldValues, L.fieldDefs, { forSend: true, unfilledMode: 'bracket' });
         const qrcNum = L.qrcLink.replace(/^QRC\s+/i, '');
         const isWeeklyTest = !isEx && (qrcNum === '700-01' || /weekly.*test|emns.*test/i.test(resolvedTitle));
         const alertMode = isEx ? 'EXERCISE' : (isWeeklyTest ? 'TEST' : 'LIVE');
@@ -8968,7 +9111,8 @@
             message: resolvedMessage, timestampZulu: clocks.zulu, exerciseName: state.exerciseName
           }, isEx);
         }
-        if (typeof broadcastToDesktopReceivers === 'function' && resolvedTitle.trim() && resolvedMessage.trim() && count > 0 && Array.isArray(L.channels) && L.channels.length > 0) {
+        const hasLiveStreamChannel = Array.isArray(L.channels) && (L.channels.includes('On-Screen Notification') || L.channels.includes('Mobile Push'));
+        if (typeof broadcastToDesktopReceivers === 'function' && resolvedTitle.trim() && resolvedMessage.trim() && count > 0 && hasLiveStreamChannel) {
           const isComposerLaunch = !!(L.baseQrc && L.baseQrc.id === 'composer');
           const matchedPreset = isComposerLaunch && L.baseQrc.popupPreset
             ? state.popups.find(p => p.title === L.baseQrc.popupPreset)
@@ -12640,13 +12784,16 @@
         if (overlay) overlay.classList.remove('open');
       }
 
-      function buildPopupDesktopPayload(pop, sourceLabel) {
+      function buildPopupDesktopPayload(pop, sourceLabel, fieldValues) {
         const clocks = getNowClocks();
         const sevStr = String((pop && pop.severity) || '2');
         const prio = sevStr.startsWith('1') ? 'P1' : (sevStr.startsWith('3') || sevStr.startsWith('4') ? 'P3' : 'P2');
         const defs = normalizeFieldDefs(pop || {});
-        const hl = substituteTokensPlain((pop && pop.headline) || 'SHEPPARD AFB NOTIFICATION', {}, defs, { forSend: true });
-        const bd = substituteTokensPlain((pop && pop.body) || '', {}, defs, { forSend: true });
+        const vals = (fieldValues && typeof fieldValues === 'object')
+          ? fieldValues
+          : ((pop && pop.fieldValues && typeof pop.fieldValues === 'object') ? pop.fieldValues : {});
+        const hl = substituteTokensPlain((pop && pop.headline) || 'SHEPPARD AFB NOTIFICATION', vals, defs, { forSend: true, unfilledMode: 'bracket' });
+        const bd = substituteTokensPlain((pop && pop.body) || '', vals, defs, { forSend: true, unfilledMode: 'bracket' });
         return {
           id: 'POP-LIVE-' + Date.now() + '-' + Math.floor(10 + Math.random() * 89),
           title: hl,
@@ -12663,8 +12810,9 @@
       }
 
       function triggerLiveDesktopPopup(pop, opts) {
+        const payload = buildPopupDesktopPayload(pop, (opts && opts.source) || 'On-Screen Notification Builder', opts && opts.fieldValues);
         if (!opts || opts.broadcast !== false) {
-          broadcastToDesktopReceivers(buildPopupDesktopPayload(pop, (opts && opts.source) || 'On-Screen Notification Builder'));
+          broadcastToDesktopReceivers(payload);
         }
         const overlay = document.getElementById('desktop-popup-overlay');
         const slot = document.getElementById('desktop-popup-overlay-slot');
@@ -12678,8 +12826,8 @@
               <span>${esc(pop.severity.split(' ')[0] === '1' ? 'LIFE SAFETY' : 'PRIORITY')}</span>
             </div>
             <div style="padding:14px;">
-              <div style="font-size:16px;font-weight:800;color:#0B1F3F;margin-bottom:6px;">${esc(pop.headline)}</div>
-              <div style="font-size:13px;color:#2B3E59;line-height:1.45;margin-bottom:12px;">${esc(pop.body)}</div>
+              <div style="font-size:16px;font-weight:800;color:#0B1F3F;margin-bottom:6px;">${esc(payload.title)}</div>
+              <div style="font-size:13px;color:#2B3E59;line-height:1.45;margin-bottom:12px;">${esc(payload.body)}</div>
               <div style="display:flex;flex-wrap:wrap;gap:8px;">
                 ${pop.responses.map((resp, idx) => `<button type="button" class="${idx === 0 ? 'btn-custom-alert' : 'btn-std'}" data-live-pop-resp="${esc(resp)}" style="${idx > 0 ? 'background:#F4F7FA;color:#0B1F3F;border-color:#5C6E7C;' : ''}">${esc(resp)}</button>`).join('')}
               </div>
@@ -13096,7 +13244,7 @@
         const baseTargets = C.groups.length === 0 ? 0 : (C.groups.includes('82 TRW Wing All Personnel') ? 5022 : C.groups.length * 1120);
         const depDelta = C.includeDependents ? 318 : 0;
         const indDelta = (C.individuals || []).length;
-        const depExcl = C.excludeDeployed ? -46 : 0;
+        const depExcl = (C.excludeDeployed && baseTargets > 0) ? -Math.min(46, Math.max(0, baseTargets - 1)) : 0;
         const totalTargets = Math.max(0, baseTargets + depDelta + indDelta + depExcl);
         const onBaseDuty = Math.round(baseTargets * 0.72);
         const byodTdy = Math.max(0, baseTargets - onBaseDuty);
@@ -16902,8 +17050,7 @@
         const el = document.getElementById('view-directory');
         const r = getRoleObj();
         const isUcc = r.key === 'ucc';
-        state.dirUsers = deduplicateDirUsers(state.dirUsers);
-        state.dirTotalRecords = state.dirUsers.length;
+        reconcileDirectoryState();
         const usersList = state.dirUsers.filter(u => {
           if (r.unitScoped && !state.uccViewAll && !u.unit.includes(r.unit)) return false;
           if (state.dirDevFilter !== 'all' && u.ownership !== state.dirDevFilter) return false;
@@ -17110,15 +17257,11 @@
             state.dirUsers = state.dirUsers.filter(u => !u.temporary);
             state.dirGroups.forEach(g => {
               if (Array.isArray(g.memberIds)) {
-                const before = g.memberIds.length;
                 g.memberIds = g.memberIds.filter(id => !removedIds.has(id));
-                const diff = before - g.memberIds.length;
-                if (diff > 0) g.members = Math.max(0, (g.members || 0) - diff);
               }
             });
           }
-          state.dirUsers = deduplicateDirUsers(state.dirUsers);
-          state.dirTotalRecords = state.dirUsers.length;
+          reconcileDirectoryState();
           addZuluLog('Base Status', `Executed authoritative Active Directory + DEERS/MilPDS roster sync (${state.dirUsers.length} unique records; ${removedCount} temporary manual record(s) reconciled and overwritten by Active Directory).`);
           persistOperationalState();
           VIEW_RENDERERS['directory']();
@@ -17253,6 +17396,7 @@
 
             if (isEdit) {
               const oldComposerLabel = `${existingUser.name} (${existingUser.unit})`;
+              const oldUnit = existingUser.unit;
               existingUser.branch = branch;
               existingUser.rank = rank;
               existingUser.fullName = fullName;
@@ -17268,6 +17412,30 @@
                 state.composer.individuals = state.composer.individuals.map(x => x === oldComposerLabel ? newComposerLabel : x);
               }
 
+              if (Array.isArray(state.operators)) {
+                state.operators.forEach(op => {
+                  if (op && op.sourceUserId === existingUser.id) {
+                    op.branch = branch;
+                    op.rank = rank;
+                    op.fullName = fullName;
+                    op.name = displayName;
+                    op.email = email;
+                    op.phone = phone;
+                    if (!op.scopeCustomized || op.unit === oldUnit) {
+                      op.unit = unit;
+                      op.scope = unit;
+                    }
+                    if (op.roleKey && ROLES[op.roleKey]) {
+                      ROLES[op.roleKey].name = displayName;
+                      if (!op.scopeCustomized || ROLES[op.roleKey].unit === oldUnit) {
+                        ROLES[op.roleKey].unit = unit;
+                      }
+                    }
+                  }
+                });
+                syncOperatorDropdowns();
+              }
+
               state.dirGroups.forEach(g => {
                 const isWingRO = isUcc && (g.owner || 'WING') !== r.unit;
                 if (isWingRO) return;
@@ -17276,16 +17444,14 @@
                 const wants = selectedGrpIds.has(g.id);
                 if (wants && !had) {
                   g.memberIds.push(existingUser.id);
-                  g.members = (g.members || 0) + 1;
                 } else if (!wants && had) {
                   g.memberIds = g.memberIds.filter(id => id !== existingUser.id);
-                  g.members = Math.max(0, (g.members || 0) - 1);
                 }
+                g.members = g.memberIds.length;
               });
 
               addZuluLog('Directory', `Updated recipient ${displayName} (${unit})${existingUser.temporary ? ' [Temporary]' : ' [Temporary AD Override]'}.`);
-              state.dirUsers = deduplicateDirUsers(state.dirUsers);
-              state.dirTotalRecords = state.dirUsers.length;
+              reconcileDirectoryState();
               persistOperationalState();
               closeModal('modal-generic');
               VIEW_RENDERERS['directory']();
@@ -17318,12 +17484,11 @@
                   if (!Array.isArray(g.memberIds)) g.memberIds = [];
                   if (!g.memberIds.includes(newId)) {
                     g.memberIds.push(newId);
-                    g.members = (g.members || 0) + 1;
                   }
                 }
+                g.members = Array.isArray(g.memberIds) ? g.memberIds.length : 0;
               });
-              state.dirUsers = deduplicateDirUsers(state.dirUsers);
-              state.dirTotalRecords = state.dirUsers.length;
+              reconcileDirectoryState();
               addZuluLog('Directory', `Added temporary recipient ${displayName} (${branch} · ${unit}) — overwritten on next AD sync.`);
               persistOperationalState();
               closeModal('modal-generic');
@@ -17339,6 +17504,17 @@
           const u = state.dirUsers.find(x => x.id === b.getAttribute('data-dir-edit-user'));
           if (u) openRecipientModal(u);
         }));
+
+        if (state._pendingDirModal) {
+          const pendingAction = state._pendingDirModal;
+          state._pendingDirModal = null;
+          if (pendingAction === 'add' && !r.readOnly) {
+            openRecipientModal(null);
+          } else if (pendingAction && pendingAction.editUserId && !r.readOnly) {
+            const targetU = state.dirUsers.find(x => x.id === pendingAction.editUserId);
+            if (targetU) openRecipientModal(targetU);
+          }
+        }
 
         el.querySelectorAll('[data-dir-tab]').forEach(b => b.addEventListener('click', () => { state.dirTab = b.getAttribute('data-dir-tab'); VIEW_RENDERERS['directory'](); }));
         const ds = document.getElementById('dir-search-inp'); if (ds) ds.addEventListener('input', e => { state.dirSearch = e.target.value; state.dirPage = 1; VIEW_RENDERERS['directory'](); });
@@ -17368,12 +17544,12 @@
         });
 
         const openEditGroupModal = (g) => {
+          reconcileDirectoryState();
           if (!Array.isArray(g.memberIds)) {
-            g.memberIds = state.dirUsers.map(u => u.id);
+            g.memberIds = [];
           }
-          if (typeof g.extraRosterCount !== 'number') {
-            g.extraRosterCount = Math.max(0, (g.members || 0) - g.memberIds.length);
-          }
+          delete g.extraRosterCount;
+          g.members = g.memberIds.length;
           const isAdManaged = /active directory|\bAD\b|DEERS|MilPDS/i.test(g.source || '');
           const grpDesc = g.description || `${g.owner || 'WING'} · ${g.source || 'Command Post'}`;
 
@@ -17434,7 +17610,8 @@
             g.name = newName;
             g.description = newDesc;
             g.memberIds = selectedIds;
-            g.members = g.extraRosterCount + selectedIds.length;
+            delete g.extraRosterCount;
+            g.members = g.memberIds.length;
 
             if (oldName !== newName) {
               if (Array.isArray(state.composer.groups)) {
@@ -17458,12 +17635,12 @@
         };
 
         const openGrpMembersModal = (g, readOnlyMode) => {
+          reconcileDirectoryState();
           if (!Array.isArray(g.memberIds)) {
-            g.memberIds = state.dirUsers.map(u => u.id);
+            g.memberIds = [];
           }
-          if (typeof g.extraRosterCount !== 'number') {
-            g.extraRosterCount = Math.max(0, (g.members || 0) - g.memberIds.length);
-          }
+          delete g.extraRosterCount;
+          g.members = g.memberIds.length;
           openGenericModal({
             title: `${readOnlyMode ? 'View' : 'Manage'} Group Members — ${g.name}`,
             sub: `Owner: ${g.owner} · ${g.members.toLocaleString()} members ${readOnlyMode ? '· Read-Only (Wing Group)' : ''}`,
@@ -17474,7 +17651,8 @@
           if (sv) sv.addEventListener('click', () => {
             const selectedIds = [...document.querySelectorAll('#modal-generic .gm-member-chk:checked')].map(cb => cb.value);
             g.memberIds = selectedIds;
-            g.members = g.extraRosterCount + selectedIds.length;
+            delete g.extraRosterCount;
+            g.members = g.memberIds.length;
             if (!getRoleObj().readOnly) {
               addZuluLog('Base Status', `Updated membership for group "${g.name}" (${selectedIds.length} roster selections; ${g.members.toLocaleString()} total members).`);
             }
@@ -17832,23 +18010,24 @@
                   <thead><tr><th>Operator (Rank &amp; Name)</th><th>Branch</th><th>Unit / Flight</th><th>Contact (Email / Phone)</th><th>Console Role / RBAC Tier</th><th>TPI</th><th>Status</th><th>Actions</th></tr></thead>
                   <tbody>
                     ${state.operators.map(op => {
+                      const rec = resolveOperatorRecord(op);
                       const roleMeta = op.roleKey && ROLES[op.roleKey] ? ROLES[op.roleKey] : null;
                       const isActiveRoleRow = !!(op.roleKey && op.roleKey === state.activeRole);
                       return `
-                      <tr data-operator-row="${esc(op.id)}">
+                      <tr data-operator-row="${esc(op.id)}" data-source-user-id="${esc(op.sourceUserId || '')}">
                         <td>
-                          <strong>${esc(op.name)}</strong>
-                          ${op.cac ? `<div class="tabular" style="font-size:10.5px;color:var(--ink-muted);">${esc(op.cac)}</div>` : ''}
+                          <strong>${esc(rec.name)}</strong>
+                          ${rec.cac ? `<div class="tabular" style="font-size:10.5px;color:var(--ink-muted);">${esc(rec.cac)}${rec.linkedDirUser ? ' · Directory Linked' : ''}</div>` : (rec.linkedDirUser ? '<div style="font-size:10.5px;color:var(--ink-muted);">Directory Linked</div>' : '')}
                         </td>
-                        <td>${esc(op.branch || 'U.S. Air Force')}</td>
-                        <td>${esc(op.unit || '82 TRW CP')}${op.roleKey === 'eoc' ? (state.eocSendGranted ? ' · Send Granted' : ' · Draft-Only') : (op.roleKey === 'wgcc' ? ' · Wing-Wide Read-Only' : '')}</td>
+                        <td>${esc(rec.branch || 'U.S. Air Force')}</td>
+                        <td>${esc(rec.unit || '82 TRW CP')}${op.roleKey === 'eoc' ? (state.eocSendGranted ? ' · Send Granted' : ' · Draft-Only') : (op.roleKey === 'wgcc' ? ' · Wing-Wide Read-Only' : '')}</td>
                         <td>
-                          <div>${esc(op.email || '—')}</div>
-                          ${op.phone ? `<div class="tabular" style="font-size:11px;color:var(--ink-secondary);">${esc(op.phone)}</div>` : ''}
+                          <div>${esc(rec.email || '—')}</div>
+                          ${rec.phone ? `<div class="tabular" style="font-size:11px;color:var(--ink-secondary);">${esc(rec.phone)}</div>` : ''}
                         </td>
-                        <td><span class="pill ${isActiveRoleRow ? 'pill-cobalt' : ''}">${esc(op.role)}</span></td>
-                        <td>${op.tpiQualified ? '<span class="pill pill-cobalt">TPI Qualified</span>' : '<span class="pill">Standard</span>'}</td>
-                        <td><span class="pill ${op.status === 'Active' ? 'pill-ok' : 'pill-warn'}">${esc(op.status || 'Active')}</span></td>
+                        <td><span class="pill ${isActiveRoleRow ? 'pill-cobalt' : ''}">${esc(rec.role)}</span></td>
+                        <td>${rec.tpiQualified ? '<span class="pill pill-cobalt">TPI Qualified</span>' : '<span class="pill">Standard</span>'}</td>
+                        <td><span class="pill ${rec.status === 'Active' ? 'pill-ok' : 'pill-warn'}">${esc(rec.status || 'Active')}</span></td>
                         <td>
                           <div style="display:flex;gap:4px;flex-wrap:wrap;">
                             <button type="button" class="rail-mini-btn" data-op-edit="${esc(op.id)}">Edit</button>
@@ -17941,49 +18120,136 @@
 
         const openOperatorModal = (existingOp) => {
           const isEdit = !!existingOp;
-          const ident = isEdit ? inferPersonIdentity(existingOp) : { branch: 'U.S. Air Force', rank: 'TSgt', fullName: '' };
+          reconcileDirectoryState();
+          const allDirUsers = Array.isArray(state.dirUsers) ? state.dirUsers : [];
+          const resolvedOp = isEdit ? resolveOperatorRecord(existingOp) : null;
           const curRole = isEdit ? (existingOp.role || OPERATOR_ROLE_TIERS[0]) : OPERATOR_ROLE_TIERS[0];
           const roleOptions = OPERATOR_ROLE_TIERS.includes(curRole) ? OPERATOR_ROLE_TIERS : [curRole].concat(OPERATOR_ROLE_TIERS);
           const roBanner = isStrictReadOnly
             ? `<div class="event-field-error-banner" role="status" style="margin-bottom:8px;">Read-Only Role (${esc(curR.role)}): Viewing operator record in read-only mode. Switch to an authorized Command Post / Administrator role to save changes.</div>`
             : '';
 
+          const renderReadOnlyPersonPreview = (person, opts = {}) => {
+            if (!person) {
+              return `
+                <div class="summary-card" style="margin:6px 0 10px;font-size:12px;color:var(--ink-muted);" data-preview-empty="1">
+                  Select an existing Directory user above to preview their Rank/Grade, Full Name, Branch, Unit, Email, and Phone.
+                </div>
+              `;
+            }
+            const ident = inferPersonIdentity(person);
+            const rankVal = person.rank || ident.rank || '—';
+            const fullNameVal = person.fullName || ident.fullName || person.name || '—';
+            const branchVal = person.branch || ident.branch || 'U.S. Air Force';
+            const unitVal = (opts.dirUnit !== undefined ? opts.dirUnit : person.unit) || '—';
+            const emailVal = person.email || person.contact || '—';
+            const phoneVal = person.phone || '—';
+            const sourceBadge = opts.linked
+              ? `Directory Source of Truth · ${esc(person.source || 'Active Directory')}`
+              : (opts.seeded ? 'Seeded Operator Record (Read-Only Identity)' : 'Directory User Preview (Read-Only)');
+            return `
+              <div class="summary-card" style="margin:6px 0 10px;" data-preview-ready="1">
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+                  <span class="pill pill-cobalt" style="font-size:10.5px;">${sourceBadge}</span>
+                  ${(opts.linked && opts.canJumpToDir && !isStrictReadOnly)
+                    ? `<button type="button" class="rail-mini-btn" id="btn-op-edit-in-dir">Edit Person in Directory →</button>`
+                    : ''}
+                </div>
+                <div class="fields-grid" style="margin-top:4px;font-size:12px;">
+                  <div><div style="font-size:10.5px;color:var(--ink-muted);font-weight:700;">Rank / Grade</div><div id="op-prev-rank"><strong>${esc(rankVal)}</strong></div></div>
+                  <div><div style="font-size:10.5px;color:var(--ink-muted);font-weight:700;">Full Name</div><div id="op-prev-fullname"><strong>${esc(fullNameVal)}</strong></div></div>
+                  <div><div style="font-size:10.5px;color:var(--ink-muted);font-weight:700;">Branch</div><div id="op-prev-branch">${esc(branchVal)}</div></div>
+                  <div><div style="font-size:10.5px;color:var(--ink-muted);font-weight:700;">Directory Unit</div><div id="op-prev-unit">${esc(unitVal)}</div></div>
+                  <div><div style="font-size:10.5px;color:var(--ink-muted);font-weight:700;">Email</div><div id="op-prev-email">${esc(emailVal)}</div></div>
+                  <div><div style="font-size:10.5px;color:var(--ink-muted);font-weight:700;">Phone</div><div id="op-prev-phone" class="tabular">${esc(phoneVal)}</div></div>
+                </div>
+              </div>
+            `;
+          };
+
+          const buildDirUserOptionsHtml = (queryStr, selectedId) => {
+            const q = String(queryStr || '').trim().toLowerCase();
+            const matching = allDirUsers.filter(u => {
+              if (!q) return true;
+              const hay = `${u.name || ''} ${u.rank || ''} ${u.fullName || ''} ${u.branch || ''} ${u.unit || ''} ${u.email || ''}`.toLowerCase();
+              return hay.includes(q);
+            });
+            const eligible = [];
+            const already = [];
+            matching.forEach(u => {
+              if (findMatchingOperatorForDirUser(u)) already.push(u);
+              else eligible.push(u);
+            });
+            const parts = [`<option value="">— Select an existing Directory user (${eligible.length} available) —</option>`];
+            if (eligible.length > 0) {
+              parts.push(`<optgroup label="Available Directory Users (${eligible.length})">` + eligible.map(u => {
+                const sel = selectedId && selectedId === u.id ? ' selected' : '';
+                return `<option value="${esc(u.id)}"${sel}>${esc(u.name)} · ${esc(u.unit || 'Unassigned')}${u.email ? ' (' + esc(u.email) + ')' : ''}</option>`;
+              }).join('') + '</optgroup>');
+            }
+            if (already.length > 0) {
+              parts.push(`<optgroup label="Already Assigned as Operators (${already.length})">` + already.map(u => {
+                return `<option value="${esc(u.id)}" disabled>${esc(u.name)} · ${esc(u.unit || 'Unassigned')} (Already Operator)</option>`;
+              }).join('') + '</optgroup>');
+            }
+            if (eligible.length === 0 && already.length === 0) {
+              parts.push('<option value="" disabled>No Directory users match your filter</option>');
+            }
+            return parts.join('');
+          };
+
+          const eligibleDirUsers = allDirUsers.filter(u => !findMatchingOperatorForDirUser(u));
+          const allAlreadyOperators = !isEdit && eligibleDirUsers.length === 0;
+
+          const addSelectorHtml = !isEdit ? `
+            ${allAlreadyOperators ? `
+              <div id="op-all-assigned-note" class="summary-card" role="status" style="margin-bottom:10px;border-color:var(--warn-ink, #b45309);">
+                <div style="font-size:12px;"><strong>All Directory users (${allDirUsers.length}) are already Operators.</strong></div>
+                <div style="font-size:11.5px;color:var(--ink-secondary);">To promote someone new, add them as a Recipient in the Directory first (Directory &gt; Add Recipient), then return here to assign their Operator role.</div>
+                <div style="margin-top:4px;">
+                  <button type="button" class="btn-custom-alert" id="btn-op-go-add-recipient">Directory &gt; + Add Recipient</button>
+                </div>
+              </div>
+            ` : ''}
+            <div class="field-item full" style="margin-bottom:8px;">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+                <label for="op-dir-user">Select Existing Directory User *</label>
+                ${!allAlreadyOperators && !isStrictReadOnly ? '<button type="button" class="rail-mini-btn" id="btn-op-link-add-recipient">Not listed? Directory &gt; + Add Recipient</button>' : ''}
+              </div>
+              <input id="op-user-search" type="search" class="field-input" placeholder="Search Directory by name, rank, unit, or email..." style="margin-bottom:5px;" ${isStrictReadOnly ? 'disabled' : ''} />
+              <select id="op-dir-user" class="field-select" ${isStrictReadOnly ? 'disabled' : ''}>
+                ${buildDirUserOptionsHtml('', '')}
+              </select>
+            </div>
+            <div id="op-user-preview">${renderReadOnlyPersonPreview(null)}</div>
+          ` : `
+            <div id="op-user-preview">${renderReadOnlyPersonPreview(resolvedOp.linkedDirUser || resolvedOp, {
+              linked: !!resolvedOp.linkedDirUser,
+              seeded: !resolvedOp.linkedDirUser,
+              dirUnit: resolvedOp.linkedDirUser ? (resolvedOp.linkedDirUser.unit || '') : (resolvedOp.unit || ''),
+              canJumpToDir: !!resolvedOp.linkedDirUser
+            })}</div>
+          `;
+
           openGenericModal({
             title: isEdit ? 'Edit Operator' : 'Add Operator',
-            sub: 'Identity and contact fields are temporary until the next Active Directory authoritative sync; Ping Alert RBAC role and TPI permissions persist.',
+            sub: isEdit
+              ? 'Person identity is sourced from the Directory record; edit Console Role, Unit / Scope, TPI qualification, and Status below.'
+              : 'Promote an existing Directory user to Console Operator. Person identity stays linked to the Directory record as the source of truth.',
             bodyHtml: `
               ${roBanner}
               <div id="op-error" class="event-field-error-banner" role="alert" style="display:none;margin-bottom:6px;"></div>
+              ${addSelectorHtml}
               <div class="fields-grid">
                 <div class="field-item">
-                  <label for="op-branch">Branch / Personnel Type</label>
-                  <select id="op-branch" class="field-select" ${isStrictReadOnly ? 'disabled' : ''}>${buildBranchOptionsHtml(ident.branch)}</select>
-                </div>
-                <div class="field-item">
-                  <label for="op-rank">Rank / Grade</label>
-                  <select id="op-rank" class="field-select" ${isStrictReadOnly ? 'disabled' : ''}>${buildRankOptionsHtml(ident.branch, ident.rank)}</select>
-                </div>
-                <div class="field-item">
-                  <label for="op-fullname">Full Name *</label>
-                  <input id="op-fullname" class="field-input" placeholder="e.g., K. Brooks" value="${esc(ident.fullName)}" ${isStrictReadOnly ? 'readonly' : ''} />
-                </div>
-                <div class="field-item">
-                  <label for="op-unit">Unit / Flight</label>
-                  <input id="op-unit" class="field-input" placeholder="e.g., 82 TRW CP" value="${esc(isEdit ? (existingOp.unit || '') : '82 TRW CP')}" ${isStrictReadOnly ? 'readonly' : ''} />
-                </div>
-                <div class="field-item">
-                  <label for="op-email">Email</label>
-                  <input id="op-email" type="email" class="field-input" placeholder="k.brooks@us.af.mil" value="${esc(isEdit ? (existingOp.email || '') : '')}" ${isStrictReadOnly ? 'readonly' : ''} />
-                </div>
-                <div class="field-item">
-                  <label for="op-phone">Phone Number</label>
-                  <input id="op-phone" type="tel" class="field-input" placeholder="+1 (940) 555-0142" value="${esc(isEdit ? (existingOp.phone || '') : '')}" ${isStrictReadOnly ? 'readonly' : ''} />
-                </div>
-                <div class="field-item">
-                  <label for="op-role">Console Role / RBAC Tier *</label>
+                  <label for="op-role">Operator Role / RBAC Tier *</label>
                   <select id="op-role" class="field-select" ${isStrictReadOnly ? 'disabled' : ''}>
                     ${roleOptions.map(rt => `<option value="${esc(rt)}" ${rt === curRole ? 'selected' : ''}>${esc(rt)}</option>`).join('')}
                   </select>
+                </div>
+                <div class="field-item">
+                  <label for="op-unit">Unit / Scope</label>
+                  <input id="op-unit" class="field-input" placeholder="e.g., 82 TRW CP" value="${esc(isEdit ? (resolvedOp.unit || '') : '')}" ${isStrictReadOnly ? 'readonly' : ''} />
                 </div>
                 <div class="field-item">
                   <label for="op-status">Status</label>
@@ -17992,24 +18258,71 @@
                     <option value="Inactive" ${(isEdit && existingOp.status === 'Inactive') ? 'selected' : ''}>Inactive</option>
                   </select>
                 </div>
-              </div>
-              <div style="margin-top:8px;">
-                <label class="chk-pill" style="width:fit-content;">
-                  <input type="checkbox" id="op-tpi" ${(isEdit && existingOp.tpiQualified) ? 'checked' : ''} ${isStrictReadOnly ? 'disabled' : ''} />
-                  <span>Two-Person Integrity (TPI) Qualified</span>
-                </label>
+                <div class="field-item" style="justify-content:flex-end;">
+                  <label class="chk-pill" style="width:fit-content;margin-top:auto;">
+                    <input type="checkbox" id="op-tpi" ${(isEdit && existingOp.tpiQualified) ? 'checked' : ''} ${isStrictReadOnly ? 'disabled' : ''} />
+                    <span>Two-Person Integrity (TPI) Qualified</span>
+                  </label>
+                </div>
               </div>
             `,
             footHtml: isStrictReadOnly
               ? '<button type="button" class="btn-std" data-close-modal="modal-generic">Close</button>'
-              : `<button type="button" class="btn-std" data-close-modal="modal-generic">Cancel</button><button type="button" class="btn-custom-alert" id="btn-op-save">${isEdit ? 'Save Changes' : 'Add Operator'}</button>`
+              : `<button type="button" class="btn-std" data-close-modal="modal-generic">Cancel</button><button type="button" class="btn-custom-alert" id="btn-op-save" ${allAlreadyOperators ? 'disabled' : ''}>${isEdit ? 'Save Changes' : 'Add Operator'}</button>`
           });
 
-          const bSel = document.getElementById('op-branch');
-          const rkSel = document.getElementById('op-rank');
-          if (bSel && rkSel) {
-            bSel.addEventListener('change', () => {
-              rkSel.innerHTML = buildRankOptionsHtml(bSel.value, '');
+          const jumpToDirectoryAdd = () => {
+            closeModal('modal-generic');
+            state.dirTab = 'users';
+            state._pendingDirModal = 'add';
+            navigateTo('directory');
+          };
+          const goAddBtn = document.getElementById('btn-op-go-add-recipient');
+          if (goAddBtn) goAddBtn.addEventListener('click', jumpToDirectoryAdd);
+          const linkAddBtn = document.getElementById('btn-op-link-add-recipient');
+          if (linkAddBtn) linkAddBtn.addEventListener('click', jumpToDirectoryAdd);
+
+          const editInDirBtn = document.getElementById('btn-op-edit-in-dir');
+          if (editInDirBtn && isEdit && existingOp.sourceUserId) {
+            editInDirBtn.addEventListener('click', () => {
+              closeModal('modal-generic');
+              state.dirTab = 'users';
+              state._pendingDirModal = { editUserId: existingOp.sourceUserId };
+              navigateTo('directory');
+            });
+          }
+
+          const dirSel = document.getElementById('op-dir-user');
+          const searchInp = document.getElementById('op-user-search');
+          const previewBox = document.getElementById('op-user-preview');
+          const unitInp = document.getElementById('op-unit');
+
+          const syncSelectedDirPreview = () => {
+            if (!dirSel || !previewBox) return;
+            const uid = dirSel.value;
+            const picked = uid ? allDirUsers.find(u => u.id === uid) : null;
+            if (picked) {
+              previewBox.innerHTML = renderReadOnlyPersonPreview(picked, { linked: true, canJumpToDir: false });
+              if (unitInp) unitInp.value = picked.unit || '82 TRW CP';
+              const errBox = document.getElementById('op-error');
+              if (errBox) errBox.style.display = 'none';
+            } else {
+              previewBox.innerHTML = renderReadOnlyPersonPreview(null);
+              if (unitInp) unitInp.value = '';
+            }
+          };
+
+          if (dirSel) {
+            dirSel.addEventListener('change', syncSelectedDirPreview);
+          }
+          if (searchInp && dirSel) {
+            searchInp.addEventListener('input', () => {
+              const prevVal = dirSel.value;
+              dirSel.innerHTML = buildDirUserOptionsHtml(searchInp.value, prevVal);
+              if (prevVal && ![...dirSel.options].some(o => o.value === prevVal && !o.disabled)) {
+                dirSel.value = '';
+              }
+              syncSelectedDirPreview();
             });
           }
 
@@ -18021,74 +18334,87 @@
               if (errBox) { errBox.textContent = msg; errBox.style.display = 'block'; }
               showToast(msg, 'warn');
             };
-            const fullName = document.getElementById('op-fullname').value.trim();
-            if (!fullName) {
-              showErr('Full Name is required.');
-              document.getElementById('op-fullname').focus();
-              return;
-            }
             const roleVal = document.getElementById('op-role').value.trim();
             if (!roleVal) {
-              showErr('Console Role / RBAC Tier is required.');
+              showErr('Operator Role / RBAC Tier is required.');
               return;
             }
-            const phoneCheck = validateOptionalPhone(document.getElementById('op-phone').value);
-            if (!phoneCheck.valid) {
-              showErr(phoneCheck.error);
-              document.getElementById('op-phone').focus();
-              return;
-            }
-            const branch = bSel.value;
-            const rank = rkSel.value;
-            const displayName = formatPersonDisplayName(branch, rank, fullName);
-            const unit = document.getElementById('op-unit').value.trim() || '82 TRW CP';
-            const email = document.getElementById('op-email').value.trim();
-            const phone = phoneCheck.value;
             const tpiQualified = !!document.getElementById('op-tpi').checked;
             const status = document.getElementById('op-status').value;
 
             if (isEdit) {
-              existingOp.branch = branch;
-              existingOp.rank = rank;
-              existingOp.fullName = fullName;
-              existingOp.name = displayName;
-              existingOp.unit = unit;
-              existingOp.email = email;
-              existingOp.phone = phone;
+              const linkedUser = getLinkedDirUserForOperator(existingOp);
+              const baseUnit = linkedUser ? (linkedUser.unit || '82 TRW CP') : (existingOp.unit || '82 TRW CP');
+              const unitVal = (unitInp ? unitInp.value.trim() : '') || baseUnit;
+              if (linkedUser) {
+                const ident = inferPersonIdentity(linkedUser);
+                existingOp.branch = ident.branch;
+                existingOp.rank = ident.rank;
+                existingOp.fullName = ident.fullName;
+                existingOp.name = linkedUser.name || formatPersonDisplayName(ident.branch, ident.rank, ident.fullName);
+                existingOp.email = linkedUser.email || linkedUser.contact || existingOp.email || '';
+                existingOp.phone = linkedUser.phone || existingOp.phone || '';
+                existingOp.scopeCustomized = unitVal !== (linkedUser.unit || '');
+              } else {
+                existingOp.scopeCustomized = true;
+              }
+              existingOp.unit = unitVal;
+              existingOp.scope = unitVal;
               existingOp.role = roleVal;
               existingOp.tpiQualified = tpiQualified;
               existingOp.status = status;
               if (existingOp.roleKey && ROLES[existingOp.roleKey]) {
-                ROLES[existingOp.roleKey].name = displayName;
-                ROLES[existingOp.roleKey].unit = unit;
+                ROLES[existingOp.roleKey].name = existingOp.name;
+                ROLES[existingOp.roleKey].unit = unitVal;
                 ROLES[existingOp.roleKey].role = roleVal;
               }
-              addPermAudit('Operator Updated', `Updated operator ${displayName} (${branch} · ${unit} · Role: ${roleVal} · TPI: ${tpiQualified ? 'Yes' : 'No'} · Status: ${status}).`);
-              addZuluLog('RBAC', `Updated operator ${displayName} (${roleVal}).`);
+              addPermAudit('Operator Updated', `Updated operator ${existingOp.name} (${existingOp.branch || 'U.S. Air Force'} · Scope: ${unitVal} · Role: ${roleVal} · TPI: ${tpiQualified ? 'Yes' : 'No'} · Status: ${status}).`);
+              addZuluLog('RBAC', `Updated operator ${existingOp.name} (${roleVal} · ${unitVal}).`);
               persistOperationalState();
               syncOperatorDropdowns();
               closeModal('modal-generic');
               VIEW_RENDERERS['admin-permissions']();
-              showToast(`Updated operator ${displayName}.`, 'ok');
+              showToast(`Updated operator ${existingOp.name}.`, 'ok');
             } else {
+              const selectedUserId = dirSel ? dirSel.value.trim() : '';
+              if (!selectedUserId) {
+                showErr('Select an existing Directory user before adding an Operator.');
+                if (dirSel) dirSel.focus();
+                return;
+              }
+              const selectedUser = allDirUsers.find(u => u.id === selectedUserId);
+              if (!selectedUser) {
+                showErr('Selected Directory user could not be found.');
+                return;
+              }
+              if (findMatchingOperatorForDirUser(selectedUser)) {
+                showErr(`${selectedUser.name} is already an Operator.`);
+                return;
+              }
+              const ident = inferPersonIdentity(selectedUser);
+              const displayName = selectedUser.name || formatPersonDisplayName(ident.branch, ident.rank, ident.fullName);
+              const unitVal = (unitInp ? unitInp.value.trim() : '') || selectedUser.unit || '82 TRW CP';
               const newOp = {
                 id: 'op-' + Date.now(),
+                sourceUserId: selectedUser.id,
                 roleKey: null,
                 name: displayName,
-                branch,
-                rank,
-                fullName,
-                unit,
-                email,
-                phone,
-                cac: 'EDIPI-' + Math.floor(820400 + Math.random() * 599),
+                branch: ident.branch,
+                rank: ident.rank,
+                fullName: ident.fullName,
+                unit: unitVal,
+                scope: unitVal,
+                scopeCustomized: unitVal !== (selectedUser.unit || ''),
+                email: selectedUser.email || selectedUser.contact || '',
+                phone: selectedUser.phone || '',
+                cac: selectedUser.cac || ('EDIPI-' + Math.floor(820400 + Math.random() * 599)),
                 role: roleVal,
                 tpiQualified,
                 status
               };
               state.operators.unshift(newOp);
-              addPermAudit('Operator Added', `Added operator ${displayName} (${branch} · ${unit} · Role: ${roleVal} · TPI: ${tpiQualified ? 'Yes' : 'No'} · Status: ${status}).`);
-              addZuluLog('RBAC', `Added operator ${displayName} (${roleVal}).`);
+              addPermAudit('Operator Added', `Promoted Directory user ${displayName} (${selectedUser.id} · ${ident.branch} · Scope: ${unitVal} · Role: ${roleVal} · TPI: ${tpiQualified ? 'Yes' : 'No'} · Status: ${status}).`);
+              addZuluLog('RBAC', `Added operator ${displayName} (${roleVal}) from Directory.`);
               persistOperationalState();
               syncOperatorDropdowns();
               closeModal('modal-generic');

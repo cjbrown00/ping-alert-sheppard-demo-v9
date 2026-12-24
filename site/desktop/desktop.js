@@ -294,6 +294,7 @@
   function updateNotifUI(noticeText, noticeTone) {
     const badge = document.getElementById('notif-state-badge');
     const btn = document.getElementById('btn-enable-notifs');
+    const headerBtn = document.getElementById('btn-header-enable-notifs');
     const notice = document.getElementById('notif-inline-notice');
     if (!badge || !btn) return;
 
@@ -302,18 +303,25 @@
       badge.textContent = 'Unsupported';
       badge.className = 'pill pill-warn';
       btn.textContent = 'OS Notifications Unsupported';
+      if (headerBtn) headerBtn.hidden = true;
     } else if (Notification.permission === 'granted') {
       badge.textContent = 'Enabled';
       badge.className = 'pill pill-ok';
       btn.textContent = 'Send Test OS Notification';
+      if (headerBtn) headerBtn.hidden = true;
     } else if (Notification.permission === 'denied') {
       badge.textContent = 'Blocked';
       badge.className = 'pill pill-crit';
       btn.textContent = 'OS Notifications Blocked';
+      if (headerBtn) headerBtn.hidden = true;
     } else {
       badge.textContent = 'Not Enabled';
       badge.className = 'pill';
       btn.textContent = 'Enable OS Notifications';
+      if (headerBtn) {
+        headerBtn.hidden = false;
+        headerBtn.textContent = 'Enable OS Notifications';
+      }
     }
 
     if (notice && noticeText) {
@@ -323,31 +331,34 @@
     }
   }
 
-  function fireOsNotification(title, body, tag) {
+  function fireOsNotification(title, body, tag, extraOpts) {
     if (typeof window.Notification === 'undefined' || Notification.permission !== 'granted') {
       return Promise.resolve(false);
     }
-    const opts = {
+    const opts = Object.assign({
       body: body || 'Open Ping Alert Workstation Receiver to acknowledge.',
       tag: tag || ('ping-alert-' + Date.now()),
-      icon: '../mobile/icons/icon-192.png'
+      icon: '../mobile/icons/icon-192.png',
+      requireInteraction: true
+    }, extraOpts || {});
+
+    const createPageNotification = () => {
+      try {
+        const n = new Notification(title, opts);
+        n.onclick = () => {
+          try { window.focus(); } catch (_) {}
+          try { n.close(); } catch (_) {}
+        };
+        return true;
+      } catch (_) {
+        return false;
+      }
     };
+
     if (state.swReg && typeof state.swReg.showNotification === 'function') {
-      return state.swReg.showNotification(title, opts).then(() => true).catch(() => {
-        try {
-          new Notification(title, opts);
-          return true;
-        } catch (_) {
-          return false;
-        }
-      });
+      return state.swReg.showNotification(title, opts).then(() => true).catch(() => createPageNotification());
     }
-    try {
-      new Notification(title, opts);
-      return Promise.resolve(true);
-    } catch (_) {
-      return Promise.resolve(false);
-    }
+    return Promise.resolve(createPageNotification());
   }
 
   function handleEnableNotifications() {
@@ -786,7 +797,7 @@
     // Native OS Notification
     if (!opts.replay) {
       const notifTitle = (alertObj.mode === 'exercise' ? 'EXERCISE — ' : '') + alertObj.title;
-      fireOsNotification(notifTitle, alertObj.body, alertObj.id);
+      fireOsNotification(notifTitle, alertObj.body, alertObj.id, { requireInteraction: true });
     }
   }
 
@@ -1373,9 +1384,11 @@
       });
     }
 
-    // OS Notifications
+    // OS Notifications (card button + top-bar button)
     const btnNotifs = document.getElementById('btn-enable-notifs');
     if (btnNotifs) btnNotifs.addEventListener('click', handleEnableNotifications);
+    const btnHeaderNotifs = document.getElementById('btn-header-enable-notifs');
+    if (btnHeaderNotifs) btnHeaderNotifs.addEventListener('click', handleEnableNotifications);
 
     // Install App
     const btnInstall = document.getElementById('btn-install-app');
@@ -1537,7 +1550,7 @@
      Service Worker Registration & Clock
      ----------------------------------------------------------------------- */
   function registerServiceWorker() {
-    if ('serviceWorker' in navigator) {
+    if ('serviceWorker' in navigator && navigator.serviceWorker && typeof navigator.serviceWorker.register === 'function') {
       navigator.serviceWorker.register('./sw.js', { scope: './' })
         .then(reg => { state.swReg = reg; })
         .catch(() => {});

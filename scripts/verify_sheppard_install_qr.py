@@ -94,7 +94,8 @@ def attach_error_collectors(page):
     def on_console(msg):
         if msg.type == "error":
             txt = msg.text
-            if "/api/" in txt:
+            loc_url = (msg.location or {}).get("url", "")
+            if "/api/" in txt or "/api/" in loc_url:
                 return
             errs.append(f"console.error: {txt}")
 

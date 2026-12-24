@@ -161,16 +161,63 @@
 
   function getDeviceId() {
     if (IS_SIM) return 'sim-phone';
+    var key = 'ping_alert_mob_device_id';
     try {
-      var key = 'ping_alert_mob_device_id';
-      var existing = window.sessionStorage.getItem(key);
-      if (existing) return existing;
+      var existing = window.localStorage.getItem(key) || window.sessionStorage.getItem(key);
+      if (existing) {
+        window.localStorage.setItem(key, existing);
+        return existing;
+      }
       var id = 'mob-' + randomHex(8);
-      window.sessionStorage.setItem(key, id);
+      window.localStorage.setItem(key, id);
       return id;
     } catch (_) {
-      return 'mob-' + randomHex(8);
+      try {
+        var sExisting = window.sessionStorage.getItem(key);
+        if (sExisting) return sExisting;
+        var sid = 'mob-' + randomHex(8);
+        window.sessionStorage.setItem(key, sid);
+        return sid;
+      } catch (__) {
+        return 'mob-' + randomHex(8);
+      }
     }
+  }
+
+  var ACCESS_CODE_KEY = 'ping_alert_mob_access_code';
+  var EVAL_CODE_SESSION_KEY = 'sheppard_eval_code';
+
+  function detectInitialAccessCode() {
+    var paramAccess = getQueryParamCI('access_code') || getQueryParamCI('accessCode');
+    if (paramAccess && String(paramAccess).trim()) {
+      var cleanA = String(paramAccess).trim();
+      try { window.localStorage.setItem(ACCESS_CODE_KEY, cleanA); } catch (_) {}
+      try { window.sessionStorage.setItem(EVAL_CODE_SESSION_KEY, cleanA); } catch (_) {}
+      return cleanA;
+    }
+    var paramCode = getQueryParamCI('code');
+    if (paramCode && String(paramCode).trim()) {
+      var trimmed = String(paramCode).trim();
+      var norm = normalizeCode(trimmed);
+      if (norm === ACCESS_GATE_CODE || !isValidCode(norm)) {
+        try { window.localStorage.setItem(ACCESS_CODE_KEY, trimmed); } catch (_) {}
+        try { window.sessionStorage.setItem(EVAL_CODE_SESSION_KEY, trimmed); } catch (_) {}
+        return trimmed;
+      }
+    }
+    try {
+      var sess = window.sessionStorage.getItem(EVAL_CODE_SESSION_KEY);
+      if (sess && sess.trim()) return sess.trim();
+    } catch (_) {}
+    try {
+      var saved = window.localStorage.getItem(ACCESS_CODE_KEY);
+      if (saved && saved.trim()) return saved.trim();
+    } catch (_) {}
+    return 'lemay';
+  }
+
+  function getAlertsAccessCode() {
+    return (state && state.accessCode && String(state.accessCode).trim()) || 'lemay';
   }
 
   function zuluStamp(iso) {
@@ -191,12 +238,15 @@
   var state = {
     theme: detectInitialTheme(),
     code: '',
+    accessCode: detectInitialAccessCode(),
     role: PARAM_ROLE,
     deviceOwnership: detectInitialOwnership(),
     byodTrackingOn: loadInitialByodTracking(),
     gfeCpOverride: readCommandPostGfeOverride(),
     deviceId: getDeviceId(),
     relayAvailable: false,
+    alertsApiAvailable: false,
+    relayMode: 'none', // 'pair' | 'alerts' | 'local' | 'none'
     pushEnabled: false,
     pushSubscribed: false,
     vapidPublicKey: null,
@@ -207,6 +257,9 @@
     installDismissed: false,
     installedStandalone: isStandaloneMode(),
     sse: null,
+    alertsSse: null,
+    alertsRetryTimer: null,
+    alertsReconnectAttempt: 0,
     bc: null,
     swReg: null,
     deferredPrompt: null,
@@ -596,7 +649,7 @@
       });
     }
 
-    if ('serviceWorker' in navigator && navigator.serviceWorker.ready) {
+    if ('serviceWorker' in navigator && navigator.serviceWorker && navigator.serviceWorker.controller && navigator.serviceWorker.ready) {
       var readyRace = new Promise(function (resolve) {
         var settled = false;
         var timer = setTimeout(function () {
@@ -1090,7 +1143,9 @@
     el.allclearCard.classList.add('hidden');
     el.idleCode.textContent = state.code || '------';
     el.idleMsg.textContent = 'Connected to evaluator session ' + state.code + ' — waiting for an alert';
-    if (state.relayAvailable) {
+    if (state.relayMode === 'alerts' && state.alertsApiAvailable) {
+      el.transportNote.textContent = 'Live alert stream connected. Real-time alerts will appear here automatically.';
+    } else if (state.relayAvailable) {
       el.transportNote.textContent = 'Live relay connected. Real-time alerts will appear here automatically.';
     } else if (IS_SIM) {
       el.transportNote.textContent = 'Phone Simulator synced with the Command Post console.';
@@ -1156,20 +1211,22 @@
     el.alertBanner.textContent = isEx ? 'EXERCISE — NOT A REAL EMERGENCY' : 'EMERGENCY ALERT';
     el.alertBanner.className = 'mob-banner ' + (isEx ? 'mob-banner-exercise' : 'mob-banner-live');
     el.alertTitle.textContent = displayTitle;
+    var zuluDisplay = payload.zuluTime ? String(payload.zuluTime) : zuluStamp(state.activeAlert.sentAt);
     el.alertMeta.textContent = (isEx ? 'EXERCISE' : 'LIVE OPS') + ' · ID ' + state.activeAlert.id +
-      ' · ' + localTimeLabel(state.activeAlert.sentAt) + ' (' + zuluStamp(state.activeAlert.sentAt) + ')';
+      ' · ' + localTimeLabel(state.activeAlert.sentAt) + ' (' + zuluDisplay + ')';
 
     var wrapEx = function (txt) {
       if (!isEx) return txt;
       var cleaned = String(txt || '').replace(/^EXERCISE\s*—\s*/i, '').replace(/\s*—\s*EXERCISE$/i, '');
       return 'EXERCISE — ' + cleaned + ' — EXERCISE';
     };
-    el.baseZone.textContent = payload.zone || 'Sheppard AFB — Affected Sector';
-    el.baseInstructions.textContent = wrapEx(payload.instructions ||
+    var fallbackBody = String(payload.body || payload.message || '').trim();
+    el.baseZone.textContent = payload.zone || payload.sender || 'Sheppard AFB — Affected Sector';
+    el.baseInstructions.textContent = wrapEx(payload.instructions || fallbackBody ||
       (isEx
         ? 'Follow exercise controller protective action guidance and report accountability status.'
         : 'Follow protective action instructions immediately, stay clear of hazard area, and check in below.'));
-    el.familyText.textContent = wrapEx(payload.familyText ||
+    el.familyText.textContent = wrapEx(payload.familyText || fallbackBody ||
       (isEx
         ? 'This is a training exercise for Sheppard AFB families. No real-world action is required.'
         : 'An official Sheppard AFB alert has been issued. Stay clear of affected gates and follow official updates.'));
@@ -1182,6 +1239,14 @@
     renderRoleUI();
     playChime(isEx);
     vibrateAlert();
+
+    if (payload.liveSse && !DEMO_ALERT && !IS_SIM && 'Notification' in window && Notification.permission === 'granted') {
+      dispatchLocalNotification(
+        displayTitle,
+        fallbackBody || payload.instructions || 'Open Ping Alert to view instructions and acknowledge.',
+        'ping-alert-' + state.activeAlert.id
+      );
+    }
   }
 
   function renderAllClear(payload) {
@@ -1226,11 +1291,15 @@
     var msg = (data && data.message) ||
       'Session ended — disconnected. Re-pair by scanning the new QR code or entering the new code.';
     closeRelayStream();
+    closeAlertsStream();
     if (state.bc) {
       try { state.bc.close(); } catch (_) { /* ignore */ }
       state.bc = null;
     }
     state.code = '';
+    state.relayMode = 'none';
+    state.alertsApiAvailable = false;
+    state.relayAvailable = false;
     state.activeAlert = null;
     state.activeAlertPayload = null;
     state.pendingAlert = null;
@@ -1312,13 +1381,222 @@
     };
     postLocal(joinPayload);
 
-    if (state.relayAvailable && state.code) {
+    if (state.relayMode === 'pair' && state.relayAvailable && state.code) {
       fetch('/api/pair/' + encodeURIComponent(state.code) + '/join', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ deviceId: state.deviceId, role: state.role, deviceOwnership: state.deviceOwnership })
       }).catch(function () {});
     }
+  }
+
+  var ALERTS_BACKOFF_MS = [1500, 3000, 6000, 12000, 20000, 30000];
+
+  function mapLiveAlertPayload(raw) {
+    if (!raw || typeof raw !== 'object') return null;
+    var id = String(raw.id || ('AL-' + Date.now()));
+    var isEx = String(raw.mode || '').toUpperCase() === 'EXERCISE';
+    var responses = Array.isArray(raw.responses) ? raw.responses.map(String) : [];
+    var hasAcctResp = responses.some(function (r) {
+      return /safe|assist/i.test(r);
+    });
+    var prioUpper = String(raw.priority || '').toUpperCase();
+    var accountability = typeof raw.accountability === 'boolean'
+      ? raw.accountability
+      : (hasAcctResp || prioUpper === 'P1');
+    var bodyText = String(raw.body || raw.message || '').trim();
+    var sentAt = raw.sentAt || raw.timestamp || raw.createdAt || new Date().toISOString();
+    return {
+      type: 'alert',
+      msgId: raw.msgId || ('live-alert-' + id),
+      id: id,
+      title: String(raw.title || 'Sheppard AFB Alert'),
+      body: bodyText,
+      priority: raw.priority || (isEx ? 'Exercise' : 'P1'),
+      displayMode: raw.displayMode || '',
+      soundTone: raw.soundTone || '',
+      responses: responses,
+      zuluTime: raw.zuluTime || '',
+      sentAt: sentAt,
+      mode: isEx ? 'EXERCISE' : 'LIVE',
+      sender: raw.sender || '82 TRW Command Post',
+      source: raw.source || 'Live SSE',
+      zone: raw.zone || raw.sender || 'Sheppard AFB (82 TRW)',
+      instructions: raw.instructions || bodyText || undefined,
+      familyText: raw.familyText || bodyText || undefined,
+      gateStatus: raw.gateStatus || undefined,
+      accountability: accountability,
+      liveSse: true
+    };
+  }
+
+  function closeAlertsStream() {
+    if (state.alertsRetryTimer) {
+      clearTimeout(state.alertsRetryTimer);
+      state.alertsRetryTimer = null;
+    }
+    if (state.alertsSse) {
+      try { state.alertsSse.close(); } catch (_) { /* ignore */ }
+      state.alertsSse = null;
+    }
+  }
+
+  function fetchRecentAlerts() {
+    if (IS_FILE || IS_SIM || !state.alertsApiAvailable) return Promise.resolve(null);
+    var url = '/api/alerts/recent?code=' + encodeURIComponent(getAlertsAccessCode());
+    return fetch(url, { cache: 'no-store', headers: { Accept: 'application/json' } })
+      .then(function (res) {
+        if (!res || !res.ok) return null;
+        var ct = (res.headers.get('content-type') || '').toLowerCase();
+        if (!ct.includes('application/json')) return null;
+        return res.json().catch(function () { return null; });
+      })
+      .then(function (data) {
+        if (data && data.activeAlert) {
+          var mapped = mapLiveAlertPayload(data.activeAlert);
+          if (mapped) renderAlert(mapped);
+        }
+        return data;
+      })
+      .catch(function () { return null; });
+  }
+
+  function scheduleAlertsReconnect() {
+    if (!state.code || IS_FILE || IS_SIM) return;
+    if (state.alertsRetryTimer) clearTimeout(state.alertsRetryTimer);
+    var wait = ALERTS_BACKOFF_MS[Math.min(state.alertsReconnectAttempt, ALERTS_BACKOFF_MS.length - 1)];
+    state.alertsReconnectAttempt += 1;
+    state.alertsRetryTimer = setTimeout(function () {
+      state.alertsRetryTimer = null;
+      if (!state.code) return;
+      connectAlertsStream();
+    }, wait);
+  }
+
+  function connectAlertsStream() {
+    if (IS_FILE || IS_SIM || typeof window.EventSource === 'undefined') {
+      state.alertsApiAvailable = false;
+      state.relayAvailable = false;
+      state.relayMode = 'local';
+      setBadge('Local Mode', 'mob-status-local');
+      return;
+    }
+    closeAlertsStream();
+    var url = '/api/alerts/stream?code=' + encodeURIComponent(getAlertsAccessCode());
+    try {
+      var es = new EventSource(url);
+      state.alertsSse = es;
+
+      es.onopen = function () {
+        if (state.alertsSse !== es || !state.code) return;
+        state.alertsReconnectAttempt = 0;
+        state.alertsApiAvailable = true;
+        state.relayAvailable = true;
+        state.relayMode = 'alerts';
+        setBadge('Connected · Live', 'mob-status-live');
+        if (el.transportNote && state.onboardingDone && !state.activeAlert) {
+          el.transportNote.textContent = 'Live alert stream connected. Real-time alerts will appear here automatically.';
+        }
+        fetchRecentAlerts();
+        flushAckQueue();
+      };
+
+      es.addEventListener('connected', function (ev) {
+        if (state.alertsSse !== es || !state.code) return;
+        state.alertsReconnectAttempt = 0;
+        state.alertsApiAvailable = true;
+        state.relayAvailable = true;
+        state.relayMode = 'alerts';
+        setBadge('Connected · Live', 'mob-status-live');
+        if (el.transportNote && state.onboardingDone && !state.activeAlert) {
+          el.transportNote.textContent = 'Live alert stream connected. Real-time alerts will appear here automatically.';
+        }
+        try {
+          var d = JSON.parse(ev.data || '{}');
+          if (d && d.activeAlert) {
+            var mapped = mapLiveAlertPayload(d.activeAlert);
+            if (mapped) renderAlert(mapped);
+          }
+        } catch (_) {}
+      });
+
+      es.addEventListener('alert', function (ev) {
+        if (state.alertsSse !== es) return;
+        try {
+          var d = JSON.parse(ev.data || '{}');
+          var mapped = mapLiveAlertPayload(d);
+          if (mapped) renderAlert(mapped);
+        } catch (_) {}
+      });
+
+      var onClear = function (ev) {
+        if (state.alertsSse !== es) return;
+        try {
+          var d = JSON.parse(ev.data || '{}');
+          renderAllClear({
+            type: 'allclear',
+            msgId: 'live-clear-' + (d.clearedAlertId || d.id || '') + '-' + (d.at || Date.now()),
+            id: d.clearedAlertId || d.id || (state.activeAlert && state.activeAlert.id) || 'ALL-CLEAR',
+            mode: d.mode || (state.activeAlert && state.activeAlert.mode) || 'LIVE',
+            title: d.title || 'ALL CLEAR — Stand Down',
+            sentAt: d.sentAt || new Date().toISOString()
+          });
+        } catch (_) {
+          renderAllClear({
+            type: 'allclear',
+            msgId: 'live-clear-' + Date.now(),
+            id: (state.activeAlert && state.activeAlert.id) || 'ALL-CLEAR',
+            mode: (state.activeAlert && state.activeAlert.mode) || 'LIVE',
+            title: 'ALL CLEAR — Stand Down',
+            sentAt: new Date().toISOString()
+          });
+        }
+      };
+
+      es.addEventListener('clear', onClear);
+      es.addEventListener('allclear', onClear);
+
+      es.onerror = function () {
+        if (state.alertsSse !== es) return;
+        try { es.close(); } catch (_) {}
+        state.alertsSse = null;
+        if (!state.code) return;
+        setBadge('Reconnecting…', 'mob-status-local');
+        scheduleAlertsReconnect();
+      };
+    } catch (_) {
+      state.alertsApiAvailable = false;
+      state.relayAvailable = false;
+      state.relayMode = 'local';
+      setBadge('Local Mode', 'mob-status-local');
+    }
+  }
+
+  function detectAlertsApi() {
+    if (IS_FILE || IS_SIM) return Promise.resolve(false);
+    if (window.location.protocol !== 'http:' && window.location.protocol !== 'https:') return Promise.resolve(false);
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) return Promise.resolve(false);
+    var controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    var timer = controller ? setTimeout(function () { controller.abort(); }, 2000) : null;
+    return fetch('/api/alerts/status', {
+      method: 'GET',
+      cache: 'no-store',
+      headers: { Accept: 'application/json' },
+      signal: controller ? controller.signal : undefined
+    })
+      .then(function (res) {
+        if (timer) clearTimeout(timer);
+        if (!res || !res.ok) return false;
+        var ct = (res.headers.get('content-type') || '').toLowerCase();
+        if (!ct.includes('application/json')) return false;
+        return res.json()
+          .then(function (data) { return Boolean(data && data.ok !== false); })
+          .catch(function () { return false; });
+      })
+      .catch(function () {
+        if (timer) clearTimeout(timer);
+        return false;
+      });
   }
 
   function closeRelayStream() {
@@ -1469,16 +1747,37 @@
     showView('onboard-role');
     setBadge('Registering', 'mob-status-local');
 
-    detectRelay().then(function (hasRelay) {
-      if (!hasRelay) {
+    var fallbackToAlertsOrLocal = function () {
+      detectAlertsApi().then(function (hasAlertsApi) {
+        if (!state.code) return;
+        if (hasAlertsApi) {
+          state.alertsApiAvailable = true;
+          state.relayAvailable = true;
+          state.relayMode = 'alerts';
+          setBadge('Connected · Live', 'mob-status-live');
+          connectAlertsStream();
+          updateOnboardingPushUI();
+          checkPushSupport();
+          return;
+        }
+        state.alertsApiAvailable = false;
         state.relayAvailable = false;
+        state.relayMode = 'local';
         setBadge('Local Mode', 'mob-status-local');
         sendRoleJoin();
         updateOnboardingPushUI();
         checkPushSupport();
+      });
+    };
+
+    detectRelay().then(function (hasRelay) {
+      if (!state.code) return;
+      if (!hasRelay) {
+        fallbackToAlertsOrLocal();
         return;
       }
       state.relayAvailable = true;
+      state.relayMode = 'pair';
       fetch('/api/health', { cache: 'no-store' })
         .then(function (r) { return r.json(); })
         .then(function (h) {
@@ -1499,11 +1798,7 @@
         .then(function (res) {
           if (res.status === 404) {
             if (code === DEMO_PAIR_CODE) {
-              state.relayAvailable = false;
-              setBadge('Local Mode', 'mob-status-local');
-              sendRoleJoin();
-              updateOnboardingPushUI();
-              checkPushSupport();
+              fallbackToAlertsOrLocal();
               return null;
             }
             showPairError('Session ' + code + ' not found or expired.');
@@ -1526,10 +1821,7 @@
           else if (data.activeAlerts || data.lastAlert) deliverRoomActiveAlerts({ activeAlerts: data.activeAlerts || [], lastAlert: data.lastAlert || null });
         })
         .catch(function () {
-          state.relayAvailable = false;
-          setBadge('Local Mode', 'mob-status-local');
-          sendRoleJoin();
-          updateOnboardingPushUI();
+          fallbackToAlertsOrLocal();
         });
     });
   }
@@ -1537,7 +1829,10 @@
   function finishOnboarding() {
     state.onboardingDone = true;
     if (IS_SIM) setBadge('Simulator', 'mob-status-local');
-    else if (state.relayAvailable) setBadge('Connected', 'mob-status-live');
+    else if (state.relayMode === 'alerts' && state.alertsApiAvailable) {
+      setBadge('Connected · Live', 'mob-status-live');
+      if (!state.alertsSse) connectAlertsStream();
+    } else if (state.relayAvailable) setBadge('Connected', 'mob-status-live');
     else setBadge('Local Mode', 'mob-status-local');
     showView('connected');
     setMobTab('home');
@@ -1553,11 +1848,15 @@
 
   function leaveSession(keepError) {
     closeRelayStream();
+    closeAlertsStream();
     if (state.bc) {
       try { state.bc.close(); } catch (_) { /* ignore */ }
       state.bc = null;
     }
     state.code = '';
+    state.relayMode = 'none';
+    state.alertsApiAvailable = false;
+    state.relayAvailable = false;
     state.activeAlert = null;
     state.activeAlertPayload = null;
     state.pendingAlert = null;
@@ -1620,19 +1919,24 @@
     var q = loadAckQueue();
     if (!q.length) return;
     var item = q[0];
+    var isAlertsAck = item.mode === 'alerts' || state.relayMode === 'alerts';
+    var url = isAlertsAck
+      ? ('/api/alerts/ack?code=' + encodeURIComponent(getAlertsAccessCode()))
+      : ('/api/pair/' + encodeURIComponent(state.code) + '/ack');
+    var reqBody = isAlertsAck && item.alertsAckBody ? item.alertsAckBody : item.payload;
     var controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
     var timer = controller ? setTimeout(function () { controller.abort(); }, 5000) : null;
-    fetch('/api/pair/' + encodeURIComponent(state.code) + '/ack', {
+    fetch(url, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(item.payload),
+      body: JSON.stringify(reqBody),
       signal: controller ? controller.signal : undefined
     }).then(function (res) {
       if (timer) clearTimeout(timer);
       if (!res || !res.ok) throw new Error('HTTP ' + (res ? res.status : 'error'));
       var rem = loadAckQueue().filter(function (x) { return x.payload.ackId !== item.payload.ackId; });
       saveAckQueue(rem);
-      setBadge('Connected', 'mob-status-live');
+      setBadge(isAlertsAck ? 'Connected · Live' : 'Connected', 'mob-status-live');
       applyConfirmedAckUI(item.payload);
       if (rem.length > 0) scheduleAckRetry(0);
     }).catch(function () {
@@ -1664,7 +1968,9 @@
     state.ackLockUntil = nowMs + 1500;
     state.sentAckStatus = status;
 
+    if (!state.deviceId) state.deviceId = getDeviceId();
     var nowIso = new Date(nowMs).toISOString();
+    var responseLabel = status === 'assist' ? 'Need Assistance' : (status === 'safe' ? 'I Am Safe' : 'Acknowledge');
     var ackPayload = {
       type: 'ack',
       ackId: 'ack-' + state.deviceId + '-' + state.activeAlert.id + '-' + status + '-' + nowMs,
@@ -1681,7 +1987,44 @@
 
     postLocal(ackPayload);
 
-    if (state.relayAvailable) {
+    if (state.relayMode === 'alerts' && state.alertsApiAvailable) {
+      el.ackStatus.textContent = 'Sending…';
+      el.ackStatus.className = 'mob-ack-status';
+      el.ackStatus.classList.remove('hidden');
+      var alertsAckBody = {
+        alertId: state.activeAlert.id,
+        response: responseLabel,
+        workstationId: state.deviceId,
+        userLabel: 'Mobile (' + (state.role === 'family' ? 'Family' : 'Base') + ' · ' + state.deviceId + ')',
+        channel: 'mobile'
+      };
+      var controllerA = typeof AbortController !== 'undefined' ? new AbortController() : null;
+      var timerA = controllerA ? setTimeout(function () { controllerA.abort(); }, 5000) : null;
+      fetch('/api/alerts/ack?code=' + encodeURIComponent(getAlertsAccessCode()), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+        body: JSON.stringify(alertsAckBody),
+        signal: controllerA ? controllerA.signal : undefined
+      }).then(function (res) {
+        if (timerA) clearTimeout(timerA);
+        if (!res || !res.ok) throw new Error('HTTP ' + (res ? res.status : 'error'));
+        setBadge('Connected · Live', 'mob-status-live');
+        applyConfirmedAckUI(ackPayload);
+      }).catch(function () {
+        if (timerA) clearTimeout(timerA);
+        var q = loadAckQueue();
+        q.push({ payload: ackPayload, alertsAckBody: alertsAckBody, mode: 'alerts', attempts: 0 });
+        saveAckQueue(q);
+        setBadge('Reconnecting…', 'mob-status-warn');
+        el.ackStatus.textContent = 'Saved on this device · will send when connected';
+        el.ackStatus.className = 'mob-ack-status';
+        el.ackStatus.classList.remove('hidden');
+        scheduleAckRetry(0);
+      });
+      return;
+    }
+
+    if (state.relayMode === 'pair' && state.relayAvailable) {
       el.ackStatus.textContent = 'Sending…';
       el.ackStatus.className = 'mob-ack-status';
       el.ackStatus.classList.remove('hidden');
@@ -1700,7 +2043,7 @@
       }).catch(function () {
         if (timer) clearTimeout(timer);
         var q = loadAckQueue();
-        q.push({ payload: ackPayload, attempts: 0 });
+        q.push({ payload: ackPayload, mode: 'pair', attempts: 0 });
         saveAckQueue(q);
         setBadge('Reconnecting…', 'mob-status-warn');
         el.ackStatus.textContent = 'Saved on this device · will send when connected';

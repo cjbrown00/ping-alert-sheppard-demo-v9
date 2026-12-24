@@ -6,7 +6,7 @@
  */
 
 /* Ping Alert Workstation Receiver Service Worker */
-const CACHE_NAME = 'ping-alert-desktop-v1';
+const CACHE_NAME = 'ping-alert-desktop-v3';
 const APP_SHELL = [
   './',
   './index.html',

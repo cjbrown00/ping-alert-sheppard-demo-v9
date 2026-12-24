@@ -6,7 +6,7 @@
  */
 
 /* Ping Alert Recipient PWA Service Worker */
-const CACHE_NAME = 'ping-alert-mobile-v10-2';
+const CACHE_NAME = 'ping-alert-mobile-v10-3';
 const APP_SHELL = [
   './',
   './index.html',
@@ -45,16 +45,8 @@ self.addEventListener('fetch', event => {
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
 
-  // Network-first for /api/ requests (with cache fallback if offline)
-  if (url.pathname.includes('/api/')) {
-    event.respondWith(
-      fetch(req).catch(() =>
-        caches.match(req).then(cached => cached || new Response(
-          JSON.stringify({ ok: false, offline: true }),
-          { status: 503, headers: { 'Content-Type': 'application/json' } }
-        ))
-      )
-    );
+  // NEVER cache /api/* requests (and never intercept SSE streams)
+  if (url.pathname.startsWith('/api/') || url.pathname.includes('/api/')) {
     return;
   }
 
