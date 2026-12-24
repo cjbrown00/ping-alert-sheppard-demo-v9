@@ -1046,10 +1046,28 @@
     }).join('');
     Array.prototype.forEach.call(el.householdList.querySelectorAll('button[data-hh-id]'), function (btn) {
       btn.addEventListener('click', function () {
+        var hhId = btn.getAttribute('data-hh-id');
+        var hhSt = btn.getAttribute('data-hh-st');
         var map = loadHouseholdStatuses();
-        map[btn.getAttribute('data-hh-id')] = btn.getAttribute('data-hh-st');
+        map[hhId] = hhSt;
         saveHouseholdStatuses(map);
         renderHouseholdList();
+        var mem = members.find(function (m) { return m.id === hhId; });
+        var devId = (state.deviceId || getDeviceId()) + ':' + hhId;
+        var label = mem ? (mem.name + ' (' + mem.rel + ')') : hhId;
+        try {
+          fetch('/api/alerts/ack?code=' + encodeURIComponent(getAlertsAccessCode()), {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+            body: JSON.stringify({
+              alertId: state.activeAlert ? state.activeAlert.id : '',
+              response: hhSt === 'Need Assistance' ? 'Need Assistance' : 'I Am Safe',
+              workstationId: devId,
+              userLabel: label,
+              channel: 'mobile'
+            })
+          }).catch(function () {});
+        } catch (_) {}
       });
     });
   }
