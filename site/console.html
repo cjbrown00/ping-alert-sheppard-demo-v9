@@ -3313,7 +3313,7 @@
       <div><strong>Evaluator control · Role Preview:</strong> Viewing console as <strong>A1C D. Ramirez · User (Recipient)</strong> (362 TRS)</div>
       <div style="display:flex;gap:8px;">
         <button type="button" class="btn-std" id="btn-403-open-mobile">Open Mobile Companion →</button>
-        <button type="button" class="btn-custom-alert" id="btn-403-return">Return to TSgt A. Morgan (EAC)</button>
+        <button type="button" class="btn-custom-alert" id="btn-403-return">Return to SMSgt T. Mercer (Super User)</button>
       </div>
     </div>
     <div class="gate-403-body">
@@ -3331,13 +3331,13 @@
         </div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:4px;">
           <button type="button" class="btn-custom-alert" id="btn-403-mobile-cta">Launch Mobile Recipient Companion →</button>
-          <button type="button" class="btn-std" id="btn-403-return-card">Return to TSgt A. Morgan (EAC)</button>
+          <button type="button" class="btn-std" id="btn-403-return-card">Return to SMSgt T. Mercer (Super User)</button>
           <button type="button" class="btn-std" id="btn-403-signout">Sign Out</button>
         </div>
         <div id="gate-403-signedout" class="summary-card" style="display:none;font-size:12px;border-color:var(--cobalt-focus);" role="status" aria-live="polite">
           <div><strong>CAC Session Signed Out</strong> — A1C D. Ramirez (EDIPI-820341) signed out cleanly.</div>
           <div style="margin-top:6px;display:flex;gap:8px;flex-wrap:wrap;">
-            <button type="button" class="btn-custom-alert" id="btn-403-reauth">Sign In as TSgt A. Morgan (EAC)</button>
+            <button type="button" class="btn-custom-alert" id="btn-403-reauth">Sign In as SMSgt T. Mercer (Super User)</button>
           </div>
         </div>
       </div>
@@ -3458,10 +3458,10 @@
         </button>
 
         <button type="button" class="operator-chip" id="btn-open-profile" data-view="profile" title="Open Operator Profile &amp; Mobile Companion">
-          <div class="avatar" id="sidebar-avatar">AM</div>
+          <div class="avatar" id="sidebar-avatar">TM</div>
           <div class="op-info">
-            <span class="op-name" id="sidebar-op-name">TSgt A. Morgan</span>
-            <span class="op-role" id="sidebar-op-role">EAC · Mobile &amp; Profile</span>
+            <span class="op-name" id="sidebar-op-name">SMSgt T. Mercer</span>
+            <span class="op-role" id="sidebar-op-role">Super User · Mobile &amp; Profile</span>
           </div>
         </button>
 
@@ -3580,7 +3580,7 @@
         </div>
         <div class="g-banner g-banner-eval" id="banner-eval-role" role="status">
           <span id="eval-role-text"><strong>Evaluator control:</strong> Viewing permissions as EAC</span>
-          <button type="button" class="rail-mini-btn" id="btn-eval-return-eac">Return to TSgt A. Morgan (EAC)</button>
+          <button type="button" class="rail-mini-btn" id="btn-eval-return-eac">Return to SMSgt T. Mercer (Super User)</button>
         </div>
         <div class="g-banner g-banner-active" id="banner-active-incident" role="region" aria-label="Active Incident Global Banner"></div>
       </div>
@@ -4057,8 +4057,8 @@
   <!-- Hidden host keeping #role-switcher attached in DOM when Product Tour is closed -->
   <div id="eval-role-host" hidden aria-hidden="true">
     <select id="role-switcher" class="role-select" aria-label="Evaluator Control Preview CAC Role View">
-      <option value="eac" selected>EAC · TSgt Morgan</option>
-      <option value="su">Super User · SMSgt Mercer</option>
+      <option value="su" selected>Super User · SMSgt Mercer</option>
+      <option value="eac">EAC · TSgt Morgan</option>
       <option value="cpc">CP Chief · MSgt Alvarez</option>
       <option value="eoc">EOC / CAT · Maj Chen</option>
       <option value="ucc">UCC / Cmdr · Capt Vance</option>
@@ -5064,6 +5064,55 @@
         'User (Recipient)'
       ];
 
+      const OPERATOR_ROLE_RANK = {
+        'Super User': 100,
+        'su': 100,
+        'System Administrator': 95,
+        'Command Post Chief': 85,
+        'cpc': 85,
+        'Senior Controller / TPI Approver': 75,
+        'Watch Officer': 70,
+        'Emergency Actions Controller': 65,
+        'eac': 65,
+        'Command Post Controller': 60,
+        'Emergency Manager': 55,
+        'EOC / CAT': 50,
+        'eoc': 50,
+        'UCC / Commander': 40,
+        'ucc': 40,
+        'Unit COR': 35,
+        'Wing Commander (82 TRW/CC)': 30,
+        'wgcc': 30,
+        'IG / Auditor': 20,
+        'ig': 20,
+        'MAJCOM Read-Only Auditor': 15,
+        'User (Recipient)': 10,
+        'recipient': 10
+      };
+
+      function getOperatorRoleRank(roleLabelOrKey) {
+        if (!roleLabelOrKey) return 0;
+        const s = String(roleLabelOrKey).trim();
+        if (Object.prototype.hasOwnProperty.call(OPERATOR_ROLE_RANK, s)) return OPERATOR_ROLE_RANK[s];
+        const lower = s.toLowerCase();
+        for (const [k, v] of Object.entries(OPERATOR_ROLE_RANK)) {
+          if (k.toLowerCase() === lower) return v;
+        }
+        return 0;
+      }
+
+      function canActorAssignRole(actorRoleObj, targetRoleLabelOrKey) {
+        const actor = actorRoleObj || getRoleObj();
+        const actorRank = Math.max(getOperatorRoleRank(actor.role), getOperatorRoleRank(actor.key));
+        const targetRank = getOperatorRoleRank(targetRoleLabelOrKey);
+        return targetRank > 0 && targetRank <= actorRank;
+      }
+
+      function getAssignableRoleTiers(actorRoleObj) {
+        const actor = actorRoleObj || getRoleObj();
+        return OPERATOR_ROLE_TIERS.filter(t => canActorAssignRole(actor, t));
+      }
+
       function buildDefaultOperators() {
         const seedContact = {
           eac:       { sourceUserId: 'u1', email: 'a.morgan@us.af.mil',  phone: '+1 (940) 555-0104', tpi: true },
@@ -5476,7 +5525,7 @@
         theme: 'light',            // LOCKED-IN #1: Daylight Light default
         mode: 'live',              // 'live' | 'exercise'
         currentView: 'home',
-        activeRole: 'eac',         // 'eac' | 'su' | 'cpc' | 'eoc' | 'ucc' | 'ig' | 'recipient'
+        activeRole: 'su',          // 'su' | 'eac' | 'cpc' | 'eoc' | 'ucc' | 'ig' | 'recipient'
         eocSendGranted: false,
         uccViewAll: false,
         tpiDefault: false,         // LOCKED-IN #4: Two-Person Co-Sign OFF by default
@@ -6537,11 +6586,11 @@
         if (typeof resetGisRuntimeFlags === 'function') resetGisRuntimeFlags();
         state.storageFailed = false;
         state.hashChainVerifyResult = null;
-        state.activeRole = 'eac';
+        state.activeRole = 'su';
         resetComposerToBlank();
         const fpSel = document.getElementById('fpcon-select');
         if (fpSel) { fpSel.value = state.fpconLive; fpSel.setAttribute('data-fpcon', state.fpconLive); }
-        applyRoleView('eac', { skipAudit: true });
+        applyRoleView('su', { skipAudit: true });
         persistOperationalState();
         showToast('Demo state reset to initial Sheppard AFB seed data.', 'ok');
       }
@@ -7367,7 +7416,7 @@
         targets.forEach(el => mo.observe(el, { attributes: true, attributeFilter: ['class'] }));
       }
 
-      function getRoleObj() { return ROLES[state.activeRole] || ROLES.eac; }
+      function getRoleObj() { return ROLES[state.activeRole] || ROLES.su; }
       function canCurrentRoleSend() {
         const r = getRoleObj();
         if (r.key === 'eoc') return state.eocSendGranted;
@@ -7603,7 +7652,7 @@
         document.getElementById('sidebar-op-role').textContent = `${r.short} · Mobile & Profile`;
 
         const pill = document.getElementById('role-preview-pill');
-        if (roleKey !== 'eac') {
+        if (roleKey !== 'su') {
           pill.classList.add('visible');
           pill.textContent = `Role: ${r.role}${r.unitScoped ? ' (' + r.unit + ')' : ''}`;
         } else {
@@ -7665,7 +7714,7 @@
 
         const bEval = document.getElementById('banner-eval-role');
         if (bEval) {
-          const showEval = state.activeRole !== 'eac' && state.activeRole !== 'recipient';
+          const showEval = state.activeRole !== 'su' && state.activeRole !== 'recipient';
           bEval.classList.toggle('visible', showEval);
           if (showEval) {
             const r = getRoleObj();
@@ -12708,7 +12757,7 @@
 
       function tourEnsureRole() {
         if (TOUR_RESTRICTED_ROLES.includes(state.activeRole)) {
-          applyRoleView('eac');
+          applyRoleView('su');
           showToast('Switched Evaluator Role View to EAC for full walkthrough.', 'ok');
         }
       }
@@ -12735,7 +12784,7 @@
             addZuluLog('Base Status', 'Restored WAN uplink after Product Tour DDIL preview.');
             showToast('Restored WAN link after the tour DDIL preview.', 'ok');
           }
-          if (state.activeRole !== 'eac') { applyRoleView('eac'); showToast('Evaluator Role View restored to EAC.', 'ok'); }
+          if (state.activeRole !== 'su') { applyRoleView('su'); showToast('Evaluator Role View restored to Super User (SMSgt T. Mercer).', 'ok'); }
         }
         renderAll();
         setTimeout(() => { const b = document.getElementById('btn-header-tour'); if (b) b.focus(); }, 30);
@@ -18123,11 +18172,23 @@
           reconcileDirectoryState();
           const allDirUsers = Array.isArray(state.dirUsers) ? state.dirUsers : [];
           const resolvedOp = isEdit ? resolveOperatorRecord(existingOp) : null;
-          const curRole = isEdit ? (existingOp.role || OPERATOR_ROLE_TIERS[0]) : OPERATOR_ROLE_TIERS[0];
-          const roleOptions = OPERATOR_ROLE_TIERS.includes(curRole) ? OPERATOR_ROLE_TIERS : [curRole].concat(OPERATOR_ROLE_TIERS);
+          const actorRank = Math.max(getOperatorRoleRank(curR.role), getOperatorRoleRank(curR.key));
+          const assignableTiers = getAssignableRoleTiers(curR);
+          const targetIsHigherThanActor = isEdit && getOperatorRoleRank(existingOp.role) > actorRank;
+          const modalReadOnly = isStrictReadOnly || targetIsHigherThanActor;
+          const curRole = isEdit
+            ? (existingOp.role || assignableTiers[0] || OPERATOR_ROLE_TIERS[0])
+            : (assignableTiers[0] || OPERATOR_ROLE_TIERS[0]);
+          const roleOptions = modalReadOnly
+            ? (OPERATOR_ROLE_TIERS.includes(curRole) ? OPERATOR_ROLE_TIERS : [curRole].concat(OPERATOR_ROLE_TIERS))
+            : (assignableTiers.includes(curRole) ? assignableTiers : [curRole].concat(assignableTiers));
           const roBanner = isStrictReadOnly
             ? `<div class="event-field-error-banner" role="status" style="margin-bottom:8px;">Read-Only Role (${esc(curR.role)}): Viewing operator record in read-only mode. Switch to an authorized Command Post / Administrator role to save changes.</div>`
-            : '';
+            : (targetIsHigherThanActor
+              ? `<div class="event-field-error-banner" role="status" style="margin-bottom:8px;">RBAC Privilege Guardrail: As ${esc(curR.role)}, you cannot modify an operator with higher privileges (${esc(existingOp.role)}).</div>`
+              : (actorRank < 100
+                ? `<div class="summary-card" role="note" style="margin-bottom:8px;font-size:11.5px;color:var(--ink-secondary);"><strong>RBAC Privilege Guardrail:</strong> Signed in as <strong>${esc(curR.name)} (${esc(curR.role)})</strong>. You can only assign roles at or below your own permission level.</div>`
+                : ''));
 
           const renderReadOnlyPersonPreview = (person, opts = {}) => {
             if (!person) {
@@ -18214,10 +18275,10 @@
             <div class="field-item full" style="margin-bottom:8px;">
               <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
                 <label for="op-dir-user">Select Existing Directory User *</label>
-                ${!allAlreadyOperators && !isStrictReadOnly ? '<button type="button" class="rail-mini-btn" id="btn-op-link-add-recipient">Not listed? Directory &gt; + Add Recipient</button>' : ''}
+                ${!allAlreadyOperators && !modalReadOnly ? '<button type="button" class="rail-mini-btn" id="btn-op-link-add-recipient">Not listed? Directory &gt; + Add Recipient</button>' : ''}
               </div>
-              <input id="op-user-search" type="search" class="field-input" placeholder="Search Directory by name, rank, unit, or email..." style="margin-bottom:5px;" ${isStrictReadOnly ? 'disabled' : ''} />
-              <select id="op-dir-user" class="field-select" ${isStrictReadOnly ? 'disabled' : ''}>
+              <input id="op-user-search" type="search" class="field-input" placeholder="Search Directory by name, rank, unit, or email..." style="margin-bottom:5px;" ${modalReadOnly ? 'disabled' : ''} />
+              <select id="op-dir-user" class="field-select" ${modalReadOnly ? 'disabled' : ''}>
                 ${buildDirUserOptionsHtml('', '')}
               </select>
             </div>
@@ -18243,30 +18304,30 @@
               <div class="fields-grid">
                 <div class="field-item">
                   <label for="op-role">Operator Role / RBAC Tier *</label>
-                  <select id="op-role" class="field-select" ${isStrictReadOnly ? 'disabled' : ''}>
+                  <select id="op-role" class="field-select" ${modalReadOnly ? 'disabled' : ''}>
                     ${roleOptions.map(rt => `<option value="${esc(rt)}" ${rt === curRole ? 'selected' : ''}>${esc(rt)}</option>`).join('')}
                   </select>
                 </div>
                 <div class="field-item">
                   <label for="op-unit">Unit / Scope</label>
-                  <input id="op-unit" class="field-input" placeholder="e.g., 82 TRW CP" value="${esc(isEdit ? (resolvedOp.unit || '') : '')}" ${isStrictReadOnly ? 'readonly' : ''} />
+                  <input id="op-unit" class="field-input" placeholder="e.g., 82 TRW CP" value="${esc(isEdit ? (resolvedOp.unit || '') : '')}" ${modalReadOnly ? 'readonly' : ''} />
                 </div>
                 <div class="field-item">
                   <label for="op-status">Status</label>
-                  <select id="op-status" class="field-select" ${isStrictReadOnly ? 'disabled' : ''}>
+                  <select id="op-status" class="field-select" ${modalReadOnly ? 'disabled' : ''}>
                     <option value="Active" ${(!isEdit || existingOp.status !== 'Inactive') ? 'selected' : ''}>Active</option>
                     <option value="Inactive" ${(isEdit && existingOp.status === 'Inactive') ? 'selected' : ''}>Inactive</option>
                   </select>
                 </div>
                 <div class="field-item" style="justify-content:flex-end;">
                   <label class="chk-pill" style="width:fit-content;margin-top:auto;">
-                    <input type="checkbox" id="op-tpi" ${(isEdit && existingOp.tpiQualified) ? 'checked' : ''} ${isStrictReadOnly ? 'disabled' : ''} />
+                    <input type="checkbox" id="op-tpi" ${(isEdit && existingOp.tpiQualified) ? 'checked' : ''} ${modalReadOnly ? 'disabled' : ''} />
                     <span>Two-Person Integrity (TPI) Qualified</span>
                   </label>
                 </div>
               </div>
             `,
-            footHtml: isStrictReadOnly
+            footHtml: modalReadOnly
               ? '<button type="button" class="btn-std" data-close-modal="modal-generic">Close</button>'
               : `<button type="button" class="btn-std" data-close-modal="modal-generic">Cancel</button><button type="button" class="btn-custom-alert" id="btn-op-save" ${allAlreadyOperators ? 'disabled' : ''}>${isEdit ? 'Save Changes' : 'Add Operator'}</button>`
           });
@@ -18337,6 +18398,16 @@
             const roleVal = document.getElementById('op-role').value.trim();
             if (!roleVal) {
               showErr('Operator Role / RBAC Tier is required.');
+              return;
+            }
+            if (isEdit && getOperatorRoleRank(existingOp.role) > actorRank) {
+              addPermAudit('Privilege Escalation Blocked', `${curR.name} (${curR.role}) attempted to modify higher-privileged operator ${existingOp.name} (${existingOp.role}).`);
+              showErr(`RBAC Guardrail: ${curR.role} cannot modify an operator with higher privileges (${existingOp.role}).`);
+              return;
+            }
+            if (!canActorAssignRole(curR, roleVal)) {
+              addPermAudit('Privilege Escalation Blocked', `${curR.name} (${curR.role}) attempted to assign higher role "${roleVal}".`);
+              showErr(`RBAC Guardrail: ${curR.role} cannot assign a higher permission level (${roleVal}).`);
               return;
             }
             const tpiQualified = !!document.getElementById('op-tpi').checked;
@@ -18430,26 +18501,35 @@
           const displayName = op ? op.name : tgt.name;
           const displayCac = op ? op.cac : tgt.cac;
           const displayUnit = op ? op.unit : tgt.unit;
+          const actorRank = Math.max(getOperatorRoleRank(curR.role), getOperatorRoleRank(curR.key));
+          const targetRank = getOperatorRoleRank(op ? op.role : tgt.role);
+          const targetIsHigher = targetRank > actorRank;
+          const peReadOnly = isStrictReadOnly || targetIsHigher;
+          const allowedRoles = Object.values(ROLES).filter(ro => peReadOnly || canActorAssignRole(curR, ro.role));
           const roBanner = isStrictReadOnly
             ? `<div class="event-field-error-banner" role="status" style="margin-bottom:8px;">Read-Only Role (${esc(curR.role)}): Viewing permissions in read-only mode.</div>`
-            : '';
+            : (targetIsHigher
+              ? `<div class="event-field-error-banner" role="status" style="margin-bottom:8px;">RBAC Privilege Guardrail: As ${esc(curR.role)}, you cannot modify permissions for a higher-privileged operator (${esc(op ? op.role : tgt.role)}).</div>`
+              : (actorRank < 100
+                ? `<div class="summary-card" role="note" style="margin-bottom:8px;font-size:11.5px;color:var(--ink-secondary);"><strong>RBAC Privilege Guardrail:</strong> You can only assign roles at or below your own level (${esc(curR.role)}).</div>`
+                : ''));
 
           openGenericModal({
             title: `Edit Permissions — ${displayName}`,
             sub: `CAC ${displayCac || 'Verified'} · ${displayUnit}`,
             bodyHtml: `
               ${roBanner}
-              <div class="field-item"><label for="pe-role">Assigned Role</label><select id="pe-role" class="field-select" ${isStrictReadOnly ? 'disabled' : ''}>${Object.values(ROLES).map(ro => `<option value="${ro.key}" ${ro.key === tgt.key ? 'selected' : ''}>${esc(ro.role)}</option>`).join('')}</select></div>
-              <label class="chk-pill"><input type="checkbox" id="pe-eoc-send" ${state.eocSendGranted ? 'checked' : ''} ${isStrictReadOnly ? 'disabled' : ''} /><span>EOC / CAT Send Grant</span></label>
-              <label class="chk-pill"><input type="checkbox" id="pe-ucc-all" ${state.uccViewAll ? 'checked' : ''} ${isStrictReadOnly ? 'disabled' : ''} /><span>View All Units Grant</span></label>
-              <label class="chk-pill"><input type="checkbox" id="pe-tpi-qual" ${(op && op.tpiQualified) ? 'checked' : ''} ${isStrictReadOnly ? 'disabled' : ''} /><span>Two-Person Integrity (TPI) Qualified</span></label>
-              ${!isStrictReadOnly ? `
+              <div class="field-item"><label for="pe-role">Assigned Role</label><select id="pe-role" class="field-select" ${peReadOnly ? 'disabled' : ''}>${allowedRoles.map(ro => `<option value="${ro.key}" ${ro.key === tgt.key ? 'selected' : ''}>${esc(ro.role)}</option>`).join('')}</select></div>
+              <label class="chk-pill"><input type="checkbox" id="pe-eoc-send" ${state.eocSendGranted ? 'checked' : ''} ${peReadOnly ? 'disabled' : ''} /><span>EOC / CAT Send Grant</span></label>
+              <label class="chk-pill"><input type="checkbox" id="pe-ucc-all" ${state.uccViewAll ? 'checked' : ''} ${peReadOnly ? 'disabled' : ''} /><span>View All Units Grant</span></label>
+              <label class="chk-pill"><input type="checkbox" id="pe-tpi-qual" ${(op && op.tpiQualified) ? 'checked' : ''} ${peReadOnly ? 'disabled' : ''} /><span>Two-Person Integrity (TPI) Qualified</span></label>
+              ${!peReadOnly ? `
               <div style="border-top:1px solid var(--border);padding-top:8px;margin-top:4px;display:flex;justify-content:space-between;align-items:center;">
                 <span style="font-size:11.5px;color:var(--crit-ink);">Single-user session termination</span>
                 <button type="button" class="btn-all-clear" id="btn-open-term-user">Terminate user's access</button>
               </div>` : ''}
             `,
-            footHtml: isStrictReadOnly
+            footHtml: peReadOnly
               ? '<button type="button" class="btn-std" data-close-modal="modal-generic">Close</button>'
               : '<button type="button" class="btn-std" data-close-modal="modal-generic">Cancel</button><button type="button" class="btn-custom-alert" id="btn-pe-save">Save Role</button>'
           });
@@ -18458,6 +18538,12 @@
           if (peSave) peSave.addEventListener('click', () => {
             if (!canEditPermissionsAndOperators()) return denyCapability('Edit Permissions');
             const newRoleKey = document.getElementById('pe-role').value;
+            const targetRoleLabel = ROLES[newRoleKey] ? ROLES[newRoleKey].role : newRoleKey;
+            if (targetIsHigher || !canActorAssignRole(curR, targetRoleLabel)) {
+              addPermAudit('Privilege Escalation Blocked', `${curR.name} (${curR.role}) attempted to assign higher role "${targetRoleLabel}" to ${displayName}.`);
+              showToast(`RBAC Guardrail: ${curR.role} cannot assign a higher permission level (${targetRoleLabel}).`, 'warn');
+              return;
+            }
             if (newRoleKey === 'su' && tgt.key !== 'su') {
               if (curR.key !== 'su') { denyCapability('Promote Super User'); return; }
               openGenericModal({
@@ -19707,7 +19793,7 @@
 
         // Role Switcher + 403 Gate + Evaluator Banner controls
         document.getElementById('role-switcher').addEventListener('change', e => applyRoleView(e.target.value));
-        const retOp = () => applyRoleView('eac');
+        const retOp = () => applyRoleView('su');
         document.getElementById('btn-403-return').addEventListener('click', retOp);
         document.getElementById('btn-403-return-card').addEventListener('click', retOp);
         document.getElementById('btn-eval-return-eac').addEventListener('click', retOp);
@@ -19724,9 +19810,9 @@
         const openMobFrom403 = () => {
           document.getElementById('gate-403-overlay').classList.remove('open');
           const shell = document.getElementById('app-shell'); if (shell) shell.style.display = '';
-          state.activeRole = 'eac';
-          document.getElementById('role-switcher').value = 'eac';
-          applyRoleView('eac');
+          state.activeRole = 'su';
+          document.getElementById('role-switcher').value = 'su';
+          applyRoleView('su');
           navigateTo('profile');
           showToast('Opened Mobile Recipient Companion simulator.', 'ok');
         };
