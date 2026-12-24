@@ -439,7 +439,7 @@ def run_two_tab_sync_checks(browser, base_url: str):
     record("/desktop/" in opened_tab.url, "Open Live Workstation Screen opens ./desktop/", opened_tab.url)
     opened_tab.close()
 
-    # Select Full-Screen Active Shooter template (POP-1) with unfilled token -> send to workstation screens
+    # Select Full-Screen Critical / Life Safety template (POP-1) with unfilled token -> send to workstation screens
     tab_console.click('[data-sel-pop="POP-1"]')
     tab_console.click("#btn-pop-send-workstations")
     tab_desktop.wait_for_selector("#takeover-overlay:not([hidden])", timeout=5000)
@@ -447,22 +447,22 @@ def run_two_tab_sync_checks(browser, base_url: str):
     pop1_title = tab_desktop.locator("#takeover-title").inner_text()
     pop1_body = tab_desktop.locator("#takeover-body").inner_text()
     record(
-        "[Building / Location]" in pop1_title and "at [Building / Location]." in pop1_body,
-        "Two-tab sync: POP-1 unfilled token renders bracketed [Building / Location] label",
+        "[Incident / Location]" in pop1_title and "for [Incident / Location] and" in pop1_body,
+        "Two-tab sync: POP-1 unfilled token renders bracketed [Incident / Location] label",
         f"title={pop1_title!r}",
     )
     assert_no_dangling_or_raw_tokens(pop1_title, pop1_body, "Two-tab sync POP-1")
     tab_desktop.locator("#takeover-responses button").first.click()
     tab_desktop.click("#btn-takeover-dismiss")
 
-    # Select Bottom Ticker template (POP-4) and send to workstation screens
-    tab_console.click('[data-sel-pop="POP-4"]')
+    # Select Bottom Ticker template (POP-3, Operational Advisory) and send to workstation screens
+    tab_console.click('[data-sel-pop="POP-3"]')
     tab_console.click("#btn-pop-send-workstations")
     tab_desktop.wait_for_selector("#ticker-bar:not([hidden])", timeout=5000)
-    pop4_title = tab_desktop.locator("#ticker-title").inner_text()
-    pop4_body = tab_desktop.locator("#ticker-body").inner_text()
-    record("LIGHTNING" in pop4_title.upper(), "Two-tab sync: On-Screen Builder ticker received live in /desktop/")
-    assert_no_dangling_or_raw_tokens(pop4_title, pop4_body, "Two-tab sync POP-4")
+    pop3_title = tab_desktop.locator("#ticker-title").inner_text()
+    pop3_body = tab_desktop.locator("#ticker-body").inner_text()
+    record("OPERATIONAL ADVISORY" in pop3_title.upper() and "[Advisory Subject]" in pop3_title, "Two-tab sync: On-Screen Builder ticker received live in /desktop/")
+    assert_no_dangling_or_raw_tokens(pop3_title, pop3_body, "Two-tab sync POP-3")
     tab_desktop.click("#btn-clear-active")
 
     # 2. QRC Launch (real-world: weather with unfilled optional token) -> appears live in Tab B
