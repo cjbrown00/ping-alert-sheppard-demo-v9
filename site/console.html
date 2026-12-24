@@ -14814,18 +14814,18 @@
               </div>
             ` : `
               ${!r.readOnly ? `
-                <div style="display:flex;flex-direction:column;gap:6px;">
-                  <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
-                    <select id="ev-tpl-sel" class="field-select" style="width:240px;height:28px;">
-                      <option value="">Log from Template (Command Post Tasks)…</option>
+                <div style="display:flex;flex-direction:column;gap:8px;padding:10px;border:1px solid var(--border);border-radius:6px;background:var(--bg-subtle, #f8fafc);">
+                  <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+                    <select id="ev-tpl-sel" class="field-select" style="width:auto;min-width:270px;max-width:340px;height:30px;" aria-label="Fill from Command Post template">
+                      <option value="">Fill from Command Post Template…</option>
                       ${CP_LOG_TEMPLATES.map((t, i) => `<option value="${i}">${esc(t.label)} (${esc(t.cat)})</option>`).join('')}
                     </select>
-                    <button type="button" class="btn-std" id="ev-tpl-add">Add to Log</button>
-                    <button type="button" class="rail-mini-btn" id="ev-tpl-cancel">Cancel</button>
-                    ${['FPCON Verified', 'CCIR Notified', 'OPREP-3 Sent', 'Weather Hold', 'EMNS Test'].map(chip => `<button type="button" class="rail-mini-btn" data-ev-chip="${chip}">+ ${chip}</button>`).join('')}
+                    <span style="font-size:11px;font-weight:600;color:var(--ink-muted);">Quick Fill:</span>
+                    ${['FPCON Verified', 'CCIR Notified', 'OPREP-3 Sent', 'Weather Hold', 'EMNS Test'].map(chip => `<button type="button" class="rail-mini-btn" data-ev-chip="${chip}">${chip}</button>`).join('')}
                   </div>
-                  <div style="display:flex;gap:6px;">
-                    <input id="ev-new-text" class="field-input" placeholder="Enter chronological Zulu event entry (press Enter to append immutably)..." />
+                  <div style="display:flex;gap:6px;align-items:center;">
+                    <input id="ev-new-text" class="field-input" style="flex:1;" placeholder="Select a template/quick-fill above or type a chronological Zulu event entry (Enter to log)..." />
+                    <button type="button" class="btn-std" id="ev-clear-btn" style="display:none;">Clear</button>
                     <button type="button" class="btn-custom-alert" id="ev-add-btn">Add Zulu Entry</button>
                   </div>
                 </div>
@@ -14942,22 +14942,51 @@
         };
         const inp = document.getElementById('ev-new-text');
         const addBtn = document.getElementById('ev-add-btn');
-        if (addBtn && inp) {
-          addBtn.addEventListener('click', () => addEntry(inp.value));
-          inp.addEventListener('keydown', e => { if (e.key === 'Enter') addEntry(inp.value); });
-        }
-        const tplAdd = document.getElementById('ev-tpl-add');
+        const clearBtn = document.getElementById('ev-clear-btn');
         const tplSel = document.getElementById('ev-tpl-sel');
-        const tplCan = document.getElementById('ev-tpl-cancel');
-        if (tplAdd && tplSel) tplAdd.addEventListener('click', () => {
-          const idx = tplSel.value; if (idx === '') { showToast('Choose a Command Post task template first.', 'warn'); return; }
-          const t = CP_LOG_TEMPLATES[Number(idx)];
-          addEntry(t.text, t.cat);
-        });
-        if (tplCan && tplSel) tplCan.addEventListener('click', () => { tplSel.value = ''; showToast('Cleared log template selection.', ''); });
+        let pendingCat = 'Manual';
+        const syncClearVisibility = () => {
+          if (!clearBtn) return;
+          const hasDraft = (inp && inp.value.trim().length > 0) || (tplSel && tplSel.value !== '');
+          clearBtn.style.display = hasDraft ? '' : 'none';
+        };
+        const submitCurrentDraft = () => {
+          if (!inp) return;
+          addEntry(inp.value, pendingCat);
+        };
+        if (addBtn && inp) {
+          addBtn.addEventListener('click', submitCurrentDraft);
+          inp.addEventListener('keydown', e => { if (e.key === 'Enter') submitCurrentDraft(); });
+          inp.addEventListener('input', syncClearVisibility);
+        }
+        if (tplSel) {
+          tplSel.addEventListener('change', () => {
+            const idx = tplSel.value;
+            if (idx === '') { pendingCat = 'Manual'; syncClearVisibility(); return; }
+            const t = CP_LOG_TEMPLATES[Number(idx)];
+            if (t && inp) {
+              inp.value = t.text;
+              pendingCat = t.cat || 'Manual';
+              inp.focus();
+            }
+            syncClearVisibility();
+          });
+        }
+        if (clearBtn) {
+          clearBtn.addEventListener('click', () => {
+            if (inp) inp.value = '';
+            if (tplSel) tplSel.value = '';
+            pendingCat = 'Manual';
+            syncClearVisibility();
+            if (inp) inp.focus();
+          });
+        }
         el.querySelectorAll('[data-ev-chip]').forEach(b => b.addEventListener('click', () => {
           const c = b.getAttribute('data-ev-chip');
+          if (tplSel) tplSel.value = '';
+          pendingCat = c.includes('FPCON') ? 'FPCON' : (c.includes('Weather') ? 'Weather' : (c.includes('EMNS') ? 'EMNS' : 'Manual'));
           if (inp) { inp.value = `${c} — Verified with 82 TRW watch team.`; inp.focus(); }
+          syncClearVisibility();
         }));
         el.querySelectorAll('[data-ev-amend]').forEach(b => b.addEventListener('click', () => {
           const entry = state.zuluLog.find(x => x.id === b.getAttribute('data-ev-amend'));
