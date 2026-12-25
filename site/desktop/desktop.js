@@ -1421,6 +1421,25 @@
   /* -----------------------------------------------------------------------
      Access Gate & Unlock Lifecycle
      ----------------------------------------------------------------------- */
+  function evalCookieSecureSuffix() {
+    return window.location.protocol === 'https:' ? '; Secure' : '';
+  }
+
+  function readEvalAuthCookie() {
+    try {
+      const parts = (document.cookie || '').split(';');
+      for (let i = 0; i < parts.length; i++) {
+        const kv = parts[i].replace(/^\s+/, '');
+        if (kv.indexOf(AUTH_SESSION_KEY + '=') === 0) return kv.substring(AUTH_SESSION_KEY.length + 1);
+      }
+    } catch (_) {}
+    return null;
+  }
+
+  function writeEvalAuthCookie() {
+    try { document.cookie = AUTH_SESSION_KEY + '=1; path=/; SameSite=Lax' + evalCookieSecureSuffix(); } catch (_) {}
+  }
+
   function checkInitialAuth() {
     try {
       const params = new URLSearchParams(window.location.search);
@@ -1428,6 +1447,7 @@
       if (urlCode && urlCode.trim().toUpperCase() === EXPECTED_CODE_UPPER) {
         window.sessionStorage.setItem(AUTH_SESSION_KEY, '1');
         window.sessionStorage.setItem(CODE_SESSION_KEY, urlCode.trim());
+        writeEvalAuthCookie();
         params.delete('code');
         const nextSearch = params.toString();
         const cleanUrl = window.location.pathname + (nextSearch ? '?' + nextSearch : '') + window.location.hash;
@@ -1438,11 +1458,17 @@
     let authed = false;
     try {
       authed = window.sessionStorage.getItem(AUTH_SESSION_KEY) === '1';
+      /* Session-cookie fallback for tabs opened without shared sessionStorage (rel="noopener"). */
+      if (!authed && readEvalAuthCookie() === '1') {
+        authed = true;
+        try { window.sessionStorage.setItem(AUTH_SESSION_KEY, '1'); } catch (_) {}
+      }
       const storedCode = window.sessionStorage.getItem(CODE_SESSION_KEY);
       if (storedCode && storedCode.trim()) state.accessCode = storedCode.trim();
     } catch (_) {}
 
     if (authed) {
+      writeEvalAuthCookie();
       unlockReceiver();
     } else {
       const gate = document.getElementById('gate-screen');
@@ -1563,6 +1589,7 @@
         try {
           window.sessionStorage.setItem(AUTH_SESSION_KEY, '1');
           window.sessionStorage.setItem(CODE_SESSION_KEY, val);
+          writeEvalAuthCookie();
         } catch (_) {}
         announceDesktopStatus('Workstation Receiver unlocked.');
         unlockReceiver();

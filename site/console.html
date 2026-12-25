@@ -5,11 +5,47 @@
   /* Motorola Solutions evaluation gate: unauthenticated visitors return to the sign-in page. */
   (function () {
     var authed = false;
-    try { authed = window.sessionStorage.getItem('sheppard_eval_auth') === '1'; } catch (e) { authed = false; }
+    var ssAuth = false;
+    var ssRole = null;
+    try {
+      ssAuth = window.sessionStorage.getItem('sheppard_eval_auth') === '1';
+      ssRole = window.sessionStorage.getItem('sheppard_eval_role');
+    } catch (e) { ssAuth = false; }
+    /* Session-cookie fallback: tabs opened with rel="noopener" (User's Manual) have empty sessionStorage. */
+    function readEvalCookie(name) {
+      try {
+        var parts = (document.cookie || '').split(';');
+        for (var i = 0; i < parts.length; i++) {
+          var kv = parts[i].replace(/^\s+/, '');
+          if (kv.indexOf(name + '=') === 0) {
+            var v = kv.substring(name.length + 1);
+            try { return decodeURIComponent(v); } catch (e2) { return v; }
+          }
+        }
+      } catch (e) { /* cookies unavailable */ }
+      return null;
+    }
+    var secureFlag = window.location.protocol === 'https:' ? '; Secure' : '';
+    var cookieAuth = readEvalCookie('sheppard_eval_auth') === '1';
+    var cookieRole = readEvalCookie('sheppard_eval_role');
+    authed = ssAuth || cookieAuth;
     if (!authed) {
       window.location.replace('./');
       return;
     }
+    try {
+      /* Hydrate sessionStorage when returning from an opener-less tab via the cookie. */
+      if (!ssAuth) { window.sessionStorage.setItem('sheppard_eval_auth', '1'); }
+      if (!ssRole && cookieRole) { window.sessionStorage.setItem('sheppard_eval_role', cookieRole); }
+    } catch (e) { /* storage unavailable */ }
+    try {
+      /* Keep the session cookie in sync so any new tab opened from the console stays authenticated. */
+      if (!cookieAuth) { document.cookie = 'sheppard_eval_auth=1; path=/; SameSite=Lax' + secureFlag; }
+      var roleForCookie = ssRole || cookieRole;
+      if (roleForCookie && !cookieRole) {
+        document.cookie = 'sheppard_eval_role=' + encodeURIComponent(roleForCookie) + '; path=/; SameSite=Lax' + secureFlag;
+      }
+    } catch (e) { /* cookies unavailable */ }
     try {
       var t = window.localStorage.getItem('msi-eval-theme');
       if (t === 'dark' || t === 'light') { document.documentElement.setAttribute('data-theme', t); }
@@ -29840,6 +29876,18 @@
         }
         document.getElementById('btn-header-tour').addEventListener('click', () => openTourModal(0));
         installTourListeners();
+        const clearEvalAuthSession = () => {
+          try {
+            window.sessionStorage.removeItem('sheppard_eval_auth');
+            window.sessionStorage.removeItem('sheppard_eval_role');
+            window.sessionStorage.clear();
+          } catch (_) {}
+          try {
+            const secure = window.location.protocol === 'https:' ? '; Secure' : '';
+            document.cookie = 'sheppard_eval_auth=; path=/; Max-Age=0; SameSite=Lax' + secure;
+            document.cookie = 'sheppard_eval_role=; path=/; Max-Age=0; SameSite=Lax' + secure;
+          } catch (_) {}
+        };
         const doSignOut = () => {
           const r = getRoleObj();
           const clocks = getNowClocks();
@@ -29862,7 +29910,7 @@
             showToast(`CAC reauthenticated (${r.name}).`, 'ok');
           });
           document.getElementById('btn-cac-full-signout').addEventListener('click', () => {
-            try { window.sessionStorage.clear(); } catch (_) {}
+            clearEvalAuthSession();
             window.location.href = 'index.html';
           });
         };
@@ -29899,6 +29947,7 @@
         const btn403SignOut = document.getElementById('btn-403-signout');
         if (btn403SignOut) {
           btn403SignOut.addEventListener('click', () => {
+            clearEvalAuthSession();
             const box = document.getElementById('gate-403-signedout');
             if (box) box.style.display = 'block';
             announce('CAC session signed out cleanly.');
@@ -29906,7 +29955,15 @@
           });
         }
         const btn403Reauth = document.getElementById('btn-403-reauth');
-        if (btn403Reauth) btn403Reauth.addEventListener('click', retOp);
+        if (btn403Reauth) btn403Reauth.addEventListener('click', () => {
+          /* Re-entering as the Super User after a 403 Sign Out restores the evaluation session. */
+          try {
+            window.sessionStorage.setItem('sheppard_eval_auth', '1');
+            const secure = window.location.protocol === 'https:' ? '; Secure' : '';
+            document.cookie = 'sheppard_eval_auth=1; path=/; SameSite=Lax' + secure;
+          } catch (_) {}
+          retOp();
+        });
         const openMobFrom403 = () => {
           document.getElementById('gate-403-overlay').classList.remove('open');
           const shell = document.getElementById('app-shell'); if (shell) shell.style.display = '';

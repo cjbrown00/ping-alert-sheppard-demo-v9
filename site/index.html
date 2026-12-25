@@ -1778,6 +1778,15 @@
         } catch (e) {
           /* storage unavailable */
         }
+        /* Session cookies (no Max-Age/Expires: cleared when the browser closes) let tabs opened
+           with rel="noopener" (e.g. the User's Manual) return to the console without re-authenticating. */
+        try {
+          var secureFlag = window.location.protocol === 'https:' ? '; Secure' : '';
+          document.cookie = 'sheppard_eval_auth=1; path=/; SameSite=Lax' + secureFlag;
+          document.cookie = 'sheppard_eval_role=' + encodeURIComponent(chosenRole) + '; path=/; SameSite=Lax' + secureFlag;
+        } catch (e) {
+          /* cookies unavailable */
+        }
         try {
           window.localStorage.setItem(THEME_KEY, currentTheme);
         } catch (e) {
