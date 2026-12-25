@@ -3,7 +3,7 @@
 
 """
 Playwright verification suite for Ping Alert System Feedback & PMO Feedback Inbox:
-  1. Console topbar & sidebar entry points + zero horizontal overflow at 1440x900, 1366x768, 1024x768
+  1. Console single System Feedback entry (#btn-sidebar-feedback in the sidebar footer; no topbar #btn-header-feedback) + zero horizontal overflow at 1440x900, 1366x768, 1024x768
   2. Shared modal: anonymous notice, PMO governance note, empty-submission validation
   3. Submissions (anonymous good, anonymous ugly, named bad with XSS payload) + confirmation IDs
   4. Administration -> Feedback Inbox: display, XSS inert rendering, KPIs, filters & search
@@ -205,16 +205,46 @@ def main():
                 unlock_console(vpage, base)
                 ov = vpage.evaluate("() => ({ sw: document.documentElement.scrollWidth, iw: window.innerWidth })")
                 record(ov["sw"] <= ov["iw"], f"Console {vw}x{vh}: zero horizontal overflow", f"scrollWidth={ov['sw']} innerWidth={ov['iw']}")
-                hdr_btn = vpage.locator("#btn-header-feedback")
-                hdr_box = hdr_btn.bounding_box() if hdr_btn.count() else None
-                hdr_ok = hdr_btn.is_visible() and hdr_box is not None and (hdr_box["x"] + hdr_box["width"] <= vw + 1)
-                record(hdr_ok, f"Console {vw}x{vh}: #btn-header-feedback visible within viewport", str(hdr_box))
+                placement = vpage.evaluate("""() => ({
+                  headerManual: document.querySelectorAll('.topbar-right #btn-header-manual').length,
+                  sidebarManual: document.querySelectorAll('#btn-sidebar-manual').length,
+                  sidebarFeedback: document.querySelectorAll('.sidebar-footer-actions #btn-sidebar-feedback').length,
+                  headerFeedback: document.querySelectorAll('#btn-header-feedback').length
+                })""")
+                record(placement["headerManual"] == 1 and placement["sidebarManual"] == 0,
+                       f"Console {vw}x{vh}: exactly 1 User's Manual trigger in the top header and 0 in the sidebar",
+                       str(placement))
+                record(placement["sidebarFeedback"] == 1 and placement["headerFeedback"] == 0,
+                       f"Console {vw}x{vh}: exactly 1 System Feedback trigger in the sidebar footer and 0 in the top header",
+                       str(placement))
+                if vw >= 1121 and vpage.locator(".app-shell.sidebar-collapsed").count() > 0:
+                    vpage.click("#btn-collapse-sidebar")
+                    vpage.wait_for_timeout(200)
+                sb = vpage.locator("#btn-sidebar-feedback")
+                sb_box = sb.bounding_box() if sb.count() else None
+                sb_ok = sb.count() == 1 and sb.is_visible() and sb_box is not None and (sb_box["x"] + sb_box["width"] <= vw + 1)
+                record(sb_ok, f"Console {vw}x{vh}: sidebar #btn-sidebar-feedback visible within viewport", str(sb_box))
                 if vw >= 1121:
-                    if vpage.locator(".app-shell.sidebar-collapsed").count() > 0:
-                        vpage.click("#btn-collapse-sidebar")
-                        vpage.wait_for_timeout(200)
-                    sb_vis = vpage.locator("#btn-sidebar-feedback").is_visible()
-                    record(sb_vis, f"Console {vw}x{vh}: sidebar #btn-sidebar-feedback visible")
+                    layout = vpage.evaluate("""() => {
+                      const fb = document.getElementById('btn-sidebar-feedback').getBoundingClientRect();
+                      const mob = document.getElementById('btn-mobile-quick').getBoundingClientRect();
+                      const out = document.getElementById('btn-sidebar-signout').getBoundingClientRect();
+                      const row = document.querySelector('.sidebar-footer-actions').getBoundingClientRect();
+                      return {
+                        fbW: Math.round(fb.width), rowW: Math.round(row.width),
+                        fbAbove: fb.bottom <= mob.top + 1 && fb.bottom <= out.top + 1,
+                        sameRow: Math.abs(mob.top - out.top) < 2,
+                        mobW: Math.round(mob.width), outW: Math.round(out.width),
+                        gap: Math.round(out.left - mob.right)
+                      };
+                    }""")
+                    balanced = (
+                        layout["fbAbove"] and layout["sameRow"]
+                        and layout["fbW"] >= layout["rowW"] - 2
+                        and abs(layout["mobW"] - layout["outW"]) <= 2
+                        and 0 <= layout["gap"] <= 8
+                    )
+                    record(balanced, f"Console {vw}x{vh}: sidebar footer is balanced (full-width System Feedback above equal Mobile and Sign Out)", str(layout))
                 vctx.close()
 
             # 2. Main Console E2E context (shared origin keeps localStorage across /console.html, /desktop/, /mobile/)
@@ -224,7 +254,7 @@ def main():
             unlock_console(page, base)
 
             # Open modal from topbar, check notices & empty validation
-            page.click("#btn-header-feedback")
+            page.click("#btn-sidebar-feedback")
             page.wait_for_selector("#pa-feedback-modal.is-open", timeout=5000)
             modal_txt = page.locator("#pa-feedback-modal").inner_text()
             record(ANON_NOTICE_EXACT in modal_txt, "Feedback modal displays exact anonymous-by-default notice")
@@ -249,7 +279,7 @@ def main():
 
             # Submit 3 entries from console
             id_good, conf_good = submit_feedback_modal(
-                page, "#btn-header-feedback", "good",
+                page, "#btn-sidebar-feedback", "good",
                 f"{marker} Console QRC launch flow works smoothly.", rating=5
             )
             if id_good:
@@ -268,7 +298,7 @@ def main():
 
             xss_name = f"{XSS_PAYLOAD} {marker}"
             id_bad, conf_bad = submit_feedback_modal(
-                page, "#btn-header-feedback", "bad",
+                page, "#btn-sidebar-feedback", "bad",
                 f"{marker} Named bug report with email leak test qa.leak@example.mil and phone 940-555-0199.",
                 rating=2,
                 contact={"name": xss_name, "unit": "82 TRW QA", "info": "qa.contact@us.af.mil"},

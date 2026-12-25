@@ -542,7 +542,6 @@
       font-weight: 500;
     }
     .btn-signout:hover { background: var(--bg-subtle); color: var(--ink-primary); border-color: var(--cobalt-focus); }
-    .sidebar-footer-actions .btn-sidebar-manual,
     .sidebar-footer-actions .btn-sidebar-feedback {
       flex: 1 0 100%;
       display: inline-flex;
@@ -554,8 +553,24 @@
       font-weight: 600;
       white-space: nowrap;
     }
-    .sidebar-footer-actions .btn-sidebar-manual svg,
     .sidebar-footer-actions .btn-sidebar-feedback svg { width: 13px; height: 13px; flex-shrink: 0; }
+    /* Collapsed / tablet rail hides text footer actions; keep the single System Feedback control as an icon. */
+    .app-shell.sidebar-collapsed .sidebar-footer-actions .btn-sidebar-feedback {
+      display: inline-flex;
+      flex: 1 0 100%;
+      width: 100%;
+      padding: 0;
+    }
+    .app-shell.sidebar-collapsed .sidebar-footer-actions .btn-sidebar-feedback span { display: none; }
+    @media (max-width: 1120px) {
+      .app-shell .sidebar-footer-actions .btn-sidebar-feedback {
+        display: inline-flex;
+        flex: 1 0 100%;
+        width: 100%;
+        padding: 0;
+      }
+      .app-shell .sidebar-footer-actions .btn-sidebar-feedback span { display: none; }
+    }
 
     .btn-topbar-signout {
       display: none;
@@ -994,7 +1009,6 @@
     .btn-header-manual:hover { border-color: var(--cobalt-focus); background: var(--bg-subtle); color: var(--cobalt-ink); }
     .btn-header-manual:focus-visible { outline: 2px solid var(--cobalt-focus); outline-offset: 2px; }
     .btn-header-manual .manual-ico { width: 13px; height: 13px; flex-shrink: 0; }
-    .btn-header-feedback .feedback-ico { width: 13px; height: 13px; flex-shrink: 0; }
 
     /* Administration · Feedback Inbox (PMO) */
     .fbi-gov-badge {
@@ -4515,7 +4529,6 @@
       .topbar-right { gap: 5px; }
       .btn-header-tour { padding: 0 8px; }
       .btn-header-manual { padding: 0 7px; }
-      .btn-header-feedback { padding: 0 7px; }
       .sync-pill { padding: 0 8px; }
       .clock-pill { padding: 0 6px; }
     }
@@ -4525,8 +4538,7 @@
       .gis-metric-sep { display: none; }
       #gis-tool-bar .gis-icon-btn { width: 32px; height: 32px; min-width: 32px; min-height: 32px; }
       #gis-basemap-bar .gis-style-btn { padding: 0 7px; }
-      .btn-header-manual .manual-ico,
-      .btn-header-feedback .feedback-ico { display: none; }
+      .btn-header-manual .manual-ico { display: none; }
     }
     @media (max-width: 1120px) {
       .app-shell { grid-template-columns: 60px minmax(0, 1fr); }
@@ -4577,8 +4589,6 @@
       .btn-header-tour .tour-ico { display: none; }
       .btn-header-manual { padding: 0 6px; font-size: 11px; }
       .btn-header-manual .manual-ico { display: none; }
-      .btn-header-feedback { padding: 0 6px; font-size: 11px; }
-      .btn-header-feedback .feedback-ico { display: none; }
       .btn-custom-alert { padding: 0 7px; font-size: 11px; }
       .sync-pill { padding: 0 6px; font-size: 11px; }
       .clock-pill { padding: 0 5px; font-size: 11px; }
@@ -5633,14 +5643,7 @@
         </button>
 
         <div class="sidebar-footer-actions">
-          <a class="btn-signout btn-sidebar-manual" id="btn-sidebar-manual" href="manual/index.html" target="_blank" rel="noopener" title="Open Command Post Controller User's Manual">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/>
-              <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>
-            </svg>
-            <span>User's Manual</span>
-          </a>
-          <button type="button" class="btn-signout btn-sidebar-feedback" id="btn-sidebar-feedback" title="Submit System Feedback">
+          <button type="button" class="btn-signout btn-sidebar-feedback" id="btn-sidebar-feedback" title="Submit System Feedback" aria-label="Submit System Feedback">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
             </svg>
@@ -5718,14 +5721,6 @@
             </svg>
             <span>User's Manual</span>
           </a>
-
-          <!-- System Feedback -->
-          <button type="button" class="btn-header-manual btn-header-feedback" id="btn-header-feedback" title="Open System Feedback" aria-label="Open System Feedback">
-            <svg class="feedback-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
-            </svg>
-            <span>Feedback</span>
-          </button>
 
           <!-- Daylight Light (Default) / Watch-Floor Dark Toggle -->
           <button class="btn-theme" id="btn-theme-toggle" title="Switch Daylight Light / Watch-Floor Dark theme" aria-label="Toggle color theme">

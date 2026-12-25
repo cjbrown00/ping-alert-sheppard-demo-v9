@@ -14,7 +14,9 @@ Access Gate exactly like an evaluator.
   a) Open / (Access Gate), enter LeMay, submit, land on /console.html
   b) Header User's Manual icon (#btn-header-manual) opens manual/index.html in a new tab;
      click #manual-return ("<- Return to Console") -> that tab lands on /console.html (NOT /)
-  c) Same for the sidebar link (#btn-sidebar-manual)
+  c) Single-location layout: exactly 1 User's Manual trigger (#btn-header-manual) in the top header and 0 #btn-sidebar-manual;
+     exactly 1 System Feedback trigger (#btn-sidebar-feedback) in the sidebar footer and 0 console #btn-header-feedback;
+     the sidebar System Feedback control opens the feedback modal
   d) Sign Out (#btn-sidebar-signout -> "Sign Out to Access Gate") -> /, then /console.html
      redirects back to / (sessionStorage AND session cookies cleared)
   e) Negative: a fresh browser context with no sign-in cannot open /console.html
@@ -121,7 +123,19 @@ def run(base):
         ctx = browser.new_context(viewport={"width": 1440, "height": 900})
         page = ctx.new_page()
         errors = []
+        failed = []
+        static_local = "127.0.0.1" in base or "localhost" in base
         page.on("pageerror", lambda e: errors.append(str(e)))
+        def on_console(m):
+            if m.type != "error":
+                return
+            # Resource 404s are judged from the response URL below, so a static
+            # local server's missing /api/ backend is not treated as an app error.
+            if m.text.startswith("Failed to load resource"):
+                return
+            errors.append(m.text)
+        page.on("console", on_console)
+        page.on("response", lambda resp: failed.append((resp.status, resp.url)) if resp.status >= 400 else None)
 
         # a) real sign-in
         real_sign_in(page, base)
@@ -134,8 +148,34 @@ def run(base):
 
         # b) header manual icon
         manual_round_trip(ctx, page, "#btn-header-manual", "b) Header icon")
-        # c) sidebar manual link
-        manual_round_trip(ctx, page, "#btn-sidebar-manual", "c) Sidebar link")
+        # c) single-location layout
+        page.bring_to_front()
+        placement = page.evaluate("""() => ({
+          headerManual: document.querySelectorAll('.topbar-right #btn-header-manual').length,
+          sidebarManual: document.querySelectorAll('#btn-sidebar-manual').length,
+          sidebarFeedback: document.querySelectorAll('.sidebar-footer-actions #btn-sidebar-feedback').length,
+          headerFeedback: document.querySelectorAll('#btn-header-feedback').length,
+          adminInbox: document.querySelectorAll('#nav-admin-feedback').length
+        })""")
+        record(placement["headerManual"] == 1 and placement["sidebarManual"] == 0,
+               "c) Exactly 1 User's Manual trigger (#btn-header-manual) in the top header and 0 #btn-sidebar-manual",
+               str(placement))
+        record(placement["sidebarFeedback"] == 1 and placement["headerFeedback"] == 0,
+               "c) Exactly 1 System Feedback trigger (#btn-sidebar-feedback) in the sidebar footer and 0 #btn-header-feedback",
+               str(placement))
+        record(placement["adminInbox"] == 1, "c) Administration Feedback Inbox (#nav-admin-feedback) remains", str(placement))
+        fb = page.locator("#btn-sidebar-feedback")
+        record(fb.count() == 1 and fb.is_visible(), "c) Sidebar System Feedback trigger is visible")
+        fb.click()
+        try:
+            page.wait_for_selector("#pa-feedback-modal.is-open", timeout=5000)
+            opened = True
+        except Exception:
+            opened = False
+        record(opened, "c) Sidebar System Feedback opens the feedback modal")
+        if opened:
+            page.click("#fb-cancel")
+            page.wait_for_timeout(200)
 
         # d) sign out
         page.bring_to_front()
@@ -165,7 +205,14 @@ def run(base):
         record(not is_console(p2.url), "e) Unauthenticated direct /console.html redirects to the Access Gate", p2.url)
         ctx2.close()
         browser.close()
-    record(len(errors) == 0, "Zero page errors during run", "; ".join(errors[:3]) if errors else "clean")
+    bad_resources = []
+    for status, url in failed:
+        if static_local and "/api/" in url:
+            continue
+        bad_resources.append(f"{status} {url}")
+    record(len(errors) == 0 and len(bad_resources) == 0,
+           "Zero console errors and zero page errors during run",
+           "; ".join((errors + bad_resources)[:4]) if (errors or bad_resources) else "clean")
 
 
 def main():

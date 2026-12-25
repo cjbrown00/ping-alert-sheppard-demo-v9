@@ -357,11 +357,22 @@ def manual_tests(browser, base, errs):
     page = ctx.new_page()
     attach_errors(page, "manual-links", errs)
     unlock(page, base)
-    for sel, name in (("#btn-header-manual", "topbar"), ("#btn-sidebar-manual", "sidebar")):
-        loc = page.locator(sel)
-        ok = loc.count() == 1 and loc.is_visible() and loc.get_attribute("target") == "_blank" and "noopener" in (loc.get_attribute("rel") or "")
-        href = loc.get_attribute("href") if loc.count() else ""
-        record(ok and "manual/" in (href or ""), f"User's Manual link in console {name} opens manual in a new tab", f"href={href}")
+    loc = page.locator("#btn-header-manual")
+    ok = loc.count() == 1 and loc.is_visible() and loc.get_attribute("target") == "_blank" and "noopener" in (loc.get_attribute("rel") or "")
+    href = loc.get_attribute("href") if loc.count() else ""
+    in_header = page.locator(".topbar-right #btn-header-manual").count() == 1
+    record(ok and in_header and "manual/" in (href or ""), "User's Manual link in console topbar opens manual in a new tab", f"href={href}, in_header={in_header}")
+    placement = page.evaluate("""() => ({
+      headerManual: document.querySelectorAll('.topbar-right #btn-header-manual').length,
+      sidebarManual: document.querySelectorAll('#btn-sidebar-manual').length,
+      sidebarFeedback: document.querySelectorAll('.sidebar-footer-actions #btn-sidebar-feedback').length,
+      headerFeedback: document.querySelectorAll('#btn-header-feedback').length
+    })""")
+    record(placement["headerManual"] == 1 and placement["sidebarManual"] == 0,
+           "Exactly 1 User's Manual trigger (#btn-header-manual) in the top header and 0 #btn-sidebar-manual", str(placement))
+    record(placement["sidebarFeedback"] == 1 and placement["headerFeedback"] == 0,
+           "Exactly 1 System Feedback trigger (#btn-sidebar-feedback) in the sidebar footer and 0 #btn-header-feedback", str(placement))
+    record(page.locator("#nav-admin-feedback").count() == 1, "Administration Feedback Inbox (#nav-admin-feedback) remains")
     ctx.close()
 
     resp = ctx_resp = None
