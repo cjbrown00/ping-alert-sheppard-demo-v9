@@ -490,7 +490,7 @@
       font-weight: 600;
     }
 
-    .sidebar-footer-actions { display: flex; align-items: center; gap: 5px; }
+    .sidebar-footer-actions { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
 
     .btn-signout {
       flex: 1;
@@ -504,6 +504,18 @@
       font-weight: 500;
     }
     .btn-signout:hover { background: var(--bg-subtle); color: var(--ink-primary); border-color: var(--cobalt-focus); }
+    .sidebar-footer-actions .btn-sidebar-manual {
+      flex: 1 0 100%;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      text-decoration: none;
+      color: var(--ink-primary);
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    .sidebar-footer-actions .btn-sidebar-manual svg { width: 13px; height: 13px; flex-shrink: 0; }
 
     .btn-topbar-signout {
       display: none;
@@ -910,6 +922,27 @@
     .btn-header-tour:hover { background: var(--tour-bg-hover); }
     .btn-header-tour:focus-visible { outline: 2px solid var(--tour-focus); outline-offset: 2px; }
     .btn-header-tour .tour-ico { width: 13px; height: 13px; flex-shrink: 0; }
+
+    .btn-header-manual {
+      height: 30px;
+      padding: 0 9px;
+      border-radius: 6px;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-card);
+      color: var(--ink-primary);
+      font-size: 11.5px;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      white-space: nowrap;
+      flex-shrink: 0;
+      text-decoration: none;
+      cursor: pointer;
+    }
+    .btn-header-manual:hover { border-color: var(--cobalt-focus); background: var(--bg-subtle); color: var(--cobalt-ink); }
+    .btn-header-manual:focus-visible { outline: 2px solid var(--cobalt-focus); outline-offset: 2px; }
+    .btn-header-manual .manual-ico { width: 13px; height: 13px; flex-shrink: 0; }
 
     .btn-theme {
       width: 32px;
@@ -2258,14 +2291,54 @@
        ========================================================================= */
     #view-gis { --gis-rail-w: 300px; font-size: 12px; }
     #view-gis .pill { font-size: 12px; padding: 2px 7px; line-height: 1.25; }
-    #view-gis.active { flex: 1 1 0; min-height: 0; overflow: hidden; }
+    #view-gis.active { flex: 1 1 0; min-height: 0; overflow: hidden; gap: 6px; }
+    .gis-view-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-shrink: 0;
+      min-height: 30px;
+      padding: 2px 2px;
+      min-width: 0;
+    }
+    .gis-view-header-title {
+      display: flex;
+      align-items: baseline;
+      gap: 8px;
+      min-width: 0;
+      overflow: hidden;
+    }
+    .gis-view-header-title strong {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--ink-primary);
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .gis-view-header-sub {
+      font-size: 12px;
+      color: var(--ink-muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      min-width: 0;
+    }
+    .gis-settings-link-btn {
+      min-height: 28px;
+      height: 28px;
+      padding: 0 10px;
+      font-size: 12px;
+      font-weight: 600;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
     #view-gis .gis-workspace {
       display: grid;
       grid-template-columns: var(--gis-rail-w) minmax(0, 1fr);
       gap: 8px;
       flex: 1 1 0;
       min-height: 0;
-      height: 100%;
       overflow: hidden;
     }
     /* Left Panel (Inspector, Presets, Radius, Collapsible Layers & Saved Sets) */
@@ -3892,6 +3965,59 @@
       flex-direction: column;
       gap: 6px;
     }
+    .voice-preview-controls {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .voice-play-btn {
+      min-height: 26px;
+      height: 26px;
+      padding: 0 9px;
+      font-size: 11.5px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      color: var(--ink-primary);
+      background: var(--bg-card);
+      border: 1px solid var(--border-strong);
+      border-radius: 5px;
+      white-space: nowrap;
+    }
+    .voice-play-btn:hover { border-color: var(--cobalt-focus); color: var(--cobalt-ink); }
+    .voice-play-btn[aria-pressed="true"] {
+      background: var(--cobalt);
+      border-color: var(--cobalt);
+      color: #FFFFFF;
+    }
+    .voice-ctrl-select {
+      width: auto;
+      min-height: 26px;
+      height: 26px;
+      padding: 0 7px;
+      font-size: 11.5px;
+      max-width: 195px;
+    }
+    .voice-ctrl-lbl {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--ink-secondary);
+      white-space: nowrap;
+    }
+    .voice-preview-status {
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--cobalt-ink);
+      min-height: 16px;
+    }
+    .voice-preview-status.is-warn { color: var(--warn-ink); }
+    .voice-preview-status.is-ok { color: var(--ok-ink); }
+    .voice-preview-status:empty { display: none; }
 
     /* Alert Sound Library, Live Preview & Custom Upload (>3s) */
     .sound-control-box {
@@ -4148,8 +4274,13 @@
       .topbar-subtitle { display: none; }
       .clock-local, .clock-sep { display: none; }
       .mode-btn { padding: 0 7px; }
-      .btn-header-tour { padding: 0 8px; }
-      .btn-custom-alert { padding: 0 9px; }
+      .btn-header-tour { padding: 0 7px; font-size: 11px; }
+      .btn-header-manual { padding: 0 7px; font-size: 11px; }
+      .btn-custom-alert { padding: 0 8px; }
+      .sync-pill { padding: 0 6px; font-size: 11px; }
+      .clock-pill { padding: 0 6px; font-size: 11px; }
+      .btn-topbar-signout { padding: 0 6px; font-size: 11px; }
+      .fpcon-select { max-width: 120px; }
       .main-grid, .split-2, .split-50, .split-30-70, .split-70-30 { grid-template-columns: 1fr; }
       .grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
       .grid-3 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -4690,6 +4821,243 @@
     html[data-theme="dark"] .gis-feed-dom-popup .gis-feed-popup-tbl th { color: #CBD5E1; border-color: #334155; }
     html[data-theme="dark"] .gis-feed-dom-popup .gis-feed-popup-tbl td { color: #F8FAFC; border-color: #334155; }
 
+    /* =========================================================================
+       Map & GIS Settings Section (Administration -> Settings)
+       Daylight Light + Watch-Floor Dark, >=12px text, >=24px controls
+       ========================================================================= */
+    #map-gis-settings {
+      margin-top: 10px;
+      scroll-margin-top: 16px;
+      font-size: 12px;
+    }
+    #map-gis-settings .page-sub,
+    #map-gis-settings .pill,
+    #map-gis-settings .chk-pill {
+      font-size: 12px;
+    }
+    #map-gis-settings.mgs-highlight-pulse {
+      animation: mgsPulseBorder 2.1s ease-out;
+    }
+    @keyframes mgsPulseBorder {
+      0%   { box-shadow: 0 0 0 0 rgba(0, 48, 143, 0.55); border-color: var(--cobalt); }
+      30%  { box-shadow: 0 0 0 6px rgba(0, 48, 143, 0.25); border-color: var(--cobalt); }
+      100% { box-shadow: 0 0 0 0 rgba(0, 48, 143, 0); }
+    }
+    html[data-theme="dark"] #map-gis-settings.mgs-highlight-pulse {
+      animation: mgsPulseBorderDark 2.1s ease-out;
+    }
+    @keyframes mgsPulseBorderDark {
+      0%   { box-shadow: 0 0 0 0 rgba(56, 189, 248, 0.65); border-color: #38BDF8; }
+      30%  { box-shadow: 0 0 0 6px rgba(56, 189, 248, 0.28); border-color: #38BDF8; }
+      100% { box-shadow: 0 0 0 0 rgba(56, 189, 248, 0); }
+    }
+    .mgs-subcard {
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      font-size: 12px;
+    }
+    .mgs-subcard-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 7px;
+    }
+    .mgs-subcard-title {
+      font-size: 13.5px;
+      font-weight: 700;
+      color: var(--ink-primary);
+      margin: 0;
+    }
+    .mgs-subcard-sub {
+      font-size: 12px;
+      color: var(--ink-muted);
+      display: block;
+      margin-top: 2px;
+    }
+    .mgs-inline-form {
+      background: var(--bg-card);
+      border: 1px solid var(--cobalt);
+      border-radius: var(--radius-md);
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .mgs-inline-form[hidden] { display: none !important; }
+    .mgs-inline-form .field-item label,
+    #map-gis-settings .field-item label {
+      font-size: 12px;
+    }
+    #map-gis-settings .field-input,
+    #map-gis-settings .field-select {
+      min-height: 30px;
+      font-size: 12.5px;
+    }
+    #map-gis-settings button {
+      min-height: 28px;
+      font-size: 12px;
+    }
+    #mgs-feeds-table th,
+    #mgs-feeds-table td {
+      font-size: 12px;
+      vertical-align: middle;
+    }
+    .mgs-feed-url-cell {
+      max-width: 240px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      font-size: 12px;
+      color: var(--ink-secondary);
+    }
+    .mgs-feed-auth-note {
+      font-size: 12px;
+      color: var(--ink-muted);
+      margin-top: 2px;
+    }
+    .mgs-row-actions {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      flex-wrap: wrap;
+    }
+    .mgs-row-actions button {
+      min-height: 28px;
+      padding: 2px 8px;
+      font-size: 12px;
+    }
+    .mgs-failover-list {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+    .mgs-failover-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 5px 9px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--bg-card);
+      font-size: 12px;
+    }
+    .mgs-failover-rank {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 22px;
+      height: 22px;
+      border-radius: 999px;
+      background: var(--cobalt-soft);
+      color: var(--cobalt-ink);
+      font-weight: 700;
+      font-size: 12px;
+      margin-right: 6px;
+    }
+    .mgs-failover-btns {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .mgs-failover-btns button {
+      min-height: 26px;
+      min-width: 28px;
+      padding: 1px 7px;
+      font-size: 12px;
+    }
+    .mgs-toggles-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 7px;
+    }
+    @media (max-width: 900px) {
+      .mgs-toggles-grid { grid-template-columns: 1fr; }
+    }
+    .mgs-toggle-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-height: 32px;
+      padding: 4px 9px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--bg-card);
+      cursor: pointer;
+      font-size: 12px;
+      color: var(--ink-primary);
+    }
+    .mgs-toggle-row:hover { border-color: var(--cobalt); }
+    .mgs-toggle-row input[type="checkbox"] {
+      width: 16px;
+      height: 16px;
+      margin: 0;
+      accent-color: var(--cobalt);
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .mgs-status-banner {
+      padding: 7px 11px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--bg-card);
+      color: var(--ink-secondary);
+      font-size: 12px;
+      line-height: 1.4;
+      min-height: 32px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .mgs-status-banner.is-ok {
+      background: var(--ok-bg);
+      border-color: var(--ok-accent, #86EFAC);
+      color: var(--ok-ink);
+      font-weight: 600;
+    }
+    .mgs-status-banner.is-warn {
+      background: var(--warn-bg);
+      border-color: var(--warn-accent, #FCD34D);
+      color: var(--warn-ink);
+      font-weight: 600;
+    }
+    .mgs-status-banner.is-err {
+      background: var(--crit-bg);
+      border-color: var(--crit-accent, #FCA5A5);
+      color: var(--crit-ink);
+      font-weight: 600;
+    }
+    .mgs-range-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-height: 30px;
+    }
+    .mgs-range-row input[type="range"] {
+      flex: 1;
+      height: 24px;
+      accent-color: var(--cobalt);
+      cursor: pointer;
+      margin: 0;
+    }
+    .mgs-footer-actions {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      padding-top: 6px;
+      border-top: 1px solid var(--border);
+    }
+
     /* Printable Shift Log Sheet (hidden on screen, sole output during Shift Log print) */
     .shift-log-print-root { display: none; }
     .modal-sheet.wide.shift-log-modal {
@@ -4907,6 +5275,7 @@
         </button>
         <div class="admin-subnav" id="admin-subnav">
           <button class="nav-item nav-sub" data-view="admin-settings"><span class="nav-label">Settings</span></button>
+          <button class="nav-item nav-sub" data-view="admin-map-gis" id="nav-admin-map-gis"><span class="nav-label">Map &amp; GIS</span></button>
           <button class="nav-item nav-sub" data-view="admin-licenses"><span class="nav-label">Licenses</span></button>
           <button class="nav-item nav-sub" data-view="admin-permissions"><span class="nav-label">Permissions</span></button>
           <button class="nav-item nav-sub" data-view="admin-monitoring"><span class="nav-label">Monitoring</span></button>
@@ -4937,6 +5306,13 @@
         </button>
 
         <div class="sidebar-footer-actions">
+          <a class="btn-signout btn-sidebar-manual" id="btn-sidebar-manual" href="manual/index.html" target="_blank" rel="noopener" title="Open Command Post Controller User's Manual">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/>
+              <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>
+            </svg>
+            <span>User's Manual</span>
+          </a>
           <button class="btn-signout" id="btn-mobile-quick" title="Open Mobile Companion Simulator">Mobile</button>
           <button class="btn-signout" id="btn-sidebar-signout" title="Sign Out of CAC Session">Sign Out</button>
         </div>
@@ -5000,6 +5376,15 @@
             </svg>
             <span>Product Tour</span>
           </button>
+
+          <!-- Illustrated Command Post Controller User's Manual -->
+          <a class="btn-header-manual" id="btn-header-manual" href="manual/index.html" target="_blank" rel="noopener" title="Open Command Post Controller User's Manual" aria-label="Open User's Manual">
+            <svg class="manual-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/>
+              <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>
+            </svg>
+            <span>User's Manual</span>
+          </a>
 
           <!-- Daylight Light (Default) / Watch-Floor Dark Toggle -->
           <button class="btn-theme" id="btn-theme-toggle" title="Switch Daylight Light / Watch-Floor Dark theme" aria-label="Toggle color theme">
@@ -5081,6 +5466,7 @@
         <section class="view-section" id="view-scheduled" aria-label="Scheduled Alerts"></section>
         <section class="view-section" id="view-directory" aria-label="Users, Units and Endpoints"></section>
         <section class="view-section" id="view-admin-settings" aria-label="System Settings"></section>
+        <section class="view-section" id="view-admin-map-gis" aria-label="Map and GIS Settings"></section>
         <section class="view-section" id="view-admin-licenses" aria-label="Licenses"></section>
         <section class="view-section" id="view-admin-permissions" aria-label="Permissions"></section>
         <section class="view-section" id="view-admin-monitoring" aria-label="System Monitoring"></section>
@@ -5790,7 +6176,8 @@
         });
       }
 
-      function stopAlertSound() {
+      function stopAlertSound(opts) {
+        const keepVoice = !!(opts && opts.keepVoicePreview);
         const sess = activeSoundSession;
         activeSoundSession = null;
         if (sess) {
@@ -5810,8 +6197,17 @@
             });
           }
           if (sess.audioEl) {
-            try { sess.audioEl.onended = null; sess.audioEl.onerror = null; sess.audioEl.pause(); sess.audioEl.currentTime = 0; } catch (_) {}
+            try {
+              sess.audioEl.onended = null;
+              sess.audioEl.onerror = null;
+              sess.audioEl.onloadedmetadata = null;
+              sess.audioEl.pause();
+              sess.audioEl.currentTime = 0;
+            } catch (_) {}
           }
+        }
+        if (!keepVoice && typeof stopGiantVoicePreview === 'function' && activeVoicePreview) {
+          stopGiantVoicePreview({ keepAlertSound: true, status: 'Stopped' });
         }
         syncSoundPreviewButtons();
       }
@@ -6166,12 +6562,19 @@
         prerenderBuiltinSounds();
       }, { once: true, capture: true });
 
-      function startWebAudioFallback(session, snd) {
-        if (activeSoundSession !== session || session.usedFallback) return;
+      function startWebAudioFallback(session, snd, onFinish) {
+        if (activeSoundSession !== session || session.usedFallback) return false;
         session.usedFallback = true;
-        if (session.audioEl) { try { session.audioEl.onended = null; session.audioEl.onerror = null; session.audioEl.pause(); } catch (_) {} }
+        if (session.audioEl) {
+          try {
+            session.audioEl.onended = null;
+            session.audioEl.onerror = null;
+            session.audioEl.onloadedmetadata = null;
+            session.audioEl.pause();
+          } catch (_) {}
+        }
         const ctx = ensureSoundAudioContext();
-        if (!ctx) return;
+        if (!ctx) return false;
         try {
           const comp = ctx.createDynamicsCompressor();
           comp.threshold.setValueAtTime(-6, ctx.currentTime);
@@ -6182,34 +6585,67 @@
           comp.connect(ctx.destination);
           session.masterGain = master;
           if (snd.isCustom) {
-            if (!snd.audioBuffer) return;
+            if (!snd.audioBuffer) return false;
             master.gain.setValueAtTime(0.9, ctx.currentTime);
             const src = ctx.createBufferSource();
             src.buffer = snd.audioBuffer;
             src.connect(master);
-            src.onended = () => { if (activeSoundSession === session) stopAlertSound(); };
+            src.onended = () => {
+              if (typeof onFinish === 'function') onFinish('fallback-ended');
+              else if (activeSoundSession === session) stopAlertSound();
+            };
             src.start(0);
             session.nodes = [src, master, comp];
           } else {
             master.gain.setValueAtTime(0.85, ctx.currentTime);
             session.nodes = synthesizeBuiltinSound(ctx, master, snd.id).concat([master, comp]);
+            if (session.endTimer) clearTimeout(session.endTimer);
+            session.endTimer = setTimeout(() => {
+              if (typeof onFinish === 'function') onFinish('fallback-ended');
+              else if (activeSoundSession === session) stopAlertSound();
+            }, Math.ceil(((snd.duration || 3.5) + 0.35) * 1000));
           }
-        } catch (_) {}
-      }
-
-      function toggleAlertSoundPreview(soundId, triggerBtnId) {
-        if (activeSoundSession && activeSoundSession.buttonId === triggerBtnId) {
-          stopAlertSound();
+          return true;
+        } catch (_) {
           return false;
         }
-        stopAlertSound();
+      }
+
+      function toggleAlertSoundPreview(soundId, triggerBtnId, opts) {
+        const o = opts || {};
+        const keepVoice = !!o.keepVoicePreview;
+        if (!o.forceStart && activeSoundSession && activeSoundSession.buttonId === triggerBtnId) {
+          stopAlertSound({ keepVoicePreview: keepVoice });
+          return false;
+        }
+        stopAlertSound({ keepVoicePreview: keepVoice });
 
         const snd = getSoundById(soundId) || BUILTIN_ALERT_SOUNDS[3];
         const session = {
           soundId: snd.id, soundName: getSoundDisplayName(snd.id, true), buttonId: triggerBtnId,
-          nodes: [], audioEl: null, masterGain: null, endTimer: null, usedFallback: false
+          nodes: [], audioEl: null, masterGain: null, endTimer: null, usedFallback: false,
+          toneEndFired: false
         };
         activeSoundSession = session;
+
+        const finishSession = (reason) => {
+          if (session.toneEndFired) return;
+          session.toneEndFired = true;
+          if (activeSoundSession === session) {
+            stopAlertSound({ keepVoicePreview: keepVoice });
+          }
+          if (typeof o.onToneEnd === 'function') {
+            o.onToneEnd(reason || 'ended');
+          }
+        };
+
+        const scheduleSafetyTimer = (durSec) => {
+          if (session.endTimer) clearTimeout(session.endTimer);
+          const extra = Number.isFinite(o.safetyBufferSec) ? o.safetyBufferSec : 2.0;
+          session.endTimer = setTimeout(() => {
+            if (activeSoundSession === session) finishSession('timeout');
+          }, Math.ceil(((durSec || snd.duration || 3.5) + extra) * 1000));
+        };
 
         // Resume/create the Web Audio context synchronously inside the user gesture (fallback path + Safari unlock)
         ensureSoundAudioContext();
@@ -6220,21 +6656,33 @@
             const audio = new Audio(url);
             audio.preload = 'auto';
             audio.volume = 1.0;
-            audio.onended = () => { if (activeSoundSession === session) stopAlertSound(); };
-            audio.onerror = () => startWebAudioFallback(session, snd);
+            audio.onloadedmetadata = () => {
+              if (activeSoundSession !== session) return;
+              if (isFinite(audio.duration) && audio.duration > 0) {
+                scheduleSafetyTimer(audio.duration);
+                if (typeof o.onToneDuration === 'function') o.onToneDuration(audio.duration * 1000);
+              }
+            };
+            audio.onended = () => finishSession('ended');
+            audio.onerror = () => {
+              if (!startWebAudioFallback(session, snd, finishSession)) finishSession('error');
+            };
             session.audioEl = audio;
             window.__paLastPreviewAudio = audio;
+            scheduleSafetyTimer(snd.duration || 3.5);
             const p = audio.play();   // synchronous call inside the click handler
-            if (p && typeof p.catch === 'function') p.catch(() => startWebAudioFallback(session, snd));
+            if (p && typeof p.catch === 'function') {
+              p.catch(() => {
+                if (activeSoundSession !== session) return;
+                if (!startWebAudioFallback(session, snd, finishSession)) finishSession('error');
+              });
+            }
           } catch (_) {
-            startWebAudioFallback(session, snd);
+            if (!startWebAudioFallback(session, snd, finishSession)) finishSession('error');
           }
         } else {
-          startWebAudioFallback(session, snd);
+          if (!startWebAudioFallback(session, snd, finishSession)) finishSession('error');
         }
-        session.endTimer = setTimeout(() => {
-          if (activeSoundSession === session) stopAlertSound();
-        }, Math.ceil(((snd.duration || 3.5) + 0.5) * 1000));
         syncSoundPreviewButtons();
         return true;
       }
@@ -6781,6 +7229,7 @@
         'history':             ['Alert History & After-Action Review', 'Sent, Scheduled, Recurring, Archived & DoDI 6055.17 Timeliness Benchmarks'],
         'scheduled':           ['Scheduled Alerts', 'Mode-isolated one-time and recurring operational runs'],
         'directory':           ['Users, Units & Endpoints', 'Authoritative AD + DEERS/MilPDS roster, groups & physical MNS hardware'],
+        'admin-map-gis':       ['Administration · Map & GIS', 'GIS feed catalog, default basemap & failover, installation center, units, coordinates & overlays'],
         'admin-settings':      ['Administration · System Settings', 'Watch-floor safety guardrails, TPI default, ASVS L2 sessions & crypto'],
         'admin-licenses':      ['Administration · Licenses & Entitlements', 'Sheppard AFB 82 TRW / 80 FTW seat pools & feature quotas'],
         'admin-permissions':   ['Administration · CAC-Bound Permissions', '8-Role RBAC governance (incl. 82 TRW/CC), Super User guardrails & SHA-256 audit logs'],
@@ -7141,6 +7590,10 @@
         voicePlaying: false,
         voiceProgress: 0,
         voiceTone: 'Standard Chime',
+        voiceTtsName: '',
+        voiceRate: 0.85,
+        voiceStatusText: '',
+        voiceStatusKind: '',
         voiceLexicon: [
           { term: 'AFPAAS', spoken: 'Air Force Personnel Accountability and Assessment System' },
           { term: 'ENJJPT', spoken: 'Euro NATO Joint Jet Pilot Training' },
@@ -13144,6 +13597,7 @@
             <div class="series-chips" role="group" aria-label="Map base layer">
               <button type="button" class="chip-btn ${alertReportLayer === 'sat' ? 'active' : ''}" data-resp-layer="sat">Satellite (Esri World Imagery)</button>
               <button type="button" class="chip-btn ${alertReportLayer === 'street' ? 'active' : ''}" data-resp-layer="street">Street (OpenStreetMap)</button>
+              <button type="button" class="chip-btn ${alertReportLayer === 'vector' ? 'active' : ''}" data-resp-layer="vector">Offline Tactical Vector</button>
             </div>
             <div class="resp-legend">
               <span><i style="background:#16A34A;"></i>Safe</span>
@@ -13160,13 +13614,16 @@
         if (!r) return '';
         const mapped = respIsMapped(r);
         return mapped
-          ? (r.building && isDesktopResponse(r) ? r.building : (r.locationLabel || r.building || `${r.lat}, ${r.lng}`))
+          ? (r.building && isDesktopResponse(r) ? r.building : (r.locationLabel || r.building || formatCoordReadout(r.lat, r.lng)))
           : (r.locationLabel || 'Location Off');
       }
 
       function respTooltipHtml(r) {
         const locTxt = respLocText(r);
-        return `<div class="resp-tt"><div class="resp-tt-name">${esc(r.name || 'Responder')}</div><div class="resp-tt-meta"><span class="resp-status-pill ${respStatusClass(r.status)}">${esc(r.status || '')}</span></div><div class="resp-tt-loc">${esc(locTxt)}</div></div>`;
+        const coordLine = respIsMapped(r)
+          ? `<div class="resp-tt-loc tabular">${esc(formatCoordReadout(r.lat, r.lng))}</div>`
+          : '';
+        return `<div class="resp-tt"><div class="resp-tt-name">${esc(r.name || 'Responder')}</div><div class="resp-tt-meta"><span class="resp-status-pill ${respStatusClass(r.status)}">${esc(r.status || '')}</span></div><div class="resp-tt-loc">${esc(locTxt)}</div>${coordLine}</div>`;
       }
 
       function respCsvCell(val) {
@@ -13208,27 +13665,41 @@
       }
 
       function respPopupHtml(r) {
-        return `<div class="resp-popup"><strong>${esc(r.name)}</strong><br><span>${esc(r.unit || '')}</span><br><b>Device:</b> ${esc(r.deviceType)}<br><b>Status:</b> <span class="resp-status-pill ${respStatusClass(r.status)}">${esc(r.status)}</span><br><b>Location:</b> ${esc(respLocText(r))}<br><b>Time:</b> ${esc(r.timeZulu || '—')}</div>`;
+        const coordPart = respIsMapped(r)
+          ? `<br><b>Coordinates:</b> <span class="tabular">${esc(formatCoordReadout(r.lat, r.lng))}</span>`
+          : '';
+        return `<div class="resp-popup"><strong>${esc(r.name)}</strong><br><span>${esc(r.unit || '')}</span><br><b>Device:</b> ${esc(r.deviceType)}<br><b>Status:</b> <span class="resp-status-pill ${respStatusClass(r.status)}">${esc(r.status)}</span><br><b>Location:</b> ${esc(respLocText(r))}${coordPart}<br><b>Time:</b> ${esc(r.timeZulu || '—')}</div>`;
       }
 
       function renderFallbackMap(container, mapped) {
         // Offline / Leaflet-unavailable fallback: self-contained SVG plot of Sheppard AFB responder positions.
+        const ms = getMapSettings();
         const bldgs = getRespBldgs();
-        const lats = mapped.map(r => r.lat).concat([bldgs.b420.lat]);
-        const lngs = mapped.map(r => r.lng).concat([bldgs.b420.lng]);
-        const pad = 0.006;
-        const minLat = Math.min(...lats) - pad, maxLat = Math.max(...lats) + pad;
-        const minLng = Math.min(...lngs) - pad, maxLng = Math.max(...lngs) + pad;
+        const defCenter = hasSavedMapSettings() ? { lat: ms.centerLat, lng: ms.centerLng } : bldgs.b420;
+        let minLat, maxLat, minLng, maxLng;
+        if (ms.autoZoomResponders && mapped.length > 0) {
+          const lats = mapped.map(r => r.lat).concat([defCenter.lat]);
+          const lngs = mapped.map(r => r.lng).concat([defCenter.lng]);
+          const pad = 0.006;
+          minLat = Math.min(...lats) - pad; maxLat = Math.max(...lats) + pad;
+          minLng = Math.min(...lngs) - pad; maxLng = Math.max(...lngs) + pad;
+        } else {
+          const spanLat = 0.018 * Math.pow(2, 14 - (ms.defaultZoom || 14));
+          const spanLng = 0.024 * Math.pow(2, 14 - (ms.defaultZoom || 14));
+          minLat = defCenter.lat - spanLat; maxLat = defCenter.lat + spanLat;
+          minLng = defCenter.lng - spanLng; maxLng = defCenter.lng + spanLng;
+        }
         const W = 900, H = 440;
         const X = (lng) => ((lng - minLng) / (maxLng - minLng)) * W;
         const Y = (lat) => H - ((lat - minLat) / (maxLat - minLat)) * H;
+        const showBldgLabels = ms.showLabels !== false;
         container.innerHTML = `
           <svg viewBox="0 0 ${W} ${H}" width="100%" height="100%" data-resp-fallback-map="1" style="background:#dfe8d8;display:block;">
             <defs><pattern id="respGrid" width="45" height="44" patternUnits="userSpaceOnUse"><path d="M 45 0 L 0 0 0 44" fill="none" stroke="#c3d1bb" stroke-width="1"/></pattern></defs>
             <rect width="${W}" height="${H}" fill="url(#respGrid)"/>
-            <text x="10" y="20" font-size="13" fill="#334155" font-weight="700">Sheppard AFB · Response Locations (offline map fallback)</text>
-            ${Object.values(bldgs).map(b => `<g><rect x="${X(b.lng) - 5}" y="${Y(b.lat) - 5}" width="10" height="10" fill="#475569"/><text x="${X(b.lng) + 8}" y="${Y(b.lat) - 7}" font-size="11" fill="#1e293b">${esc(b.building)}</text></g>`).join('')}
-            ${mapped.map(r => `<g class="resp-fallback-pin" data-resp-pin="${esc(r.id)}" aria-label="${esc(r.name)} — ${esc(r.status)} — ${esc(respLocText(r))}"><circle cx="${X(r.lng)}" cy="${Y(r.lat)}" r="9" fill="${respPinColor(r.status)}" stroke="#fff" stroke-width="2"><title>${esc(r.name)} — ${esc(r.status)} · ${esc(respLocText(r))}</title></circle></g>`).join('')}
+            <text x="10" y="20" font-size="13" fill="#334155" font-weight="700">Sheppard AFB · Response Locations (offline tactical vector)</text>
+            ${Object.values(bldgs).map(b => `<g><rect x="${X(b.lng) - 5}" y="${Y(b.lat) - 5}" width="10" height="10" fill="#475569"/>${showBldgLabels ? `<text x="${X(b.lng) + 8}" y="${Y(b.lat) - 7}" font-size="11" fill="#1e293b">${esc(b.building)}</text>` : ''}</g>`).join('')}
+            ${mapped.map(r => `<g class="resp-fallback-pin" data-resp-pin="${esc(r.id)}" aria-label="${esc(r.name)} — ${esc(r.status)} — ${esc(respLocText(r))}"><circle cx="${X(r.lng)}" cy="${Y(r.lat)}" r="9" fill="${respPinColor(r.status)}" stroke="#fff" stroke-width="2"><title>${esc(r.name)} — ${esc(r.status)} · ${esc(respLocText(r))} (${esc(formatCoordReadout(r.lat, r.lng))})</title></circle></g>`).join('')}
           </svg>
           <div id="resp-fallback-tooltip" class="leaflet-tooltip resp-map-tooltip" style="display:none;position:absolute;pointer-events:none;z-index:6;"></div>
           <div id="resp-fallback-popup" class="resp-popup" style="display:none;position:absolute;background:#fff;border:1px solid #94a3b8;border-radius:6px;padding:6px 8px;font-size:11.5px;z-index:5;"></div>`;
@@ -13270,21 +13741,41 @@
         if (!container) return;
         destroyAlertReportMap();
         const mapped = ensureAlertResponses(alertObj).filter(respIsMapped);
+        const ms = getMapSettings();
+        if (state.ddilDegraded || alertReportLayer === 'vector') {
+          renderFallbackMap(container, mapped);
+          return;
+        }
         loadLeafletAssets().then((L) => {
           if (document.getElementById('resp-report-map') !== container) return;
           if (!L) { renderFallbackMap(container, mapped); return; }
           try {
-            const b420Center = getRespBldgs().b420;
-            const map = L.map(container, { zoomControl: true, attributionControl: true, zoomAnimation: false, fadeAnimation: false }).setView([b420Center.lat, b420Center.lng], 14);
+            const initCenter = hasSavedMapSettings()
+              ? { lat: ms.centerLat, lng: ms.centerLng }
+              : getRespBldgs().b420;
+            const initZoom = hasSavedMapSettings() ? Math.round(ms.defaultZoom || 14) : 14;
+            const map = L.map(container, { zoomControl: true, attributionControl: true, zoomAnimation: false, fadeAnimation: false }).setView([initCenter.lat, initCenter.lng], initZoom);
             alertReportMap = map;
             const sat = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { maxZoom: 19, attribution: 'Imagery &copy; Esri, Maxar, Earthstar Geographics' });
             const street = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '&copy; OpenStreetMap contributors' });
             (alertReportLayer === 'street' ? street : sat).addTo(map);
             map.__paLayers = { sat, street };
+            let activeKey = alertReportLayer === 'street' ? 'street' : 'satellite';
+            const failedRespLayers = new Set();
             let tileErrors = 0, tileLoaded = 0;
             const onErr = () => {
               tileErrors++;
               if (tileLoaded === 0 && tileErrors >= 4 && alertReportMap === map) {
+                failedRespLayers.add(activeKey);
+                const order = Array.isArray(ms.failoverOrder) ? ms.failoverOrder : ['satellite', 'street', 'vector'];
+                const next = order.find(k => !failedRespLayers.has(k));
+                if (next === 'street' || next === 'satellite') {
+                  activeKey = next;
+                  tileErrors = 0;
+                  map.removeLayer(sat); map.removeLayer(street);
+                  (next === 'street' ? street : sat).addTo(map);
+                  return;
+                }
                 try { map.remove(); } catch (_) {}
                 alertReportMap = null;
                 renderFallbackMap(container, mapped);
@@ -13324,10 +13815,12 @@
                   map.setView(m.getLatLng(), 16, { animate: false });
                   m.openPopup();
                   alertReportFocusRespId = null;
-                } else if (bounds.length > 1) {
+                } else if (ms.autoZoomResponders !== false && bounds.length > 1) {
                   map.fitBounds(bounds, { padding: [40, 40], maxZoom: 16, animate: false });
-                } else if (bounds.length === 1) {
+                } else if (ms.autoZoomResponders !== false && bounds.length === 1) {
                   map.setView(bounds[0], 15, { animate: false });
+                } else {
+                  map.setView([initCenter.lat, initCenter.lng], initZoom, { animate: false });
                 }
               } catch (_) {}
             }, 120);
@@ -13379,9 +13872,12 @@
         }));
         body.querySelectorAll('[data-resp-layer]').forEach(b => b.addEventListener('click', () => {
           const want = b.getAttribute('data-resp-layer');
+          const prev = alertReportLayer;
           alertReportLayer = want;
           body.querySelectorAll('[data-resp-layer]').forEach(x => x.classList.toggle('active', x === b));
-          if (alertReportMap && alertReportMap.__paLayers) {
+          if (want === 'vector' || prev === 'vector' || !alertReportMap || !alertReportMap.__paLayers) {
+            mountAlertReportMap(a);
+          } else {
             const ls = alertReportMap.__paLayers;
             alertReportMap.removeLayer(ls.sat); alertReportMap.removeLayer(ls.street);
             (want === 'street' ? ls.street : ls.sat).addTo(alertReportMap);
@@ -15464,6 +15960,7 @@
       }
 
       function resetComposerToBlank() {
+        stopGiantVoicePreview({ silent: true });
         stopAlertSound();
         state.composer = createBlankComposerState();
         state.composerDirty = false;
@@ -15472,6 +15969,8 @@
         state.voicePlaying = false;
         state.voiceProgress = 0;
         state.voiceTone = 'Standard Chime';
+        state.voiceStatusText = '';
+        state.voiceStatusKind = '';
       }
 
       function deriveDevicesFromChannels(channels) {
@@ -15619,6 +16118,313 @@
           }
         });
         return out;
+      }
+
+      /* ---------------------------------------------------------------------
+         Giant Voice Real Audio + Web Speech API (TTS) Preview Engine
+         --------------------------------------------------------------------- */
+      const GIANT_VOICE_TONE_TO_SOUND_ID = {
+        'Standard Chime': 'standard-chime',
+        'Weather Alert Tone': 'tornado-siren',
+        'Attention Signal': 'eas-attention'
+      };
+      let activeVoicePreview = null;
+      let voiceTtsListenerAttached = false;
+
+      function getSortedTtsVoices() {
+        if (!window.speechSynthesis || typeof window.speechSynthesis.getVoices !== 'function') return [];
+        let list = [];
+        try { list = window.speechSynthesis.getVoices() || []; } catch (_) { list = []; }
+        return list.slice().sort((a, b) => {
+          const aEn = /^en\b/i.test(a.lang || '');
+          const bEn = /^en\b/i.test(b.lang || '');
+          if (aEn !== bEn) return aEn ? -1 : 1;
+          const aUs = /^en[-_]US$/i.test(a.lang || '');
+          const bUs = /^en[-_]US$/i.test(b.lang || '');
+          if (aUs !== bUs) return aUs ? -1 : 1;
+          if (!!a.default !== !!b.default) return a.default ? -1 : 1;
+          return String(a.name || '').localeCompare(String(b.name || ''));
+        });
+      }
+
+      function populateVoiceTtsSelect(selectEl) {
+        const sel = selectEl || document.getElementById('comp-voice-tts');
+        if (!sel) return;
+        const voices = getSortedTtsVoices();
+        if (!voices.length) {
+          sel.innerHTML = '<option value="">System default voice</option>';
+          sel.value = '';
+          return;
+        }
+        const preferred = voices.find(v => v.name === state.voiceTtsName)
+          || voices.find(v => /^en[-_]US$/i.test(v.lang || '') && v.default)
+          || voices.find(v => /^en[-_]US$/i.test(v.lang || ''))
+          || voices.find(v => /^en\b/i.test(v.lang || ''))
+          || voices[0];
+        if (preferred) state.voiceTtsName = preferred.name;
+        sel.innerHTML = voices.map(v => {
+          const label = v.lang ? `${v.name} (${v.lang})` : v.name;
+          return `<option value="${esc(v.name)}" ${v.name === state.voiceTtsName ? 'selected' : ''}>${esc(label)}</option>`;
+        }).join('');
+        sel.value = state.voiceTtsName || voices[0].name;
+      }
+
+      function ensureVoiceTtsListener() {
+        if (voiceTtsListenerAttached || !window.speechSynthesis) return;
+        voiceTtsListenerAttached = true;
+        const onChange = () => populateVoiceTtsSelect();
+        try {
+          if (typeof window.speechSynthesis.addEventListener === 'function') {
+            window.speechSynthesis.addEventListener('voiceschanged', onChange);
+          } else {
+            window.speechSynthesis.onvoiceschanged = onChange;
+          }
+        } catch (_) {}
+      }
+      ensureVoiceTtsListener();
+
+      function getCurrentGiantVoiceSpokenText() {
+        const C = state.composer || {};
+        const gvEffective = (C.giantVoiceScript || '').trim() ? C.giantVoiceScript : (C.dutyBody || '');
+        return computeVoiceSpokenText(gvEffective);
+      }
+
+      function updateCompVoiceSpokenDom() {
+        const spokenTxt = getCurrentGiantVoiceSpokenText();
+        const rate = Number(state.voiceRate) || 0.85;
+        const voiceSec = spokenTxt.trim() ? Math.max(4, Math.round(spokenTxt.length / (13 * rate))) : 0;
+        const isLongVoice = voiceSec > 25;
+        const sp = document.getElementById('comp-voice-spoken');
+        if (sp) sp.innerHTML = `<strong>Spoken text:</strong> ${spokenTxt.trim() ? esc(spokenTxt) : '—'}`;
+        const meta = document.getElementById('comp-voice-meta');
+        if (meta) {
+          meta.style.color = isLongVoice ? 'var(--warn-ink)' : 'var(--ink-secondary)';
+          meta.textContent = `Voice: ${spokenTxt.length} characters · ${voiceSec ? `about ${voiceSec} seconds` : '0 seconds'}${isLongVoice ? ' · ⚠ Long voice message' : ''}`;
+        }
+      }
+
+      function setVoicePreviewStatus(text, kind) {
+        state.voiceStatusText = text || '';
+        state.voiceStatusKind = kind || '';
+        const el = document.getElementById('comp-voice-status');
+        if (el) {
+          el.textContent = state.voiceStatusText;
+          el.className = 'voice-preview-status' + (state.voiceStatusKind ? ' is-' + state.voiceStatusKind : '');
+        }
+      }
+
+      function syncGiantVoicePreviewDom() {
+        const btn = document.getElementById('comp-voice-play');
+        if (btn) {
+          btn.textContent = state.voicePlaying ? '■ Stop preview' : '▶ Preview Giant Voice';
+          btn.setAttribute('aria-pressed', state.voicePlaying ? 'true' : 'false');
+        }
+        const scrub = document.getElementById('comp-voice-scrub');
+        if (scrub) scrub.value = String(Math.max(0, Math.min(100, Math.round(state.voiceProgress || 0))));
+        const st = document.getElementById('comp-voice-status');
+        if (st) {
+          st.textContent = state.voiceStatusText || '';
+          st.className = 'voice-preview-status' + (state.voiceStatusKind ? ' is-' + state.voiceStatusKind : '');
+        }
+      }
+
+      function stopGiantVoicePreview(opts) {
+        const o = opts || {};
+        const sess = activeVoicePreview;
+        activeVoicePreview = null;
+        if (sess) {
+          sess.cancelled = true;
+          if (Array.isArray(sess.timers)) sess.timers.forEach(t => clearTimeout(t));
+          if (sess.scrubInterval) clearInterval(sess.scrubInterval);
+          if (sess.utterance) {
+            try {
+              sess.utterance.onboundary = null;
+              sess.utterance.onend = null;
+              sess.utterance.onerror = null;
+            } catch (_) {}
+          }
+        }
+        if (!o.keepAlertSound && activeSoundSession && activeSoundSession.buttonId === 'comp-voice-play') {
+          stopAlertSound({ keepVoicePreview: true });
+        }
+        try {
+          if (window.speechSynthesis && typeof window.speechSynthesis.cancel === 'function') {
+            window.speechSynthesis.cancel();
+          }
+        } catch (_) {}
+        state.voicePlaying = false;
+        state.voiceProgress = 0;
+        if (!o.silent && o.status !== undefined) {
+          setVoicePreviewStatus(o.status, o.statusKind || '');
+        } else if (o.silent) {
+          setVoicePreviewStatus('', '');
+        }
+        syncGiantVoicePreviewDom();
+      }
+
+      function startGiantVoicePreview() {
+        if (activeVoicePreview || state.voicePlaying) {
+          stopGiantVoicePreview({ status: 'Stopped', statusKind: '' });
+          return false;
+        }
+        stopAlertSound({ keepVoicePreview: true });
+        try {
+          if (window.speechSynthesis && typeof window.speechSynthesis.cancel === 'function') {
+            window.speechSynthesis.cancel();
+          }
+        } catch (_) {}
+
+        const toneLabel = state.voiceTone || 'Standard Chime';
+        const soundId = GIANT_VOICE_TONE_TO_SOUND_ID[toneLabel] || 'standard-chime';
+        const snd = getSoundById(soundId) || BUILTIN_ALERT_SOUNDS[5];
+        const spokenTxt = getCurrentGiantVoiceSpokenText().trim();
+        const rate = Number(state.voiceRate) || 0.85;
+        const pauseMs = 400;
+        const estTtsMs = spokenTxt ? Math.max(1800, Math.round((spokenTxt.length / (13 * rate)) * 1000)) : 0;
+
+        const sess = {
+          id: 'gv-' + Date.now(),
+          cancelled: false,
+          phase: 'tone',
+          timers: [],
+          scrubInterval: null,
+          utterance: null,
+          toneStartedAt: Date.now(),
+          pauseStartedAt: 0,
+          ttsStartedAt: 0,
+          toneDurationMs: Math.max(1000, Math.round((snd.duration || 2.5) * 1000)),
+          ttsDurationMs: estTtsMs,
+          lastBoundaryPct: -1
+        };
+        activeVoicePreview = sess;
+        state.voicePlaying = true;
+        state.voiceProgress = 2;
+        setVoicePreviewStatus(`Playing ${toneLabel} tone…`, '');
+        syncGiantVoicePreviewDom();
+
+        const getToneShare = () => {
+          if (!spokenTxt) return 100;
+          const total = sess.toneDurationMs + pauseMs + sess.ttsDurationMs;
+          return Math.max(18, Math.min(45, Math.round((sess.toneDurationMs / Math.max(1, total)) * 100)));
+        };
+
+        const updateScrub = (pct) => {
+          if (sess.cancelled || activeVoicePreview !== sess) return;
+          const clamped = Math.max(0, Math.min(100, Math.round(pct)));
+          state.voiceProgress = clamped;
+          const scrub = document.getElementById('comp-voice-scrub');
+          if (scrub) scrub.value = String(clamped);
+        };
+
+        sess.scrubInterval = setInterval(() => {
+          if (sess.cancelled || activeVoicePreview !== sess) return;
+          const toneShare = getToneShare();
+          const pauseEnd = spokenTxt ? Math.min(toneShare + 4, 50) : 100;
+          if (sess.phase === 'tone') {
+            let frac = 0;
+            const audioEl = activeSoundSession && activeSoundSession.buttonId === 'comp-voice-play' ? activeSoundSession.audioEl : null;
+            if (audioEl && isFinite(audioEl.duration) && audioEl.duration > 0) {
+              frac = Math.min(1, audioEl.currentTime / audioEl.duration);
+            } else {
+              frac = Math.min(1, (Date.now() - sess.toneStartedAt) / Math.max(500, sess.toneDurationMs));
+            }
+            updateScrub(Math.max(2, frac * toneShare));
+          } else if (sess.phase === 'pause') {
+            const pFrac = Math.min(1, (Date.now() - sess.pauseStartedAt) / pauseMs);
+            updateScrub(toneShare + pFrac * (pauseEnd - toneShare));
+          } else if (sess.phase === 'tts') {
+            const tFrac = Math.min(1, (Date.now() - sess.ttsStartedAt) / Math.max(1000, sess.ttsDurationMs));
+            const timerPct = pauseEnd + tFrac * (96 - pauseEnd);
+            const usePct = sess.lastBoundaryPct >= pauseEnd ? Math.max(sess.lastBoundaryPct, timerPct * 0.85) : timerPct;
+            updateScrub(Math.min(98, usePct));
+          }
+        }, 80);
+
+        const finishNaturally = (statusMsg, statusKind) => {
+          if (sess.cancelled || activeVoicePreview !== sess) return;
+          sess.cancelled = true;
+          activeVoicePreview = null;
+          if (Array.isArray(sess.timers)) sess.timers.forEach(t => clearTimeout(t));
+          if (sess.scrubInterval) clearInterval(sess.scrubInterval);
+          state.voicePlaying = false;
+          state.voiceProgress = 0;
+          setVoicePreviewStatus(statusMsg, statusKind || 'ok');
+          syncGiantVoicePreviewDom();
+        };
+
+        const beginTtsAfterTone = () => {
+          if (sess.cancelled || activeVoicePreview !== sess) return;
+          if (!spokenTxt) {
+            finishNaturally('No spoken text to preview — enter the alert message or Giant Voice script.', 'warn');
+            return;
+          }
+          if (!window.speechSynthesis || typeof window.SpeechSynthesisUtterance !== 'function') {
+            finishNaturally('Text-to-speech (SpeechSynthesis) is unavailable in this browser.', 'warn');
+            return;
+          }
+          sess.phase = 'pause';
+          sess.pauseStartedAt = Date.now();
+          const pauseTimer = setTimeout(() => {
+            if (sess.cancelled || activeVoicePreview !== sess) return;
+            sess.phase = 'tts';
+            sess.ttsStartedAt = Date.now();
+            setVoicePreviewStatus('Speaking Giant Voice script…', '');
+
+            try {
+              const utt = new SpeechSynthesisUtterance(spokenTxt);
+              utt.rate = rate;
+              const voices = getSortedTtsVoices();
+              const chosen = voices.find(v => v.name === state.voiceTtsName)
+                || voices.find(v => /^en[-_]US$/i.test(v.lang || ''))
+                || voices.find(v => /^en\b/i.test(v.lang || ''))
+                || null;
+              if (chosen) {
+                utt.voice = chosen;
+                utt.lang = chosen.lang || 'en-US';
+              } else {
+                utt.lang = 'en-US';
+              }
+              const toneShare = getToneShare();
+              const pauseEnd = Math.min(toneShare + 4, 50);
+              utt.onboundary = (ev) => {
+                if (sess.cancelled || activeVoicePreview !== sess) return;
+                if (ev && typeof ev.charIndex === 'number' && ev.charIndex >= 0) {
+                  const pct = pauseEnd + (ev.charIndex / Math.max(1, spokenTxt.length)) * (98 - pauseEnd);
+                  sess.lastBoundaryPct = pct;
+                  updateScrub(pct);
+                }
+              };
+              utt.onend = () => {
+                finishNaturally('Preview complete', 'ok');
+              };
+              utt.onerror = (ev) => {
+                if (sess.cancelled || activeVoicePreview !== sess) return;
+                const errCode = ev && ev.error ? String(ev.error) : '';
+                if (errCode === 'canceled' || errCode === 'interrupted') return;
+                finishNaturally('Text-to-speech playback could not complete in this browser.', 'warn');
+              };
+              sess.utterance = utt;
+              window.__paLastVoiceUtterance = utt;
+              window.speechSynthesis.speak(utt);
+            } catch (_) {
+              finishNaturally('Text-to-speech (SpeechSynthesis) could not start in this browser.', 'warn');
+            }
+          }, pauseMs);
+          sess.timers.push(pauseTimer);
+        };
+
+        toggleAlertSoundPreview(soundId, 'comp-voice-play', {
+          forceStart: true,
+          keepVoicePreview: true,
+          safetyBufferSec: 4.5,
+          onToneDuration: (ms) => {
+            if (!sess.cancelled && ms > 0) sess.toneDurationMs = ms;
+          },
+          onToneEnd: () => {
+            beginTtsAfterTone();
+          }
+        });
+        return true;
       }
 
       function suggestGiantVoiceWording(raw) {
@@ -15815,7 +16621,8 @@
         const hasDigits = /\d/.test(gvEffective);
         const smsLen = C.smsBody.length;
         const spokenTxt = computeVoiceSpokenText(gvEffective);
-        const voiceSec = spokenTxt.trim() ? Math.max(4, Math.round(spokenTxt.length / 13)) : 0;
+        const voiceRateVal = Number(state.voiceRate) || 0.85;
+        const voiceSec = spokenTxt.trim() ? Math.max(4, Math.round(spokenTxt.length / (13 * voiceRateVal))) : 0;
         const isLongVoice = voiceSec > 25;
         const mismatches = scanInstallationMismatches(`${C.headline} ${C.dutyBody} ${C.smsBody}`);
         const hasPreface = /for sheppard afb/i.test(C.dutyBody);
@@ -15924,17 +16731,30 @@
                   <!-- C-14 Voice Pronunciation Preview + C-15 Pronunciation Lexicon -->
                   <div class="voice-preview-box">
                     <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;">
-                      <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
-                        <button type="button" class="rail-mini-btn" id="comp-voice-play">${state.voicePlaying ? '■ Stop preview' : '▶ Preview voice'}</button>
-                        <select id="comp-voice-tone" class="field-select" style="width:auto;height:24px;padding:0 6px;font-size:11px;">
+                      <div class="voice-preview-controls">
+                        <button type="button" class="voice-play-btn" id="comp-voice-play" aria-pressed="${state.voicePlaying ? 'true' : 'false'}">${state.voicePlaying ? '■ Stop preview' : '▶ Preview Giant Voice'}</button>
+                        <select id="comp-voice-tone" class="field-select voice-ctrl-select" aria-label="Giant Voice alert tone">
                           ${['Standard Chime', 'Weather Alert Tone', 'Attention Signal'].map(t => `<option ${state.voiceTone === t ? 'selected' : ''}>${t}</option>`).join('')}
                         </select>
-                        <input type="range" id="comp-voice-scrub" min="0" max="100" value="${state.voiceProgress}" style="width:90px;" aria-label="Voice preview scrubber" />
+                        <label class="voice-ctrl-lbl" for="comp-voice-tts"><span>TTS Voice</span>
+                          <select id="comp-voice-tts" class="field-select voice-ctrl-select" aria-label="TTS Voice">
+                            <option value="">System default voice</option>
+                          </select>
+                        </label>
+                        <label class="voice-ctrl-lbl" for="comp-voice-rate"><span>Cadence</span>
+                          <select id="comp-voice-rate" class="field-select voice-ctrl-select" aria-label="Cadence / Speed">
+                            <option value="0.85" ${Math.abs((Number(state.voiceRate) || 0.85) - 0.85) < 0.01 ? 'selected' : ''}>0.85× Giant Voice PA</option>
+                            <option value="0.95" ${Math.abs((Number(state.voiceRate) || 0.85) - 0.95) < 0.01 ? 'selected' : ''}>0.95× Clear</option>
+                            <option value="1.05" ${Math.abs((Number(state.voiceRate) || 0.85) - 1.05) < 0.01 ? 'selected' : ''}>1.05× Normal</option>
+                          </select>
+                        </label>
+                        <input type="range" id="comp-voice-scrub" min="0" max="100" value="${state.voiceProgress}" style="width:90px;height:24px;" aria-label="Voice preview scrubber" />
                       </div>
-                      <span class="tabular" style="font-size:11px;color:${isLongVoice ? 'var(--warn-ink)' : 'var(--ink-secondary)'};font-weight:600;">
+                      <span id="comp-voice-meta" class="tabular" style="font-size:11px;color:${isLongVoice ? 'var(--warn-ink)' : 'var(--ink-secondary)'};font-weight:600;">
                         Voice: ${spokenTxt.length} characters · ${voiceSec ? `about ${voiceSec} seconds` : '0 seconds'} ${isLongVoice ? '· ⚠ Long voice message' : ''}
                       </span>
                     </div>
+                    <div id="comp-voice-status" class="voice-preview-status ${state.voiceStatusKind ? 'is-' + state.voiceStatusKind : ''}" role="status" aria-live="polite">${esc(state.voiceStatusText || '')}</div>
                     <div id="comp-voice-spoken" style="font-size:11px;color:var(--ink-secondary);"><strong>Spoken text:</strong> ${spokenTxt.trim() ? esc(spokenTxt) : '—'}</div>
                     ${canLexicon ? `
                       <div style="display:flex;gap:5px;align-items:center;flex-wrap:wrap;padding-top:4px;border-top:1px solid var(--border);">
@@ -16318,14 +17138,12 @@
           // Until the operator customizes the Giant Voice Script it simply mirrors the duty body (display only)
           if (gvTa && !(C.giantVoiceScript || '').trim()) {
             gvTa.value = C.dutyBody;
-            const sp = document.getElementById('comp-voice-spoken');
-            if (sp) sp.innerHTML = '<strong>Spoken text:</strong> ' + esc(computeVoiceSpokenText(C.dutyBody));
           }
+          updateCompVoiceSpokenDom();
         });
         if (gvTa) gvTa.addEventListener('input', e => {
           C.giantVoiceScript = e.target.value; state.composerDirty = true;
-          const sp = document.getElementById('comp-voice-spoken');
-          if (sp) sp.innerHTML = '<strong>Spoken text:</strong> ' + esc(computeVoiceSpokenText(e.target.value.trim() ? e.target.value : C.dutyBody));
+          updateCompVoiceSpokenDom();
         });
         const smsTa = document.getElementById('comp-sms-body');
         if (smsTa) smsTa.addEventListener('input', e => { C.smsBody = e.target.value; state.composerDirty = true; });
@@ -16355,20 +17173,34 @@
 
         const vPlay = document.getElementById('comp-voice-play');
         if (vPlay) vPlay.addEventListener('click', () => {
-          state.voicePlaying = !state.voicePlaying;
-          state.voiceProgress = state.voicePlaying ? 65 : 0;
-          VIEW_RENDERERS['composer']();
-          showToast(state.voicePlaying ? `Playing ${state.voiceTone} + Giant Voice preview (~${voiceSec}s)...` : 'Stopped voice preview.', '');
+          startGiantVoicePreview();
         });
         const vTone = document.getElementById('comp-voice-tone');
         if (vTone) vTone.addEventListener('change', e => { state.voiceTone = e.target.value; });
+        const vTts = document.getElementById('comp-voice-tts');
+        if (vTts) {
+          populateVoiceTtsSelect(vTts);
+          vTts.addEventListener('change', e => { state.voiceTtsName = e.target.value; });
+        }
+        const vRate = document.getElementById('comp-voice-rate');
+        if (vRate) vRate.addEventListener('change', e => {
+          const rVal = parseFloat(e.target.value);
+          state.voiceRate = Number.isFinite(rVal) ? rVal : 0.85;
+          updateCompVoiceSpokenDom();
+        });
         const lexSave = document.getElementById('lex-save-btn');
         if (lexSave) lexSave.addEventListener('click', () => {
           const t = document.getElementById('lex-term').value.trim(), sp = document.getElementById('lex-spoken').value.trim();
           if (!t || !sp) { showToast('Enter both Term and Spoken as.', 'warn'); return; }
           state.voiceLexicon.push({ term: t, spoken: sp });
           addZuluLog('Controller Entry', `Saved Pronunciation Lexicon alias "${t}" → "${sp}".`);
-          VIEW_RENDERERS['composer'](); showToast(`Saved alias "${t}" → "${sp}".`, 'ok');
+          const termEl = document.getElementById('lex-term');
+          const spokenEl = document.getElementById('lex-spoken');
+          if (termEl) termEl.value = '';
+          if (spokenEl) spokenEl.value = '';
+          updateCompVoiceSpokenDom();
+          persistOperationalState();
+          showToast(`Saved alias "${t}" → "${sp}".`, 'ok');
         });
 
         document.getElementById('comp-browse-people').addEventListener('click', () => {
@@ -18813,16 +19645,326 @@
           case 'save':       return `<svg ${attrs}><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>`;
           case 'download':   return `<svg ${attrs}><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>`;
           case 'preset':     return `<svg ${attrs}><path d="M12 2l7 4v6c0 5-3.5 8.5-7 10-3.5-1.5-7-5-7-10V6l7-4z"/></svg>`;
+          case 'settings':   return `<svg ${attrs}><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>`;
           default:           return `<svg ${attrs}><circle cx="12" cy="12" r="8"/></svg>`;
         }
       }
+
+      /* =====================================================================
+         Centralized Map & GIS Settings Store ('ping-alert-map-settings-v1')
+         ===================================================================== */
+      const MAP_SETTINGS_STORAGE_KEY = 'ping-alert-map-settings-v1';
+      const MAP_BASEMAP_LABELS = {
+        satellite: 'Satellite (Esri World Imagery)',
+        street:    'Street (OpenStreetMap)',
+        vector:    'Offline Tactical Vector'
+      };
+      const MAP_SETTINGS_DEFAULTS = {
+        basemap: 'satellite',
+        failoverOrder: ['satellite', 'street', 'vector'],
+        centerLat: 33.9744,
+        centerLng: -98.5084,
+        defaultZoom: 14,
+        units: 'mi',
+        defaultRingRadiusM: 500,
+        defaultFeedInterval: '60',
+        defaultFeedOpacity: 90,
+        coordFormat: 'dd',
+        showLabels: true,
+        showBoundary: true,
+        showFlightline: false,
+        autoZoomResponders: true
+      };
+
+      let mapSettingsCache = null;
+      let mapSettingsPersisted = false;
+
+      function normalizeFailoverOrder(order, primaryBasemap) {
+        const valid = ['satellite', 'street', 'vector'];
+        const base = valid.includes(primaryBasemap) ? primaryBasemap : 'satellite';
+        const arr = Array.isArray(order) ? order.filter(k => valid.includes(k)) : [];
+        const unique = [];
+        if (!arr.length || arr[0] !== base) unique.push(base);
+        arr.forEach(k => { if (!unique.includes(k)) unique.push(k); });
+        valid.forEach(k => { if (!unique.includes(k)) unique.push(k); });
+        return unique;
+      }
+
+      function sanitizeMapSettings(raw) {
+        const src = (raw && typeof raw === 'object') ? raw : {};
+        const basemap = ['satellite', 'street', 'vector'].includes(src.basemap) ? src.basemap : MAP_SETTINGS_DEFAULTS.basemap;
+        const failoverOrder = normalizeFailoverOrder(src.failoverOrder, basemap);
+        const latNum = Number(src.centerLat);
+        const lngNum = Number(src.centerLng);
+        const zoomNum = Number(src.defaultZoom);
+        const radNum = Number(src.defaultRingRadiusM);
+        const opNum = Number(src.defaultFeedOpacity);
+        return {
+          basemap,
+          failoverOrder,
+          centerLat: (Number.isFinite(latNum) && latNum >= -90 && latNum <= 90) ? Number(latNum.toFixed(6)) : MAP_SETTINGS_DEFAULTS.centerLat,
+          centerLng: (Number.isFinite(lngNum) && lngNum >= -180 && lngNum <= 180) ? Number(lngNum.toFixed(6)) : MAP_SETTINGS_DEFAULTS.centerLng,
+          defaultZoom: (Number.isFinite(zoomNum) && zoomNum >= 4 && zoomNum <= 19) ? Math.round(zoomNum) : MAP_SETTINGS_DEFAULTS.defaultZoom,
+          units: ['mi', 'km', 'ft', 'm'].includes(src.units) ? src.units : MAP_SETTINGS_DEFAULTS.units,
+          defaultRingRadiusM: (Number.isFinite(radNum) && radNum >= 50 && radNum <= 200000) ? Number(radNum.toFixed(1)) : MAP_SETTINGS_DEFAULTS.defaultRingRadiusM,
+          defaultFeedInterval: ['manual', '30', '60', '300'].includes(String(src.defaultFeedInterval)) ? String(src.defaultFeedInterval) : MAP_SETTINGS_DEFAULTS.defaultFeedInterval,
+          defaultFeedOpacity: (Number.isFinite(opNum) && opNum >= 10 && opNum <= 100) ? Math.round(opNum) : MAP_SETTINGS_DEFAULTS.defaultFeedOpacity,
+          coordFormat: ['dd', 'dms', 'mgrs'].includes(src.coordFormat) ? src.coordFormat : MAP_SETTINGS_DEFAULTS.coordFormat,
+          showLabels: src.showLabels !== undefined ? !!src.showLabels : MAP_SETTINGS_DEFAULTS.showLabels,
+          showBoundary: src.showBoundary !== undefined ? !!src.showBoundary : MAP_SETTINGS_DEFAULTS.showBoundary,
+          showFlightline: src.showFlightline !== undefined ? !!src.showFlightline : MAP_SETTINGS_DEFAULTS.showFlightline,
+          autoZoomResponders: src.autoZoomResponders !== undefined ? !!src.autoZoomResponders : MAP_SETTINGS_DEFAULTS.autoZoomResponders
+        };
+      }
+
+      function loadMapSettings() {
+        try {
+          const raw = window.localStorage.getItem(MAP_SETTINGS_STORAGE_KEY);
+          if (raw) {
+            mapSettingsCache = sanitizeMapSettings(JSON.parse(raw));
+            mapSettingsPersisted = true;
+            return { ...mapSettingsCache, failoverOrder: mapSettingsCache.failoverOrder.slice() };
+          }
+        } catch (_) {}
+        mapSettingsCache = { ...MAP_SETTINGS_DEFAULTS, failoverOrder: MAP_SETTINGS_DEFAULTS.failoverOrder.slice() };
+        mapSettingsPersisted = false;
+        return { ...mapSettingsCache, failoverOrder: mapSettingsCache.failoverOrder.slice() };
+      }
+
+      function getMapSettings() {
+        if (!mapSettingsCache) return loadMapSettings();
+        return { ...mapSettingsCache, failoverOrder: mapSettingsCache.failoverOrder.slice() };
+      }
+
+      function hasSavedMapSettings() {
+        if (!mapSettingsCache) loadMapSettings();
+        return mapSettingsPersisted;
+      }
+
+      function mapBasemapToGisStyle(basemap) {
+        if (basemap === 'street') return 'roadmap';
+        if (basemap === 'vector') return 'vector';
+        return 'satellite';
+      }
+
+      function mapBasemapToRespLayer(basemap) {
+        if (basemap === 'street') return 'street';
+        if (basemap === 'vector') return 'vector';
+        return 'sat';
+      }
+
+      function getDefaultMapCenter() {
+        if (hasSavedMapSettings()) {
+          const ms = getMapSettings();
+          return { lat: ms.centerLat, lng: ms.centerLng };
+        }
+        return { ...SHEPPARD_CENTER };
+      }
+
+      function getDefaultMapZoom() {
+        if (hasSavedMapSettings()) {
+          return getMapSettings().defaultZoom;
+        }
+        return 13;
+      }
+
+      function getDefaultRingRadiusM() {
+        if (hasSavedMapSettings()) {
+          return getMapSettings().defaultRingRadiusM;
+        }
+        return 500;
+      }
+
+      function applyMapSettingsToMaps(ms, opts) {
+        const s = sanitizeMapSettings(ms || getMapSettings());
+        const o = opts || {};
+        const G = state.gis;
+        if (G) {
+          if (o.applyBasemap !== false) {
+            if (state.ddilDegraded) {
+              G.style = 'vector';
+            } else {
+              const targetStyle = mapBasemapToGisStyle(s.basemap);
+              G.priorStyle = G.style;
+              G.style = targetStyle;
+              G.userPickedStyle = true;
+              gisFailedTileStyles.clear();
+              gisTilesFailed = false;
+              leafletLastTileSig = '';
+            }
+          }
+          if (!o.basemapOnly) {
+            G.mapCenter = { lat: s.centerLat, lng: s.centerLng };
+            G.mapZoom = s.defaultZoom;
+            G.radiusUnit = s.units;
+            if (!G.layers) G.layers = { ...GIS_DEFAULT_LAYERS };
+            G.layers.labels = !!s.showLabels;
+            G.layers.perimeter = !!s.showBoundary;
+            G.layers.flightline = !!s.showFlightline;
+          }
+        }
+        if (o.applyBasemap !== false) {
+          alertReportLayer = state.ddilDegraded ? 'vector' : mapBasemapToRespLayer(s.basemap);
+        }
+        if (!o.skipPersistOps) persistOperationalState();
+
+        if (state.currentView === 'gis' && typeof VIEW_RENDERERS['gis'] === 'function') {
+          VIEW_RENDERERS['gis']();
+        } else if (!o.basemapOnly && leafletInstance && G && !o.skipCameraMove) {
+          try {
+            leafletInstance.setView([s.centerLat, s.centerLng], Math.round(s.defaultZoom), { animate: false });
+          } catch (_) {}
+        }
+        if (alertReportOpenId) {
+          try { refreshAlertResponseReport(); } catch (_) {}
+        }
+      }
+
+      function saveMapSettings(nextSettings, opts) {
+        const clean = sanitizeMapSettings(nextSettings);
+        mapSettingsCache = clean;
+        mapSettingsPersisted = true;
+        try {
+          window.localStorage.setItem(MAP_SETTINGS_STORAGE_KEY, JSON.stringify(clean));
+        } catch (_) {}
+        applyMapSettingsToMaps(clean, opts);
+        try {
+          window.dispatchEvent(new CustomEvent('pa-map-settings-changed', { detail: { settings: getMapSettings() } }));
+        } catch (_) {}
+        return getMapSettings();
+      }
+
+      function resetMapSettings() {
+        const clean = { ...MAP_SETTINGS_DEFAULTS, failoverOrder: MAP_SETTINGS_DEFAULTS.failoverOrder.slice() };
+        return saveMapSettings(clean);
+      }
+
+      function applyPersistedMapSettingsOnBoot() {
+        loadMapSettings();
+        if (!mapSettingsPersisted) return;
+        applyMapSettingsToMaps(mapSettingsCache, { skipPersistOps: true, skipCameraMove: true });
+      }
+
+      function openMapGisSettingsSection() {
+        navigateTo('admin-map-gis');
+        requestAnimationFrame(() => {
+          const sec = document.getElementById('map-gis-settings');
+          if (sec) {
+            sec.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            sec.classList.remove('mgs-highlight-pulse');
+            void sec.offsetWidth;
+            sec.classList.add('mgs-highlight-pulse');
+            setTimeout(() => { try { sec.classList.remove('mgs-highlight-pulse'); } catch (_) {} }, 2200);
+          }
+        });
+      }
+
+      window.MapSettings = {
+        STORAGE_KEY: MAP_SETTINGS_STORAGE_KEY,
+        DEFAULTS: { ...MAP_SETTINGS_DEFAULTS, failoverOrder: MAP_SETTINGS_DEFAULTS.failoverOrder.slice() },
+        get: getMapSettings,
+        hasSaved: hasSavedMapSettings,
+        save: saveMapSettings,
+        reset: resetMapSettings,
+        applyToOpenMaps: (override) => applyMapSettingsToMaps(override || getMapSettings(), { applyBasemap: true }),
+        openSection: openMapGisSettingsSection
+      };
 
       function isGisDarkTheme() {
         return document.documentElement.getAttribute('data-theme') === 'dark' || state.theme === 'dark';
       }
 
       /* --- Geometry & Math Utilities --- */
-      function formatCoordReadout(lat, lng) {
+      function formatDmsPart(val, posHem, negHem) {
+        const hem = val >= 0 ? posHem : negHem;
+        const abs = Math.abs(val);
+        const deg = Math.floor(abs);
+        const minFloat = (abs - deg) * 60;
+        const min = Math.floor(minFloat);
+        let sec = Math.round((minFloat - min) * 60);
+        let d = deg, m = min;
+        if (sec >= 60) { sec = 0; m += 1; }
+        if (m >= 60) { m = 0; d += 1; }
+        return `${d}°${String(m).padStart(2, '0')}'${String(sec).padStart(2, '0')}" ${hem}`;
+      }
+
+      function latLngToMgrs(lat, lng) {
+        if (!Number.isFinite(lat) || !Number.isFinite(lng) || lat < -80 || lat > 84) {
+          return `UPS ${lat.toFixed(4)}, ${lng.toFixed(4)}`;
+        }
+        const a = 6378137.0;
+        const f = 1 / 298.257223563;
+        const e2 = 2 * f - f * f;
+        const ePrime2 = e2 / (1 - e2);
+        const k0 = 0.9996;
+        const deg2rad = Math.PI / 180;
+
+        let zone = Math.floor((lng + 180) / 6) + 1;
+        if (lat >= 56 && lat < 64 && lng >= 3 && lng < 12) zone = 32;
+        if (lat >= 72 && lat < 84) {
+          if (lng >= 0 && lng < 9) zone = 31;
+          else if (lng >= 9 && lng < 21) zone = 33;
+          else if (lng >= 21 && lng < 33) zone = 35;
+          else if (lng >= 33 && lng < 42) zone = 37;
+        }
+        const latBands = 'CDEFGHJKLMNPQRSTUVWX';
+        const bandIdx = Math.max(0, Math.min(latBands.length - 1, Math.floor((lat + 80) / 8)));
+        const band = latBands.charAt(bandIdx);
+
+        const phi = lat * deg2rad;
+        const lam = lng * deg2rad;
+        const lam0 = ((zone - 1) * 6 - 180 + 3) * deg2rad;
+
+        const sinPhi = Math.sin(phi), cosPhi = Math.cos(phi), tanPhi = Math.tan(phi);
+        const N = a / Math.sqrt(1 - e2 * sinPhi * sinPhi);
+        const T = tanPhi * tanPhi;
+        const C = ePrime2 * cosPhi * cosPhi;
+        const A = cosPhi * (lam - lam0);
+
+        const M = a * (
+          (1 - e2 / 4 - (3 * e2 * e2) / 64 - (5 * e2 * e2 * e2) / 256) * phi
+          - ((3 * e2) / 8 + (3 * e2 * e2) / 32 + (45 * e2 * e2 * e2) / 1024) * Math.sin(2 * phi)
+          + ((15 * e2 * e2) / 256 + (45 * e2 * e2 * e2) / 1024) * Math.sin(4 * phi)
+          - ((35 * e2 * e2 * e2) / 3072) * Math.sin(6 * phi)
+        );
+
+        const easting = k0 * N * (
+          A + ((1 - T + C) * Math.pow(A, 3)) / 6
+          + ((5 - 18 * T + T * T + 72 * C - 58 * ePrime2) * Math.pow(A, 5)) / 120
+        ) + 500000.0;
+
+        let northing = k0 * (
+          M + N * tanPhi * (
+            (A * A) / 2
+            + ((5 - T + 9 * C + 4 * C * C) * Math.pow(A, 4)) / 24
+            + ((61 - 58 * T + T * T + 600 * C - 330 * ePrime2) * Math.pow(A, 6)) / 720
+          )
+        );
+        if (lat < 0) northing += 10000000.0;
+
+        const setNum = ((zone - 1) % 6) + 1;
+        const colSets = ['ABCDEFGH', 'JKLMNPQR', 'STUVWXYZ'];
+        const colLetters = colSets[(setNum - 1) % 3];
+        const colIdx = Math.max(0, Math.min(7, Math.floor(easting / 100000) - 1));
+        const colLetter = colLetters.charAt(colIdx);
+
+        const rowLetters = (zone % 2 === 1) ? 'ABCDEFGHJKLMNPQRSTUV' : 'FGHJKLMNPQRSTUVABCDE';
+        const rowIdx = ((Math.floor(northing / 100000) % 20) + 20) % 20;
+        const rowLetter = rowLetters.charAt(rowIdx);
+
+        const e5 = String(Math.floor(easting % 100000)).padStart(5, '0');
+        const n5 = String(Math.floor(northing % 100000)).padStart(5, '0');
+        return `${zone}${band} ${colLetter}${rowLetter} ${e5} ${n5}`;
+      }
+
+      function formatCoordReadout(lat, lng, fmtOverride) {
+        const fmt = fmtOverride || (hasSavedMapSettings() ? getMapSettings().coordFormat : 'dd');
+        if (fmt === 'dms') {
+          return `${formatDmsPart(lat, 'N', 'S')}, ${formatDmsPart(lng, 'E', 'W')}`;
+        }
+        if (fmt === 'mgrs') {
+          return latLngToMgrs(lat, lng);
+        }
         const ns = lat >= 0 ? '°N' : '°S';
         const ew = lng >= 0 ? '°E' : '°W';
         return `${Math.abs(lat).toFixed(4)}${ns}, ${Math.abs(lng).toFixed(4)}${ew}`;
@@ -18969,18 +20111,32 @@
         const u = unit || 'm';
         if (u === 'km') return Number((radiusM / 1000).toFixed(3));
         if (u === 'mi') return Number((radiusM / 1609.344).toFixed(3));
+        if (u === 'ft') return Math.round(radiusM / 0.3048);
         return Math.round(radiusM);
       }
 
       function radiusUnitToMeters(val, unit) {
         const n = Number(val);
         if (!Number.isFinite(n) || n <= 0) return null;
-        if (unit === 'km') return Math.round(n * 1000);
-        if (unit === 'mi') return Math.round(n * 1609.344);
-        return Math.round(n);
+        if (unit === 'km') return Number((n * 1000).toFixed(1));
+        if (unit === 'mi') return Number((n * 1609.344).toFixed(1));
+        if (unit === 'ft') return Number((n * 0.3048).toFixed(1));
+        return Number(n.toFixed(1));
       }
 
-      function formatRadiusHuman(radiusM) {
+      function formatRadiusHuman(radiusM, unitOverride) {
+        const u = unitOverride || (state.gis && state.gis.radiusUnit) || 'm';
+        if (u === 'ft') {
+          return `${Math.round(radiusM / 0.3048).toLocaleString()} ft`;
+        }
+        if (u === 'mi') {
+          const mi = radiusM / 1609.344;
+          return `${mi.toFixed(mi >= 10 ? 1 : 2)} mi`;
+        }
+        if (u === 'km') {
+          const km = radiusM / 1000;
+          return `${km.toFixed(km >= 10 ? 1 : 2)} km`;
+        }
         if (radiusM >= 1000) return `${(radiusM / 1000).toFixed(radiusM >= 10000 ? 1 : 2)} km`;
         return `${Math.round(radiusM)} m`;
       }
@@ -19371,7 +20527,7 @@
         if (!Array.isArray(G.redoStack)) G.redoStack = [];
         if (G.undoStack.length > 50) G.undoStack = G.undoStack.slice(-50);
         if (!['select', 'ring', 'polygon', 'rect'].includes(G.tool)) G.tool = 'select';
-        if (!['m', 'km', 'mi'].includes(G.radiusUnit)) G.radiusUnit = 'm';
+        if (!['m', 'km', 'mi', 'ft'].includes(G.radiusUnit)) G.radiusUnit = 'm';
         if (!['roadmap', 'satellite', 'hybrid', 'earth3d', 'vector'].includes(G.style)) G.style = 'hybrid';
         if (!G.mapCenter || !Number.isFinite(G.mapCenter.lat) || !Number.isFinite(G.mapCenter.lng)) {
           G.mapCenter = { ...SHEPPARD_CENTER };
@@ -19589,6 +20745,8 @@
         try { return window.sessionStorage.getItem(GIS_GOOGLE_FAILED_KEY) === '1'; } catch (_) { return false; }
       })();
       let gisTilesFailed = false;
+      const gisTileAutoRetried = new Set();
+      const gisFailedTileStyles = new Set();
       let gisOfflineNoticeDismissed = false;
       let gisNoticeOverride = '';
       let gis3dFailed = false;
@@ -19673,6 +20831,7 @@
         clearLeafletWatchdog();
         persistGoogleFailedFlag(false);
         gisTilesFailed = false;
+        gisFailedTileStyles.clear();
         gisOfflineNoticeDismissed = false;
         gisNoticeOverride = '';
         gis3dFailed = false;
@@ -19694,6 +20853,7 @@
         clearGmaps3dOverlays();
         persistGoogleFailedFlag(false);
         gisTilesFailed = false;
+        gisFailedTileStyles.clear();
         gis3dFailed = false;
         gisOfflineNoticeDismissed = false;
         gisNoticeOverride = '';
@@ -20038,9 +21198,39 @@
       function gisLatLngToContainerPx(lat, lng) { return gisMapAdapter.project(lat, lng); }
       function gisContainerPxToLatLng(px, py) { return gisMapAdapter.unproject(px, py); }
 
-      /* --- True Drawn Scale Bar Metric (Round Distances) --- */
+      /* --- True Drawn Scale Bar Metric (Round Distances, Metric or Imperial) --- */
       function computeScaleBarMetric(zoom) {
         const mpp = getVectorMetersPerPx(zoom);
+        const unit = (state.gis && state.gis.radiusUnit) || 'm';
+        if (unit === 'ft') {
+          const ftSteps = [100, 200, 500, 1000, 2000, 5000, 10000, 25000, 50000, 100000, 250000, 500000, 1000000];
+          let bestFt = ftSteps[0];
+          for (let i = 0; i < ftSteps.length; i++) {
+            const px = (ftSteps[i] * 0.3048) / mpp;
+            bestFt = ftSteps[i];
+            if (px >= 58) break;
+          }
+          const meters = bestFt * 0.3048;
+          const barPx = Math.max(36, Math.min(140, Math.round(meters / mpp)));
+          return { meters, barPx, label: `${bestFt.toLocaleString()} ft` };
+        }
+        if (unit === 'mi') {
+          const miSteps = [
+            { m: 30.48, lbl: '100 ft' }, { m: 60.96, lbl: '200 ft' }, { m: 152.4, lbl: '500 ft' },
+            { m: 304.8, lbl: '1,000 ft' }, { m: 402.336, lbl: '0.25 mi' }, { m: 804.672, lbl: '0.5 mi' },
+            { m: 1609.344, lbl: '1 mi' }, { m: 3218.688, lbl: '2 mi' }, { m: 8046.72, lbl: '5 mi' },
+            { m: 16093.44, lbl: '10 mi' }, { m: 32186.88, lbl: '20 mi' }, { m: 80467.2, lbl: '50 mi' },
+            { m: 160934.4, lbl: '100 mi' }, { m: 321868.8, lbl: '200 mi' }
+          ];
+          let best = miSteps[0];
+          for (let i = 0; i < miSteps.length; i++) {
+            const px = miSteps[i].m / mpp;
+            best = miSteps[i];
+            if (px >= 58) break;
+          }
+          const barPx = Math.max(36, Math.min(140, Math.round(best.m / mpp)));
+          return { meters: best.m, barPx, label: best.lbl };
+        }
         const steps = [50, 100, 200, 500, 1000, 2000, 5000, 10000, 20000, 50000, 100000, 200000, 500000];
         let best = steps[0];
         for (let i = 0; i < steps.length; i++) {
@@ -20624,15 +21814,38 @@
         leafletTilesLoadedCount = 0;
         leafletConsecTileErrors = 0;
 
+        const triggerTileFailover = () => {
+          clearLeafletWatchdog();
+          const curKey = style === 'roadmap' ? 'street' : 'satellite';
+          // Transient hiccup: re-request this live basemap once before failing over.
+          if (leafletTilesLoadedCount === 0 && !gisTileAutoRetried.has(curKey)) {
+            gisTileAutoRetried.add(curKey);
+            leafletConsecTileErrors = 0;
+            leafletLastTileSig = '';
+            if (state.currentView === 'gis') VIEW_RENDERERS['gis']();
+            return;
+          }
+          gisFailedTileStyles.add(curKey);
+          const ms = getMapSettings();
+          const order = Array.isArray(ms.failoverOrder) ? ms.failoverOrder : ['satellite', 'street', 'vector'];
+          const next = order.find(k => !gisFailedTileStyles.has(k));
+          if (next === 'street' || next === 'satellite') {
+            G.style = next === 'street' ? 'roadmap' : 'satellite';
+            leafletLastTileSig = '';
+            if (state.currentView === 'gis') VIEW_RENDERERS['gis']();
+            return;
+          }
+          gisTilesFailed = true;
+          if (leafletHostEl.parentNode) leafletHostEl.parentNode.removeChild(leafletHostEl);
+          if (state.currentView === 'gis') VIEW_RENDERERS['gis']();
+        };
+
         const handleTileError = () => {
           if (gisActiveEngine !== 'leaflet') return;
           if (leafletTilesLoadedCount > 0) return;
           leafletConsecTileErrors += 1;
           if (leafletConsecTileErrors >= 4) {
-            gisTilesFailed = true;
-            clearLeafletWatchdog();
-            if (leafletHostEl.parentNode) leafletHostEl.parentNode.removeChild(leafletHostEl);
-            if (state.currentView === 'gis') VIEW_RENDERERS['gis']();
+            triggerTileFailover();
           }
         };
 
@@ -20663,12 +21876,10 @@
           addTile(GIS_TILE_URLS.imagery, { maxNativeZoom: 19 }, true);
         }
 
-        // Watchdog: if no base tiles load after 5s and errors occurred, fall back to offline Vector
+        // Watchdog: if no base tiles load after 5s and errors occurred, follow configured failover order
         leafletTilesWatchdog = setTimeout(() => {
           if (gisActiveEngine === 'leaflet' && leafletTilesLoadedCount === 0 && leafletConsecTileErrors >= 2) {
-            gisTilesFailed = true;
-            if (leafletHostEl.parentNode) leafletHostEl.parentNode.removeChild(leafletHostEl);
-            if (state.currentView === 'gis') VIEW_RENDERERS['gis']();
+            triggerTileFailover();
           }
         }, 5000);
       }
@@ -20990,13 +22201,15 @@
       }
 
       function recenterGisCamera() {
-        gisMapAdapter.setCamera(SHEPPARD_CENTER, 13);
+        const defC = getDefaultMapCenter();
+        const defZ = getDefaultMapZoom();
+        gisMapAdapter.setCamera(defC, defZ);
         if (gisActiveModeIs3d) {
-          gmaps3dCam = { lat: SHEPPARD_CENTER.lat, lng: SHEPPARD_CENTER.lng, altitude: 310, range: 3200, tilt: 58, heading: 25 };
+          gmaps3dCam = { lat: defC.lat, lng: defC.lng, altitude: 310, range: 3200, tilt: 58, heading: 25 };
           applyGmaps3dCamera();
         }
         persistOperationalState();
-        showToast('Recentered camera on Sheppard AFB.', '');
+        showToast(`Recentered camera on ${formatCoordReadout(defC.lat, defC.lng)} (zoom ${defZ}).`, '');
       }
 
       /* --- Sync Google Maps 2D Layers & Zones --- */
@@ -22396,6 +23609,13 @@
 
         el.innerHTML = `
           <div id="gis-aria-live" class="sr-only" role="status" aria-live="polite"></div>
+          <div class="gis-view-header" id="gis-view-header">
+            <div class="gis-view-header-title">
+              <strong>GIS &amp; Geofences</strong>
+              <span class="gis-view-header-sub">Surveyed Sheppard AFB polygons · Multi-zone deduplication · Dynamic base feeds</span>
+            </div>
+            <button type="button" class="btn-std gis-settings-link-btn" id="btn-gis-map-settings-link" title="Open Map &amp; GIS Settings in Administration → Settings">${gisSvgIcon('settings', 14)}<span>Map &amp; GIS Settings</span></button>
+          </div>
           <div class="gis-workspace" id="gis-workspace">
             <!-- LEFT CONTROL PANEL -->
             <aside class="gis-rail-left" aria-label="Geofence controls">
@@ -22424,6 +23644,7 @@
                         <option value="m" ${G.radiusUnit === 'm' ? 'selected' : ''}>m</option>
                         <option value="km" ${G.radiusUnit === 'km' ? 'selected' : ''}>km</option>
                         <option value="mi" ${G.radiusUnit === 'mi' ? 'selected' : ''}>mi</option>
+                        <option value="ft" ${G.radiusUnit === 'ft' ? 'selected' : ''}>ft</option>
                       </select>
                     </div>
                   </div>
@@ -22475,9 +23696,20 @@
                   <span style="font-size:12px;font-weight:500;color:var(--ink-muted);">${activeIsCircle ? 'Resizes active ring' : 'Adds ring at map center'}</span>
                 </div>
                 <div class="gis-radius-row">
-                  ${[[250, '250 m'], [500, '500 m'], [1000, '1 km'], [2000, '2 km'], [5000, '5 km']].map(([m, lbl]) => `
-                    <button type="button" class="gis-radius-btn ${activeIsCircle && Math.abs(activeZone.radiusM - m) < 2 ? 'active' : ''}" data-gis-radius="${m}">${lbl}</button>
-                  `).join('')}
+                  ${[250, 500, 1000, 2000, 5000].map(m => {
+                    let lbl;
+                    if (G.radiusUnit === 'ft') {
+                      const ft = Math.round(m / 0.3048);
+                      lbl = ft >= 10000 ? `${Math.round(ft / 1000)}k ft` : (ft >= 1000 ? `${(ft / 1000).toFixed(1)}k ft` : `${ft} ft`);
+                    } else if (G.radiusUnit === 'mi') {
+                      lbl = `${(m / 1609.344).toFixed(1)} mi`;
+                    } else if (G.radiusUnit === 'km') {
+                      lbl = `${(m / 1000).toFixed(m < 1000 ? 2 : 0)} km`;
+                    } else {
+                      lbl = m >= 1000 ? `${m / 1000} km` : `${m} m`;
+                    }
+                    return `<button type="button" class="gis-radius-btn ${activeIsCircle && Math.abs(activeZone.radiusM - m) < 2 ? 'active' : ''}" data-gis-radius="${m}">${lbl}</button>`;
+                  }).join('')}
                 </div>
               </div>
 
@@ -22546,6 +23778,7 @@
                     <span class="gis-tool-sep" aria-hidden="true"></span>
                     <button type="button" class="gis-icon-btn" id="gis-btn-layers" aria-expanded="${G.layersOpen ? 'true' : 'false'}" aria-controls="gis-layers-panel" aria-label="Layers and legend (L)" title="Layers and legend (L)">${gisSvgIcon('layers')}</button>
                     <button type="button" class="gis-icon-btn" id="gis-btn-feeds" aria-expanded="${window.GisFeeds && window.GisFeeds.isPanelOpen() ? 'true' : 'false'}" aria-controls="gis-feeds-panel" aria-label="Base GIS layers and dynamic feeds" title="Base GIS layers and dynamic feeds">${gisSvgIcon('feeds')}<span class="gis-feeds-btn-badge" aria-hidden="true"></span></button>
+                    <button type="button" class="gis-icon-btn" id="btn-gis-open-map-settings" aria-label="Map & GIS Settings" title="Map & GIS Settings (Administration → Settings)">${gisSvgIcon('settings')}</button>
                   </div>
 
                   <!-- Dynamic Base GIS Layers & Feeds Panel -->
@@ -22646,12 +23879,6 @@
 
                     <div class="gis-map-footer-right">
                       <div class="gis-footer-top-row">
-                        ${engine === 'leaflet' ? `
-                          <span class="gis-backup-pill" id="gis-backup-pill">
-                            <span>Backup imagery</span>
-                            <button type="button" class="gis-backup-retry" id="gis-btn-retry-google" title="Retry primary Google Maps imagery">Retry</button>
-                          </span>
-                        ` : ''}
                         <div class="gis-scalebar" id="gis-scalebar-layer" aria-label="Map scale">
                           <div class="gis-scalebar-bar" style="width:${scaleMetric.barPx}px;"></div>
                           <span>${scaleMetric.label}</span>
@@ -22797,6 +24024,10 @@
 
         const bLay = document.getElementById('gis-btn-layers');
         if (bLay) bLay.addEventListener('click', () => toggleGisLayersPanel());
+        const bOpenMapSet = document.getElementById('btn-gis-open-map-settings');
+        if (bOpenMapSet) bOpenMapSet.addEventListener('click', () => openMapGisSettingsSection());
+        const bMapSetLink = document.getElementById('btn-gis-map-settings-link');
+        if (bMapSetLink) bMapSetLink.addEventListener('click', () => openMapGisSettingsSection());
         const bLayClose = document.getElementById('gis-layers-close');
         if (bLayClose) bLayClose.addEventListener('click', () => toggleGisLayersPanel(false, true));
         const fsLayBtn = document.getElementById('gis-fs-layers-btn');
@@ -22906,6 +24137,20 @@
               const rv = document.getElementById('gis-rad-val');
               if (rv) rv.value = String(formatRadiusForUnit(z.radiusM, G.radiusUnit));
             }
+            el.querySelectorAll('[data-gis-radius]').forEach(btn => {
+              const m = Number(btn.getAttribute('data-gis-radius')) || 500;
+              if (G.radiusUnit === 'ft') {
+                const ft = Math.round(m / 0.3048);
+                btn.textContent = ft >= 10000 ? `${Math.round(ft / 1000)}k ft` : (ft >= 1000 ? `${(ft / 1000).toFixed(1)}k ft` : `${ft} ft`);
+              } else if (G.radiusUnit === 'mi') {
+                btn.textContent = `${(m / 1609.344).toFixed(1)} mi`;
+              } else if (G.radiusUnit === 'km') {
+                btn.textContent = `${(m / 1000).toFixed(m < 1000 ? 2 : 0)} km`;
+              } else {
+                btn.textContent = m >= 1000 ? `${m / 1000} km` : `${m} m`;
+              }
+            });
+            updateScaleBarDom(G.mapZoom);
             persistOperationalState();
           });
         }
@@ -23113,12 +24358,13 @@
               ev.preventDefault();
               pushGisUndoSnapshot();
               const ringNum = G.zones.filter(z => z.kind === 'ring').length + 1;
+              const defRadM = getDefaultRingRadiusM();
               const nz = {
                 id: nextGisZoneId('ring'),
                 kind: 'ring',
                 name: `Custom Ring ${ringNum}`,
                 center: { lat: ll.lat, lng: ll.lng },
-                radiusM: 500
+                radiusM: defRadM
               };
               G.zones.push(nz);
               G.activeZoneId = nz.id;
@@ -23126,7 +24372,7 @@
               persistOperationalState();
               VIEW_RENDERERS['gis']();
               const st = getGisActiveZoneStats();
-              announceGis(`Placed ${nz.name} (500 m). ${st.zoneCount} zones, ${st.personnel.toLocaleString()} estimated personnel.`);
+              announceGis(`Placed ${nz.name} (${formatRadiusHuman(defRadM)}). ${st.zoneCount} zones, ${st.personnel.toLocaleString()} estimated personnel.`);
               return;
             }
 
@@ -24428,13 +25674,367 @@
          ===================================================================== */
 
       /* --- 13. ADMIN · SYSTEM SETTINGS --- */
+      let mgsEditingFeedId = null;
+      let mgsFormOpen = false;
+      let mgsPendingFileGeoJson = null;
+      let mgsPendingFileName = '';
+      let mgsLastStatusMsg = '';
+      let mgsLastStatusKind = '';
+      let mgsFailoverDraft = null;
+
+      function renderMgsFailoverListHtml(order) {
+        const list = normalizeFailoverOrder(order, order && order[0]);
+        return list.map((key, idx) => {
+          const rankLabel = idx === 0 ? 'Primary' : (idx === 1 ? '2nd Fallback' : 'Final Fallback');
+          return `
+            <div class="mgs-failover-row" data-mgs-failover-key="${esc(key)}">
+              <div>
+                <span class="mgs-failover-rank">${idx + 1}</span>
+                <strong>${esc(MAP_BASEMAP_LABELS[key] || key)}</strong>
+                <span style="color:var(--ink-muted);margin-left:6px;">(${rankLabel})</span>
+              </div>
+              <div class="mgs-failover-btns">
+                <button type="button" class="rail-mini-btn" data-mgs-failover-up="${idx}" ${idx === 0 ? 'disabled' : ''} aria-label="Move ${esc(MAP_BASEMAP_LABELS[key] || key)} up">↑ Up</button>
+                <button type="button" class="rail-mini-btn" data-mgs-failover-down="${idx}" ${idx === list.length - 1 ? 'disabled' : ''} aria-label="Move ${esc(MAP_BASEMAP_LABELS[key] || key)} down">↓ Down</button>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      function renderMgsFeedsTableRowsHtml() {
+        const gf = window.GisFeeds;
+        const list = (gf && typeof gf.listFeeds === 'function') ? gf.listFeeds() : [];
+        if (!list.length) {
+          return '<tr><td colspan="7" style="text-align:center;color:var(--ink-muted);padding:16px;">No GIS feeds configured. Click "+ Add GIS Feed" or "Reset to Defaults".</td></tr>';
+        }
+        return list.map(f => {
+          const opPct = Math.round((Number(f.opacity) || 0) * 100);
+          const typeLbl = (gf && typeof gf.typeLabel === 'function') ? gf.typeLabel(f.type) : f.type;
+          const srcTxt = f.type === 'file'
+            ? (f.fileName || 'Uploaded local file')
+            : (f.url || (f.builtIn ? 'Surveyed Sheppard AFB built-in sample' : '—'));
+          const stCls = f.status === 'live' ? 'gis-feed-st-live'
+            : (f.status === 'error' ? 'gis-feed-st-err'
+              : (f.status === 'fallback' || f.status === 'loading' ? 'gis-feed-st-warn' : 'gis-feed-st-off'));
+          const stText = f.status === 'live'
+            ? (f.featureCount > 0 ? `Live · ${f.featureCount} feat` : (f.statusDetail || 'Live'))
+            : (f.status === 'fallback'
+              ? `Fallback · ${f.featureCount} feat`
+              : (f.status === 'loading' ? 'Testing…' : (f.status === 'error' ? 'Error' : (f.visible ? 'Ready' : 'Off'))));
+          return `
+            <tr data-mgs-feed-id="${esc(f.id)}">
+              <td>
+                <div style="display:flex;align-items:center;gap:6px;">
+                  <span class="gis-feed-swatch" style="background:${esc(f.color)};margin-top:0;"></span>
+                  <strong>${esc(f.name)}</strong>
+                  ${f.builtIn ? '<span class="pill" style="font-size:12px;">Built-in</span>' : '<span class="pill pill-cobalt" style="font-size:12px;">Custom</span>'}
+                </div>
+                <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:3px;">
+                  <span class="gis-feed-status-pill ${stCls}" data-mgs-feed-status="${esc(f.id)}">${esc(stText)}</span>
+                  ${f.lastUpdated ? `<span class="tabular" style="font-size:12px;color:var(--ink-muted);">${esc(f.lastUpdated)}</span>` : ''}
+                </div>
+                ${f.statusDetail ? `<div style="font-size:12px;color:${f.status === 'error' ? 'var(--crit-ink)' : 'var(--ink-muted)'};margin-top:2px;">${esc(f.statusDetail)}</div>` : ''}
+                ${f.authNote ? `<div class="mgs-feed-auth-note">Note: ${esc(f.authNote)}</div>` : ''}
+              </td>
+              <td><span class="gis-feed-type-tag">${esc(typeLbl)}</span></td>
+              <td>
+                <div class="mgs-feed-url-cell" title="${esc(srcTxt)}">${esc(srcTxt)}</div>
+                ${f.wmsLayers ? `<div style="font-size:12px;color:var(--ink-muted);">Layers: ${esc(f.wmsLayers)}</div>` : ''}
+              </td>
+              <td>
+                <select class="field-select" style="min-width:86px;height:28px;" data-mgs-feed-interval="${esc(f.id)}" aria-label="Auto-refresh interval for ${esc(f.name)}" ${f.type === 'file' ? 'disabled' : ''}>
+                  <option value="manual" ${f.interval === 'manual' ? 'selected' : ''}>Off (Manual)</option>
+                  <option value="30" ${f.interval === '30' ? 'selected' : ''}>30s</option>
+                  <option value="60" ${f.interval === '60' ? 'selected' : ''}>60s</option>
+                  <option value="300" ${f.interval === '300' ? 'selected' : ''}>5m</option>
+                </select>
+              </td>
+              <td>
+                <label class="chk-pill" style="min-height:28px;margin:0;cursor:pointer;">
+                  <input type="checkbox" data-mgs-feed-toggle="${esc(f.id)}" ${f.visible ? 'checked' : ''} aria-label="Show ${esc(f.name)} by default" />
+                  <span>${f.visible ? 'On' : 'Off'}</span>
+                </label>
+              </td>
+              <td>
+                <div style="display:flex;align-items:center;gap:6px;min-width:110px;">
+                  <input type="range" min="10" max="100" step="5" value="${opPct}" data-mgs-feed-opacity="${esc(f.id)}" aria-label="Default opacity for ${esc(f.name)}" style="width:68px;height:24px;accent-color:var(--cobalt);cursor:pointer;" />
+                  <span class="tabular" data-mgs-feed-opacity-val="${esc(f.id)}" style="font-weight:700;min-width:34px;">${opPct}%</span>
+                </div>
+              </td>
+              <td>
+                <div class="mgs-row-actions">
+                  <button type="button" class="btn-std" data-mgs-feed-test="${esc(f.id)}">Test / Refresh</button>
+                  <button type="button" class="btn-std" data-mgs-feed-edit="${esc(f.id)}">Edit</button>
+                  ${!f.builtIn ? `<button type="button" class="btn-std gis-feed-rm-btn" data-mgs-feed-remove="${esc(f.id)}">Remove</button>` : ''}
+                </div>
+              </td>
+            </tr>
+          `;
+        }).join('');
+      }
+
+      function refreshMgsFeedsTableInPlace() {
+        const tbody = document.querySelector('#mgs-feeds-table tbody');
+        if (!tbody) return;
+        tbody.innerHTML = renderMgsFeedsTableRowsHtml();
+        bindMgsFeedsTableRowEvents();
+        const cntPill = document.getElementById('mgs-feeds-count-pill');
+        if (cntPill && window.GisFeeds && typeof window.GisFeeds.listFeeds === 'function') {
+          const all = window.GisFeeds.listFeeds();
+          const on = all.filter(f => f.visible).length;
+          cntPill.textContent = `${on}/${all.length} Active`;
+        }
+      }
+
+      function setMgsFeedsStatus(msg, kind) {
+        const el = document.getElementById('mgs-feeds-status');
+        if (!el) return;
+        el.textContent = msg || '';
+        el.className = `mgs-status-banner ${kind ? 'is-' + kind : ''}`;
+        el.style.display = msg ? 'flex' : 'none';
+      }
+
+      function setMgsStatus(msg, kind) {
+        mgsLastStatusMsg = msg || '';
+        mgsLastStatusKind = kind || '';
+        const el = document.getElementById('mgs-status');
+        if (!el) return;
+        el.textContent = msg || 'Map & GIS settings ready. Changes apply immediately to GIS & Geofences and Response Location Maps.';
+        el.className = `mgs-status-banner ${kind ? 'is-' + kind : ''}`;
+      }
+
+      function openMgsFeedForm(feedToEdit) {
+        const form = document.getElementById('mgs-feed-form');
+        if (!form || !window.GisFeeds) return;
+        const ms = getMapSettings();
+        const typeOpts = window.GisFeeds.getFeedTypeOptions ? window.GisFeeds.getFeedTypeOptions() : [];
+        const typeSel = document.getElementById('mgs-gf-type');
+        const nameInp = document.getElementById('mgs-gf-name');
+        const urlInp = document.getElementById('mgs-gf-url');
+        const ingestSel = document.getElementById('mgs-gf-ingest-mode');
+        const wmsInp = document.getElementById('mgs-gf-wms-layers');
+        const fileInp = document.getElementById('mgs-gf-file');
+        const fileSt = document.getElementById('mgs-gf-file-status');
+        const intSel = document.getElementById('mgs-gf-interval');
+        const visChk = document.getElementById('mgs-gf-visible');
+        const opInp = document.getElementById('mgs-gf-opacity');
+        const opVal = document.getElementById('mgs-gf-opacity-val');
+        const colInp = document.getElementById('mgs-gf-color');
+        const authInp = document.getElementById('mgs-gf-auth-note');
+        const titleEl = document.getElementById('mgs-feed-form-title');
+        const subBtn = document.getElementById('mgs-gf-submit');
+        const errEl = document.getElementById('mgs-gf-error');
+
+        mgsPendingFileGeoJson = null;
+        mgsPendingFileName = '';
+        if (errEl) { errEl.style.display = 'none'; errEl.textContent = ''; }
+        if (fileInp) fileInp.value = '';
+
+        if (feedToEdit) {
+          mgsEditingFeedId = feedToEdit.id;
+          if (titleEl) titleEl.textContent = `Edit GIS Feed — ${feedToEdit.name}`;
+          if (subBtn) subBtn.textContent = 'Save Feed Changes';
+          if (typeSel) {
+            typeSel.value = feedToEdit.type;
+            typeSel.disabled = !!feedToEdit.builtIn;
+          }
+          if (nameInp) nameInp.value = feedToEdit.name || '';
+          if (urlInp) urlInp.value = feedToEdit.url || '';
+          if (ingestSel) ingestSel.value = feedToEdit.ingestMode || 'geojson';
+          if (wmsInp) wmsInp.value = feedToEdit.wmsLayers || '';
+          if (intSel) intSel.value = feedToEdit.interval || 'manual';
+          if (visChk) visChk.checked = !!feedToEdit.visible;
+          const pct = Math.round((Number(feedToEdit.opacity) || 0.9) * 100);
+          if (opInp) opInp.value = String(pct);
+          if (opVal) opVal.textContent = `${pct}%`;
+          if (colInp) colInp.value = feedToEdit.color || '#0284C7';
+          if (authInp) authInp.value = feedToEdit.authNote || '';
+          if (fileSt) {
+            fileSt.textContent = feedToEdit.type === 'file' && feedToEdit.fileName
+              ? `Current uploaded file: ${feedToEdit.fileName} (select a new file to replace)`
+              : 'No file selected.';
+            fileSt.style.color = 'var(--ink-secondary)';
+          }
+        } else {
+          mgsEditingFeedId = null;
+          if (titleEl) titleEl.textContent = 'Add New GIS Feed / Layer';
+          if (subBtn) subBtn.textContent = 'Add GIS Feed';
+          const firstOpt = typeOpts[0];
+          if (typeSel) {
+            typeSel.disabled = false;
+            if (firstOpt) typeSel.value = firstOpt.value;
+          }
+          if (nameInp) nameInp.value = '';
+          if (urlInp) urlInp.value = '';
+          if (ingestSel) ingestSel.value = 'geojson';
+          if (wmsInp) wmsInp.value = '';
+          if (intSel) intSel.value = ms.defaultFeedInterval || '60';
+          if (visChk) visChk.checked = true;
+          const defOp = ms.defaultFeedOpacity || 90;
+          if (opInp) opInp.value = String(defOp);
+          if (opVal) opVal.textContent = `${defOp}%`;
+          if (colInp) colInp.value = (firstOpt && firstOpt.defaultColor) ? firstOpt.defaultColor : '#0284C7';
+          if (authInp) authInp.value = '';
+          if (fileSt) {
+            fileSt.textContent = 'No file parsed yet.';
+            fileSt.style.color = 'var(--ink-secondary)';
+          }
+        }
+        mgsFormOpen = true;
+        form.hidden = false;
+        syncMgsFeedFormFields();
+        if (nameInp) nameInp.focus();
+      }
+
+      function closeMgsFeedForm() {
+        const form = document.getElementById('mgs-feed-form');
+        mgsFormOpen = false;
+        mgsEditingFeedId = null;
+        mgsPendingFileGeoJson = null;
+        mgsPendingFileName = '';
+        if (form) form.hidden = true;
+      }
+
+      function syncMgsFeedFormFields() {
+        const gf = window.GisFeeds;
+        const typeSel = document.getElementById('mgs-gf-type');
+        if (!typeSel || !gf || typeof gf.getFeedTypeOptions !== 'function') return;
+        const opts = gf.getFeedTypeOptions();
+        const meta = opts.find(o => o.value === typeSel.value) || opts[0];
+        if (!meta) return;
+        const urlRow = document.getElementById('mgs-gf-url-row');
+        const urlInp = document.getElementById('mgs-gf-url');
+        const urlHint = document.getElementById('mgs-gf-url-hint');
+        const ingestRow = document.getElementById('mgs-gf-ingest-row');
+        const wmsRow = document.getElementById('mgs-gf-wms-row');
+        const fileRow = document.getElementById('mgs-gf-file-row');
+        const intSel = document.getElementById('mgs-gf-interval');
+        const colInp = document.getElementById('mgs-gf-color');
+        if (urlRow) urlRow.style.display = meta.needsUrl ? '' : 'none';
+        if (ingestRow) ingestRow.style.display = meta.hasIngestMode ? '' : 'none';
+        if (wmsRow) wmsRow.style.display = meta.needsWmsLayers ? '' : 'none';
+        if (fileRow) fileRow.style.display = meta.needsFile ? '' : 'none';
+        if (urlInp) urlInp.placeholder = meta.urlPlaceholder || '';
+        if (urlHint) urlHint.textContent = meta.urlHint || '';
+        if (intSel) {
+          intSel.disabled = !!meta.needsFile;
+          if (meta.needsFile) intSel.value = 'manual';
+        }
+        if (colInp && !mgsEditingFeedId && meta.defaultColor) {
+          colInp.value = meta.defaultColor;
+        }
+      }
+
+      function bindMgsFeedsTableRowEvents() {
+        const tbl = document.getElementById('mgs-feeds-table');
+        if (!tbl || !window.GisFeeds) return;
+
+        tbl.querySelectorAll('[data-mgs-feed-toggle]').forEach(chk => {
+          chk.addEventListener('change', () => {
+            const fid = chk.getAttribute('data-mgs-feed-toggle');
+            const res = window.GisFeeds.setVisible(fid, chk.checked);
+            if (res && res.ok) {
+              setMgsFeedsStatus(`${res.feed.name}: default visibility set to ${chk.checked ? 'ON' : 'OFF'} (synced live with GIS map).`, 'ok');
+            }
+          });
+        });
+
+        tbl.querySelectorAll('[data-mgs-feed-interval]').forEach(sel => {
+          sel.addEventListener('change', () => {
+            const fid = sel.getAttribute('data-mgs-feed-interval');
+            const res = window.GisFeeds.setInterval(fid, sel.value);
+            if (res && res.ok) {
+              setMgsFeedsStatus(`${res.feed.name}: auto-refresh interval updated to ${sel.value === 'manual' ? 'Off (Manual)' : sel.value + 's'}.`, 'ok');
+            }
+          });
+        });
+
+        tbl.querySelectorAll('[data-mgs-feed-opacity]').forEach(rng => {
+          rng.addEventListener('input', () => {
+            const fid = rng.getAttribute('data-mgs-feed-opacity');
+            const pct = Math.max(10, Math.min(100, parseInt(rng.value, 10) || 90));
+            const valEl = tbl.querySelector(`[data-mgs-feed-opacity-val="${CSS.escape(fid)}"]`);
+            if (valEl) valEl.textContent = `${pct}%`;
+            window.GisFeeds.setOpacity(fid, pct / 100);
+          });
+        });
+
+        tbl.querySelectorAll('[data-mgs-feed-test]').forEach(btn => {
+          btn.addEventListener('click', async () => {
+            const fid = btn.getAttribute('data-mgs-feed-test');
+            btn.disabled = true;
+            const origText = btn.textContent;
+            btn.textContent = 'Testing…';
+            const res = await window.GisFeeds.testFeed(fid);
+            if (document.body.contains(btn)) {
+              btn.disabled = false;
+              btn.textContent = origText;
+            }
+            if (res && res.ok) {
+              setMgsFeedsStatus(`Feed test succeeded (${res.feed ? res.feed.name : fid}): ${res.statusDetail || res.status} (${res.lastUpdated || 'now'}).`, 'ok');
+            } else {
+              setMgsFeedsStatus(`Feed test failed (${res && res.feed ? res.feed.name : fid}): ${(res && res.statusDetail) || 'Unable to reach endpoint.'}`, 'err');
+            }
+          });
+        });
+
+        tbl.querySelectorAll('[data-mgs-feed-edit]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const fid = btn.getAttribute('data-mgs-feed-edit');
+            const f = window.GisFeeds.getFeed(fid);
+            if (f) openMgsFeedForm(f);
+          });
+        });
+
+        tbl.querySelectorAll('[data-mgs-feed-remove]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const fid = btn.getAttribute('data-mgs-feed-remove');
+            const f = window.GisFeeds.getFeed(fid);
+            const res = window.GisFeeds.removeFeed(fid);
+            if (res && res.ok) {
+              if (mgsEditingFeedId === fid) closeMgsFeedForm();
+              setMgsFeedsStatus(`Removed custom feed "${f ? f.name : fid}" and synced map layers.`, 'ok');
+            } else if (res && res.error) {
+              setMgsFeedsStatus(res.error, 'warn');
+            }
+          });
+        });
+      }
+
+      if (!window.__paGisFeedsChangeHooked) {
+        window.__paGisFeedsChangeHooked = true;
+        window.addEventListener('pa-gis-feeds-changed', () => {
+          if (state.currentView === 'admin-map-gis' && document.getElementById('mgs-feeds-table')) {
+            refreshMgsFeedsTableInPlace();
+          }
+        });
+        window.addEventListener('storage', (ev) => {
+          if (ev && ev.key === MAP_SETTINGS_STORAGE_KEY) {
+            loadMapSettings();
+            if (mapSettingsPersisted) applyMapSettingsToMaps(mapSettingsCache, { skipPersistOps: true });
+            if (state.currentView === 'admin-map-gis') VIEW_RENDERERS['admin-map-gis']();
+          }
+        });
+      }
+
       VIEW_RENDERERS['admin-settings'] = function () {
         const el = document.getElementById('view-admin-settings');
         const S = state.settings;
+        const ms = getMapSettings();
+        mgsFailoverDraft = ms.failoverOrder.slice();
+        const gf = window.GisFeeds;
+        const feedList = (gf && typeof gf.listFeeds === 'function') ? gf.listFeeds() : [];
+        const activeFeedCnt = feedList.filter(f => f.visible).length;
+        const feedTypeOpts = (gf && typeof gf.getFeedTypeOptions === 'function') ? gf.getFeedTypeOptions() : [];
+        const ingestOpts = (gf && typeof gf.getIngestModeOptions === 'function') ? gf.getIngestModeOptions() : [];
+        const defaultRadDisplay = formatRadiusForUnit(ms.defaultRingRadiusM, ms.units);
+
         el.innerHTML = `
           <div class="page-header">
-            <div class="page-title-block"><h1 class="page-title">System Settings &amp; Watch-Floor Guardrails</h1><span class="page-sub">Alert retention sliders, ASVS L2 session policies, Core Competencies, Platform Switches, TPI default &amp; GIS Key</span></div>
+            <div class="page-title-block"><h1 class="page-title">System Settings &amp; Watch-Floor Guardrails</h1><span class="page-sub">Alert retention sliders, ASVS L2 session policies, Map &amp; GIS Settings, Core Competencies, Platform Switches &amp; TPI default</span></div>
             <div class="page-actions">
+              <button type="button" class="btn-std" id="btn-settings-jump-map-gis">Map &amp; GIS Settings</button>
               <button type="button" class="btn-std" id="btn-settings-manage-operators">Manage Operators (RBAC)</button>
               <button type="button" class="btn-std" id="set-reset-seed">Reset Demo to Seed</button>
               <button type="button" class="btn-std" id="set-sim-storage">${state.storageFailed ? 'Restore Storage Save' : 'Test Storage Failure Banner'}</button>
@@ -24487,8 +26087,19 @@
                   <button type="button" class="rail-mini-btn" id="set-gis-clear">Clear Key</button>
                   <button type="button" class="rail-mini-btn" id="set-go-gis">Open GIS Workbench →</button>
                 </div>
-                <div style="font-size:11px;color:var(--ink-muted);">Tactical Vector Offline basemap runs with zero external API key or network dependency.</div>
+                <div style="font-size:12px;color:var(--ink-muted);">Tactical Vector Offline basemap runs with zero external API key or network dependency.</div>
               </div>
+            </div>
+          </div>
+
+          <!-- MAP & GIS SETTINGS LINK CARD (full panel lives on Administration -> Map & GIS) -->
+          <div class="card" id="settings-map-gis-link-card" style="margin-top:8px;">
+            <div class="card-head">
+              <div>
+                <h2 class="card-title">Map &amp; GIS Settings</h2>
+                <span class="page-sub">GIS feed catalog, default basemap &amp; failover order, installation center, units, coordinate format &amp; overlays now have their own page under Administration → Map &amp; GIS.</span>
+              </div>
+              <button type="button" class="btn-std" id="btn-settings-open-map-gis-page">Open Map &amp; GIS Page →</button>
             </div>
           </div>
 
@@ -24606,6 +26217,9 @@
           VIEW_RENDERERS['admin-settings']();
           showToast('Cleared API key — keyless offline fallback active.', '');
         });
+        document.getElementById('btn-settings-jump-map-gis').addEventListener('click', () => openMapGisSettingsSection());
+        const bOpenMapGisPage = document.getElementById('btn-settings-open-map-gis-page');
+        if (bOpenMapGisPage) bOpenMapGisPage.addEventListener('click', () => openMapGisSettingsSection());
         document.getElementById('btn-settings-manage-operators').addEventListener('click', () => { state.permTab = 'users'; navigateTo('admin-permissions'); });
         document.getElementById('set-reset-seed').addEventListener('click', openResetDemoModal);
         document.getElementById('set-sim-storage').addEventListener('click', () => { state.storageFailed = !state.storageFailed; renderAll(); showToast(state.storageFailed ? 'Simulated storage failure banner.' : 'All changes saved.', state.storageFailed ? 'crit' : 'ok'); });
@@ -24664,6 +26278,573 @@
         el.querySelectorAll('[data-attempt-purge]').forEach(b => b.addEventListener('click', () => {
           attemptDeleteOrPurgeRecord(b.getAttribute('data-attempt-purge'));
         }));
+      };
+
+
+      /* --- ADMINISTRATION · MAP & GIS (dedicated page) --- */
+      VIEW_RENDERERS['admin-map-gis'] = function () {
+        const el = document.getElementById('view-admin-map-gis');
+        if (!el) return;
+        const ms = getMapSettings();
+        mgsFailoverDraft = ms.failoverOrder.slice();
+        const gf = window.GisFeeds;
+        const feedList = (gf && typeof gf.listFeeds === 'function') ? gf.listFeeds() : [];
+        const activeFeedCnt = feedList.filter(f => f.visible).length;
+        const feedTypeOpts = (gf && typeof gf.getFeedTypeOptions === 'function') ? gf.getFeedTypeOptions() : [];
+        const ingestOpts = (gf && typeof gf.getIngestModeOptions === 'function') ? gf.getIngestModeOptions() : [];
+        const defaultRadDisplay = formatRadiusForUnit(ms.defaultRingRadiusM, ms.units);
+        el.innerHTML = `
+          <div class="page-header">
+            <div class="page-title-block"><h1 class="page-title">Map &amp; GIS</h1><span class="page-sub">Centralized GIS feed catalog, default basemap &amp; failover order, installation center &amp; zoom, units, coordinate display format &amp; map overlays</span></div>
+            <div class="page-actions">
+              <button type="button" class="btn-std" id="btn-map-gis-open-gis-tab">Open GIS &amp; Geofences →</button>
+              <button type="button" class="btn-std" id="btn-map-gis-open-settings">System Settings</button>
+            </div>
+          </div>
+          <section class="card" id="map-gis-settings" aria-labelledby="mgs-section-title">
+            <div class="card-head">
+              <div>
+                <h2 class="card-title" id="mgs-section-title">Map &amp; GIS Settings</h2>
+                <span class="page-sub">Centralized GIS feed catalog, default basemap &amp; failover order, installation coordinates, units, coordinate display format &amp; map overlays</span>
+              </div>
+              <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
+                <span class="pill ${activeFeedCnt > 0 ? 'pill-ok' : 'pill-cobalt'}" id="mgs-feeds-count-pill">${activeFeedCnt}/${feedList.length} Active</span>
+                <button type="button" class="btn-std" id="mgs-open-gis-tab">Open GIS &amp; Geofences →</button>
+              </div>
+            </div>
+
+            <!-- 1. CENTRALIZED GIS FEEDS MANAGER -->
+            <div class="mgs-subcard" id="mgs-feeds-manager">
+              <div class="mgs-subcard-head">
+                <div>
+                  <h3 class="mgs-subcard-title">Centralized GIS Feeds Manager</h3>
+                  <span class="mgs-subcard-sub">Shared live feed catalog — additions, edits, toggles, opacity, and refresh intervals sync immediately with the GIS &amp; Geofences map feeds panel</span>
+                </div>
+                <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
+                  <button type="button" class="btn-custom-alert" id="mgs-add-feed">+ Add GIS Feed</button>
+                  <button type="button" class="btn-std" id="mgs-feeds-reset">Reset to Defaults</button>
+                </div>
+              </div>
+
+              <div id="mgs-feeds-status" class="mgs-status-banner" role="status" aria-live="polite" style="display:none;"></div>
+
+              <!-- Inline Add / Edit GIS Feed Form -->
+              <form class="mgs-inline-form" id="mgs-feed-form" novalidate hidden>
+                <div class="mgs-subcard-head" style="padding-bottom:6px;">
+                  <strong id="mgs-feed-form-title" style="font-size:13px;color:var(--ink-primary);">Add New GIS Feed / Layer</strong>
+                  <span style="font-size:12px;color:var(--ink-muted);">Validates endpoints &amp; syncs directly with GIS map layers</span>
+                </div>
+                <div class="fields-grid">
+                  <div class="field-item">
+                    <label for="mgs-gf-type">Feed / Layer Type</label>
+                    <select id="mgs-gf-type" class="field-select">
+                      ${feedTypeOpts.map(o => `<option value="${esc(o.value)}">${esc(o.label)}</option>`).join('')}
+                    </select>
+                  </div>
+                  <div class="field-item">
+                    <label for="mgs-gf-name">Layer Display Name *</label>
+                    <input id="mgs-gf-name" class="field-input" type="text" placeholder="e.g., 82 CES Utilities Layer or Base Incidents" />
+                  </div>
+                  <div class="field-item full" id="mgs-gf-url-row">
+                    <label for="mgs-gf-url">Endpoint URL *</label>
+                    <input id="mgs-gf-url" class="field-input" type="url" placeholder="https://..." />
+                    <div id="mgs-gf-url-hint" style="font-size:12px;color:var(--ink-muted);margin-top:2px;"></div>
+                  </div>
+                  <div class="field-item" id="mgs-gf-ingest-row">
+                    <label for="mgs-gf-ingest-mode">Feature Ingestion Mode</label>
+                    <select id="mgs-gf-ingest-mode" class="field-select">
+                      ${ingestOpts.map(o => `<option value="${esc(o.value)}">${esc(o.label)}</option>`).join('')}
+                    </select>
+                  </div>
+                  <div class="field-item full" id="mgs-gf-wms-row" style="display:none;">
+                    <label for="mgs-gf-wms-layers">OGC WMS LAYERS Parameter *</label>
+                    <input id="mgs-gf-wms-layers" class="field-input" type="text" placeholder="e.g., nexrad-n0r-900913 or base:utilities" />
+                  </div>
+                  <div class="field-item full" id="mgs-gf-file-row" style="display:none;">
+                    <label for="mgs-gf-file">Upload Local GeoJSON (.geojson, .json) or KML (.kml) *</label>
+                    <input id="mgs-gf-file" class="field-input" type="file" accept=".geojson,.json,.kml,application/geo+json,application/json,application/vnd.google-earth.kml+xml" style="padding:4px 8px;height:auto;" />
+                    <div id="mgs-gf-file-status" style="font-size:12px;color:var(--ink-secondary);margin-top:3px;">No file parsed yet.</div>
+                  </div>
+                  <div class="field-item">
+                    <label for="mgs-gf-interval">Auto-Refresh Interval</label>
+                    <select id="mgs-gf-interval" class="field-select">
+                      <option value="manual">Off (Manual)</option>
+                      <option value="30">Every 30 seconds</option>
+                      <option value="60">Every 60 seconds</option>
+                      <option value="300">Every 5 minutes</option>
+                    </select>
+                  </div>
+                  <div class="field-item">
+                    <label for="mgs-gf-opacity">Default Opacity &amp; Accent Color</label>
+                    <div class="mgs-range-row">
+                      <input id="mgs-gf-color" type="color" value="#0284C7" aria-label="Feed layer accent color" style="width:40px;height:30px;border:1px solid var(--border);border-radius:5px;cursor:pointer;padding:2px;background:var(--bg-input);" />
+                      <input id="mgs-gf-opacity" type="range" min="10" max="100" step="5" value="${ms.defaultFeedOpacity}" />
+                      <span id="mgs-gf-opacity-val" class="tabular" style="font-weight:700;min-width:36px;">${ms.defaultFeedOpacity}%</span>
+                    </div>
+                  </div>
+                  <div class="field-item">
+                    <label for="mgs-gf-visible">Default Visibility</label>
+                    <label class="mgs-toggle-row" style="margin:0;">
+                      <input id="mgs-gf-visible" type="checkbox" checked />
+                      <span>Enabled (visible on GIS map by default)</span>
+                    </label>
+                  </div>
+                  <div class="field-item">
+                    <label for="mgs-gf-auth-note">Auth / Proxy Header Note (optional)</label>
+                    <input id="mgs-gf-auth-note" class="field-input" type="text" placeholder="e.g., Public feed, or NIPRNet CORS proxy with X-API-Key header" />
+                  </div>
+                </div>
+                <div id="mgs-gf-error" class="event-field-error-banner" role="alert" style="display:none;"></div>
+                <div style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;">
+                  <button type="button" class="btn-std" id="mgs-gf-cancel">Cancel</button>
+                  <button type="submit" class="btn-custom-alert" id="mgs-gf-submit">Add GIS Feed</button>
+                </div>
+              </form>
+
+              <div class="tbl-wrap">
+                <table class="data-tbl" id="mgs-feeds-table">
+                  <thead>
+                    <tr>
+                      <th>Feed Name &amp; Status</th>
+                      <th>Type</th>
+                      <th>URL / Source</th>
+                      <th>Auto-Refresh</th>
+                      <th>Default On</th>
+                      <th>Opacity</th>
+                      <th>Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    ${renderMgsFeedsTableRowsHtml()}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            <!-- 2. MAP SETTINGS (BASEMAP, CENTER/ZOOM, UNITS, FEED DEFAULTS, COORDS, DISPLAY TOGGLES) -->
+            <div class="split-50" style="margin-top:8px;">
+              <div class="mgs-subcard">
+                <div class="mgs-subcard-head">
+                  <div>
+                    <h3 class="mgs-subcard-title">Basemap, Failover Order &amp; Installation Center</h3>
+                    <span class="mgs-subcard-sub">Applied live to GIS &amp; Geofences and Response Location Maps (DDIL offline always uses Vector)</span>
+                  </div>
+                </div>
+                <div class="fields-grid">
+                  <div class="field-item full">
+                    <label for="mgs-basemap">Default Basemap</label>
+                    <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+                      <select id="mgs-basemap" class="field-select" style="flex:1;min-width:210px;">
+                        <option value="satellite" ${ms.basemap === 'satellite' ? 'selected' : ''}>Satellite (Esri World Imagery)</option>
+                        <option value="street" ${ms.basemap === 'street' ? 'selected' : ''}>Street (OpenStreetMap)</option>
+                        <option value="vector" ${ms.basemap === 'vector' ? 'selected' : ''}>Offline Tactical Vector</option>
+                      </select>
+                      <button type="button" class="btn-std" id="mgs-apply-basemap">Apply to Open Maps</button>
+                    </div>
+                  </div>
+                  <div class="field-item full">
+                    <label>Basemap Failover Order (used automatically if primary tiles are unavailable)</label>
+                    <div class="mgs-failover-list" id="mgs-failover-list">
+                      ${renderMgsFailoverListHtml(mgsFailoverDraft)}
+                    </div>
+                  </div>
+                </div>
+
+                <div class="mgs-subcard-head" style="margin-top:4px;">
+                  <div>
+                    <h3 class="mgs-subcard-title">Default Installation Center &amp; Zoom</h3>
+                    <span class="mgs-subcard-sub">Used for initial map load and the Recenter button</span>
+                  </div>
+                  <button type="button" class="btn-std" id="mgs-reset-center">Reset to Sheppard AFB (33.9744, -98.5084, zoom 14)</button>
+                </div>
+                <div class="fields-grid" style="grid-template-columns:repeat(3,minmax(0,1fr));">
+                  <div class="field-item">
+                    <label for="mgs-lat">Latitude</label>
+                    <input id="mgs-lat" class="field-input tabular" type="number" step="0.0001" min="-90" max="90" value="${ms.centerLat}" />
+                  </div>
+                  <div class="field-item">
+                    <label for="mgs-lng">Longitude</label>
+                    <input id="mgs-lng" class="field-input tabular" type="number" step="0.0001" min="-180" max="180" value="${ms.centerLng}" />
+                  </div>
+                  <div class="field-item">
+                    <label for="mgs-zoom">Default Zoom (4–19)</label>
+                    <input id="mgs-zoom" class="field-input tabular" type="number" step="1" min="4" max="19" value="${ms.defaultZoom}" />
+                  </div>
+                </div>
+              </div>
+
+              <div class="mgs-subcard">
+                <div class="mgs-subcard-head">
+                  <div>
+                    <h3 class="mgs-subcard-title">Units, Coordinates, Feed Defaults &amp; Display Overlays</h3>
+                    <span class="mgs-subcard-sub">Controls geofence units, coordinate readouts, new feed defaults, and default map overlays</span>
+                  </div>
+                </div>
+                <div class="fields-grid">
+                  <div class="field-item">
+                    <label for="mgs-units">Distance &amp; Radius Units</label>
+                    <select id="mgs-units" class="field-select">
+                      <option value="mi" ${ms.units === 'mi' ? 'selected' : ''}>Miles (mi)</option>
+                      <option value="km" ${ms.units === 'km' ? 'selected' : ''}>Kilometers (km)</option>
+                      <option value="ft" ${ms.units === 'ft' ? 'selected' : ''}>Feet (ft)</option>
+                      <option value="m" ${ms.units === 'm' ? 'selected' : ''}>Meters (m)</option>
+                    </select>
+                  </div>
+                  <div class="field-item">
+                    <label for="mgs-default-radius">Default Geofence Ring Radius (<span id="mgs-default-radius-unit">${esc(ms.units)}</span>)</label>
+                    <input id="mgs-default-radius" class="field-input tabular" type="number" min="0.01" step="any" value="${defaultRadDisplay}" />
+                    <div id="mgs-default-radius-equiv" class="tabular" style="font-size:12px;color:var(--ink-muted);margin-top:2px;">Stored as ${ms.defaultRingRadiusM.toLocaleString()} m</div>
+                  </div>
+                  <div class="field-item">
+                    <label for="mgs-feed-interval">Default Dynamic Feed Refresh</label>
+                    <select id="mgs-feed-interval" class="field-select">
+                      <option value="manual" ${ms.defaultFeedInterval === 'manual' ? 'selected' : ''}>Off (Manual)</option>
+                      <option value="30" ${ms.defaultFeedInterval === '30' ? 'selected' : ''}>30 seconds</option>
+                      <option value="60" ${ms.defaultFeedInterval === '60' ? 'selected' : ''}>60 seconds</option>
+                      <option value="300" ${ms.defaultFeedInterval === '300' ? 'selected' : ''}>5 minutes</option>
+                    </select>
+                  </div>
+                  <div class="field-item">
+                    <label for="mgs-feed-opacity">Default Feed Layer Opacity</label>
+                    <div class="mgs-range-row">
+                      <input id="mgs-feed-opacity" type="range" min="10" max="100" step="5" value="${ms.defaultFeedOpacity}" />
+                      <span id="mgs-feed-opacity-val" class="tabular" style="font-weight:700;min-width:36px;">${ms.defaultFeedOpacity}%</span>
+                    </div>
+                  </div>
+                  <div class="field-item full">
+                    <label for="mgs-coord-format">Coordinate Display Format</label>
+                    <select id="mgs-coord-format" class="field-select">
+                      <option value="dd" ${ms.coordFormat === 'dd' ? 'selected' : ''}>Decimal Degrees (33.9744° N, 98.5084° W)</option>
+                      <option value="dms" ${ms.coordFormat === 'dms' ? 'selected' : ''}>DMS (33°58'28" N, 98°30'30" W)</option>
+                      <option value="mgrs" ${ms.coordFormat === 'mgrs' ? 'selected' : ''}>MGRS Grid (${esc(latLngToMgrs(33.9744, -98.5084))})</option>
+                    </select>
+                    <div id="mgs-coord-preview" class="tabular" style="font-size:12px;color:var(--ink-muted);margin-top:2px;">Live preview: <strong>${esc(formatCoordReadout(ms.centerLat, ms.centerLng, ms.coordFormat))}</strong></div>
+                  </div>
+                </div>
+
+                <div>
+                  <div style="font-size:12px;font-weight:700;color:var(--ink-primary);margin-bottom:5px;">Display Overlays &amp; Map Behavior</div>
+                  <div class="mgs-toggles-grid">
+                    <label class="mgs-toggle-row">
+                      <input type="checkbox" id="mgs-show-labels" ${ms.showLabels ? 'checked' : ''} />
+                      <span>Show building &amp; landmark labels</span>
+                    </label>
+                    <label class="mgs-toggle-row">
+                      <input type="checkbox" id="mgs-show-boundary" ${ms.showBoundary ? 'checked' : ''} />
+                      <span>Show surveyed base boundary by default</span>
+                    </label>
+                    <label class="mgs-toggle-row">
+                      <input type="checkbox" id="mgs-show-flightline" ${ms.showFlightline ? 'checked' : ''} />
+                      <span>Show flightline zone by default</span>
+                    </label>
+                    <label class="mgs-toggle-row">
+                      <input type="checkbox" id="mgs-autozoom-responders" ${ms.autoZoomResponders ? 'checked' : ''} />
+                      <span>Auto-zoom to responder pins on Response Map</span>
+                    </label>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="mgs-footer-actions" style="margin-top:8px;">
+              <div id="mgs-status" class="mgs-status-banner ${mgsLastStatusKind ? 'is-' + mgsLastStatusKind : ''}" role="status" aria-live="polite" style="flex:1;min-width:260px;">
+                ${esc(mgsLastStatusMsg || 'Map & GIS settings ready. Changes persist in localStorage and apply live to GIS & Response maps.')}
+              </div>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                <button type="button" class="btn-std" id="mgs-reset">Reset Defaults</button>
+                <button type="button" class="btn-custom-alert" id="mgs-save">Save Map Settings</button>
+              </div>
+            </div>
+          </section>
+        `;
+        const bGisTab = document.getElementById('btn-map-gis-open-gis-tab');
+        if (bGisTab) bGisTab.addEventListener('click', () => navigateTo('gis'));
+        const bSysSet = document.getElementById('btn-map-gis-open-settings');
+        if (bSysSet) bSysSet.addEventListener('click', () => navigateTo('admin-settings'));
+        document.getElementById('mgs-open-gis-tab').addEventListener('click', () => navigateTo('gis'));
+
+        /* --- Map & GIS Settings Event Bindings --- */
+        bindMgsFeedsTableRowEvents();
+
+        const mgsAddBtn = document.getElementById('mgs-add-feed');
+        if (mgsAddBtn) mgsAddBtn.addEventListener('click', () => openMgsFeedForm(null));
+
+        const mgsFeedsResetBtn = document.getElementById('mgs-feeds-reset');
+        if (mgsFeedsResetBtn) mgsFeedsResetBtn.addEventListener('click', () => {
+          if (!window.GisFeeds || typeof window.GisFeeds.resetToDefaults !== 'function') return;
+          closeMgsFeedForm();
+          window.GisFeeds.resetToDefaults();
+          refreshMgsFeedsTableInPlace();
+          setMgsFeedsStatus('Restored built-in GIS feeds catalog and removed custom feeds (synced live with GIS map).', 'ok');
+          showToast('GIS feeds restored to defaults.', 'ok');
+        });
+
+        const mgsGfType = document.getElementById('mgs-gf-type');
+        if (mgsGfType) mgsGfType.addEventListener('change', syncMgsFeedFormFields);
+
+        const mgsGfOp = document.getElementById('mgs-gf-opacity');
+        if (mgsGfOp) mgsGfOp.addEventListener('input', () => {
+          const v = document.getElementById('mgs-gf-opacity-val');
+          if (v) v.textContent = `${mgsGfOp.value}%`;
+        });
+
+        const mgsGfFile = document.getElementById('mgs-gf-file');
+        if (mgsGfFile) mgsGfFile.addEventListener('change', async () => {
+          const errEl = document.getElementById('mgs-gf-error');
+          const stEl = document.getElementById('mgs-gf-file-status');
+          const nmEl = document.getElementById('mgs-gf-name');
+          if (errEl) { errEl.style.display = 'none'; errEl.textContent = ''; }
+          mgsPendingFileGeoJson = null;
+          mgsPendingFileName = '';
+          const f = mgsGfFile.files && mgsGfFile.files[0];
+          if (!f || !window.GisFeeds || typeof window.GisFeeds.parseUploadedFeedFile !== 'function') {
+            if (stEl) stEl.textContent = 'No file selected.';
+            return;
+          }
+          if (nmEl && !nmEl.value.trim()) {
+            nmEl.value = f.name.replace(/\.(geojson|json|kml)$/i, '');
+          }
+          const res = await window.GisFeeds.parseUploadedFeedFile(f);
+          if (res.ok) {
+            mgsPendingFileGeoJson = res.geojson;
+            mgsPendingFileName = res.fileName;
+            if (stEl) { stEl.textContent = res.summary; stEl.style.color = 'var(--ok-ink)'; }
+          } else {
+            if (stEl) { stEl.textContent = `✗ ${res.error}`; stEl.style.color = 'var(--crit-ink)'; }
+            if (errEl) { errEl.style.display = 'block'; errEl.textContent = res.error; }
+          }
+        });
+
+        const mgsGfCancel = document.getElementById('mgs-gf-cancel');
+        if (mgsGfCancel) mgsGfCancel.addEventListener('click', closeMgsFeedForm);
+
+        const mgsFeedForm = document.getElementById('mgs-feed-form');
+        if (mgsFeedForm) mgsFeedForm.addEventListener('submit', async (ev) => {
+          ev.preventDefault();
+          if (!window.GisFeeds) return;
+          const errEl = document.getElementById('mgs-gf-error');
+          const showFormErr = (msg) => {
+            if (!errEl) return;
+            errEl.style.display = msg ? 'block' : 'none';
+            errEl.textContent = msg || '';
+          };
+          showFormErr('');
+
+          const payload = {
+            type: document.getElementById('mgs-gf-type').value,
+            name: document.getElementById('mgs-gf-name').value.trim(),
+            url: document.getElementById('mgs-gf-url').value.trim(),
+            ingestMode: document.getElementById('mgs-gf-ingest-mode').value,
+            wmsLayers: document.getElementById('mgs-gf-wms-layers').value.trim(),
+            interval: document.getElementById('mgs-gf-interval').value,
+            visible: document.getElementById('mgs-gf-visible').checked,
+            opacity: (parseInt(document.getElementById('mgs-gf-opacity').value, 10) || 90) / 100,
+            color: document.getElementById('mgs-gf-color').value || '#0284C7',
+            authNote: document.getElementById('mgs-gf-auth-note').value.trim()
+          };
+          if (mgsPendingFileGeoJson) {
+            payload.geojson = mgsPendingFileGeoJson;
+            payload.fileName = mgsPendingFileName;
+          }
+
+          let res;
+          if (mgsEditingFeedId) {
+            res = window.GisFeeds.updateFeed(mgsEditingFeedId, payload);
+          } else {
+            res = window.GisFeeds.addFeed(payload);
+          }
+          if (!res || !res.ok) {
+            showFormErr((res && res.error) || 'Unable to save GIS feed.');
+            return;
+          }
+          const wasEdit = !!mgsEditingFeedId;
+          const savedName = res.feed.name;
+          closeMgsFeedForm();
+          refreshMgsFeedsTableInPlace();
+          setMgsFeedsStatus(`${wasEdit ? 'Updated' : 'Added'} GIS feed "${savedName}" — synced live with GIS & Geofences map.`, 'ok');
+          if (res.refreshPromise) {
+            await res.refreshPromise;
+            refreshMgsFeedsTableInPlace();
+          }
+        });
+
+        const bindFailoverOrderButtons = () => {
+          const listEl = document.getElementById('mgs-failover-list');
+          if (!listEl) return;
+          listEl.querySelectorAll('[data-mgs-failover-up]').forEach(btn => {
+            btn.addEventListener('click', () => {
+              const i = parseInt(btn.getAttribute('data-mgs-failover-up'), 10);
+              if (i > 0 && i < mgsFailoverDraft.length) {
+                const tmp = mgsFailoverDraft[i - 1];
+                mgsFailoverDraft[i - 1] = mgsFailoverDraft[i];
+                mgsFailoverDraft[i] = tmp;
+                const bmSel = document.getElementById('mgs-basemap');
+                if (bmSel) bmSel.value = mgsFailoverDraft[0];
+                listEl.innerHTML = renderMgsFailoverListHtml(mgsFailoverDraft);
+                bindFailoverOrderButtons();
+              }
+            });
+          });
+          listEl.querySelectorAll('[data-mgs-failover-down]').forEach(btn => {
+            btn.addEventListener('click', () => {
+              const i = parseInt(btn.getAttribute('data-mgs-failover-down'), 10);
+              if (i >= 0 && i < mgsFailoverDraft.length - 1) {
+                const tmp = mgsFailoverDraft[i + 1];
+                mgsFailoverDraft[i + 1] = mgsFailoverDraft[i];
+                mgsFailoverDraft[i] = tmp;
+                const bmSel = document.getElementById('mgs-basemap');
+                if (bmSel) bmSel.value = mgsFailoverDraft[0];
+                listEl.innerHTML = renderMgsFailoverListHtml(mgsFailoverDraft);
+                bindFailoverOrderButtons();
+              }
+            });
+          });
+        };
+        bindFailoverOrderButtons();
+
+        const mgsBasemapSel = document.getElementById('mgs-basemap');
+        if (mgsBasemapSel) mgsBasemapSel.addEventListener('change', () => {
+          mgsFailoverDraft = normalizeFailoverOrder(mgsFailoverDraft, mgsBasemapSel.value);
+          const listEl = document.getElementById('mgs-failover-list');
+          if (listEl) {
+            listEl.innerHTML = renderMgsFailoverListHtml(mgsFailoverDraft);
+            bindFailoverOrderButtons();
+          }
+        });
+
+        const mgsApplyBmBtn = document.getElementById('mgs-apply-basemap');
+        if (mgsApplyBmBtn) mgsApplyBmBtn.addEventListener('click', () => {
+          const bm = document.getElementById('mgs-basemap').value;
+          const nextOrder = normalizeFailoverOrder(mgsFailoverDraft, bm);
+          const cur = getMapSettings();
+          saveMapSettings({ ...cur, basemap: bm, failoverOrder: nextOrder }, { applyBasemap: true, basemapOnly: true });
+          const clocks = getNowClocks();
+          setMgsStatus(`Applied "${MAP_BASEMAP_LABELS[bm] || bm}" basemap and failover order (${nextOrder.map(k => MAP_BASEMAP_LABELS[k] || k).join(' → ')}) to open maps at ${clocks.zulu}.`, 'ok');
+          showToast(`Applied ${MAP_BASEMAP_LABELS[bm] || bm} to open maps.`, 'ok');
+        });
+
+        const mgsResetCenterBtn = document.getElementById('mgs-reset-center');
+        if (mgsResetCenterBtn) mgsResetCenterBtn.addEventListener('click', () => {
+          document.getElementById('mgs-lat').value = '33.9744';
+          document.getElementById('mgs-lng').value = '-98.5084';
+          document.getElementById('mgs-zoom').value = '14';
+          updateMgsCoordPreview();
+          setMgsStatus('Center & zoom staged to Sheppard AFB (33.9744, -98.5084, zoom 14). Click "Save Map Settings" to persist.', '');
+        });
+
+        let mgsTrackedRadiusM = ms.defaultRingRadiusM;
+        const updateMgsRadiusEquiv = () => {
+          const u = document.getElementById('mgs-units').value;
+          const raw = parseFloat(document.getElementById('mgs-default-radius').value);
+          const m = radiusUnitToMeters(raw, u);
+          const eqEl = document.getElementById('mgs-default-radius-equiv');
+          if (m && m >= 50 && m <= 200000) {
+            mgsTrackedRadiusM = m;
+            if (eqEl) eqEl.textContent = `Stored as ${m.toLocaleString()} m`;
+          } else if (eqEl) {
+            eqEl.textContent = 'Enter a radius between 50 m and 200 km';
+          }
+        };
+
+        const mgsUnitsSel = document.getElementById('mgs-units');
+        if (mgsUnitsSel) mgsUnitsSel.addEventListener('change', () => {
+          const u = mgsUnitsSel.value;
+          const unitLbl = document.getElementById('mgs-default-radius-unit');
+          const radInp = document.getElementById('mgs-default-radius');
+          if (unitLbl) unitLbl.textContent = u;
+          if (radInp) radInp.value = String(formatRadiusForUnit(mgsTrackedRadiusM, u));
+          updateMgsRadiusEquiv();
+        });
+
+        const mgsRadInp = document.getElementById('mgs-default-radius');
+        if (mgsRadInp) mgsRadInp.addEventListener('input', updateMgsRadiusEquiv);
+
+        const mgsFeedOpRng = document.getElementById('mgs-feed-opacity');
+        if (mgsFeedOpRng) mgsFeedOpRng.addEventListener('input', () => {
+          const v = document.getElementById('mgs-feed-opacity-val');
+          if (v) v.textContent = `${mgsFeedOpRng.value}%`;
+        });
+
+        const updateMgsCoordPreview = () => {
+          const prevEl = document.getElementById('mgs-coord-preview');
+          if (!prevEl) return;
+          const lat = parseFloat(document.getElementById('mgs-lat').value);
+          const lng = parseFloat(document.getElementById('mgs-lng').value);
+          const fmt = document.getElementById('mgs-coord-format').value;
+          const useLat = Number.isFinite(lat) ? lat : 33.9744;
+          const useLng = Number.isFinite(lng) ? lng : -98.5084;
+          prevEl.innerHTML = `Live preview: <strong>${esc(formatCoordReadout(useLat, useLng, fmt))}</strong>`;
+        };
+        const mgsCoordSel = document.getElementById('mgs-coord-format');
+        if (mgsCoordSel) mgsCoordSel.addEventListener('change', updateMgsCoordPreview);
+        const mgsLatInp = document.getElementById('mgs-lat');
+        const mgsLngInp = document.getElementById('mgs-lng');
+        if (mgsLatInp) mgsLatInp.addEventListener('input', updateMgsCoordPreview);
+        if (mgsLngInp) mgsLngInp.addEventListener('input', updateMgsCoordPreview);
+
+        const mgsSaveBtn = document.getElementById('mgs-save');
+        if (mgsSaveBtn) mgsSaveBtn.addEventListener('click', () => {
+          const lat = parseFloat(document.getElementById('mgs-lat').value);
+          const lng = parseFloat(document.getElementById('mgs-lng').value);
+          const zoom = parseInt(document.getElementById('mgs-zoom').value, 10);
+          const units = document.getElementById('mgs-units').value;
+          const radRaw = parseFloat(document.getElementById('mgs-default-radius').value);
+          const radM = radiusUnitToMeters(radRaw, units);
+          if (!Number.isFinite(lat) || lat < -90 || lat > 90) {
+            setMgsStatus('Invalid latitude. Enter a value between -90 and 90.', 'err');
+            document.getElementById('mgs-lat').focus();
+            return;
+          }
+          if (!Number.isFinite(lng) || lng < -180 || lng > 180) {
+            setMgsStatus('Invalid longitude. Enter a value between -180 and 180.', 'err');
+            document.getElementById('mgs-lng').focus();
+            return;
+          }
+          if (!Number.isFinite(zoom) || zoom < 4 || zoom > 19) {
+            setMgsStatus('Invalid default zoom. Enter an integer between 4 and 19.', 'err');
+            document.getElementById('mgs-zoom').focus();
+            return;
+          }
+          if (!radM || radM < 50 || radM > 200000) {
+            setMgsStatus('Invalid default ring radius. Must be between 50 m and 200 km.', 'err');
+            document.getElementById('mgs-default-radius').focus();
+            return;
+          }
+          const bm = document.getElementById('mgs-basemap').value;
+          const savedMs = saveMapSettings({
+            basemap: bm,
+            failoverOrder: normalizeFailoverOrder(mgsFailoverDraft, bm),
+            centerLat: lat,
+            centerLng: lng,
+            defaultZoom: zoom,
+            units,
+            defaultRingRadiusM: radM,
+            defaultFeedInterval: document.getElementById('mgs-feed-interval').value,
+            defaultFeedOpacity: parseInt(document.getElementById('mgs-feed-opacity').value, 10) || 90,
+            coordFormat: document.getElementById('mgs-coord-format').value,
+            showLabels: document.getElementById('mgs-show-labels').checked,
+            showBoundary: document.getElementById('mgs-show-boundary').checked,
+            showFlightline: document.getElementById('mgs-show-flightline').checked,
+            autoZoomResponders: document.getElementById('mgs-autozoom-responders').checked
+          });
+          const clocks = getNowClocks();
+          if (!getRoleObj().readOnly) {
+            addZuluLog('Base Status', `Saved Map & GIS Settings (Basemap: ${savedMs.basemap}, Units: ${savedMs.units}, Coord: ${savedMs.coordFormat.toUpperCase()}, Center: ${savedMs.centerLat}, ${savedMs.centerLng} z${savedMs.defaultZoom}).`);
+          }
+          setMgsStatus(`Saved Map & GIS Settings at ${clocks.zulu} — applied live to GIS & Geofences and Response Location Maps.`, 'ok');
+          showToast('Map & GIS Settings saved and applied.', 'ok');
+        });
+
+        const mgsResetBtn = document.getElementById('mgs-reset');
+        if (mgsResetBtn) mgsResetBtn.addEventListener('click', () => {
+          resetMapSettings();
+          const clocks = getNowClocks();
+          mgsLastStatusMsg = `Reset Map & GIS Settings to defaults at ${clocks.zulu} and applied to maps.`;
+          mgsLastStatusKind = 'ok';
+          VIEW_RENDERERS['admin-map-gis']();
+          showToast('Map & GIS Settings reset to defaults.', 'ok');
+        });
+
       };
 
       /* --- 14. ADMIN · LICENSES (Seat Pools & Entitlements — ZERO pricing / dollar figures) --- */
@@ -27144,6 +29325,7 @@
       INITIAL_SEED_SNAPSHOT = JSON.parse(JSON.stringify(extractPersistableState()));
       rehydrateOperationalState();
       if (typeof migrateGisState === 'function') migrateGisState(state.gis);
+      if (typeof applyPersistedMapSettingsOnBoot === 'function') applyPersistedMapSettingsOnBoot();
       seedAllAlertResponses();
       ensureInitialHashChains();
 

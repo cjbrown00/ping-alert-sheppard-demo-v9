@@ -8,15 +8,123 @@
   'use strict';
 
   const STORAGE_KEY = 'ping-alert-gis-feeds-v1';
+  const MAP_SETTINGS_STORAGE_KEY = 'ping-alert-map-settings-v1';
   const MAX_PERSIST_BYTES = 1800000; // ~1.8 MB safe cap inside localStorage
   const FETCH_TIMEOUT_MS = 9000;
 
   const FEED_TYPE_META = {
-    arcgis: { label: 'ArcGIS REST', badge: 'ArcGIS REST', defaultColor: '#0284C7' },
-    webeoc: { label: 'WebEOC / CAP GeoJSON', badge: 'WebEOC / CAP', defaultColor: '#DC2626' },
-    wms:    { label: 'OGC WMS Layer', badge: 'OGC WMS', defaultColor: '#7C3AED' },
-    file:   { label: 'Local File (GeoJSON / KML)', badge: 'Uploaded File', defaultColor: '#059669' }
+    arcgis:  {
+      label: 'ArcGIS REST (FeatureServer / MapServer)',
+      badge: 'ArcGIS REST',
+      defaultColor: '#0284C7',
+      urlPlaceholder: 'https://host/arcgis/rest/services/.../FeatureServer/0',
+      urlHint: 'FeatureServer / MapServer URLs automatically query GeoJSON (/query?where=1%3D1&outFields=*&f=geojson) unless Tile Overlay is selected.',
+      needsUrl: true,
+      needsWmsLayers: false,
+      needsFile: false,
+      hasIngestMode: true
+    },
+    webeoc:  {
+      label: 'WebEOC / CAP GeoJSON Feed',
+      badge: 'WebEOC / CAP',
+      defaultColor: '#DC2626',
+      urlPlaceholder: 'https://api.weather.gov/alerts/active?point=33.9744,-98.5084 or /sample-incidents.json',
+      urlHint: 'Accepts GeoJSON FeatureCollections (including NWS CAP) or WebEOC incident JSON arrays with lat/lng coordinates.',
+      needsUrl: true,
+      needsWmsLayers: false,
+      needsFile: false,
+      hasIngestMode: false
+    },
+    wms:     {
+      label: 'OGC WMS Layer',
+      badge: 'OGC WMS',
+      defaultColor: '#7C3AED',
+      urlPlaceholder: 'https://mesonet.agron.iastate.edu/cgi-bin/wms/nexrad/n0r.cgi',
+      urlHint: 'Enter the OGC WMS base endpoint URL and specify the LAYERS parameter below.',
+      needsUrl: true,
+      needsWmsLayers: true,
+      needsFile: false,
+      hasIngestMode: false
+    },
+    geojson: {
+      label: 'GeoJSON / KML URL',
+      badge: 'GeoJSON / KML',
+      defaultColor: '#0D9488',
+      urlPlaceholder: 'https://example.mil/gis/sheppard-shelters.geojson or /layer.kml',
+      urlHint: 'Direct HTTP(S) or relative URL returning GeoJSON (.geojson / .json) or KML (.kml).',
+      needsUrl: true,
+      needsWmsLayers: false,
+      needsFile: false,
+      hasIngestMode: false
+    },
+    file:    {
+      label: 'Local File Upload (.geojson / .json / .kml)',
+      badge: 'Uploaded File',
+      defaultColor: '#059669',
+      urlPlaceholder: '',
+      urlHint: 'Upload a local GeoJSON (.geojson, .json) or KML (.kml) file parsed directly in the browser.',
+      needsUrl: false,
+      needsWmsLayers: false,
+      needsFile: true,
+      hasIngestMode: false
+    }
   };
+
+  const INGEST_MODE_OPTIONS = [
+    { value: 'geojson', label: 'Feature Query (GeoJSON / Interactive Popups)' },
+    { value: 'tile', label: 'MapServer Tile Overlay ({z}/{y}/{x})' }
+  ];
+
+  function typeLabel(type) {
+    return (FEED_TYPE_META[type] && FEED_TYPE_META[type].label) ? FEED_TYPE_META[type].label : String(type || 'Unknown');
+  }
+
+  function typeBadge(type) {
+    return (FEED_TYPE_META[type] && FEED_TYPE_META[type].badge) ? FEED_TYPE_META[type].badge : typeLabel(type);
+  }
+
+  function getFeedTypeOptions() {
+    return Object.keys(FEED_TYPE_META).map(k => ({
+      value: k,
+      label: FEED_TYPE_META[k].label,
+      badge: FEED_TYPE_META[k].badge,
+      defaultColor: FEED_TYPE_META[k].defaultColor,
+      urlPlaceholder: FEED_TYPE_META[k].urlPlaceholder,
+      urlHint: FEED_TYPE_META[k].urlHint,
+      needsUrl: !!FEED_TYPE_META[k].needsUrl,
+      needsWmsLayers: !!FEED_TYPE_META[k].needsWmsLayers,
+      needsFile: !!FEED_TYPE_META[k].needsFile,
+      hasIngestMode: !!FEED_TYPE_META[k].hasIngestMode
+    }));
+  }
+
+  function getIngestModeOptions() {
+    return INGEST_MODE_OPTIONS.map(o => ({ ...o }));
+  }
+
+  function getFeedDefaultPrefs() {
+    let interval = '60';
+    let opacity = 0.90;
+    try {
+      let ms = null;
+      if (global.MapSettings && typeof global.MapSettings.get === 'function') {
+        ms = global.MapSettings.get();
+      } else {
+        const raw = global.localStorage.getItem(MAP_SETTINGS_STORAGE_KEY);
+        if (raw) ms = JSON.parse(raw);
+      }
+      if (ms && typeof ms === 'object') {
+        if (['manual', '30', '60', '300'].includes(String(ms.defaultFeedInterval))) {
+          interval = String(ms.defaultFeedInterval);
+        }
+        const opPct = Number(ms.defaultFeedOpacity);
+        if (Number.isFinite(opPct) && opPct >= 10 && opPct <= 100) {
+          opacity = Number((opPct / 100).toFixed(2));
+        }
+      }
+    } catch (_) {}
+    return { interval, opacity };
+  }
 
   function escHtml(s) {
     return String(s === null || s === undefined ? '' : s)
@@ -636,11 +744,32 @@
         color: '#D97706',
         builtIn: true,
         fallbackKind: 'nws',
-        visible: false,
+        visible: true,
         opacity: 0.85,
         interval: '60',
+        authNote: 'Public NOAA/NWS CAP GeoJSON endpoint (no auth header required)',
         status: 'off',
         statusDetail: 'Toggle on to ingest live NWS CAP feed',
+        lastUpdated: null,
+        featureCount: 0,
+        advisories: [],
+        geojson: null
+      },
+      {
+        id: 'feed-nexrad-radar',
+        name: 'Live NEXRAD Weather Radar (NOAA / IEM)',
+        type: 'wms',
+        url: 'https://mesonet.agron.iastate.edu/cgi-bin/wms/nexrad/n0r.cgi',
+        wmsLayers: 'nexrad-n0r-900913',
+        color: '#0EA5E9',
+        builtIn: true,
+        fallbackKind: null,
+        visible: true,
+        opacity: 0.55,
+        interval: '300',
+        authNote: 'Public NOAA / Iowa Environmental Mesonet NEXRAD base reflectivity WMS (no auth header required)',
+        status: 'loading',
+        statusDetail: 'Live NEXRAD radar overlay',
         lastUpdated: null,
         featureCount: 0,
         advisories: [],
@@ -658,6 +787,7 @@
         visible: false,
         opacity: 0.90,
         interval: 'manual',
+        authNote: 'Surveyed Sheppard AFB fallback sample; enter NIPRNet FeatureServer URL for live sync',
         status: 'off',
         statusDetail: 'ArcGIS FeatureServer feed (surveyed Sheppard AFB sample)',
         lastUpdated: null,
@@ -677,6 +807,7 @@
         visible: false,
         opacity: 0.90,
         interval: '60',
+        authNote: 'Surveyed Sheppard AFB fallback sample; enter WebEOC proxy URL if federated',
         status: 'off',
         statusDetail: 'WebEOC GeoJSON incident & gate-status feed',
         lastUpdated: null,
@@ -694,6 +825,7 @@
   let panelOpen = false;
   let hostApi = null; // Wired from console.html
   const pollTimers = new Map();
+  const changeListeners = new Set();
 
   // Per-engine layer references
   const leafletLayers = new Map();       // feedId -> L.Layer
@@ -702,6 +834,63 @@
   let gmapsInfoWindow = null;
   let activeVectorPopup = null;          // { feedId, featureIdx, lat, lng }
   const renderedCountByFeed = new Map(); // feedId -> count
+
+  function serializeFeedSummary(f) {
+    return {
+      id: f.id,
+      name: f.name,
+      type: f.type,
+      typeLabel: typeLabel(f.type),
+      typeBadge: typeBadge(f.type),
+      url: f.url || '',
+      wmsLayers: f.wmsLayers || '',
+      fileName: f.fileName || '',
+      ingestMode: f.arcgisMode === 'tile' ? 'tile' : 'geojson',
+      color: f.color || (FEED_TYPE_META[f.type] ? FEED_TYPE_META[f.type].defaultColor : '#0284C7'),
+      builtIn: !!f.builtIn,
+      fallbackKind: f.fallbackKind || null,
+      visible: !!f.visible,
+      opacity: typeof f.opacity === 'number' ? f.opacity : 0.85,
+      interval: f.interval || 'manual',
+      authNote: f.authNote || '',
+      status: f.status || 'off',
+      statusDetail: f.statusDetail || '',
+      lastUpdated: f.lastUpdated || null,
+      featureCount: f.featureCount || 0,
+      advisoryCount: Array.isArray(f.advisories) ? f.advisories.length : 0,
+      renderedCount: renderedCountByFeed.get(f.id) || 0,
+      hasGeoJson: !!(f.geojson && Array.isArray(f.geojson.features) && f.geojson.features.length > 0)
+    };
+  }
+
+  function listFeeds() {
+    return feeds.map(serializeFeedSummary);
+  }
+
+  function getFeed(feedId) {
+    const f = feeds.find(x => x.id === feedId);
+    return f ? serializeFeedSummary(f) : null;
+  }
+
+  function notifyChange(reason) {
+    const snapshot = listFeeds();
+    changeListeners.forEach(cb => {
+      try { cb(snapshot, reason || 'change'); } catch (_) {}
+    });
+    try {
+      if (typeof global.dispatchEvent === 'function' && typeof CustomEvent === 'function') {
+        global.dispatchEvent(new CustomEvent('pa-gis-feeds-changed', {
+          detail: { feeds: snapshot, reason: reason || 'change' }
+        }));
+      }
+    } catch (_) {}
+  }
+
+  function onChange(cb) {
+    if (typeof cb !== 'function') return () => {};
+    changeListeners.add(cb);
+    return () => changeListeners.delete(cb);
+  }
 
   function loadPersistedFeeds() {
     const defaults = createDefaultFeeds();
@@ -719,12 +908,19 @@
       const savedMap = new Map();
       saved.feeds.forEach(s => { if (s && s.id) savedMap.set(s.id, s); });
 
+      const savedVersion = Number(saved.version) || 1;
       const merged = defaults.map(def => {
         const s = savedMap.get(def.id);
         if (!s) return def;
+        // One-time upgrade: weather feeds become default-on for catalogs saved before this release.
+        const migrateWeatherOn = savedVersion < 2 && (def.id === 'feed-nws-alerts' || def.id === 'feed-nexrad-radar');
         return {
           ...def,
-          visible: !!s.visible,
+          name: (typeof s.name === 'string' && s.name.trim()) ? s.name.trim() : def.name,
+          url: (typeof s.url === 'string') ? s.url : def.url,
+          color: (typeof s.color === 'string' && s.color.trim()) ? s.color.trim() : def.color,
+          authNote: (typeof s.authNote === 'string') ? s.authNote : (def.authNote || ''),
+          visible: migrateWeatherOn ? true : !!s.visible,
           opacity: typeof s.opacity === 'number' ? Math.max(0, Math.min(1, s.opacity)) : def.opacity,
           interval: ['manual', '30', '60', '300'].includes(String(s.interval)) ? String(s.interval) : def.interval
         };
@@ -739,8 +935,9 @@
           url: String(s.url || ''),
           wmsLayers: String(s.wmsLayers || ''),
           fileName: String(s.fileName || ''),
-          arcgisMode: s.arcgisMode === 'tile' ? 'tile' : 'geojson',
+          arcgisMode: (s.arcgisMode === 'tile' || s.ingestMode === 'tile') ? 'tile' : 'geojson',
           color: String(s.color || (FEED_TYPE_META[s.type] ? FEED_TYPE_META[s.type].defaultColor : '#0284C7')),
+          authNote: String(s.authNote || ''),
           builtIn: false,
           fallbackKind: null,
           visible: !!s.visible,
@@ -772,6 +969,7 @@
         fileName: f.fileName || '',
         arcgisMode: f.arcgisMode || 'geojson',
         color: f.color,
+        authNote: f.authNote || '',
         builtIn: !!f.builtIn,
         visible: !!f.visible,
         opacity: f.opacity,
@@ -780,7 +978,7 @@
         // Persist uploaded file GeoJSON (within safe size limit) so local uploads survive reload
         geojson: f.type === 'file' ? f.geojson : null
       }));
-      let json = JSON.stringify({ version: 1, feeds: serializable });
+      let json = JSON.stringify({ version: 2, feeds: serializable });
       if (json.length > MAX_PERSIST_BYTES) {
         const trimmed = serializable.map(item => {
           if (item.type === 'file' && item.geojson && JSON.stringify(item.geojson).length > 350000) {
@@ -788,7 +986,7 @@
           }
           return item;
         });
-        json = JSON.stringify({ version: 1, feeds: trimmed });
+        json = JSON.stringify({ version: 2, feeds: trimmed });
       }
       global.localStorage.setItem(STORAGE_KEY, json);
     } catch (_) {
@@ -854,6 +1052,7 @@
       persistFeeds();
       syncAllFeedsToMap();
       renderFeedsUi();
+      notifyChange('refresh');
       return;
     }
 
@@ -879,6 +1078,7 @@
       persistFeeds();
       syncAllFeedsToMap();
       renderFeedsUi();
+      notifyChange('refresh');
       return;
     }
 
@@ -893,6 +1093,7 @@
       persistFeeds();
       syncAllFeedsToMap();
       renderFeedsUi();
+      notifyChange('refresh');
       return;
     }
 
@@ -900,24 +1101,34 @@
     feed.status = 'loading';
     feed.statusDetail = 'Fetching live feed…';
     renderFeedsUi();
+    notifyChange('refresh-start');
 
     try {
       const targetUrl = feed.type === 'arcgis' ? buildArcGisQueryUrl(feed.url) : feed.url.trim();
       const headers = {};
       if (feed.type === 'webeoc' && /api\.weather\.gov/i.test(targetUrl)) {
         headers['Accept'] = 'application/geo+json, application/json';
+      } else if (feed.type === 'geojson') {
+        headers['Accept'] = 'application/geo+json, application/json, application/vnd.google-earth.kml+xml, application/xml, text/xml, text/plain, */*';
       } else {
         headers['Accept'] = 'application/geo+json, application/json, text/plain, */*';
       }
       const resp = await fetchWithTimeout(targetUrl, headers);
       const text = await resp.text();
-      let parsed;
-      try {
-        parsed = JSON.parse(text);
-      } catch (_) {
-        throw new Error('Endpoint did not return valid JSON / GeoJSON');
+      let fc, advisories = [];
+      if (feed.type === 'geojson' && (/\.kml(\?|$)/i.test(targetUrl) || text.trim().startsWith('<'))) {
+        fc = parseKmlToGeoJson(text);
+      } else {
+        let parsed;
+        try {
+          parsed = JSON.parse(text);
+        } catch (_) {
+          throw new Error('Endpoint did not return valid JSON / GeoJSON');
+        }
+        const norm = normalizeToFeatureCollection(parsed);
+        fc = norm.fc;
+        advisories = norm.advisories;
       }
-      const { fc, advisories } = normalizeToFeatureCollection(parsed);
       feed.geojson = fc;
       feed.advisories = advisories;
       feed.featureCount = fc.features.length;
@@ -949,6 +1160,7 @@
     persistFeeds();
     syncAllFeedsToMap();
     renderFeedsUi();
+    notifyChange('refresh');
   }
 
   function schedulePollForFeed(feed) {
@@ -1712,55 +1924,24 @@
     panelEl.querySelectorAll('[data-feed-toggle]').forEach(chk => {
       chk.addEventListener('change', () => {
         const fid = chk.getAttribute('data-feed-toggle');
-        const feed = feeds.find(f => f.id === fid);
-        if (!feed) return;
-        feed.visible = chk.checked;
-        persistFeeds();
-        schedulePollForFeed(feed);
-        if (feed.visible) {
-          if (!feed.geojson && feed.type !== 'wms' && feed.type !== 'file') {
-            refreshFeed(feed.id).then(() => {
-              if (panelOpen) requestAnimationFrame(() => frameFeaturesBesidePanel(true));
-            });
-          } else {
-            if (!feed.lastUpdated) feed.lastUpdated = nowZuluStamp();
-            if (feed.status === 'off') {
-              feed.status = feed.type === 'wms' ? 'loading' : (feed.type === 'file' ? 'live' : (feed.builtIn && !feed.url ? 'fallback' : 'live'));
-            }
-            syncAllFeedsToMap();
-            renderFeedsUi();
-            if (panelOpen) requestAnimationFrame(() => frameFeaturesBesidePanel(true));
-          }
-        } else {
-          hideVectorPopup();
-          syncAllFeedsToMap();
-          renderFeedsUi();
-        }
+        setVisible(fid, chk.checked, { fromPanel: true });
       });
     });
 
     panelEl.querySelectorAll('[data-feed-opacity]').forEach(rng => {
       rng.addEventListener('input', () => {
         const fid = rng.getAttribute('data-feed-opacity');
-        const feed = feeds.find(f => f.id === fid);
-        if (!feed) return;
         const pct = Math.max(0, Math.min(100, parseInt(rng.value, 10) || 0));
-        feed.opacity = pct / 100;
         const valEl = panelEl.querySelector(`[data-feed-opacity-val="${CSS.escape(fid)}"]`);
         if (valEl) valEl.textContent = `${pct}%`;
-        applyFeedOpacityInPlace(feed);
-        persistFeeds();
+        setOpacity(fid, pct / 100, { skipPanelRender: true });
       });
     });
 
     panelEl.querySelectorAll('[data-feed-interval]').forEach(sel => {
       sel.addEventListener('change', () => {
         const fid = sel.getAttribute('data-feed-interval');
-        const feed = feeds.find(f => f.id === fid);
-        if (!feed) return;
-        feed.interval = sel.value;
-        schedulePollForFeed(feed);
-        persistFeeds();
+        setIntervalForFeed(fid, sel.value, { skipPanelRender: true });
       });
     });
 
@@ -1780,7 +1961,7 @@
     panelEl.querySelectorAll('[data-feed-remove]').forEach(btn => {
       btn.addEventListener('click', () => {
         const fid = btn.getAttribute('data-feed-remove');
-        removeCustomFeed(fid);
+        removeFeed(fid);
       });
     });
   }
@@ -1838,9 +2019,68 @@
     }
   }
 
-  function removeCustomFeed(feedId) {
+  function setVisible(feedId, visible, opts) {
     const feed = feeds.find(f => f.id === feedId);
-    if (!feed || feed.builtIn) return;
+    if (!feed) return { ok: false, error: 'Feed not found.' };
+    feed.visible = !!visible;
+    persistFeeds();
+    schedulePollForFeed(feed);
+    let refreshPromise = null;
+    if (feed.visible) {
+      if (!feed.geojson && feed.type !== 'wms' && feed.type !== 'file') {
+        refreshPromise = refreshFeed(feed.id).then(() => {
+          if (opts && opts.fromPanel && panelOpen) requestAnimationFrame(() => frameFeaturesBesidePanel(true));
+        });
+      } else {
+        if (!feed.lastUpdated) feed.lastUpdated = nowZuluStamp();
+        if (feed.status === 'off') {
+          feed.status = feed.type === 'wms' ? 'loading' : (feed.type === 'file' ? 'live' : (feed.builtIn && !feed.url ? 'fallback' : 'live'));
+        }
+        syncAllFeedsToMap();
+        renderFeedsUi();
+        notifyChange('visibility');
+        if (opts && opts.fromPanel && panelOpen) requestAnimationFrame(() => frameFeaturesBesidePanel(true));
+      }
+    } else {
+      hideVectorPopup();
+      syncAllFeedsToMap();
+      renderFeedsUi();
+      notifyChange('visibility');
+    }
+    return { ok: true, feed: serializeFeedSummary(feed), refreshPromise };
+  }
+
+  function setOpacity(feedId, opacityVal, opts) {
+    const feed = feeds.find(f => f.id === feedId);
+    if (!feed) return { ok: false, error: 'Feed not found.' };
+    const raw = Number(opacityVal);
+    if (!Number.isFinite(raw)) return { ok: false, error: 'Invalid opacity.' };
+    const normalized = raw > 1 ? Math.max(0, Math.min(100, raw)) / 100 : Math.max(0, Math.min(1, raw));
+    feed.opacity = Number(normalized.toFixed(2));
+    applyFeedOpacityInPlace(feed);
+    persistFeeds();
+    if (!(opts && opts.skipPanelRender)) renderFeedsUi();
+    notifyChange('opacity');
+    return { ok: true, feed: serializeFeedSummary(feed) };
+  }
+
+  function setIntervalForFeed(feedId, intervalVal, opts) {
+    const feed = feeds.find(f => f.id === feedId);
+    if (!feed) return { ok: false, error: 'Feed not found.' };
+    const str = String(intervalVal || 'manual');
+    const clean = feed.type === 'file' ? 'manual' : (['manual', '30', '60', '300'].includes(str) ? str : 'manual');
+    feed.interval = clean;
+    schedulePollForFeed(feed);
+    persistFeeds();
+    if (!(opts && opts.skipPanelRender)) renderFeedsUi();
+    notifyChange('interval');
+    return { ok: true, feed: serializeFeedSummary(feed) };
+  }
+
+  function removeFeed(feedId) {
+    const feed = feeds.find(f => f.id === feedId);
+    if (!feed) return { ok: false, error: 'Feed not found.' };
+    if (feed.builtIn) return { ok: false, error: 'Built-in feeds cannot be removed.' };
     if (pollTimers.has(feedId)) {
       clearInterval(pollTimers.get(feedId));
       pollTimers.delete(feedId);
@@ -1850,7 +2090,237 @@
     persistFeeds();
     syncAllFeedsToMap();
     renderFeedsUi();
+    notifyChange('remove');
     if (hostApi && hostApi.showToast) hostApi.showToast(`Removed feed "${feed.name}".`, '');
+    return { ok: true, removedId: feedId };
+  }
+
+  function removeCustomFeed(feedId) {
+    return removeFeed(feedId);
+  }
+
+  function resetToDefaults() {
+    for (const tid of pollTimers.values()) clearInterval(tid);
+    pollTimers.clear();
+    feeds = createDefaultFeeds();
+    hideVectorPopup();
+    persistFeeds();
+    syncAllPollTimers();
+    syncAllFeedsToMap();
+    renderFeedsUi();
+    notifyChange('reset');
+    return { ok: true, feeds: listFeeds() };
+  }
+
+  async function testFeed(feedId) {
+    const feed = feeds.find(f => f.id === feedId);
+    if (!feed) return { ok: false, status: 'error', statusDetail: 'Feed not found.' };
+    await refreshFeed(feedId);
+    const updated = feeds.find(f => f.id === feedId);
+    if (!updated) return { ok: false, status: 'error', statusDetail: 'Feed not found.' };
+    return {
+      ok: updated.status !== 'error',
+      status: updated.status,
+      statusDetail: updated.statusDetail || '',
+      featureCount: updated.featureCount || 0,
+      lastUpdated: updated.lastUpdated || null,
+      feed: serializeFeedSummary(updated)
+    };
+  }
+
+  async function parseUploadedFeedFile(file) {
+    if (!file) return { ok: false, error: 'No file selected.' };
+    try {
+      const text = await file.text();
+      let geojson;
+      if (/\.kml$/i.test(file.name) || text.trim().startsWith('<')) {
+        geojson = parseKmlToGeoJson(text);
+      } else {
+        let parsed;
+        try { parsed = JSON.parse(text); } catch (_) { throw new Error('Malformed JSON / GeoJSON file.'); }
+        const { fc } = normalizeToFeatureCollection(parsed);
+        if (!fc.features.length) throw new Error('File contains 0 plottable geographic features.');
+        geojson = fc;
+      }
+      const featureCount = geojson.features.length;
+      return {
+        ok: true,
+        geojson,
+        fileName: file.name,
+        featureCount,
+        summary: `✓ Parsed ${featureCount} feature${featureCount === 1 ? '' : 's'} from ${file.name}`
+      };
+    } catch (err) {
+      return { ok: false, error: (err && err.message) ? err.message : 'Unable to parse file.' };
+    }
+  }
+
+  function validateFeedConfig(config, opts) {
+    const o = opts || {};
+    const c = config || {};
+    const type = FEED_TYPE_META[c.type] ? c.type : (o.existing ? o.existing.type : 'arcgis');
+    const name = String(c.name || '').trim();
+    if (!name) return { ok: false, error: 'Enter a display name for the feed or layer.' };
+
+    const url = String(c.url || '').trim();
+    const wmsLayers = String(c.wmsLayers || '').trim();
+    const isBuiltIn = !!(o.existing && o.existing.builtIn);
+
+    if (type !== 'file') {
+      if (isBuiltIn && !url) {
+        // Built-in fallback feeds allow blank URL (uses surveyed Sheppard AFB sample)
+      } else if (!isSafeFeedUrl(url)) {
+        return { ok: false, error: 'Enter a valid http(s):// or relative endpoint URL.' };
+      }
+    }
+    if (type === 'wms' && !wmsLayers) {
+      return { ok: false, error: 'Enter at least one OGC WMS layer name in the LAYERS field.' };
+    }
+    const geojson = c.geojson !== undefined ? c.geojson : (o.existing ? o.existing.geojson : null);
+    if (type === 'file' && !geojson) {
+      return { ok: false, error: 'Upload a valid .geojson, .json, or .kml file first.' };
+    }
+
+    const defs = getFeedDefaultPrefs();
+    const rawOp = c.opacity !== undefined ? Number(c.opacity) : defs.opacity;
+    const opacity = Number.isFinite(rawOp)
+      ? Number((rawOp > 1 ? Math.max(10, Math.min(100, rawOp)) / 100 : Math.max(0.1, Math.min(1, rawOp))).toFixed(2))
+      : defs.opacity;
+    const rawInt = String(c.interval !== undefined ? c.interval : defs.interval);
+    const interval = type === 'file' ? 'manual' : (['manual', '30', '60', '300'].includes(rawInt) ? rawInt : defs.interval);
+    const ingestMode = (c.ingestMode === 'tile' || c.arcgisMode === 'tile') ? 'tile' : 'geojson';
+    const color = String(c.color || (FEED_TYPE_META[type] ? FEED_TYPE_META[type].defaultColor : '#0284C7')).trim();
+    const authNote = String(c.authNote !== undefined ? c.authNote : (o.existing ? o.existing.authNote || '' : '')).trim();
+    const fileName = String(c.fileName !== undefined ? c.fileName : (o.existing ? o.existing.fileName || '' : ''));
+
+    return {
+      ok: true,
+      normalized: {
+        name,
+        type,
+        url: type === 'file' ? '' : url,
+        wmsLayers: type === 'wms' ? wmsLayers : '',
+        fileName: type === 'file' ? fileName : '',
+        arcgisMode: type === 'arcgis' ? ingestMode : 'geojson',
+        color,
+        authNote,
+        visible: c.visible !== undefined ? !!c.visible : true,
+        opacity,
+        interval,
+        geojson: type === 'file' ? geojson : null
+      }
+    };
+  }
+
+  function addFeed(config, opts) {
+    const check = validateFeedConfig(config);
+    if (!check.ok) return { ok: false, error: check.error };
+    const n = check.normalized;
+    const newFeed = {
+      id: 'feed-custom-' + Date.now() + '-' + Math.floor(Math.random() * 1000),
+      name: n.name,
+      type: n.type,
+      url: n.url,
+      wmsLayers: n.wmsLayers,
+      fileName: n.fileName,
+      arcgisMode: n.arcgisMode,
+      color: n.color,
+      authNote: n.authNote,
+      builtIn: false,
+      fallbackKind: null,
+      visible: n.visible,
+      opacity: n.opacity,
+      interval: n.interval,
+      status: n.type === 'file' ? 'live' : (n.visible ? 'loading' : 'off'),
+      statusDetail: n.type === 'file'
+        ? `Uploaded ${n.fileName || 'file'}`
+        : (n.visible ? 'Ingesting feed…' : 'Configured (toggled off)'),
+      lastUpdated: n.type === 'file' ? nowZuluStamp() : null,
+      featureCount: n.type === 'file' && n.geojson && Array.isArray(n.geojson.features) ? n.geojson.features.length : 0,
+      advisories: [],
+      geojson: n.type === 'file' ? n.geojson : null
+    };
+
+    feeds.push(newFeed);
+    if (opts && opts.openPanel) panelOpen = true;
+    persistFeeds();
+    schedulePollForFeed(newFeed);
+    renderFeedsUi();
+    notifyChange('add');
+
+    let refreshPromise = null;
+    if (n.type === 'file') {
+      syncAllFeedsToMap();
+      if (opts && opts.openPanel && panelOpen) requestAnimationFrame(() => frameFeaturesBesidePanel(false));
+    } else if (newFeed.visible || (opts && opts.forceRefresh)) {
+      refreshPromise = refreshFeed(newFeed.id).then(() => {
+        if (opts && opts.openPanel && panelOpen && n.type !== 'wms') {
+          requestAnimationFrame(() => frameFeaturesBesidePanel(false));
+        }
+        return serializeFeedSummary(newFeed);
+      });
+    }
+    return { ok: true, feed: serializeFeedSummary(newFeed), refreshPromise };
+  }
+
+  function updateFeed(feedId, patch) {
+    const feed = feeds.find(f => f.id === feedId);
+    if (!feed) return { ok: false, error: 'Feed not found.' };
+    const p = patch || {};
+    const mergedInput = {
+      name: p.name !== undefined ? p.name : feed.name,
+      type: (!feed.builtIn && p.type !== undefined) ? p.type : feed.type,
+      url: p.url !== undefined ? p.url : feed.url,
+      wmsLayers: p.wmsLayers !== undefined ? p.wmsLayers : feed.wmsLayers,
+      fileName: p.fileName !== undefined ? p.fileName : feed.fileName,
+      ingestMode: p.ingestMode !== undefined ? p.ingestMode : (p.arcgisMode !== undefined ? p.arcgisMode : feed.arcgisMode),
+      color: p.color !== undefined ? p.color : feed.color,
+      authNote: p.authNote !== undefined ? p.authNote : feed.authNote,
+      visible: p.visible !== undefined ? !!p.visible : feed.visible,
+      opacity: p.opacity !== undefined ? p.opacity : feed.opacity,
+      interval: p.interval !== undefined ? p.interval : feed.interval,
+      geojson: p.geojson !== undefined ? p.geojson : feed.geojson
+    };
+    const check = validateFeedConfig(mergedInput, { existing: feed });
+    if (!check.ok) return { ok: false, error: check.error };
+    const n = check.normalized;
+    const sourceChanged = (feed.url !== n.url || feed.type !== n.type || feed.wmsLayers !== n.wmsLayers || feed.arcgisMode !== n.arcgisMode);
+
+    feed.name = n.name;
+    if (!feed.builtIn) feed.type = n.type;
+    feed.url = n.url;
+    feed.wmsLayers = n.wmsLayers;
+    feed.fileName = n.fileName;
+    feed.arcgisMode = n.arcgisMode;
+    feed.color = n.color;
+    feed.authNote = n.authNote;
+    feed.visible = n.visible;
+    feed.opacity = n.opacity;
+    feed.interval = n.interval;
+    if (feed.type === 'file' && n.geojson) {
+      feed.geojson = n.geojson;
+      feed.featureCount = Array.isArray(n.geojson.features) ? n.geojson.features.length : 0;
+      feed.status = 'live';
+      feed.statusDetail = `Uploaded ${feed.fileName || 'file'}`;
+      feed.lastUpdated = nowZuluStamp();
+    } else if (sourceChanged) {
+      feed.geojson = null;
+      feed.advisories = [];
+      feed.featureCount = 0;
+    }
+
+    persistFeeds();
+    schedulePollForFeed(feed);
+    let refreshPromise = null;
+    if (feed.visible && (sourceChanged || (!feed.geojson && feed.type !== 'wms' && feed.type !== 'file'))) {
+      refreshPromise = refreshFeed(feed.id);
+    } else {
+      if (!feed.visible) hideVectorPopup();
+      syncAllFeedsToMap();
+      renderFeedsUi();
+      notifyChange('update');
+    }
+    return { ok: true, feed: serializeFeedSummary(feed), refreshPromise };
   }
 
   /* =========================================================================
@@ -1859,13 +2329,15 @@
   function openAddFeedModal() {
     if (!hostApi || !hostApi.openModal) return;
 
+    const defs = getFeedDefaultPrefs();
+    const defOpPct = Math.round(defs.opacity * 100);
     let uploadedGeoJson = null;
     let uploadedFileName = '';
     let uploadedSummary = '';
 
     hostApi.openModal({
       title: 'Add Dynamic GIS Feed / Layer',
-      sub: 'Ingest ArcGIS REST (FeatureServer / MapServer), WebEOC / CAP GeoJSON, OGC WMS, or local GeoJSON / KML files',
+      sub: 'Ingest ArcGIS REST (FeatureServer / MapServer), WebEOC / CAP GeoJSON, OGC WMS, GeoJSON/KML URL, or local GeoJSON / KML files',
       wide: true,
       bodyHtml: `
         <div class="fields-grid">
@@ -1875,6 +2347,7 @@
               <option value="arcgis">ArcGIS REST (FeatureServer / MapServer)</option>
               <option value="webeoc">WebEOC / CAP GeoJSON Feed</option>
               <option value="wms">OGC WMS Layer</option>
+              <option value="geojson">GeoJSON / KML URL</option>
               <option value="file">Local File Upload (.geojson / .json / .kml)</option>
             </select>
           </div>
@@ -1913,10 +2386,10 @@
           <div class="field-item">
             <label for="gf-interval">Auto-Refresh Polling</label>
             <select id="gf-interval" class="field-select">
-              <option value="manual">Manual</option>
-              <option value="30">Every 30 seconds</option>
-              <option value="60" selected>Every 60 seconds</option>
-              <option value="300">Every 5 minutes</option>
+              <option value="manual" ${defs.interval === 'manual' ? 'selected' : ''}>Manual</option>
+              <option value="30" ${defs.interval === '30' ? 'selected' : ''}>Every 30 seconds</option>
+              <option value="60" ${defs.interval === '60' ? 'selected' : ''}>Every 60 seconds</option>
+              <option value="300" ${defs.interval === '300' ? 'selected' : ''}>Every 5 minutes</option>
             </select>
           </div>
           <div class="field-item">
@@ -1924,9 +2397,13 @@
             <div style="display:flex;align-items:center;gap:8px;">
               <input id="gf-color" type="color" value="#0284C7" style="width:42px;height:32px;border:1px solid var(--border);border-radius:5px;cursor:pointer;padding:2px;background:var(--bg-input);" />
               <label for="gf-opacity" style="font-size:12px;margin:0;white-space:nowrap;">Opacity:</label>
-              <input id="gf-opacity" type="range" min="10" max="100" step="5" value="90" style="flex:1;accent-color:var(--cobalt);" />
-              <span id="gf-opacity-val" class="tabular" style="font-size:12px;font-weight:700;min-width:34px;">90%</span>
+              <input id="gf-opacity" type="range" min="10" max="100" step="5" value="${defOpPct}" style="flex:1;accent-color:var(--cobalt);" />
+              <span id="gf-opacity-val" class="tabular" style="font-size:12px;font-weight:700;min-width:34px;">${defOpPct}%</span>
             </div>
+          </div>
+          <div class="field-item full">
+            <label for="gf-auth-note">Auth / Proxy Header Note (optional)</label>
+            <input id="gf-auth-note" class="field-input" type="text" placeholder="e.g., Public feed, or NIPRNet CORS proxy with X-API-Key header" />
           </div>
         </div>
         <div id="gf-error" class="event-field-error-banner" role="alert" style="display:none;margin-top:8px;"></div>
@@ -1953,6 +2430,7 @@
     const colorInp = document.getElementById('gf-color');
     const opInp = document.getElementById('gf-opacity');
     const opVal = document.getElementById('gf-opacity-val');
+    const authNoteInp = document.getElementById('gf-auth-note');
     const errEl = document.getElementById('gf-error');
     const submitBtn = document.getElementById('btn-gf-submit');
 
@@ -1964,24 +2442,17 @@
 
     const syncTypeFields = () => {
       const t = typeSel.value;
+      const meta = FEED_TYPE_META[t] || FEED_TYPE_META.arcgis;
       showErr('');
-      urlRow.style.display = t === 'file' ? 'none' : '';
-      arcModeRow.style.display = t === 'arcgis' ? '' : 'none';
-      wmsRow.style.display = t === 'wms' ? '' : 'none';
-      fileRow.style.display = t === 'file' ? '' : 'none';
+      urlRow.style.display = meta.needsUrl ? '' : 'none';
+      arcModeRow.style.display = meta.hasIngestMode ? '' : 'none';
+      wmsRow.style.display = meta.needsWmsLayers ? '' : 'none';
+      fileRow.style.display = meta.needsFile ? '' : 'none';
       intervalSel.disabled = t === 'file';
       if (t === 'file') intervalSel.value = 'manual';
-      if (FEED_TYPE_META[t]) colorInp.value = FEED_TYPE_META[t].defaultColor;
-      if (t === 'arcgis') {
-        urlInp.placeholder = 'https://host/arcgis/rest/services/.../FeatureServer/0';
-        urlHint.innerHTML = 'FeatureServer / MapServer URLs automatically query GeoJSON (<code>/query?where=1%3D1&amp;outFields=*&amp;f=geojson</code>) unless Tile Overlay is selected.';
-      } else if (t === 'webeoc') {
-        urlInp.placeholder = 'https://api.weather.gov/alerts/active?point=33.9744,-98.5084 or /sample-incidents.json';
-        urlHint.textContent = 'Accepts GeoJSON FeatureCollections (including NWS CAP) or WebEOC incident JSON arrays with lat/lng coordinates.';
-      } else if (t === 'wms') {
-        urlInp.placeholder = 'https://mesonet.agron.iastate.edu/cgi-bin/wms/nexrad/n0r.cgi';
-        urlHint.textContent = 'Enter the OGC WMS base endpoint URL and specify the LAYERS parameter below.';
-      }
+      colorInp.value = meta.defaultColor;
+      urlInp.placeholder = meta.urlPlaceholder;
+      urlHint.textContent = meta.urlHint;
     };
 
     typeSel.addEventListener('change', syncTypeFields);
@@ -1998,102 +2469,60 @@
         fileStatus.textContent = 'No file selected.';
         return;
       }
-      uploadedFileName = f.name;
       if (!nameInp.value.trim()) {
         nameInp.value = f.name.replace(/\.(geojson|json|kml)$/i, '');
       }
-      try {
-        const text = await f.text();
-        if (/\.kml$/i.test(f.name) || text.trim().startsWith('<')) {
-          uploadedGeoJson = parseKmlToGeoJson(text);
-        } else {
-          let parsed;
-          try { parsed = JSON.parse(text); } catch (_) { throw new Error('Malformed JSON / GeoJSON file.'); }
-          const { fc } = normalizeToFeatureCollection(parsed);
-          if (!fc.features.length) throw new Error('File contains 0 plottable geographic features.');
-          uploadedGeoJson = fc;
-        }
-        uploadedSummary = `✓ Parsed ${uploadedGeoJson.features.length} feature${uploadedGeoJson.features.length === 1 ? '' : 's'} from ${f.name}`;
+      const res = await parseUploadedFeedFile(f);
+      if (res.ok) {
+        uploadedGeoJson = res.geojson;
+        uploadedFileName = res.fileName;
+        uploadedSummary = res.summary;
         fileStatus.textContent = uploadedSummary;
         fileStatus.style.color = 'var(--ok-ink)';
-      } catch (err) {
-        const msg = (err && err.message) ? err.message : 'Unable to parse file.';
-        fileStatus.textContent = `✗ ${msg}`;
+      } else {
+        fileStatus.textContent = `✗ ${res.error}`;
         fileStatus.style.color = 'var(--crit-ink)';
-        showErr(msg);
+        showErr(res.error);
       }
     });
 
     submitBtn.addEventListener('click', async () => {
       showErr('');
       const type = typeSel.value;
-      const name = nameInp.value.trim();
-      if (!name) {
-        showErr('Enter a display name for the feed or layer.');
-        nameInp.focus();
-        return;
-      }
-      const url = urlInp.value.trim();
-      const wmsLayers = wmsInp.value.trim();
-      if (type !== 'file') {
-        if (!isSafeFeedUrl(url)) {
-          showErr('Enter a valid http(s):// or relative endpoint URL.');
-          urlInp.focus();
-          return;
-        }
-      }
-      if (type === 'wms' && !wmsLayers) {
-        showErr('Enter at least one OGC WMS layer name in the LAYERS field.');
-        wmsInp.focus();
-        return;
-      }
-      if (type === 'file' && !uploadedGeoJson) {
-        showErr('Upload a valid .geojson, .json, or .kml file first.');
-        fileInp.focus();
-        return;
-      }
-
-      const newFeed = {
-        id: 'feed-custom-' + Date.now() + '-' + Math.floor(Math.random() * 1000),
-        name,
+      const res = addFeed({
         type,
-        url: type === 'file' ? '' : url,
-        wmsLayers: type === 'wms' ? wmsLayers : '',
-        fileName: type === 'file' ? uploadedFileName : '',
-        arcgisMode: type === 'arcgis' ? arcModeSel.value : 'geojson',
+        name: nameInp.value.trim(),
+        url: urlInp.value.trim(),
+        wmsLayers: wmsInp.value.trim(),
+        ingestMode: arcModeSel.value,
+        fileName: uploadedFileName,
+        geojson: uploadedGeoJson,
+        interval: intervalSel.value,
         color: colorInp.value || '#0284C7',
-        builtIn: false,
-        fallbackKind: null,
-        visible: true,
-        opacity: Math.max(0.1, Math.min(1, (parseInt(opInp.value, 10) || 90) / 100)),
-        interval: type === 'file' ? 'manual' : intervalSel.value,
-        status: type === 'file' ? 'live' : 'loading',
-        statusDetail: type === 'file' ? `Uploaded ${uploadedFileName}` : 'Ingesting feed…',
-        lastUpdated: type === 'file' ? nowZuluStamp() : null,
-        featureCount: type === 'file' ? uploadedGeoJson.features.length : 0,
-        advisories: [],
-        geojson: type === 'file' ? uploadedGeoJson : null
-      };
+        opacity: (parseInt(opInp.value, 10) || defOpPct) / 100,
+        authNote: authNoteInp ? authNoteInp.value.trim() : '',
+        visible: true
+      }, { openPanel: true, forceRefresh: true });
 
-      feeds.push(newFeed);
-      panelOpen = true;
-      persistFeeds();
-      schedulePollForFeed(newFeed);
+      if (!res.ok) {
+        showErr(res.error);
+        if (/name/i.test(res.error)) nameInp.focus();
+        else if (/LAYERS/i.test(res.error)) wmsInp.focus();
+        else if (/file/i.test(res.error)) fileInp.focus();
+        else urlInp.focus();
+        return;
+      }
+
       if (hostApi.closeModal) hostApi.closeModal();
-      renderFeedsUi();
-
       if (type === 'file') {
-        syncAllFeedsToMap();
-        if (panelOpen) requestAnimationFrame(() => frameFeaturesBesidePanel(false));
-        if (hostApi.showToast) hostApi.showToast(`Plotted ${newFeed.featureCount} feature(s) from ${uploadedFileName}.`, 'ok');
-      } else {
-        await refreshFeed(newFeed.id);
-        if (panelOpen && type !== 'wms') requestAnimationFrame(() => frameFeaturesBesidePanel(false));
-        if (hostApi.showToast) {
-          if (newFeed.status === 'error') {
-            hostApi.showToast(`Feed added with error: ${newFeed.statusDetail}`, 'warn');
+        if (hostApi.showToast) hostApi.showToast(`Plotted ${res.feed.featureCount} feature(s) from ${uploadedFileName}.`, 'ok');
+      } else if (res.refreshPromise) {
+        const latest = await res.refreshPromise;
+        if (hostApi.showToast && latest) {
+          if (latest.status === 'error') {
+            hostApi.showToast(`Feed added with error: ${latest.statusDetail}`, 'warn');
           } else {
-            hostApi.showToast(`Ingested feed "${newFeed.name}".`, 'ok');
+            hostApi.showToast(`Ingested feed "${latest.name}".`, 'ok');
           }
         }
       }
@@ -2111,6 +2540,19 @@
 
   // Eagerly load persisted/default feed catalog on script load so first render shows accurate counts
   loadPersistedFeeds();
+
+  // Cross-tab synchronization via storage event
+  if (typeof global.addEventListener === 'function') {
+    global.addEventListener('storage', (ev) => {
+      if (ev && ev.key === STORAGE_KEY) {
+        loadPersistedFeeds();
+        syncAllPollTimers();
+        syncAllFeedsToMap();
+        renderFeedsUi();
+        notifyChange('storage');
+      }
+    });
+  }
 
   function mountUiBindings() {
     renderFeedsUi();
@@ -2177,7 +2619,25 @@
     syncAllFeedsToMap,
     getDebugState,
     parseKmlToGeoJson,
-    normalizeToFeatureCollection
+    normalizeToFeatureCollection,
+    // Management API for Administration -> Settings -> Map & GIS Settings
+    listFeeds,
+    getFeed,
+    typeLabel,
+    typeBadge,
+    getFeedTypeOptions,
+    getIngestModeOptions,
+    parseUploadedFeedFile,
+    validateFeedConfig,
+    addFeed,
+    updateFeed,
+    setVisible,
+    setOpacity,
+    setInterval: setIntervalForFeed,
+    removeFeed,
+    resetToDefaults,
+    testFeed,
+    onChange
   };
 
   global.__getGisFeedState = getDebugState;

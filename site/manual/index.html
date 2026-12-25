@@ -1,0 +1,1306 @@
+<!--
+  Copyright (c) 2026 Christopher Brown. All rights reserved.
+  Proprietary and confidential. Unauthorized copying, distribution,
+  modification, or use of this file, via any medium, is strictly prohibited
+  without the express prior written permission of Christopher Brown.
+-->
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ping Alert — Command Post Controller User's Manual (Sheppard AFB · 82 TRW)</title>
+  <style>
+    :root {
+      --bg-page: #F4F7FA;
+      --bg-surface: #FFFFFF;
+      --bg-subtle: #EDF2F7;
+      --bg-card-elev: #F8FAFC;
+      --ink-primary: #0B1F3F;
+      --ink-secondary: #334155;
+      --ink-muted: #5A6B82;
+      --border: #D5DFE9;
+      --border-strong: #B6C5D6;
+      --cobalt: #00308F;
+      --cobalt-hover: #00236B;
+      --cobalt-soft: #EAF1FC;
+      --cobalt-ink: #00308F;
+      --ok-bg: #ECFDF3;
+      --ok-border: #A7F3D0;
+      --ok-ink: #166534;
+      --warn-bg: #FFFBEB;
+      --warn-border: #FDE68A;
+      --warn-ink: #92400E;
+      --crit-bg: #FEF2F2;
+      --crit-border: #FECACA;
+      --crit-ink: #991B1B;
+      --ex-bg: #F5F3FF;
+      --ex-border: #DDD6FE;
+      --ex-ink: #5B21B6;
+      --shadow-sm: 0 1px 2px rgba(11, 31, 63, 0.06);
+      --shadow-md: 0 4px 14px rgba(11, 31, 63, 0.08);
+      --radius-sm: 6px;
+      --radius-md: 10px;
+      --sidebar-w: 286px;
+      --topbar-h: 60px;
+    }
+
+    html[data-theme="dark"] {
+      --bg-page: #0B1220;
+      --bg-surface: #111B2E;
+      --bg-subtle: #17233A;
+      --bg-card-elev: #1A2842;
+      --ink-primary: #F1F5F9;
+      --ink-secondary: #CBD5E1;
+      --ink-muted: #94A3B8;
+      --border: #253654;
+      --border-strong: #354B70;
+      --cobalt: #3B82F6;
+      --cobalt-hover: #60A5FA;
+      --cobalt-soft: rgba(59, 130, 246, 0.16);
+      --cobalt-ink: #93C5FD;
+      --ok-bg: rgba(22, 163, 74, 0.14);
+      --ok-border: rgba(74, 222, 128, 0.35);
+      --ok-ink: #86EFAC;
+      --warn-bg: rgba(217, 119, 6, 0.16);
+      --warn-border: rgba(251, 191, 36, 0.38);
+      --warn-ink: #FDE68A;
+      --crit-bg: rgba(220, 38, 38, 0.16);
+      --crit-border: rgba(248, 113, 113, 0.4);
+      --crit-ink: #FCA5A5;
+      --ex-bg: rgba(124, 58, 237, 0.18);
+      --ex-border: rgba(167, 139, 250, 0.4);
+      --ex-ink: #DDD6FE;
+      --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.3);
+      --shadow-md: 0 4px 16px rgba(0, 0, 0, 0.38);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      font-size: 14.5px;
+      line-height: 1.6;
+      color: var(--ink-primary);
+      background: var(--bg-page);
+    }
+
+    /* Top Header */
+    .manual-topbar {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      min-height: var(--topbar-h);
+      background: var(--bg-surface);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 8px 20px;
+      box-shadow: var(--shadow-sm);
+    }
+    .topbar-brand {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      min-width: 0;
+    }
+    .brand-mark {
+      width: 34px;
+      height: 34px;
+      border-radius: 8px;
+      background: var(--cobalt);
+      color: #FFFFFF;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      font-size: 14px;
+      flex-shrink: 0;
+      letter-spacing: -0.02em;
+    }
+    .brand-text-wrap { min-width: 0; }
+    .brand-title {
+      font-size: 15.5px;
+      font-weight: 800;
+      color: var(--ink-primary);
+      line-height: 1.2;
+      margin: 0;
+    }
+    .brand-sub {
+      font-size: 12px;
+      color: var(--ink-muted);
+      margin: 0;
+    }
+    .topbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      flex-shrink: 0;
+    }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      min-height: 32px;
+      padding: 0 12px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-strong);
+      background: var(--bg-surface);
+      color: var(--ink-primary);
+      font-size: 12.5px;
+      font-weight: 600;
+      text-decoration: none;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .btn:hover { border-color: var(--cobalt); background: var(--bg-subtle); color: var(--cobalt-ink); }
+    .btn:focus-visible { outline: 2px solid var(--cobalt); outline-offset: 2px; }
+    .btn-primary {
+      background: var(--cobalt);
+      border-color: var(--cobalt);
+      color: #FFFFFF;
+    }
+    .btn-primary:hover { background: var(--cobalt-hover); border-color: var(--cobalt-hover); color: #FFFFFF; }
+
+    /* Layout Shell */
+    .manual-shell {
+      display: grid;
+      grid-template-columns: var(--sidebar-w) minmax(0, 1fr);
+      max-width: 1440px;
+      margin: 0 auto;
+      min-height: calc(100vh - var(--topbar-h));
+    }
+
+    /* Sticky Left TOC + Search */
+    .manual-sidebar {
+      position: sticky;
+      top: var(--topbar-h);
+      height: calc(100vh - var(--topbar-h));
+      overflow-y: auto;
+      background: var(--bg-surface);
+      border-right: 1px solid var(--border);
+      padding: 16px 14px 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .search-box-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .search-row {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+    #manual-search {
+      flex: 1;
+      min-width: 0;
+      height: 34px;
+      padding: 0 10px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-strong);
+      background: var(--bg-page);
+      color: var(--ink-primary);
+      font-size: 13px;
+    }
+    #manual-search:focus { outline: 2px solid var(--cobalt); outline-offset: 1px; }
+    #manual-search-clear {
+      min-height: 34px;
+      padding: 0 9px;
+      font-size: 12px;
+    }
+    #manual-search-count {
+      font-size: 11.5px;
+      color: var(--ink-muted);
+      font-weight: 600;
+      min-height: 16px;
+    }
+    .toc-heading {
+      font-size: 11px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--ink-muted);
+      margin: 4px 0 2px;
+      padding: 0 6px;
+    }
+    .toc-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+    .toc-link {
+      display: flex;
+      align-items: baseline;
+      gap: 8px;
+      padding: 6px 8px;
+      border-radius: var(--radius-sm);
+      color: var(--ink-secondary);
+      text-decoration: none;
+      font-size: 12.5px;
+      font-weight: 500;
+      line-height: 1.35;
+      border: 1px solid transparent;
+    }
+    .toc-link:hover { background: var(--bg-subtle); color: var(--ink-primary); }
+    .toc-link.active {
+      background: var(--cobalt-soft);
+      border-color: var(--cobalt);
+      color: var(--cobalt-ink);
+      font-weight: 700;
+    }
+    .toc-num {
+      font-size: 11px;
+      font-weight: 800;
+      color: var(--cobalt-ink);
+      min-width: 22px;
+      font-variant-numeric: tabular-nums;
+    }
+    .toc-item.is-hidden { display: none; }
+
+    /* Main Content */
+    .manual-main {
+      padding: 24px 32px 60px;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+    }
+
+    .hero-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-top: 4px solid var(--cobalt);
+      border-radius: var(--radius-md);
+      padding: 22px 24px;
+      box-shadow: var(--shadow-sm);
+    }
+    .hero-badges {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 9px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 700;
+      border: 1px solid var(--border);
+      background: var(--bg-subtle);
+      color: var(--ink-secondary);
+    }
+    .pill-cobalt { background: var(--cobalt-soft); border-color: var(--cobalt); color: var(--cobalt-ink); }
+    .pill-ok { background: var(--ok-bg); border-color: var(--ok-border); color: var(--ok-ink); }
+    .pill-warn { background: var(--warn-bg); border-color: var(--warn-border); color: var(--warn-ink); }
+    .pill-crit { background: var(--crit-bg); border-color: var(--crit-border); color: var(--crit-ink); }
+    .pill-ex { background: var(--ex-bg); border-color: var(--ex-border); color: var(--ex-ink); }
+
+    .hero-card h1 {
+      margin: 0 0 8px;
+      font-size: 24px;
+      line-height: 1.25;
+      color: var(--ink-primary);
+    }
+    .hero-card p {
+      margin: 0;
+      color: var(--ink-secondary);
+      max-width: 82ch;
+    }
+
+    /* Sections & Chapters */
+    .manual-section {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 24px 26px;
+      box-shadow: var(--shadow-sm);
+      scroll-margin-top: calc(var(--topbar-h) + 14px);
+    }
+    .manual-section.is-hidden { display: none; }
+    .section-kicker {
+      font-size: 11.5px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--cobalt-ink);
+      margin-bottom: 4px;
+    }
+    .manual-section h2 {
+      margin: 0 0 10px;
+      font-size: 20px;
+      line-height: 1.3;
+      color: var(--ink-primary);
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 8px;
+    }
+    .manual-section h3 {
+      margin: 18px 0 8px;
+      font-size: 15.5px;
+      color: var(--ink-primary);
+    }
+    .manual-section p { margin: 0 0 10px; color: var(--ink-secondary); }
+    .manual-section ol, .manual-section ul {
+      margin: 6px 0 14px;
+      padding-left: 22px;
+      color: var(--ink-secondary);
+    }
+    .manual-section li { margin-bottom: 6px; }
+    .manual-section strong { color: var(--ink-primary); }
+    code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 12.5px;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+      padding: 1px 5px;
+      border-radius: 4px;
+      color: var(--ink-primary);
+    }
+
+    /* Quick Reference Card */
+    .qref-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+      margin-top: 12px;
+    }
+    .qref-tile {
+      background: var(--bg-card-elev);
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--cobalt);
+      border-radius: var(--radius-sm);
+      padding: 12px 14px;
+      break-inside: avoid;
+    }
+    .qref-tile.is-crit { border-left-color: #DC2626; }
+    .qref-tile.is-warn { border-left-color: #D97706; }
+    .qref-tile.is-ok { border-left-color: #16A34A; }
+    .qref-tile.is-ex { border-left-color: #7C3AED; }
+    .qref-tile h3 {
+      margin: 0 0 6px;
+      font-size: 14px;
+      color: var(--ink-primary);
+    }
+    .qref-tile ul {
+      margin: 0;
+      padding-left: 18px;
+      font-size: 13px;
+    }
+    .qref-tile li { margin-bottom: 4px; }
+
+    /* Tables */
+    .tbl-wrap {
+      overflow-x: auto;
+      margin: 12px 0 16px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      break-inside: avoid;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+    th, td {
+      text-align: left;
+      padding: 8px 11px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+    }
+    th {
+      background: var(--bg-subtle);
+      color: var(--ink-primary);
+      font-weight: 700;
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+    tr:last-child td { border-bottom: none; }
+    td { color: var(--ink-secondary); }
+
+    /* Callouts / Watch-Floor Tips */
+    .tip-box {
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--cobalt);
+      background: var(--cobalt-soft);
+      color: var(--ink-primary);
+      padding: 11px 14px;
+      margin: 12px 0 14px;
+      font-size: 13.5px;
+      break-inside: avoid;
+    }
+    .tip-box.warn {
+      border-color: var(--warn-border);
+      background: var(--warn-bg);
+    }
+    .tip-box.crit {
+      border-color: var(--crit-border);
+      background: var(--crit-bg);
+    }
+    .tip-title {
+      font-weight: 800;
+      font-size: 12.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      margin-bottom: 3px;
+      color: var(--cobalt-ink);
+    }
+    .tip-box.warn .tip-title { color: var(--warn-ink); }
+    .tip-box.crit .tip-title { color: var(--crit-ink); }
+
+    /* Figures & Screenshots */
+    .shot-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 14px;
+      margin: 14px 0 6px;
+    }
+    figure.shot-fig {
+      margin: 0;
+      background: var(--bg-card-elev);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      overflow: hidden;
+      break-inside: avoid;
+    }
+    figure.shot-fig img {
+      display: block;
+      width: 100%;
+      height: auto;
+      background: #FFFFFF;
+      border-bottom: 1px solid var(--border);
+    }
+    figure.shot-fig.is-compact img {
+      max-width: 780px;
+      margin: 0 auto;
+    }
+    figure.shot-fig figcaption {
+      padding: 9px 13px;
+      font-size: 12.5px;
+      color: var(--ink-secondary);
+      line-height: 1.45;
+    }
+    figure.shot-fig figcaption strong { color: var(--ink-primary); }
+
+    .no-results-banner {
+      display: none;
+      background: var(--warn-bg);
+      border: 1px solid var(--warn-border);
+      color: var(--warn-ink);
+      border-radius: var(--radius-md);
+      padding: 18px 20px;
+      font-weight: 600;
+    }
+    .no-results-banner.visible { display: block; }
+
+    .manual-footer {
+      text-align: center;
+      font-size: 12px;
+      color: var(--ink-muted);
+      padding: 12px 0 4px;
+      border-top: 1px solid var(--border);
+    }
+
+    @media (max-width: 980px) {
+      .manual-shell { grid-template-columns: 1fr; }
+      .manual-sidebar {
+        position: static;
+        height: auto;
+        border-right: none;
+        border-bottom: 1px solid var(--border);
+      }
+      .manual-main { padding: 18px 16px 40px; }
+      .qref-grid { grid-template-columns: 1fr; }
+    }
+
+    /* Print / Save PDF Stylesheet */
+    @media print {
+      @page { margin: 0.55in; }
+      html, body {
+        background: #FFFFFF !important;
+        color: #0B1F3F !important;
+        font-size: 10.5pt;
+        line-height: 1.45;
+      }
+      .manual-topbar,
+      .manual-sidebar,
+      .no-results-banner {
+        display: none !important;
+      }
+      .manual-shell {
+        display: block !important;
+        max-width: none !important;
+      }
+      .manual-main {
+        padding: 0 !important;
+        gap: 14pt !important;
+      }
+      .hero-card,
+      .manual-section {
+        display: block !important;
+        background: #FFFFFF !important;
+        border: 1px solid #CBD5E1 !important;
+        box-shadow: none !important;
+        padding: 14pt 16pt !important;
+        page-break-inside: auto;
+      }
+      .manual-section.is-hidden { display: block !important; }
+      #quick-reference {
+        page-break-after: always;
+      }
+      .qref-grid {
+        grid-template-columns: repeat(2, 1fr) !important;
+        gap: 8pt !important;
+      }
+      .qref-tile,
+      .tip-box,
+      .tbl-wrap,
+      figure.shot-fig,
+      tr {
+        break-inside: avoid !important;
+        page-break-inside: avoid !important;
+      }
+      figure.shot-fig img {
+        max-height: 4.3in;
+        object-fit: contain;
+      }
+      a { color: #00308F !important; text-decoration: none !important; }
+    }
+  </style>
+</head>
+<body>
+  <header class="manual-topbar" role="banner">
+    <div class="topbar-brand">
+      <div class="brand-mark" aria-hidden="true">PA</div>
+      <div class="brand-text-wrap">
+        <div class="brand-title">Ping Alert — Command Post Controller User's Manual</div>
+        <div class="brand-sub">Sheppard AFB (82 TRW · 80 FTW ENJJPT) · Watch-Floor Standard Operating Guide</div>
+      </div>
+    </div>
+    <div class="topbar-actions">
+      <a class="btn" id="manual-return" href="../console.html">← Return to Console</a>
+      <button type="button" class="btn" id="manual-theme-toggle" aria-pressed="false" title="Switch Daylight Light / Watch-Floor Dark">☾ Watch-Floor Dark</button>
+      <button type="button" class="btn btn-primary" id="manual-print" title="Print or Save PDF">🖨 Print / Save PDF</button>
+    </div>
+  </header>
+
+  <div class="manual-shell">
+    <aside class="manual-sidebar" aria-label="Manual Table of Contents and Search">
+      <div class="search-box-wrap">
+        <label for="manual-search" class="toc-heading" style="margin:0;padding:0;">Search Manual</label>
+        <div class="search-row">
+          <input type="search" id="manual-search" placeholder="Search procedures, QRCs, buttons…" autocomplete="off" />
+          <button type="button" class="btn" id="manual-search-clear" title="Clear search">Clear</button>
+        </div>
+        <div id="manual-search-count" role="status" aria-live="polite">Showing all 11 sections</div>
+      </div>
+
+      <nav aria-label="Table of Contents">
+        <div class="toc-heading">Watch-Floor Reference</div>
+        <ul class="toc-list" id="manual-toc">
+          <li class="toc-item" data-toc-for="quick-reference">
+            <a class="toc-link active" href="#quick-reference"><span class="toc-num">QR</span><span>1-Page Watch-Floor Quick Reference</span></a>
+          </li>
+          <li class="toc-item" data-toc-for="chapter-1">
+            <a class="toc-link" href="#chapter-1"><span class="toc-num">01</span><span>Command Home &amp; Live Alert Control</span></a>
+          </li>
+          <li class="toc-item" data-toc-for="chapter-2">
+            <a class="toc-link" href="#chapter-2"><span class="toc-num">02</span><span>New Alert Composer &amp; Giant Voice TTS</span></a>
+          </li>
+          <li class="toc-item" data-toc-for="chapter-3">
+            <a class="toc-link" href="#chapter-3"><span class="toc-num">03</span><span>Scenarios &amp; QRCs</span></a>
+          </li>
+          <li class="toc-item" data-toc-for="chapter-4">
+            <a class="toc-link" href="#chapter-4"><span class="toc-num">04</span><span>Personnel Accountability &amp; Response Map</span></a>
+          </li>
+          <li class="toc-item" data-toc-for="chapter-5">
+            <a class="toc-link" href="#chapter-5"><span class="toc-num">05</span><span>GIS &amp; Geofences + Dynamic Base Feeds</span></a>
+          </li>
+          <li class="toc-item" data-toc-for="chapter-6">
+            <a class="toc-link" href="#chapter-6"><span class="toc-num">06</span><span>24-Hr Zulu Events Log &amp; Shift Log Sign-Off</span></a>
+          </li>
+          <li class="toc-item" data-toc-for="chapter-7">
+            <a class="toc-link" href="#chapter-7"><span class="toc-num">07</span><span>On-Screen Notifications &amp; Workstation Receiver</span></a>
+          </li>
+          <li class="toc-item" data-toc-for="chapter-8">
+            <a class="toc-link" href="#chapter-8"><span class="toc-num">08</span><span>Mobile PWA, QR Onboarding &amp; GFE/BYOD Privacy</span></a>
+          </li>
+          <li class="toc-item" data-toc-for="chapter-9">
+            <a class="toc-link" href="#chapter-9"><span class="toc-num">09</span><span>Alert &amp; Log Templates</span></a>
+          </li>
+          <li class="toc-item" data-toc-for="chapter-10">
+            <a class="toc-link" href="#chapter-10"><span class="toc-num">10</span><span>Administration, RBAC, Break-Glass &amp; GIS Settings</span></a>
+          </li>
+        </ul>
+      </nav>
+    </aside>
+
+    <main class="manual-main" id="manual-content">
+      <div class="hero-card">
+        <div class="hero-badges">
+          <span class="pill pill-cobalt">Sheppard AFB · 82 TRW</span>
+          <span class="pill">80 FTW ENJJPT</span>
+          <span class="pill pill-ok">Daylight Light &amp; Watch-Floor Dark</span>
+          <span class="pill">DAFI 10-207 · UFC 4-021-01 · DAFI 36-3802</span>
+        </div>
+        <h1>Ping Alert — Command Post Controller User's Manual</h1>
+        <p>
+          Operational handbook for 82d Training Wing Command Post Emergency Actions Controllers (EACs), Command Post Chiefs,
+          Super Users, EOC/CAT staff, and Unit Control Centers operating Ping Alert across Sheppard AFB. Every procedure below
+          maps directly to live console screens, controls, and watch-floor safeguards.
+        </p>
+      </div>
+
+      <div id="manual-no-results" class="no-results-banner" role="status">
+        No manual sections matched your search term. Clear the search box to restore all chapters.
+      </div>
+
+      <!-- =====================================================================
+           1-PAGE WATCH-FLOOR QUICK REFERENCE CARD
+           ===================================================================== -->
+      <section class="manual-section" id="quick-reference" data-searchable="true">
+        <div class="section-kicker">Tear-Out Watch-Floor Desk Aid</div>
+        <h2>1-Page Watch-Floor Quick Reference Card</h2>
+        <p>Print this card (<strong>Print / Save PDF</strong>) for console binder staging at each Sheppard AFB Command Post desk.</p>
+
+        <div class="qref-grid">
+          <div class="qref-tile is-crit">
+            <h3>1. P1 Armed Launch · 1.5 s Hold + 5 s Abort</h3>
+            <ul>
+              <li>Click <strong>Launch QRC</strong> (or <strong>Stage Armed P1 Dispatch →</strong> in Composer).</li>
+              <li>Complete any required <strong>Event-Specific Details</strong> fields before arming.</li>
+              <li>Press and hold <strong>HOLD 1.5s TO TRANSMIT LIVE P1</strong> until the fill bar completes. Releasing early cancels safely.</li>
+              <li>A <strong>5.0 s abort buffer</strong> starts with keyboard focus automatically placed on <strong>■ ABORT BROADCAST</strong> (Section 508 safe default).</li>
+              <li>Click <strong>Send Now →</strong> only to bypass the remaining 5 s countdown (logged as countdown override).</li>
+              <li>In <strong>Exercise</strong> mode, outbound copy auto-wraps with <code>EXERCISE — … — EXERCISE</code> and Giant Voice / Digital Signage stay blocked.</li>
+            </ul>
+          </div>
+
+          <div class="qref-tile is-warn">
+            <h3>2. QRC Required Fill-In Tokens</h3>
+            <ul>
+              <li>Location-dependent QRCs (e.g., <strong>QRC 400-01 Active Shooter</strong>, <strong>QRC 100-01 CBRN</strong>, <strong>QRC 200-01 Flightline</strong>, <strong>QRC 300-01 CAT/EOC</strong>) require fill-in tokens such as <code>{{Building / Location}}</code>, <code>{{Affected Area / Gate}}</code>, or <code>{{Safe Shelter / Rally Point}}</code>.</li>
+              <li>Use one-click <strong>Quick-pick</strong> chips (e.g., <em>Wing HQ (Bldg 400)</em>, <em>Main Gate</em>) or type exact details.</li>
+              <li>The launch sheet blocks transmission if any required token is blank and highlights the field inline.</li>
+              <li>Always verify the <strong>Live Message Preview</strong> before holding to transmit.</li>
+            </ul>
+          </div>
+
+          <div class="qref-tile is-crit">
+            <h3>3. Needs Assistance Routing &amp; Response Map</h3>
+            <ul>
+              <li>Open <strong>Accountability</strong> from the left navigation or active alert card.</li>
+              <li>The <strong>Needs Assistance</strong> queue surfaces distress check-ins at top priority with unit, time, and location links.</li>
+              <li>Click <strong>View Response Map</strong> (or any responder's location link) to plot Safe, Needs Assistance, and Unaccounted pins on Satellite, Street, or Offline Vector basemaps.</li>
+              <li>Use <strong>By-Name Roster</strong> filters and <strong>Export AFPAAS CSV</strong> for DAFI 36-3802 wing accountability reporting.</li>
+            </ul>
+          </div>
+
+          <div class="qref-tile">
+            <h3>4. 24-Hr Zulu Shift Log View / Review / Initial</h3>
+            <ul>
+              <li>All official log timestamps use strict Zulu DTG (e.g., <code>24 Dec 2026 1742Z</code>); operator clocks show Sheppard Local (CST/CDT) alongside Zulu.</li>
+              <li>Open <strong>Events Log</strong> → <strong>24-Hour Shift Logs</strong> table.</li>
+              <li>Click <strong>View</strong> on any closed shift for the immutable, locked log modal with <strong>Export CSV</strong> and <strong>Print / Save PDF</strong>.</li>
+              <li>CP Chief / Super User clicks <strong>Review / Initial Log</strong> to inspect the full scrollable shift table, enter remarks, and click <strong>Confirm Reviewed / Initialed</strong> (locks the shift).</li>
+            </ul>
+          </div>
+
+          <div class="qref-tile is-ex">
+            <h3>5. MAJCOM Break-Glass Super User Promotion</h3>
+            <ul>
+              <li>Located under <strong>Administration → Permissions</strong> (button <strong>MAJCOM Break-Glass SU</strong>).</li>
+              <li>Used when zero local Super Users are available or emergency elevation is authorized by AETC.</li>
+              <li>Requires selecting an eligible operator, entering the authorizing MAJCOM official, command, <strong>MAJCOM CAC EDIPI / Break-Glass Authorization Code</strong>, and written justification.</li>
+              <li>Every break-glass action writes an immutable audit trail entry to Permissions Audit and the Zulu Events Log.</li>
+            </ul>
+          </div>
+
+          <div class="qref-tile is-ok">
+            <h3>6. Workstation Receiver &amp; Mobile PWA QR</h3>
+            <ul>
+              <li><strong>Workstation Receiver (<code>/desktop/</code>):</strong> Runs on NIPRNet workstations for Full-Screen Takeover, Top-Right Pop-Up, and Bottom Ticker delivery with local DoD/USAF MP3 tones.</li>
+              <li><strong>Mobile PWA (<code>/mobile/</code>):</strong> Click <strong>Install Mobile Web App</strong> in the sidebar footer to display the QR code and 6-character registration code (e.g., <code>A7K9P2</code>).</li>
+              <li>Zero-PII pairing: no personal email or password required.</li>
+              <li><strong>GFE vs. BYOD Privacy:</strong> MDM-managed GFE enables command location policy; BYOD keeps GPS sharing strictly user-controlled.</li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <!-- =====================================================================
+           CHAPTER 1: COMMAND HOME & LIVE ALERT CONTROL
+           ===================================================================== -->
+      <section class="manual-section" id="chapter-1" data-searchable="true">
+        <div class="section-kicker">Chapter 01</div>
+        <h2>Command Home &amp; Live Alert Control</h2>
+        <p>
+          <strong>Command Home</strong> is the primary watch-floor dashboard for Sheppard AFB (82 TRW &amp; 80 FTW ENJJPT). It consolidates
+          operational posture (Live Ops vs. Exercise), FPCON selector, survivable Cloud + Local sync status, active incidents,
+          pinned Quick Reaction Checklists (QRCs), upcoming scheduled alerts, and 7-channel system health on a single zero-clutter screen.
+        </p>
+
+        <h3>Controller Procedure: Watch-Floor Shift Startup</h3>
+        <ol>
+          <li>Verify the topbar shows <strong>LIVE OPS</strong> (green dot) unless conducting a scheduled training exercise. Never leave the console in Exercise mode during live watch unless authorized.</li>
+          <li>Confirm <strong>FPCON</strong> posture in the topbar dropdown (<code>NORMAL</code> through <code>DELTA</code>) matches current 82 TRW Wing Commander direction.</li>
+          <li>Check the <strong>Cloud + Local</strong> sync pill and the <strong>System Health</strong> strip at the bottom of Command Home to verify Survivability, Desktops, Mobile Devices, 7 Channels, Relays (12/12), CAP Feeds, and SMS Credits are nominal.</li>
+          <li>Review <strong>Issues Requiring Immediate Attention</strong> for any incoming NWS/IPAWS CAP alerts or Giant Voice relay faults.</li>
+          <li>Confirm the bottom shift dock shows the current watch team, pending Shift Log review status, and Weekly EMNS Test currency.</li>
+        </ol>
+
+        <div class="tbl-wrap">
+          <table>
+            <thead>
+              <tr><th>Control / Area</th><th>Location</th><th>Operational Function</th></tr>
+            </thead>
+            <tbody>
+              <tr><td><strong>LIVE OPS / Exercise Switch</strong></td><td>Topbar</td><td>Toggles between Live Operations and isolated Exercise Sandbox (purple chrome, auto-wrapped copy, PA/signage blocked).</td></tr>
+              <tr><td><strong>FPCON Selector</strong></td><td>Topbar Left</td><td>Displays current Force Protection Condition and offers one-click staged FPCON change alert (QRC 400-02).</td></tr>
+              <tr><td><strong>Cloud + Local Pill</strong></td><td>Topbar</td><td>Shows DDIL survivability node status; click to preview local-only DDIL failover behavior.</td></tr>
+              <tr><td><strong>Dual Clock (Local / Zulu)</strong></td><td>Topbar</td><td>Displays Sheppard AFB local Central time (CST/CDT) paired with authoritative Zulu (UTC) watch time.</td></tr>
+              <tr><td><strong>Product Tour &amp; User's Manual</strong></td><td>Topbar / Sidebar Footer</td><td>Launches the 12-step guided tour or opens this illustrated manual in a dedicated tab.</td></tr>
+              <tr><td><strong>+ New Alert</strong></td><td>Topbar Right</td><td>Opens a blank New Alert Composer with unsaved-draft discard protection.</td></tr>
+              <tr><td><strong>Shift Dock</strong></td><td>Bottom Bar</td><td>Quick access to Watch Handover, Shift Log Review, Recent Sends, Weekly EMNS Test logging, and Zulu Log printing.</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="tip-box">
+          <div class="tip-title">Watch-Floor Tip</div>
+          Toggle between <strong>Daylight Light</strong> (high-legibility bright room default) and <strong>Watch-Floor Dark</strong> (moon button <code>☾</code> in the topbar) to match command post ambient lighting during night shifts.
+        </div>
+
+        <div class="shot-grid">
+          <figure class="shot-fig">
+            <img src="shots/01-command-home.png" alt="Ping Alert Command Home showing LIVE OPS standby, pinned QRCs, scheduled alerts, system health, and topbar User's Manual button" width="1440" height="900" />
+            <figcaption><strong>Figure 1-1 — Command Home (Daylight Light):</strong> Standby watch-floor dashboard displaying FPCON posture, Live/Exercise switch, Cloud + Local sync status, 6 pinned QRCs, scheduled alerts, system health, and shift dock.</figcaption>
+          </figure>
+        </div>
+      </section>
+
+      <!-- =====================================================================
+           CHAPTER 2: NEW ALERT COMPOSER & GIANT VOICE TTS PREVIEW
+           ===================================================================== -->
+      <section class="manual-section" id="chapter-2" data-searchable="true">
+        <div class="section-kicker">Chapter 02</div>
+        <h2>New Alert Composer (Multi-Channel, Multi-Language, Confirmations, Audio &amp; Giant Voice TTS)</h2>
+        <p>
+          The <strong>New Alert Composer</strong> supports full custom alerting and template-based authoring across all 7 delivery
+          channels (LAN DDIL + External WAN), 6 alert languages (<code>EN</code>, <code>ES</code>, <code>DE</code>, <code>JA</code>, <code>KO</code>, <code>IT</code>),
+          dynamic confirmation options, DoD/USAF audio alert tones, and real-time <strong>Giant Voice TTS Preview</strong>.
+        </p>
+
+        <h3>Controller Procedure: Authoring &amp; Previewing a Multi-Channel Alert</h3>
+        <ol>
+          <li>Open <strong>New Alert</strong> from the sidebar or click <strong>+ New Alert</strong> in the topbar. Optionally pick an approved baseline from <strong>Use Template (optional)…</strong> or click <strong>Load AFPAAS Message</strong>.</li>
+          <li>Select Priority (<strong>▲ Life Safety (P1)</strong>, <strong>◆ Urgent (P2)</strong>, or <strong>● Routine (P3)</strong>), enter the <strong>Subject / Headline</strong>, and confirm the <strong>Effective Date / Time (Sheppard Local)</strong>.</li>
+          <li>Enter the alert body under <strong>Long / Duty Channels</strong> and review the 4 checklist pills (<em>For Sheppard AFB.</em>, <em>Protective Action</em>, <em>Location</em>, <em>Timeframe</em>). Switch to <strong>Condensed / SMS</strong> to verify public-releasable 160-character copy.</li>
+          <li>If digits appear in Giant Voice copy, click <strong>Apply suggested wording</strong> to spell out numbers in the <strong>Giant Voice Script (PA Override)</strong> field without altering duty/SMS text.</li>
+          <li>In the <strong>Giant Voice Preview</strong> bar, choose the alert pre-tone (<code>Standard Chime</code>, <code>Weather Alert Tone</code>, or <code>Attention Signal</code>), select a <strong>TTS Voice</strong> and <strong>Cadence</strong> (default <code>0.85× Giant Voice PA</code>), and click <strong>▶ Preview Giant Voice</strong>. The console plays the real MP3 alert tone, pauses 400 ms, and speaks the lexicon-resolved <strong>Spoken text</strong> via browser Text-to-Speech while updating the live scrubber and status line.</li>
+          <li>To customize pronunciation of acronyms or building numbers (e.g., <code>AFPAAS</code>, <code>Bldg 400</code>), enter the term and spoken phrase in <strong>Pronunciation Lexicon</strong> and click <strong>Save Alias</strong>.</li>
+          <li>Under <strong>2. Audience, Languages, Devices &amp; Channels</strong>, select target groups, optional <strong>Geographic targeting</strong> zones (<strong>Choose on map</strong>), alert languages, target devices, delivery channels, <strong>Response Requested</strong>, <strong>Pop-up Responses (0–4)</strong>, and the <strong>Alert Sound</strong> (click <strong>▶ Preview</strong> or <strong>↑ Upload Custom Sound</strong> for files &gt; 3 seconds).</li>
+          <li>Review the sticky right <strong>Audience &amp; Channel Summary</strong> rail, click <strong>Preview</strong> or <strong>Preview On-Screen</strong> to inspect recipient rendering, then click <strong>Stage Armed Dispatch →</strong>.</li>
+        </ol>
+
+        <div class="tbl-wrap">
+          <table>
+            <thead>
+              <tr><th>Giant Voice Control</th><th>Options / Behavior</th></tr>
+            </thead>
+            <tbody>
+              <tr><td><strong>▶ Preview Giant Voice / ■ Stop preview</strong></td><td>Plays real MP3 alert tone → 400 ms pause → Web Speech TTS of lexicon-resolved text. Clicking Stop cancels MP3 and speech immediately.</td></tr>
+              <tr><td><strong>Alert Tone Selector</strong></td><td><code>Standard Chime</code> (standard-notify.mp3), <code>Weather Alert Tone</code> (severe-weather.mp3), <code>Attention Signal</code> (EAS 853+960 Hz).</td></tr>
+              <tr><td><strong>TTS Voice</strong></td><td>Dynamically lists browser voices (English prioritized; falls back cleanly to <em>System default voice</em> when unavailable).</td></tr>
+              <tr><td><strong>Cadence</strong></td><td><code>0.85× Giant Voice PA</code> (default outdoor STI clarity), <code>0.95× Clear</code>, <code>1.05× Normal</code>.</td></tr>
+              <tr><td><strong>Pronunciation Lexicon</strong></td><td>Applies saved term → spoken replacements (e.g., <code>Bldg 400</code> → <em>Wing HQ, Building Four Hundred</em>) live to Spoken text and TTS audio.</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="tip-box warn">
+          <div class="tip-title">OPSEC &amp; SMS Reminder</div>
+          Keep <strong>Condensed / SMS</strong> copy under 160 characters and strictly public-releasable. Never place FOUO/CUI operational details in carrier SMS text. Navigating away, resetting the form, or staging launch automatically stops any running Giant Voice audio preview.
+        </div>
+
+        <div class="shot-grid">
+          <figure class="shot-fig">
+            <img src="shots/02-new-alert-composer.png" alt="New Alert Composer showing message copy, Giant Voice preview controls, audience summary rail, and alert sound selector" width="1440" height="900" loading="lazy" />
+            <figcaption><strong>Figure 2-1 — New Alert Composer:</strong> Multi-channel authoring workspace with Giant Voice STI Clarity Coach, live audience/channel summary rail, and DoD/USAF alert sound selector.</figcaption>
+          </figure>
+          <figure class="shot-fig is-compact">
+            <img src="shots/02b-giant-voice-preview.png" alt="Close-up of Giant Voice TTS preview bar with Preview Giant Voice button, tone dropdown, TTS Voice, Cadence 0.85x Giant Voice PA, scrubber, Spoken text with lexicon expansion, and Pronunciation Lexicon" width="740" height="170" loading="lazy" />
+            <figcaption><strong>Figure 2-2 — Giant Voice TTS Preview &amp; Pronunciation Lexicon:</strong> Real MP3 pre-tone + Web Speech TTS controls with live lexicon-resolved Spoken text (note <code>Bldg 400</code> and <code>AFPAAS</code> expanded automatically).</figcaption>
+          </figure>
+        </div>
+      </section>
+
+      <!-- =====================================================================
+           CHAPTER 3: SCENARIOS & QRCS
+           ===================================================================== -->
+      <section class="manual-section" id="chapter-3" data-searchable="true">
+        <div class="section-kicker">Chapter 03</div>
+        <h2>Scenarios &amp; QRCs (Prepopulated Fill-In Tokens, CCIR / OPREP-3 &amp; Termination)</h2>
+        <p>
+          <strong>Scenarios &amp; QRCs</strong> houses all 12 Sheppard AFB Quick Reaction Checklists across series <code>100</code> (CBRN / Disaster),
+          <code>200</code> (Flightline / Aircraft), <code>300</code> (CAT/EOC &amp; AFPAAS), <code>400</code> (Security / Active Shooter / FPCON),
+          <code>500</code> (Severe Weather), <code>600</code> (Nuclear Surety / OPREP-3 PINNACLE), and <code>700</code> (Weekly EMNS Test),
+          alongside inbound CAP/NWS alerts and Command Post escalation tracking.
+        </p>
+
+        <h3>Controller Procedure: Launching a QRC &amp; Issuing All Clear Termination</h3>
+        <ol>
+          <li>Navigate to <strong>Scenarios &amp; QRCs</strong> (or use the pinned 6 QRC cards on Command Home). Filter by series pill or search by QRC number/hazard.</li>
+          <li>Click <strong>Launch QRC</strong> on the required checklist (for example, <strong>QRC 400-01 Active Shooter / Base Lockdown</strong>).</li>
+          <li>In the compact <strong>Armed Launch Sheet</strong>, fill every <strong>* Required</strong> field under <strong>Event-Specific Details</strong> (or tap a <strong>Quick-pick</strong> location chip).</li>
+          <li>Confirm the selected <strong>Alert Sound</strong> (click <strong>▶ Preview</strong> if needed) and verify the substituted <strong>Live Message Preview</strong>.</li>
+          <li>Press and hold <strong>HOLD 1.5s TO TRANSMIT LIVE P1</strong> to arm the 5-second abort buffer; click <strong>■ ABORT BROADCAST</strong> to cancel or let the countdown finish (or click <strong>Send Now →</strong> for immediate override).</li>
+          <li>For active incidents requiring higher-headquarters reporting, log <strong>CCIR / OPREP-3</strong> notifications from the active incident panel.</li>
+          <li>When Wing Commander / Incident Commander authorizes stand-down, open the active incident card and click <strong>Issue All Clear / Terminate</strong> to transmit the All Clear resolution signal (<code>all-clear.mp3</code>) and auto-revert digital signage.</li>
+        </ol>
+
+        <div class="tbl-wrap">
+          <table>
+            <thead>
+              <tr><th>QRC ID</th><th>Priority</th><th>Scenario</th><th>Primary Audience / Notes</th></tr>
+            </thead>
+            <tbody>
+              <tr><td><strong>400-01</strong></td><td><span class="pill pill-crit">P1</span></td><td>Active Shooter / Base Lockdown</td><td>Requires <code>{{Building / Location}}</code>; activates all 7 channels + accountability.</td></tr>
+              <tr><td><strong>500-01</strong></td><td><span class="pill pill-crit">P1</span></td><td>Tornado / Severe Weather Warning</td><td>Base + 20-mile family ring; steady DoD/USAF weather siren tone.</td></tr>
+              <tr><td><strong>100-01</strong></td><td><span class="pill pill-crit">P1</span></td><td>CBRN / Hazmat Release (Shelter)</td><td>Downwind geofence + shelter-in-place HVAC shutoff instructions.</td></tr>
+              <tr><td><strong>200-01</strong></td><td><span class="pill pill-crit">P1</span></td><td>Aircraft / Flightline Emergency</td><td>80 FTW Flightline &amp; ENJJPT (EN / DE / IT multilingual support).</td></tr>
+              <tr><td><strong>300-01 / 300-02</strong></td><td><span class="pill pill-crit">P1</span> / <span class="pill pill-warn">P2</span></td><td>CAT / EOC Recall &amp; AFPAAS</td><td>Battle staff recall and Wing-wide Personnel Accountability.</td></tr>
+              <tr><td><strong>400-02</strong></td><td><span class="pill pill-warn">P2</span></td><td>FPCON Posture Change Broadcast</td><td>Wing-wide security posture broadcast with FPCON horn cadence.</td></tr>
+              <tr><td><strong>600-01 / 700-01</strong></td><td><span class="pill pill-crit">P1</span> / <span class="pill pill-warn">P2</span></td><td>OPREP-3 PINNACLE / Weekly EMNS Test</td><td>High-precedence reporting and routine weekly failover verification.</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="shot-grid">
+          <figure class="shot-fig">
+            <img src="shots/03-scenarios-qrcs.png" alt="Scenarios and QRCs catalog showing Sheppard AFB checklists and inbound CAP triggers" width="1440" height="900" loading="lazy" />
+            <figcaption><strong>Figure 3-1 — Scenarios &amp; QRCs Catalog:</strong> Searchable Sheppard AFB QRC library with series filters, inbound NWS/IPAWS CAP staging, and one-click Launch QRC triggers.</figcaption>
+          </figure>
+          <figure class="shot-fig">
+            <img src="shots/03b-armed-launch-sheet.png" alt="Armed Launch Sheet modal for QRC 400-01 Active Shooter showing required Building/Location fill-in field, Quick-pick chips, Alert Sound picker, and 1.5s hold button" width="1440" height="900" loading="lazy" />
+            <figcaption><strong>Figure 3-2 — Armed Launch Sheet (QRC 400-01):</strong> Required fill-in token validation, Quick-pick location chips, real audio preview, live message substitution, and 1.5-second Hold-to-Transmit safeguard.</figcaption>
+          </figure>
+        </div>
+      </section>
+
+      <!-- =====================================================================
+           CHAPTER 4: PERSONNEL ACCOUNTABILITY & RESPONSE LOCATION MAP
+           ===================================================================== -->
+      <section class="manual-section" id="chapter-4" data-searchable="true">
+        <div class="section-kicker">Chapter 04</div>
+        <h2>Personnel Accountability &amp; Response Location Map</h2>
+        <p>
+          Under <strong>DAFI 36-3802</strong>, the <strong>Accountability</strong> view tracks wing-wide check-ins across
+          <em>Safe On Base</em>, <em>Safe Off Base</em>, <em>Needs Assistance</em>, and <em>Unaccounted</em> statuses—combining
+          unit rollups, a priority distress queue, a searchable <strong>By-Name Roster</strong>, an interactive
+          <strong>Response Location Map</strong>, and one-click <strong>AFPAAS CSV</strong> export.
+        </p>
+
+        <h3>Controller Procedure: Triage &amp; Accountability Reporting</h3>
+        <ol>
+          <li>Open <strong>Accountability</strong> from the left navigation. Start on the <strong>Needs Assistance</strong> queue to address personnel requesting immediate help.</li>
+          <li>For any distress entry, review the reported note, unit COR, and check-in channel; click the responder's <strong>Location link</strong> (or click <strong>View Response Map</strong> in the header) to inspect their exact pin on the map.</li>
+          <li>Dispatch Security Forces, Fire/EMS, or Unit Control Center (UCC) follow-up and record controller triage actions directly in the console (auto-logged to the Zulu Events Log).</li>
+          <li>Switch to the <strong>By-Name Roster</strong> tab to filter by unit, status, TDY, or DEERS dependents and verify individual check-in timestamps and coordinates.</li>
+          <li>Use <strong>Re-ping Non-Responders</strong> to resend accountability prompts exclusively to unaccounted personnel, and click <strong>Export AFPAAS CSV</strong> to generate the wing accountability spreadsheet.</li>
+        </ol>
+
+        <div class="tip-box crit">
+          <div class="tip-title">Distress Priority Rule</div>
+          Always clear or assign every <strong>Needs Assistance</strong> check-in before closing an accountability event. Clicking a responder's location link opens the Response Location Map centered directly on that individual's pin with status badge and timestamp.
+        </div>
+
+        <div class="shot-grid">
+          <figure class="shot-fig">
+            <img src="shots/04-accountability-roster.png" alt="Personnel Accountability screen showing Needs Assistance queue, unit rollup metrics, By-Name Roster tab, View Response Map button, and AFPAAS CSV export" width="1440" height="900" loading="lazy" />
+            <figcaption><strong>Figure 4-1 — Personnel Accountability Dashboard:</strong> Real-time accountability metrics, Needs Assistance priority queue, By-Name Roster, View Response Map action, and AFPAAS CSV export.</figcaption>
+          </figure>
+          <figure class="shot-fig">
+            <img src="shots/04b-response-location-map.png" alt="Response Location Map modal displaying color-coded responder pins across Sheppard AFB with Safe, Needs Assistance, and Unaccounted legend" width="1440" height="900" loading="lazy" />
+            <figcaption><strong>Figure 4-2 — Response Location Map:</strong> Interactive pin visualization plotting responder locations with Satellite, Street, and Offline Tactical Vector basemap failover.</figcaption>
+          </figure>
+        </div>
+      </section>
+
+      <!-- =====================================================================
+           CHAPTER 5: GIS & GEOFENCES + DYNAMIC BASE GIS FEEDS
+           ===================================================================== -->
+      <section class="manual-section" id="chapter-5" data-searchable="true">
+        <div class="section-kicker">Chapter 05</div>
+        <h2>GIS &amp; Geofences + Dynamic Base GIS Feeds</h2>
+        <p>
+          The <strong>GIS &amp; Geofences</strong> workstation provides surveyed Sheppard AFB facility polygons, interactive drawing
+          tools (ring, polygon, rectangle), multi-zone overlap deduplication, OPSEC exclusion (Bldg 426), dynamic base GIS layer
+          ingestion (ArcGIS REST FeatureServer/MapServer, WebEOC / CAP GeoJSON, OGC WMS, and local GeoJSON/KML uploads), and automatic
+          keyless offline Tactical Vector failover.
+        </p>
+
+        <h3>Controller Procedure: Building a Multi-Zone Geofence &amp; Overlaying Live Feeds</h3>
+        <ol>
+          <li>Open <strong>GIS &amp; Geofences</strong> from the left navigation. Notice the <strong>Map &amp; GIS Settings</strong> button in the view header (and gear icon in the map toolbar) for quick access to centralized basemap, unit, and feed defaults.</li>
+          <li>Toggle surveyed <strong>Base presets</strong> (e.g., <em>Wing HQ (Bldg 400)</em>, <em>Flightline</em>, <em>Dorms</em>, <em>Main Gate</em>, <em>20-Mi Ring</em>) or select a drawing tool in the top-left floating toolbar: <strong>Select (V)</strong>, <strong>Ring (R)</strong>, <strong>Polygon (P)</strong>, or <strong>Rectangle (B)</strong>.</li>
+          <li>Verify the deduplicated <strong>All zones Estimate</strong> (personnel, devices, buildings) in the left rail and bottom status bar. Overlapping zones are counted once so casualty/recipient counts are never inflated.</li>
+          <li>Confirm <strong>Exclude OPSEC Bldg 426</strong> is checked when targeting adjacent zones to prevent unintended alerting of restricted areas.</li>
+          <li>Click the <strong>Feeds</strong> icon in the toolbar (or <strong>Open Feeds Panel</strong> in the <em>Base GIS &amp; Dynamic Feeds</em> rail card) to enable live ArcGIS REST base facility layers, WebEOC active incidents, NWS CAP weather polygons, OGC WMS radar, or upload a local <code>.geojson</code>/<code>.kml</code> file.</li>
+          <li>Switch basemaps at top-right (<strong>Map</strong>, <strong>Satellite</strong>, <strong>Hybrid</strong>, <strong>3D</strong>, or <strong>Vector</strong>). If external imagery tiles fail or DDIL offline mode activates, Ping Alert fails over cleanly to the offline Tactical Vector map with zero external dependency.</li>
+          <li>Click <strong>Send Alert to Geofence</strong> (bottom-right) to hand off all active zones directly into the New Alert Composer with exact coordinates and deduplicated recipient counts.</li>
+        </ol>
+
+        <div class="tbl-wrap">
+          <table>
+            <thead>
+              <tr><th>GIS Capability</th><th>Details</th></tr>
+            </thead>
+            <tbody>
+              <tr><td><strong>Supported Dynamic Feeds</strong></td><td>Esri ArcGIS REST (FeatureServer / MapServer), WebEOC / CAP GeoJSON, OGC WMS tile overlays, and local GeoJSON / KML uploads.</td></tr>
+              <tr><td><strong>Per-Feed Controls</strong></td><td>Visibility toggle, opacity slider (0–100%), auto-refresh interval (Manual, 30s, 60s, 5m), Refresh Now, and live Zulu timestamp.</td></tr>
+              <tr><td><strong>Basemap Failover</strong></td><td>Configurable failover order in <strong>Map &amp; GIS Settings</strong> (e.g., Satellite → Street → Offline Tactical Vector); DDIL always enforces Vector.</td></tr>
+              <tr><td><strong>Export &amp; Reuse</strong></td><td><strong>Save set</strong> stores multi-zone templates; <strong>Export KML</strong> downloads standard KML for external GIS/EOC tools.</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="shot-grid">
+          <figure class="shot-fig">
+            <img src="shots/05-gis-geofences.png" alt="GIS and Geofences workstation with surveyed Sheppard AFB polygons, multi-zone chips, Map & GIS Settings button, and Send Alert to Geofence bar" width="1440" height="900" loading="lazy" />
+            <figcaption><strong>Figure 5-1 — GIS &amp; Geofences Workstation:</strong> Surveyed Sheppard AFB polygons (Wing HQ Bldg 400, 80 FTW Flightline, Student Dormitories) with multi-zone deduplication, OPSEC exclusion, and visible <em>Map &amp; GIS Settings</em> header link.</figcaption>
+          </figure>
+          <figure class="shot-fig">
+            <img src="shots/05b-dynamic-gis-feeds.png" alt="Dynamic Base GIS Feeds panel open over the Sheppard AFB tactical map showing NWS Weather Alerts, Base GIS Critical Facilities, and WebEOC Active Incident feeds" width="1440" height="900" loading="lazy" />
+            <figcaption><strong>Figure 5-2 — Dynamic Base GIS Feeds Panel:</strong> Live toggle, opacity, and auto-refresh controls for ArcGIS REST, WebEOC / CAP GeoJSON, OGC WMS, and local GeoJSON/KML layers.</figcaption>
+          </figure>
+        </div>
+      </section>
+
+      <!-- =====================================================================
+           CHAPTER 6: 24-HOUR ZULU EVENTS LOG & SHIFT LOG SIGN-OFF
+           ===================================================================== -->
+      <section class="manual-section" id="chapter-6" data-searchable="true">
+        <div class="section-kicker">Chapter 06</div>
+        <h2>24-Hour Zulu Events Log &amp; Shift Log Sign-Off</h2>
+        <p>
+          The <strong>Events Log</strong> maintains a tamper-evident, hash-chained <strong>24-Hour Zulu Command Post Log</strong>
+          (aligned with AF Form 4377 watch-floor logging standards). Every alert launch, abort, override, FPCON change, weekly EMNS
+          test, and controller log entry is stamped in strict Zulu DTG (<code>DD Mon YYYY HHMMZ</code>).
+        </p>
+
+        <h3>Controller Procedure: Logging Entries &amp; Completing Independent Shift Sign-Off</h3>
+        <ol>
+          <li>Open <strong>Events Log</strong> from the left navigation. Use the quick entry bar (or <strong>Log Templates</strong>) to add manual controller entries, selecting the appropriate category and clicking <strong>Add Log Entry</strong>.</li>
+          <li>Filter entries by Live vs. Exercise mode, category, or free-text search. Live and Exercise records remain clearly badged and separable for audit and AAR exports.</li>
+          <li>At shift changeover, complete the <strong>Watch Handover</strong> brief from the bottom shift dock to seal the outgoing shift record.</li>
+          <li>To inspect any closed shift without modifying it, click <strong>View</strong> in the <strong>24-Hour Shift Logs</strong> table. The locked <strong>View Shift Log</strong> modal displays full metadata, every chronological Zulu entry, <strong>Export CSV</strong>, and <strong>Print / Save PDF</strong>.</li>
+          <li>For independent supervisory verification, a <strong>Command Post Chief</strong> or <strong>Super User</strong> clicks <strong>Review / Initial Log</strong> on a pending shift. Scroll through the complete shift log table, enter optional reviewer remarks, and click <strong>Confirm Reviewed / Initialed</strong>. Once signed, the shift transitions to <strong>🔒 Locked</strong> with reviewer name and Zulu timestamp.</li>
+        </ol>
+
+        <div class="tip-box">
+          <div class="tip-title">Time-Zone Standard</div>
+          Operator screens and recipient notifications display <strong>Sheppard AFB Local Time (CST/CDT)</strong> for immediate clarity, while the Events Log, Shift Log printouts, and Permissions Audit strictly record <strong>Zulu (UTC)</strong> timestamps.
+        </div>
+
+        <div class="shot-grid">
+          <figure class="shot-fig">
+            <img src="shots/06-zulu-events-log.png" alt="24-Hour Zulu Events Log and Shift Logs table with View and Review/Initial Log buttons" width="1440" height="900" loading="lazy" />
+            <figcaption><strong>Figure 6-1 — 24-Hour Zulu Events Log:</strong> Live hash-chained watch log paired with the 24-Hour Shift Logs table for locked viewing and supervisory sign-off.</figcaption>
+          </figure>
+          <figure class="shot-fig">
+            <img src="shots/06b-shift-log-view-modal.png" alt="Locked Shift Log View modal displaying shift metadata, full Zulu entries, Export CSV, and Print/Save PDF controls" width="1440" height="900" loading="lazy" />
+            <figcaption><strong>Figure 6-2 — Locked Shift Log View Modal:</strong> Read-only archival view of a closed shift with CSV export and print-ready AF Form 4377 output.</figcaption>
+          </figure>
+          <figure class="shot-fig">
+            <img src="shots/06c-shift-log-review-modal.png" alt="Full-Log Review and Initial Shift Log modal for Command Post Chief or Super User verification" width="1440" height="900" loading="lazy" />
+            <figcaption><strong>Figure 6-3 — Review / Initial Shift Log Modal:</strong> Full-log supervisory inspection interface requiring independent CP Chief or Super User confirmation before locking.</figcaption>
+          </figure>
+        </div>
+      </section>
+
+      <!-- =====================================================================
+           CHAPTER 7: ON-SCREEN NOTIFICATION BUILDER & WORKSTATION RECEIVER
+           ===================================================================== -->
+      <section class="manual-section" id="chapter-7" data-searchable="true">
+        <div class="section-kicker">Chapter 07</div>
+        <h2>On-Screen Notification Builder &amp; Workstation Receiver (<code>/desktop/</code>)</h2>
+        <p>
+          <strong>On-Screen Notifications</strong> lets controllers configure all 5 standard severity tiers—from
+          <em>1 — Critical / Life Safety</em> full-screen takeovers down to <em>5 — All Clear / Stand Down</em>—including display
+          placement, response buttons, and DoD/USAF alert audio. The companion <strong>Workstation Receiver</strong>
+          (<code>/desktop/</code>) runs on base NIPRNet computers to display incoming alerts immediately with zero polling lag.
+        </p>
+
+        <h3>Controller Procedure: Configuring On-Screen Presets &amp; Verifying Workstation Delivery</h3>
+        <ol>
+          <li>Open <strong>On-Screen Notifications</strong> under <em>Authoring &amp; Setup</em>. Select any of the 5 severity presets (or create a custom template).</li>
+          <li>Configure <strong>Placement</strong> (<code>Full-Screen Alert</code>, <code>Center Modal</code>, <code>Bottom Ticker</code>, or <code>Top-Right Toast</code>), <strong>Response Mode</strong> (Accountability vs. Acknowledge), headline/body text, and <strong>Alert Sound</strong>.</li>
+          <li>Click <strong>▶ Preview Sound</strong> to hear the real MP3 alert tone and <strong>Test Live On-Screen</strong> to preview exact workstation rendering. Click <strong>Save Template</strong> when complete.</li>
+          <li>On a NIPRNet workstation, open the <strong>Workstation Receiver</strong> at <code>/desktop/</code>. Confirm the workstation ID (e.g., <code>NIPR-WKSTN-82TRW-04</code>), Live Sync status, and <strong>Audio Alerts: ON</strong> toggle.</li>
+          <li>Use the Workstation Receiver's <strong>Alert Tone</strong> dropdown and <strong>Test Sound</strong> / <strong>Stop</strong> buttons (plus local Display Mode test triggers) to verify Full-Screen Takeover, Top-Right Pop-Up Card, and Bottom Ticker behavior before shift start.</li>
+        </ol>
+
+        <div class="shot-grid">
+          <figure class="shot-fig">
+            <img src="shots/07-onscreen-notification-builder.png" alt="On-Screen Notification Builder showing 5 severity tiers, placement options, DoD/USAF alert sound selector, and live workstation preview" width="1440" height="900" loading="lazy" />
+            <figcaption><strong>Figure 7-1 — On-Screen Notification Builder:</strong> 5-severity NIPRNet notification editor with placement modes, accountability buttons, real audio preview, and live visual mockup.</figcaption>
+          </figure>
+          <figure class="shot-fig">
+            <img src="shots/07b-workstation-receiver.png" alt="Ping Alert Workstation Receiver (/desktop/) showing NIPRNet connection badge, DoD/USAF audio alert test controls, and Display Mode tests" width="1440" height="900" loading="lazy" />
+            <figcaption><strong>Figure 7-2 — Workstation Receiver (<code>/desktop/</code>):</strong> Live NIPRNet client receiver supporting Full-Screen Priority Takeover, Top-Right Pop-Up Card, and Bottom Ticker with cached DoD/USAF MP3 audio.</figcaption>
+          </figure>
+        </div>
+      </section>
+
+      <!-- =====================================================================
+           CHAPTER 8: MOBILE PWA, QR ONBOARDING & GFE VS BYOD PRIVACY
+           ===================================================================== -->
+      <section class="manual-section" id="chapter-8" data-searchable="true">
+        <div class="section-kicker">Chapter 08</div>
+        <h2>Mobile PWA (<code>/mobile/</code>), QR Onboarding &amp; GFE vs. BYOD Location Privacy</h2>
+        <p>
+          Personnel receive alerts and submit accountability responses on personal or government smartphones via the zero-install
+          <strong>Mobile Web App (PWA)</strong> at <code>/mobile/</code>. Onboarding requires only a QR scan or 6-character
+          registration code—collecting <strong>zero PII</strong> and enforcing clear separation between Government Furnished
+          Equipment (GFE) and personal Bring-Your-Own-Device (BYOD) privacy rules.
+        </p>
+
+        <h3>Controller &amp; Member Procedure: Pairing a Mobile Device</h3>
+        <ol>
+          <li>In the console sidebar footer, click <strong>Install Mobile Web App</strong> to open the QR Onboarding modal.</li>
+          <li>Share the displayed <strong>QR Code</strong>, direct URL (<code>/mobile/</code>), or <strong>6-Character Registration Code</strong> (demo code: <code>A7K9P2</code>) with wing personnel or during newcomer in-processing.</li>
+          <li>On the mobile device, open <code>/mobile/</code>, enter the 6-character code (auto-filled when scanned via QR), select or confirm device enrollment posture (<strong>BYOD</strong> vs. <strong>GFE (MDM managed)</strong>), and tap <strong>Continue</strong>.</li>
+          <li>Install the PWA to the phone's Home Screen for full-screen launch and offline service-worker audio caching (all 8 DoD/USAF MP3 tones are cached locally by <code>mobile/sw.js</code>).</li>
+          <li>When an alert arrives, members tap <strong>I Am Safe (On Base)</strong>, <strong>Safe Off Base</strong>, or <strong>Need Assistance</strong>. Responses sync immediately to the console's By-Name Roster and Response Location Map.</li>
+        </ol>
+
+        <div class="tbl-wrap">
+          <table>
+            <thead>
+              <tr><th>Device Class</th><th>Enrollment Detection</th><th>Location Privacy Behavior</th></tr>
+            </thead>
+            <tbody>
+              <tr><td><strong>GFE (MDM Managed)</strong></td><td>Managed app configuration detected automatically</td><td>Follows Sheppard AFB command location policy (active emergency pin sharing &amp; configurable retention window under AF RDS).</td></tr>
+              <tr><td><strong>BYOD (Personal Device)</strong></td><td>Standard consumer browser / PWA install</td><td>Location sharing is strictly opt-in and user-controlled; zero continuous background tracking.</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="shot-grid">
+          <figure class="shot-fig">
+            <img src="shots/08b-mobile-qr-onboarding.png" alt="Console Install Mobile Web App modal showing QR code, 6-character registration code, and iOS/Android install instructions" width="1440" height="900" loading="lazy" />
+            <figcaption><strong>Figure 8-1 — Mobile QR Onboarding Modal:</strong> One-click console modal generating a scannable QR code and 6-character zero-PII registration code.</figcaption>
+          </figure>
+          <figure class="shot-fig">
+            <img src="shots/08-mobile-pwa.png" alt="Mobile PWA registration screen showing 6-character registration code entry and BYOD vs GFE MDM-managed device enrollment selector" width="1440" height="900" loading="lazy" />
+            <figcaption><strong>Figure 8-2 — Mobile PWA Registration (<code>/mobile/</code>):</strong> Zero-PII code pairing with clear BYOD vs. GFE (MDM managed) location privacy posture.</figcaption>
+          </figure>
+          <figure class="shot-fig">
+            <img src="shots/08c-mobile-pwa-paired.png" alt="Paired Mobile PWA showing active standby receiver inbox, alert readiness, and privacy controls" width="1440" height="900" loading="lazy" />
+            <figcaption><strong>Figure 8-3 — Paired Mobile Receiver:</strong> Live receive-only companion view ready for instant alert push, cached audio playback, and one-tap accountability check-in.</figcaption>
+          </figure>
+        </div>
+      </section>
+
+      <!-- =====================================================================
+           CHAPTER 9: ALERT & LOG TEMPLATES
+           ===================================================================== -->
+      <section class="manual-section" id="chapter-9" data-searchable="true">
+        <div class="section-kicker">Chapter 09</div>
+        <h2>Alert &amp; Log Templates</h2>
+        <p>
+          <strong>Templates</strong> stores pre-approved Sheppard AFB alert baselines with all 19 composer fields preconfigured
+          (headline, duty copy, 160-char SMS copy, Giant Voice PA override script, dynamic <code>{{Token}}</code> definitions,
+          target groups, channels, languages, alert sound, and signage auto-revert). Built-in installation mismatch detection
+          flags any accidental reference to another base before templates can be approved or sent.
+        </p>
+
+        <h3>Controller Procedure: Creating, Editing &amp; Importing Templates</h3>
+        <ol>
+          <li>Open <strong>Templates</strong> under <em>Authoring &amp; Setup</em>. Use search and filter chips to locate an approved template.</li>
+          <li>Click <strong>Load in Composer</strong> to populate the New Alert Composer with all template defaults, or click <strong>Edit</strong> (CP Chief / Super User) to modify fields in the full-field Template Editor modal.</li>
+          <li>To create a new baseline, click <strong>+ New Template</strong> (or click <strong>Save Scenario</strong> from inside the New Alert Composer). Define any dynamic fill-in tokens using double-brace syntax such as <code>{{Building / Location}}</code> and mark required tokens.</li>
+          <li>Verify the <strong>Alert Sound</strong> via the inline <strong>▶ Preview</strong> button and verify the <strong>Giant Voice Script</strong> contains no raw digits that degrade outdoor PA intelligibility.</li>
+          <li>For standardized watch logging, use <strong>Log Templates</strong> inside <em>Events Log</em> to insert consistent shift changeover, EMNS test, and FPCON entries with one click.</li>
+        </ol>
+
+        <div class="shot-grid">
+          <figure class="shot-fig">
+            <img src="shots/09-templates.png" alt="Alert Templates management screen showing approved Sheppard AFB templates, QRC mappings, channels, languages, and Load/Edit actions" width="1440" height="900" loading="lazy" />
+            <figcaption><strong>Figure 9-1 — Alert Templates Library:</strong> Full-field approved Sheppard AFB alert templates with QRC links, channel/language summaries, installation-mismatch scanning, and one-click Composer loading.</figcaption>
+          </figure>
+        </div>
+      </section>
+
+      <!-- =====================================================================
+           CHAPTER 10: ADMINISTRATION & SETTINGS
+           ===================================================================== -->
+      <section class="manual-section" id="chapter-10" data-searchable="true">
+        <div class="section-kicker">Chapter 10</div>
+        <h2>Administration &amp; Settings (RBAC, MAJCOM Break-Glass, Map &amp; GIS Settings &amp; Mobile Sync Diagnostics)</h2>
+        <p>
+          The <strong>Administration</strong> section (<strong>Settings</strong>, <strong>Licenses</strong>, <strong>Permissions</strong>,
+          <strong>Monitoring</strong>, <strong>API Server</strong>, <strong>Appearance</strong>, <strong>Installation</strong>, and
+          <strong>Confirmations</strong>) governs least-privilege Role-Based Access Control (RBAC), audited MAJCOM Break-Glass
+          recovery, centralized <strong>Map &amp; GIS Settings</strong>, AF RDS records retention &amp; legal holds, and live
+          Mobile Sync / Handoff diagnostics.
+        </p>
+
+        <h3>Controller &amp; Administrator Procedures</h3>
+        <ol>
+          <li><strong>RBAC &amp; Operator Permissions (<code>Administration → Permissions</code>):</strong> Review the least-privilege permission matrix across <em>Super User</em>, <em>Command Post Chief</em>, <em>Emergency Actions Controller (EAC)</em>, <em>EOC / CAT</em>, <em>UCC / Commander</em> (unit-scoped), <em>Wing Commander (82 TRW/CC)</em> (read-only), and <em>IG / Auditor</em>. Add, edit, or terminate sessions with full CAC audit logging.</li>
+          <li><strong>MAJCOM Break-Glass Super User Promotion:</strong> If zero local Super Users remain active, click <strong>MAJCOM Break-Glass SU</strong>, select the eligible operator, enter authorizing AETC official details, <strong>MAJCOM CAC EDIPI / Authorization Code</strong>, and justification. The promotion is immediately recorded in both Permissions Audit and the Zulu Events Log.</li>
+          <li><strong>Mobile Sync / Handoff Diagnostics:</strong> Located in <strong>Administration → Permissions</strong>, this panel verifies the configured Mobile PWA endpoint (<code>/mobile/</code>), active registration code, WebSocket/SSE sync bridge health, and live delivery status to paired receivers.</li>
+          <li><strong>Map &amp; GIS Settings (<code>Administration → Map &amp; GIS</code>):</strong> Jump directly here using the <strong>Map &amp; GIS Settings</strong> button in the GIS &amp; Geofences view header or the <strong>Map &amp; GIS Settings</strong> link on Administration → Settings. Manage the shared <strong>Centralized GIS Feeds Manager</strong> (Add, Edit, Test/Refresh, Opacity, Auto-Refresh, Reset to Defaults), configure <strong>Default Basemap &amp; Failover Order</strong>, set <strong>Default Installation Center &amp; Zoom</strong> (one-click reset to Sheppard AFB <code>33.9744, -98.5084, zoom 14</code>), choose <strong>Distance &amp; Radius Units</strong> (<code>mi</code>, <code>km</code>, <code>ft</code>, <code>m</code>) with exact default ring radius round-trip persistence, select <strong>Coordinate Display Format</strong> (<code>Decimal Degrees</code>, <code>DMS</code>, or <code>MGRS Grid</code>), and toggle default map overlays.</li>
+          <li><strong>AF RDS Retention &amp; Legal Holds:</strong> On Administration → Settings, configure DAFI 90-201 retention schedules (Life-Safety P1, Routine/Weekly Test, Exercise AAR, GPS Pins) and place or release Legal Holds that prevent record purge or eviction.</li>
+        </ol>
+
+        <div class="tbl-wrap">
+          <table>
+            <thead>
+              <tr><th>Role</th><th>Send Live Alerts</th><th>Edit Templates / Review Shift Logs</th><th>Admin / RBAC</th><th>Scope</th></tr>
+            </thead>
+            <tbody>
+              <tr><td><strong>Super User</strong></td><td>Yes</td><td>Yes</td><td>Yes</td><td>Installation-wide</td></tr>
+              <tr><td><strong>Command Post Chief</strong></td><td>Yes</td><td>Yes</td><td>Yes (excl. self-SU)</td><td>Installation-wide</td></tr>
+              <tr><td><strong>Emergency Actions Controller (EAC)</strong></td><td>Yes</td><td>No</td><td>No</td><td>Installation-wide</td></tr>
+              <tr><td><strong>EOC / CAT</strong></td><td>Draft only</td><td>No</td><td>No</td><td>Installation-wide</td></tr>
+              <tr><td><strong>UCC / Commander</strong></td><td>Draft only</td><td>No</td><td>No</td><td>Unit-scoped (e.g. 362 TRS)</td></tr>
+              <tr><td><strong>Wing Commander (82 TRW/CC) / IG Auditor</strong></td><td>Read-only</td><td>Audit view</td><td>No</td><td>Installation-wide</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="shot-grid">
+          <figure class="shot-fig">
+            <img src="shots/10-admin-permissions.png" alt="Administration Permissions view showing RBAC role matrix, MAJCOM Break-Glass SU button, operator directory, and Mobile Sync Diagnostics" width="1440" height="900" loading="lazy" />
+            <figcaption><strong>Figure 10-1 — Administration → Permissions:</strong> Least-privilege RBAC management, audited <em>MAJCOM Break-Glass SU</em> promotion workflow, and Mobile Sync / Handoff diagnostics.</figcaption>
+          </figure>
+          <figure class="shot-fig">
+            <img src="shots/10b-map-gis-settings.png" alt="Administration Settings scrolled to Map and GIS Settings section showing Centralized GIS Feeds Manager, Basemap Failover Order, Installation Center, Units, and Coordinate Format" width="1440" height="900" loading="lazy" />
+            <figcaption><strong>Figure 10-2 — Administration → Map &amp; GIS:</strong> Centralized GIS Feeds Manager synced live with GIS &amp; Geofences, basemap failover order, Sheppard AFB center/zoom, exact radius units, and MGRS/DMS/DD coordinate display format.</figcaption>
+          </figure>
+        </div>
+      </section>
+
+      <footer class="manual-footer">
+        Ping Alert — Sheppard AFB (82 TRW) Command Post Controller User's Manual · Copyright &copy; 2026 Christopher Brown. All rights reserved.
+      </footer>
+    </main>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      var THEME_KEY = 'ping_alert_manual_theme';
+      var htmlEl = document.documentElement;
+      var themeBtn = document.getElementById('manual-theme-toggle');
+      var printBtn = document.getElementById('manual-print');
+      var searchInput = document.getElementById('manual-search');
+      var clearBtn = document.getElementById('manual-search-clear');
+      var countEl = document.getElementById('manual-search-count');
+      var noResultsEl = document.getElementById('manual-no-results');
+      var sections = Array.prototype.slice.call(document.querySelectorAll('.manual-section[data-searchable="true"]'));
+      var tocItems = Array.prototype.slice.call(document.querySelectorAll('#manual-toc .toc-item'));
+      var tocLinks = Array.prototype.slice.call(document.querySelectorAll('#manual-toc .toc-link'));
+
+      function applyTheme(mode) {
+        var isDark = mode === 'dark';
+        htmlEl.setAttribute('data-theme', isDark ? 'dark' : 'light');
+        if (themeBtn) {
+          themeBtn.setAttribute('aria-pressed', isDark ? 'true' : 'false');
+          themeBtn.textContent = isDark ? '☀ Daylight Light' : '☾ Watch-Floor Dark';
+        }
+        try { window.localStorage.setItem(THEME_KEY, isDark ? 'dark' : 'light'); } catch (_) {}
+      }
+
+      try {
+        var saved = window.localStorage.getItem(THEME_KEY);
+        if (saved === 'dark' || saved === 'light') applyTheme(saved);
+      } catch (_) {}
+
+      if (themeBtn) {
+        themeBtn.addEventListener('click', function () {
+          var next = htmlEl.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+          applyTheme(next);
+        });
+      }
+
+      if (printBtn) {
+        printBtn.addEventListener('click', function () {
+          window.print();
+        });
+      }
+
+      function filterManual() {
+        var q = (searchInput ? searchInput.value : '').trim().toLowerCase();
+        var terms = q ? q.split(/\s+/).filter(Boolean) : [];
+        var visibleCount = 0;
+
+        sections.forEach(function (sec) {
+          var txt = (sec.textContent || '').toLowerCase();
+          var matched = terms.length === 0 || terms.every(function (t) { return txt.indexOf(t) !== -1; });
+          sec.classList.toggle('is-hidden', !matched);
+          var tocItem = document.querySelector('#manual-toc [data-toc-for="' + sec.id + '"]');
+          if (tocItem) tocItem.classList.toggle('is-hidden', !matched);
+          if (matched) visibleCount += 1;
+        });
+
+        if (countEl) {
+          if (!q) {
+            countEl.textContent = 'Showing all ' + sections.length + ' sections';
+          } else {
+            countEl.textContent = visibleCount + ' of ' + sections.length + ' section' + (visibleCount === 1 ? '' : 's') + ' matched';
+          }
+        }
+        if (noResultsEl) {
+          noResultsEl.classList.toggle('visible', visibleCount === 0 && !!q);
+        }
+      }
+
+      if (searchInput) {
+        searchInput.addEventListener('input', filterManual);
+        searchInput.addEventListener('search', filterManual);
+      }
+      if (clearBtn) {
+        clearBtn.addEventListener('click', function () {
+          if (searchInput) {
+            searchInput.value = '';
+            searchInput.focus();
+          }
+          filterManual();
+        });
+      }
+
+      // Highlight active TOC item while scrolling
+      if ('IntersectionObserver' in window && sections.length > 0) {
+        var observer = new IntersectionObserver(function (entries) {
+          entries.forEach(function (entry) {
+            if (entry.isIntersecting) {
+              var id = entry.target.id;
+              tocLinks.forEach(function (a) {
+                a.classList.toggle('active', a.getAttribute('href') === '#' + id);
+              });
+            }
+          });
+        }, { rootMargin: '-15% 0px -70% 0px', threshold: 0.01 });
+        sections.forEach(function (s) { observer.observe(s); });
+      }
+    })();
+  </script>
+</body>
+</html>
