@@ -89,6 +89,7 @@
       '  box-sizing: border-box;',
       '}',
       '#pa-feedback-modal.is-open { display: flex; }',
+      '#pa-feedback-modal [hidden] { display: none !important; }',
       '#pa-feedback-modal *, #pa-feedback-modal *::before, #pa-feedback-modal *::after { box-sizing: border-box; }',
       '.pa-fb-dialog {',
       '  width: 100%;',
