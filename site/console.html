@@ -368,7 +368,8 @@
       align-items: center;
       justify-content: space-between;
       width: 100%;
-      padding: 7px 8px 3px;
+      min-height: 28px;
+      padding: 6px 8px 4px;
       font-size: 10px;
       font-weight: 700;
       letter-spacing: 0.08em;
@@ -382,6 +383,7 @@
     .admin-subnav.collapsed { display: none; }
 
     .nav-item {
+      position: relative;
       display: flex;
       align-items: center;
       gap: 8px;
@@ -463,8 +465,8 @@
     }
 
     .op-info { min-width: 0; display: flex; flex-direction: column; }
-    .op-name { font-size: 11.5px; font-weight: 600; color: var(--ink-primary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .op-role { font-size: 10px; color: var(--ink-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .op-name { font-size: 11.5px; font-weight: 600; color: var(--ink-primary); line-height: 1.25; overflow-wrap: anywhere; }
+    .op-role { font-size: 10px; color: var(--ink-muted); line-height: 1.25; overflow-wrap: anywhere; }
 
     .role-switcher-wrap {
       display: flex;
@@ -569,9 +571,10 @@
       flex-shrink: 0;
     }
     .install-mobile-label {
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
+      white-space: normal;
+      text-align: left;
+      line-height: 1.25;
+      overflow-wrap: anywhere;
     }
 
     .mobile-qr-tile {
@@ -671,12 +674,23 @@
     .app-shell.sidebar-collapsed .brand-text,
     .app-shell.sidebar-collapsed .nav-group-label,
     .app-shell.sidebar-collapsed .nav-group-toggle,
-    .app-shell.sidebar-collapsed .nav-label,
-    .app-shell.sidebar-collapsed .nav-badge,
     .app-shell.sidebar-collapsed .op-info,
     .app-shell.sidebar-collapsed .role-switcher-wrap,
     .app-shell.sidebar-collapsed .install-mobile-label,
     .app-shell.sidebar-collapsed .btn-signout { display: none; }
+    .app-shell.sidebar-collapsed .nav-label,
+    .app-shell.sidebar-collapsed .nav-badge {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      clip-path: inset(50%);
+      white-space: nowrap;
+      border: 0;
+    }
     .app-shell.sidebar-collapsed .nav-item { justify-content: center; padding: 4px; }
     .app-shell.sidebar-collapsed .btn-install-mobile { justify-content: center; padding: 6px 4px; }
     .app-shell.sidebar-collapsed .operator-chip { justify-content: center; padding: 4px; }
@@ -697,7 +711,7 @@
        ========================================================================= */
     .main-column {
       display: grid;
-      grid-template-rows: 56px auto minmax(0, 1fr) 44px;
+      grid-template-rows: 56px auto minmax(0, 1fr) minmax(44px, auto);
       height: 100%;
       min-width: 0;
       overflow: hidden;
@@ -705,31 +719,30 @@
 
     .skip-link {
       position: fixed;
-      top: 0;
-      left: 0;
-      width: 2px;
-      height: 2px;
-      padding: 0;
-      overflow: hidden;
-      opacity: 0.01;
-      z-index: 2000;
+      top: 8px;
+      left: 8px;
+      padding: 8px 14px;
+      z-index: 9999;
       border-radius: 6px;
-      background: var(--cobalt);
+      background: #0F2942;
       color: #FFFFFF;
+      border: 2px solid #FFFFFF;
       font-weight: 700;
+      font-size: 13px;
       text-decoration: none;
       white-space: nowrap;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.28);
     }
-    .skip-link:focus,
-    .skip-link:focus-visible,
-    .skip-link:hover {
-      top: 0;
-      left: 0;
-      width: auto;
-      height: auto;
-      padding: 8px 14px;
-      overflow: visible;
-      opacity: 1;
+    .skip-link:not(:focus):not(:focus-visible) {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      clip-path: inset(50%);
+      border: 0;
     }
     .workspace.skip-focused {
       outline: 2px solid var(--cobalt-focus);
@@ -1690,26 +1703,26 @@
        ZONE 4: 44px Shift & Compliance Dock
        ========================================================================= */
     .zone4-dock {
-      height: 44px;
-      padding: 0 10px;
+      min-height: 44px;
+      padding: 4px 10px;
       background: var(--bg-topbar);
       border-top: 1px solid var(--border);
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 6px;
+      flex-wrap: wrap;
+      gap: 4px 6px;
       font-size: 11px;
       z-index: 15;
-      overflow: hidden;
     }
-    .dock-group { display: flex; align-items: center; gap: 5px; min-width: 0; white-space: nowrap; overflow: hidden; }
+    .dock-group { display: flex; align-items: center; gap: 5px; min-width: 0; flex-wrap: wrap; }
     .dock-divider { width: 1px; height: 16px; background: var(--border); flex-shrink: 0; margin: 0 1px; }
     .dock-label { color: var(--ink-muted); flex-shrink: 0; }
-    .dock-val { color: var(--ink-primary); font-weight: 600; max-width: 145px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .dock-val { color: var(--ink-primary); font-weight: 600; white-space: normal; }
     .dock-btn { min-height: 26px; padding: 0 7px; border-radius: 5px; border: 1px solid var(--border-strong); background: var(--bg-card); color: var(--ink-primary); font-size: 10.5px; font-weight: 600; display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; flex-shrink: 0; }
     .dock-btn:hover { border-color: var(--cobalt); background: var(--bg-card-elev); }
-    .dock-status-warn { color: var(--warn-ink); font-weight: 600; max-width: 120px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .dock-status-ok { color: var(--ok-ink); font-weight: 600; max-width: 130px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .dock-status-warn { color: var(--warn-ink); font-weight: 600; white-space: normal; }
+    .dock-status-ok { color: var(--ok-ink); font-weight: 600; white-space: normal; }
 
     /* =========================================================================
        SHARED FULL-SITE PAGE PRIMITIVES (Cards, Headers, Tables, Tabs, Splits)
@@ -3162,9 +3175,9 @@
     .gis-zone-chip {
       display: inline-flex;
       align-items: center;
-      gap: 5px;
+      gap: 2px;
       min-height: 26px;
-      padding: 0 4px 0 8px;
+      padding: 0 3px 0 0;
       border-radius: 6px;
       border: 1px solid var(--border);
       background: var(--bg-subtle);
@@ -3173,8 +3186,48 @@
       font-weight: 600;
       white-space: nowrap;
       flex-shrink: 0;
+    }
+    .gis-zone-chip-select {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      min-height: 24px;
+      padding: 0 4px 0 8px;
+      border: 0;
+      background: transparent;
+      color: inherit;
+      font: inherit;
+      cursor: pointer;
+      border-radius: 5px;
+    }
+    .gis-zone-chip-select:focus-visible { outline: 2px solid var(--cobalt-focus); outline-offset: 1px; }
+    .gis-nudge-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      margin-top: 6px;
+      font-size: 12px;
+      color: var(--ink-secondary);
+    }
+    .gis-nudge-btns {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .gis-nudge-btn {
+      min-width: 26px;
+      min-height: 26px;
+      padding: 0 6px;
+      border-radius: 5px;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-card);
+      color: var(--ink-primary);
+      font-size: 12px;
+      font-weight: 700;
       cursor: pointer;
     }
+    .gis-nudge-btn:hover { border-color: var(--cobalt); color: var(--cobalt-ink); }
     .gis-zone-chip:hover { border-color: var(--cobalt); }
     .gis-zone-chip.active {
       background: var(--crit-bg);
@@ -4065,17 +4118,39 @@
     .tour-card-x:hover { color: var(--ink-primary); border-color: var(--tour-accent); }
     .tour-card-title { font-size: 14px; line-height: 1.25; font-weight: 800; color: var(--ink-primary); margin: 0; }
     .tour-card-body { font-size: 12px; line-height: 1.5; color: var(--ink-secondary); margin: 0; }
-    .tour-dots { display: flex; align-items: center; justify-content: center; gap: 5px; flex-wrap: wrap; }
-    .tour-dot { width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--tour-accent); background: transparent; padding: 0; }
-    .tour-dot.done { background: var(--tour-soft); }
-    .tour-dot.active { background: var(--tour-accent); transform: scale(1.15); }
+    .tour-dots { display: flex; align-items: center; justify-content: center; gap: 4px; flex-wrap: wrap; }
+    .tour-dot {
+      width: 24px;
+      height: 24px;
+      min-width: 24px;
+      min-height: 24px;
+      border-radius: 50%;
+      border: 0;
+      background: transparent;
+      padding: 0;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .tour-dot::before {
+      content: '';
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      border: 2px solid var(--tour-accent);
+      background: transparent;
+      display: block;
+      transition: transform 120ms ease, background-color 120ms ease;
+    }
+    .tour-dot.done::before { background: var(--tour-soft); }
+    .tour-dot.active::before { background: var(--tour-accent); transform: scale(1.15); }
     .tour-dot:focus-visible, .tour-card button:focus-visible, .tour-card select:focus-visible { outline: 2px solid var(--tour-focus); outline-offset: 2px; }
     .tour-foot { display: flex; align-items: center; gap: 6px; }
     .tour-foot .btn-std, .tour-foot .btn-custom-alert { min-height: 30px; padding: 0 10px; font-size: 12px; white-space: nowrap; flex: 0 0 auto; }
     .tour-jump { flex: 1 1 auto; min-width: 0; height: 30px; font-size: 11.5px; padding: 0 4px; }
     .tour-secondary { align-self: flex-start; min-height: 30px; font-size: 12px; font-weight: 700; border-color: var(--tour-accent); color: var(--tour-soft-ink); background: var(--tour-soft); }
-    .tour-demo-details { border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--bg-card-elev); padding: 4px 8px; }
-    .tour-demo-details > summary { font-size: 11.5px; font-weight: 700; color: var(--tour-soft-ink); cursor: pointer; }
+    .tour-demo-details { border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--bg-card-elev); padding: 2px 8px; }
+    .tour-demo-details > summary { font-size: 11.5px; font-weight: 700; color: var(--tour-soft-ink); cursor: pointer; min-height: 32px; display: flex; align-items: center; gap: 6px; padding: 4px 2px; }
     .tour-demo-details .tour-demo-panel { margin-top: 6px; }
     .tour-keys { font-size: 10.5px; color: var(--ink-muted); text-align: center; }
     .tour-paused-pill {
@@ -4422,12 +4497,23 @@
       .app-shell .brand-text,
       .app-shell .nav-group-label,
       .app-shell .nav-group-toggle,
-      .app-shell .nav-label,
-      .app-shell .nav-badge,
       .app-shell .op-info,
       .app-shell .role-switcher-wrap,
       .app-shell .install-mobile-label,
       .app-shell .btn-signout { display: none; }
+      .app-shell .nav-label,
+      .app-shell .nav-badge {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        padding: 0;
+        margin: -1px;
+        overflow: hidden;
+        clip: rect(0, 0, 0, 0);
+        clip-path: inset(50%);
+        white-space: nowrap;
+        border: 0;
+      }
       .app-shell .btn-topbar-signout { display: inline-flex; }
       .app-shell .nav-item { justify-content: center; padding: 4px; }
       .app-shell .btn-install-mobile { justify-content: center; padding: 6px 4px; }
@@ -5315,11 +5401,34 @@
       #shift-log-print-root th, #shift-log-print-root td { border: 1px solid #94A3B8; padding: 5px 7px; text-align: left; vertical-align: top; }
       #shift-log-print-root th { background: #F1F5F9; font-weight: 700; }
     }
+
+    /* Resilient focus rings & Forced Colors (Windows Contrast Themes) */
+    :is(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+      outline: 2px solid var(--cobalt-focus);
+      outline-offset: 2px;
+    }
+    @media (forced-colors: active) {
+      :is(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+        outline: 2px solid Highlight;
+        outline-offset: 2px;
+      }
+      :is(button, .btn-std, .btn-custom-alert, .btn-qrc-launch, .health-cell, .nav-item, .chip-btn, .pill, .sev-pill, .gis-icon-btn, .gis-style-btn, .gis-zone-chip, .tour-dot::before) {
+        border: 1px solid ButtonText;
+      }
+      [aria-pressed="true"], [aria-current="page"], [aria-current="step"], [aria-selected="true"], .nav-item.active, .chip-btn.active {
+        background-color: Highlight;
+        color: HighlightText;
+        border-color: Highlight;
+      }
+      svg {
+        stroke: currentColor;
+      }
+    }
   </style>
 </head>
 <body>
   <a href="#workspace" class="skip-link">Skip to main content</a>
-  <div id="live-announcer" class="sr-only" aria-live="polite" aria-atomic="true"></div>
+  <div id="live-announcer" class="sr-only" role="status" aria-live="polite" aria-atomic="true"></div>
   <div id="countdown-announcer" class="sr-only" role="alert" aria-live="assertive" aria-atomic="true"></div>
 
   <!-- 403 RECIPIENT CONSOLE GATE (Active when Role Switcher = User (Recipient)) -->
@@ -5350,7 +5459,7 @@
           <button type="button" class="btn-std" id="btn-403-return-card">Return to SMSgt T. Mercer (Super User)</button>
           <button type="button" class="btn-std" id="btn-403-signout">Sign Out</button>
         </div>
-        <div id="gate-403-signedout" class="summary-card" style="display:none;font-size:12px;border-color:var(--cobalt-focus);" role="status" aria-live="polite">
+        <div id="gate-403-signedout" class="summary-card" style="display:none;font-size:12px;border-color:var(--cobalt-focus);">
           <div><strong>CAC Session Signed Out</strong> — A1C D. Ramirez (EDIPI-820341) signed out cleanly.</div>
           <div style="margin-top:6px;display:flex;gap:8px;flex-wrap:wrap;">
             <button type="button" class="btn-custom-alert" id="btn-403-reauth">Sign In as SMSgt T. Mercer (Super User)</button>
@@ -5387,7 +5496,7 @@
             <span class="brand-sub">82 TRW · Sheppard AFB</span>
           </div>
         </div>
-        <button class="btn-collapse" id="btn-collapse-sidebar" title="Toggle sidebar" aria-label="Toggle sidebar">◂</button>
+        <button class="btn-collapse" id="btn-collapse-sidebar" title="Toggle sidebar" aria-label="Toggle sidebar"><span aria-hidden="true">◂</span></button>
       </div>
 
       <nav class="sidebar-nav" id="sidebar-nav">
@@ -5599,14 +5708,14 @@
 
       <!-- GLOBAL CONDITIONAL BANNERS (Storage Fail, DDIL Failover, Exercise Type, Evaluator Role, Active Incident) -->
       <div class="global-banners" id="global-banners">
-        <div class="g-banner g-banner-storage" id="banner-storage-fail" role="alert">
+        <div class="g-banner g-banner-storage" id="banner-storage-fail">
           <span>▲ <strong>Changes are not being saved</strong> to local IndexedDB storage. Operational edits remain in memory only.</span>
           <div style="display:flex;gap:6px;">
             <button type="button" class="rail-mini-btn" id="btn-storage-retry">Retry Save</button>
             <button type="button" class="rail-mini-btn" id="btn-storage-export">Export Backup</button>
           </div>
         </div>
-        <div class="g-banner g-banner-ddil" id="banner-ddil" role="status">
+        <div class="g-banner g-banner-ddil" id="banner-ddil">
           <span>◆ <strong>DDIL Local Survivability Mode Active</strong> — External WAN cut; Base LAN (Giant Voice, Signage, On-Screen Notifications, VoIP) live.</span>
           <div style="display:flex;gap:6px;">
             <button type="button" class="rail-mini-btn" id="btn-ddil-control">Failover Control</button>
@@ -5630,7 +5739,7 @@
           </div>
           <button type="button" class="rail-mini-btn" id="btn-ex-strip-exit" style="border-color:var(--ex-accent);color:var(--ex-ink);">Exit Exercise</button>
         </div>
-        <div class="g-banner g-banner-eval" id="banner-eval-role" role="status">
+        <div class="g-banner g-banner-eval" id="banner-eval-role">
           <span id="eval-role-text"><strong>Evaluator control:</strong> Viewing permissions as EAC</span>
           <button type="button" class="rail-mini-btn" id="btn-eval-return-eac">Return to SMSgt T. Mercer (Super User)</button>
         </div>
@@ -5641,6 +5750,7 @@
       <main class="workspace" id="workspace" tabindex="-1">
         <!-- 1. COMMAND HOME (C2: 5-Tier Operational Priority Hierarchy, CH-01–CH-66) -->
         <section class="view-section active" id="view-home" aria-label="Command Home">
+          <h1 class="sr-only" id="home-view-heading">Command Home — Sheppard AFB (82 TRW) Command Post Console</h1>
           <div id="home-incident-state" class="zone1-wrap"></div>
           <section class="home-tier" id="home-tier-active" role="region" aria-label="Active Live Alerts" aria-live="assertive"></section>
           <section class="home-tier" id="home-tier-issues" role="region" aria-label="Issues Requiring Immediate Attention" aria-live="assertive"></section>
@@ -5766,7 +5876,7 @@
             <button type="button" class="btn-sound-preview" id="launch-sound-preview" aria-pressed="false" data-sound-preview-for="launch-alert-sound" aria-label="Preview selected alert sound">▶ Preview</button>
             <button type="button" class="btn-sound-upload" id="launch-sound-upload-btn" title="Upload custom alert sound (must be longer than 3 seconds)" aria-label="Upload custom alert sound (must be longer than 3 seconds)">↑ Upload</button>
             <input type="file" id="launch-sound-upload" class="sound-file-input" accept=".mp3,.wav,.ogg,.m4a,audio/*" tabindex="-1" aria-label="Upload custom alert sound" />
-            <div id="launch-sound-error" class="sound-inline-error" role="alert"></div>
+            <div id="launch-sound-error" class="sound-inline-error"></div>
           </div>
 
           <!-- Progressive Disclosure Actions (Details & Edit Fields) -->
@@ -5910,8 +6020,8 @@
   </div>
 
   <!-- MODAL: A2 FPCON CHANGE PROMPT (Compact QRC-card footprint per A1) -->
-  <div class="modal-backdrop" id="modal-fpcon" role="dialog" aria-modal="true" aria-labelledby="fpcon-modal-title">
-    <div class="modal-sheet compact-alert">
+  <div class="modal-backdrop" id="modal-fpcon">
+    <div class="modal-sheet compact-alert" id="fpcon-modal-dialog" role="dialog" aria-modal="true" aria-labelledby="fpcon-modal-title" aria-describedby="fpcon-modal-sub">
       <div class="modal-head live-p2" id="fpcon-modal-head">
         <div>
           <span class="sev-pill sev-pill-warn" id="fpcon-modal-badge">◆ FPCON POSTURE CHANGE</span>
@@ -5931,7 +6041,7 @@
         </div>
         <div class="field-item">
           <label for="fpcon-reason">Reason / Directive Reference (Required)</label>
-          <input id="fpcon-reason" class="field-input" placeholder="e.g., AETC/USNORTHCOM Force Protection Directive 26-12" />
+          <input id="fpcon-reason" class="field-input" placeholder="e.g., AETC/USNORTHCOM Force Protection Directive 26-12" aria-describedby="fpcon-err" aria-invalid="false" />
         </div>
         <div id="fpcon-err" style="display:none;font-size:11.5px;color:var(--crit-ink);font-weight:600;">Reason / Directive Reference is required before updating FPCON.</div>
       </div>
@@ -6159,7 +6269,7 @@
             <div class="mobile-qr-note" id="install-mobile-note">Scan with iPhone or Android camera → Add to Home Screen / Install App</div>
             <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:2px;">
               <button type="button" class="btn-custom-alert" id="install-mobile-copy-btn" data-autofocus-safe>Copy Link</button>
-              <span class="pill pill-ok" id="install-mobile-copied-badge" hidden role="status" aria-live="polite">Copied</span>
+              <span class="pill pill-ok" id="install-mobile-copied-badge" hidden>Copied</span>
             </div>
           </div>
         </div>
@@ -6168,7 +6278,7 @@
             <div class="mobile-reg-code-display" id="install-mobile-reg-code">Registration Code: <span class="mobile-reg-code-val" id="install-mobile-code-val">A7K9P2</span></div>
             <div class="mobile-reg-code-actions">
               <button type="button" class="btn-std" id="install-mobile-copy-code-btn">Copy Code</button>
-              <span class="pill pill-ok" id="install-mobile-code-copied-badge" hidden role="status" aria-live="polite">Copied</span>
+              <span class="pill pill-ok" id="install-mobile-code-copied-badge" hidden>Copied</span>
             </div>
           </div>
           <div class="mobile-reg-code-note" id="install-mobile-code-note">Scanning the QR fills in this code automatically. If you open /mobile/ manually, enter this code.</div>
@@ -6959,16 +7069,16 @@
 
         const res = await detectAudioFileDuration(file);
         if (!res.ok) {
-          if (errEl) {
-            errEl.textContent = `Unable to read "${file.name}" — please upload a valid .mp3, .wav, .ogg, or .m4a audio file longer than 3 seconds.`;
-          }
+          const msg = `Unable to read "${file.name}" — please upload a valid .mp3, .wav, .ogg, or .m4a audio file longer than 3 seconds.`;
+          if (errEl) errEl.textContent = msg;
+          announceAssertive(msg);
           return;
         }
         if (res.duration <= 3.0) {
           if (res.objectUrl) { try { URL.revokeObjectURL(res.objectUrl); } catch (_) {} }
-          if (errEl) {
-            errEl.textContent = `Audio clip is ${res.duration.toFixed(1)}s — custom alert sounds must be longer than 3 seconds.`;
-          }
+          const msg = `Audio clip is ${res.duration.toFixed(1)}s — custom alert sounds must be longer than 3 seconds.`;
+          if (errEl) errEl.textContent = msg;
+          announceAssertive(msg);
           return;
         }
 
@@ -9522,11 +9632,41 @@
         if (preferred) preferred.focus();
       }
 
+      function syncDialogBackgroundInert() {
+        const top = getTopOpenDialog();
+        const shell = document.getElementById('app-shell');
+        const skip = document.querySelector('body > .skip-link');
+        const shouldInert = !!top;
+        if (shell) {
+          shell.inert = shouldInert;
+          if (shouldInert) shell.setAttribute('aria-hidden', 'true');
+          else shell.removeAttribute('aria-hidden');
+        }
+        if (skip) {
+          skip.inert = shouldInert;
+          if (shouldInert) skip.setAttribute('aria-hidden', 'true');
+          else skip.removeAttribute('aria-hidden');
+        }
+        document.querySelectorAll('.modal-backdrop, .drawer-backdrop, .desktop-popup-overlay').forEach(el => {
+          if (el === top) {
+            el.inert = false;
+            el.removeAttribute('aria-hidden');
+          } else if (shouldInert && el.classList.contains('open')) {
+            el.inert = true;
+            el.setAttribute('aria-hidden', 'true');
+          } else {
+            el.inert = false;
+            el.removeAttribute('aria-hidden');
+          }
+        });
+      }
+
       function onDialogOpened(dialogEl) {
         if (!dialogEl || !dialogEl.classList.contains('open')) return;
         const existingIdx = dialogFocusStack.findIndex(item => item.el === dialogEl);
         if (existingIdx >= 0) {
           // Re-rendered in-place (e.g. openGenericModal replacing modal-generic): keep original opener, refocus safe element
+          syncDialogBackgroundInert();
           focusPrimarySafeElement(dialogEl);
           return;
         }
@@ -9534,14 +9674,19 @@
           ? document.activeElement
           : null;
         dialogFocusStack.push({ el: dialogEl, opener });
+        syncDialogBackgroundInert();
         focusPrimarySafeElement(dialogEl);
       }
 
       function onDialogClosed(dialogEl) {
         if (!dialogEl) return;
         const idx = dialogFocusStack.findIndex(item => item.el === dialogEl);
-        if (idx < 0) return;
+        if (idx < 0) {
+          syncDialogBackgroundInert();
+          return;
+        }
         const [removed] = dialogFocusStack.splice(idx, 1);
+        syncDialogBackgroundInert();
         // If another dialog is still open underneath, focus inside it; otherwise restore opener focus
         if (dialogFocusStack.length > 0) {
           const top = dialogFocusStack[dialogFocusStack.length - 1];
@@ -9562,12 +9707,12 @@
             return dialogFocusStack[i].el;
           }
         }
-        const openEls = Array.from(document.querySelectorAll('.modal-backdrop.open, .drawer-backdrop.open'));
+        const openEls = Array.from(document.querySelectorAll('.modal-backdrop.open, .drawer-backdrop.open, .desktop-popup-overlay.open'));
         return openEls.length ? openEls[openEls.length - 1] : null;
       }
 
       function installDialogFocusObserver() {
-        const targets = document.querySelectorAll('.modal-backdrop, .drawer-backdrop');
+        const targets = document.querySelectorAll('.modal-backdrop, .drawer-backdrop, .desktop-popup-overlay');
         const mo = new MutationObserver(mutations => {
           mutations.forEach(m => {
             if (m.type !== 'attributes' || m.attributeName !== 'class') return;
@@ -10548,36 +10693,36 @@
             <span class="home-tier-sub tabular">Updated ${clocks.zulu}</span>
           </div>
           <div class="health-strip">
-            <button type="button" class="health-cell ${state.ddilDegraded ? 'degraded' : ''}" data-health-nav="failover" aria-label="Survivability Sync: ${state.ddilDegraded ? 'Degraded' : 'Healthy'}">
-              <div class="health-cell-top"><span>Survivability</span><span class="health-status-txt ${state.ddilDegraded ? 'degraded' : 'ok'}"><span class="dot ${state.ddilDegraded ? 'dot-warn' : 'dot-ok'}"></span>${state.ddilDegraded ? 'Degraded' : 'Healthy'}</span></div>
+            <button type="button" class="health-cell ${state.ddilDegraded ? 'degraded' : ''}" data-health-nav="failover">
+              <div class="health-cell-top"><span>Survivability<span class="sr-only">: </span></span><span class="health-status-txt ${state.ddilDegraded ? 'degraded' : 'ok'}"><span class="dot ${state.ddilDegraded ? 'dot-warn' : 'dot-ok'}" aria-hidden="true"></span>${state.ddilDegraded ? 'Degraded' : 'Healthy'}</span></div>
               <div class="health-cell-val tabular" id="kpi-surv-val">${state.ddilDegraded ? 'Local LAN Only' : 'Cloud + Local'}</div>
             </button>
-            <button type="button" class="health-cell" data-health-nav="endpoints" aria-label="Desktop Endpoints: Healthy">
-              <div class="health-cell-top"><span>Desktops</span><span class="health-status-txt ok"><span class="dot dot-ok"></span>Healthy</span></div>
+            <button type="button" class="health-cell" data-health-nav="endpoints">
+              <div class="health-cell-top"><span>Desktops<span class="sr-only">: </span></span><span class="health-status-txt ok"><span class="dot dot-ok" aria-hidden="true"></span>Healthy</span></div>
               <div class="health-cell-val tabular">${devLabel}</div>
             </button>
-            <button type="button" class="health-cell" data-health-nav="endpoints" aria-label="Mobile Devices: Healthy">
-              <div class="health-cell-top"><span>Mobile Devices</span><span class="health-status-txt ok"><span class="dot dot-ok"></span>Healthy</span></div>
+            <button type="button" class="health-cell" data-health-nav="endpoints">
+              <div class="health-cell-top"><span>Mobile Devices<span class="sr-only">: </span></span><span class="health-status-txt ok"><span class="dot dot-ok" aria-hidden="true"></span>Healthy</span></div>
               <div class="health-cell-val tabular">3,946 enrolled · 1,212 GFE</div>
             </button>
-            <button type="button" class="health-cell ${state.simulatedFault ? 'fault' : ''}" data-health-nav="monitoring" aria-label="7 Delivery Channels: ${state.simulatedFault ? 'Fault' : (isEx ? 'Blocked Exercise' : 'Healthy')}">
-              <div class="health-cell-top"><span>7 Channels</span><span class="health-status-txt ${state.simulatedFault ? 'fault' : (isEx ? 'ex' : 'ok')}"><span class="dot ${state.simulatedFault ? 'dot-crit' : (isEx ? 'dot-ex' : 'dot-ok')}"></span>${state.simulatedFault ? 'Fault' : (isEx ? 'Blocked (Exercise)' : 'Healthy')}</span></div>
+            <button type="button" class="health-cell ${state.simulatedFault ? 'fault' : ''}" data-health-nav="monitoring">
+              <div class="health-cell-top"><span>7 Channels<span class="sr-only">: </span></span><span class="health-status-txt ${state.simulatedFault ? 'fault' : (isEx ? 'ex' : 'ok')}"><span class="dot ${state.simulatedFault ? 'dot-crit' : (isEx ? 'dot-ex' : 'dot-ok')}" aria-hidden="true"></span>${state.simulatedFault ? 'Fault' : (isEx ? 'Blocked (Exercise)' : 'Healthy')}</span></div>
               <div class="health-cell-val" id="ring-chan-pct">GV · Sign · Pop · VoIP · Push · SMS · Mail</div>
             </button>
-            <button type="button" class="health-cell ${state.relayHealth === 'Not receiving responses' ? 'fault' : (state.relayHealth === 'Degraded' ? 'degraded' : '')}" data-health-nav="monitoring" aria-label="Relays: ${state.relayHealth}">
-              <div class="health-cell-top"><span>Relays</span><span class="health-status-txt ${state.relayHealth === 'Not receiving responses' ? 'fault' : (state.relayHealth === 'Degraded' ? 'degraded' : 'ok')}"><span class="dot ${state.relayHealth === 'Not receiving responses' ? 'dot-crit' : (state.relayHealth === 'Degraded' ? 'dot-warn' : 'dot-ok')}"></span>${state.relayHealth === 'OK' ? 'Healthy' : state.relayHealth}</span></div>
+            <button type="button" class="health-cell ${state.relayHealth === 'Not receiving responses' ? 'fault' : (state.relayHealth === 'Degraded' ? 'degraded' : '')}" data-health-nav="monitoring">
+              <div class="health-cell-top"><span>Relays<span class="sr-only">: </span></span><span class="health-status-txt ${state.relayHealth === 'Not receiving responses' ? 'fault' : (state.relayHealth === 'Degraded' ? 'degraded' : 'ok')}"><span class="dot ${state.relayHealth === 'Not receiving responses' ? 'dot-crit' : (state.relayHealth === 'Degraded' ? 'dot-warn' : 'dot-ok')}" aria-hidden="true"></span>${state.relayHealth === 'OK' ? 'Healthy' : state.relayHealth}</span></div>
               <div class="health-cell-val tabular">12/12 · 18 ms RTT</div>
             </button>
-            <button type="button" class="health-cell" data-health-nav="scenarios" aria-label="CAP Feeds: Healthy">
-              <div class="health-cell-top"><span>CAP Feeds</span><span class="health-status-txt ok"><span class="dot dot-ok"></span>Healthy</span></div>
+            <button type="button" class="health-cell" data-health-nav="scenarios">
+              <div class="health-cell-top"><span>CAP Feeds<span class="sr-only">: </span></span><span class="health-status-txt ok"><span class="dot dot-ok" aria-hidden="true"></span>Healthy</span></div>
               <div class="health-cell-val tabular">4 Active · IPAWS-OPEN</div>
             </button>
-            <button type="button" class="health-cell" data-health-nav="apiserver" aria-label="SMS Credits: Healthy">
-              <div class="health-cell-top"><span>SMS Credits</span><span class="health-status-txt ok"><span class="dot dot-ok"></span>Healthy</span></div>
+            <button type="button" class="health-cell" data-health-nav="apiserver">
+              <div class="health-cell-top"><span>SMS Credits<span class="sr-only">: </span></span><span class="health-status-txt ok"><span class="dot dot-ok" aria-hidden="true"></span>Healthy</span></div>
               <div class="health-cell-val tabular">99,097 remaining</div>
             </button>
-            <button type="button" class="health-cell ${curFpcon === 'DELTA' ? 'fault' : (curFpcon === 'CHARLIE' ? 'degraded' : '')}" data-health-nav="fpcon" aria-label="FPCON Posture: ${curFpcon}">
-              <div class="health-cell-top"><span>${isEx ? 'EX FPCON' : 'FPCON'}</span><span class="health-status-txt ${curFpcon === 'DELTA' ? 'fault' : (curFpcon === 'CHARLIE' ? 'degraded' : 'ok')}"><span class="dot ${isEx ? 'dot-ex' : (curFpcon === 'DELTA' ? 'dot-crit' : (curFpcon === 'CHARLIE' ? 'dot-warn' : 'dot-ok'))}"></span>${esc(curFpcon)}</span></div>
+            <button type="button" class="health-cell ${curFpcon === 'DELTA' ? 'fault' : (curFpcon === 'CHARLIE' ? 'degraded' : '')}" data-health-nav="fpcon">
+              <div class="health-cell-top"><span>${isEx ? 'EX FPCON' : 'FPCON'}<span class="sr-only">: </span></span><span class="health-status-txt ${curFpcon === 'DELTA' ? 'fault' : (curFpcon === 'CHARLIE' ? 'degraded' : 'ok')}"><span class="dot ${isEx ? 'dot-ex' : (curFpcon === 'DELTA' ? 'dot-crit' : (curFpcon === 'CHARLIE' ? 'dot-warn' : 'dot-ok'))}" aria-hidden="true"></span>${esc(curFpcon)}</span></div>
               <div class="health-cell-val" id="home-fpcon-val">${isEx ? 'Exercise Sandbox Posture' : 'Sheppard AFB Posture'}</div>
             </button>
           </div>
@@ -11581,6 +11726,7 @@
         document.getElementById('fpcon-modal-sub').textContent = isEx ? `Updates Exercise Sandbox FPCON only (Live FPCON stays ${state.fpconLive}). Send EXERCISE FPCON broadcast?` : `Send an FPCON Posture Change alert?`;
         document.getElementById('fpcon-preview-copy').textContent = `"${isEx ? 'EXERCISE — ' : ''}For Sheppard AFB. FPCON ${nextLevel} is now in effect. Follow wing security and entry-control directives.${isEx ? ' — EXERCISE' : ''}"`;
         document.getElementById('fpcon-reason').value = '';
+        document.getElementById('fpcon-reason').setAttribute('aria-invalid', 'false');
         document.getElementById('fpcon-err').style.display = 'none';
         const fm = document.getElementById('modal-fpcon');
         fm.classList.add('open');
@@ -15807,8 +15953,9 @@
       }
 
       // Position the spotlight rings on the highlighted targets and park the card where it does not cover them
-      function tourLayout(doScroll) {
+      function tourLayout(doScroll, opts) {
         if (!state.tourActive || state.tourPaused || state.tourAutoDocked || !tourCardVisible()) return;
+        const instant = !!(opts && opts.instant);
         const cfg = state.tourStep > 0 ? tourCurrentCfg() : null;
         const els = cfg ? (cfg.targets || []).map(tourFindVisible).filter(Boolean) : [];
         if (doScroll && els[0]) {
@@ -15827,15 +15974,22 @@
         const W = tourCardEl.offsetWidth, H = tourCardEl.offsetHeight;
         const tb = document.querySelector('.topbar');
         const top0 = tb ? Math.round(tb.getBoundingClientRect().bottom) + 8 : 64;
-        const avoid = rects.map(r => ({ l: r.left - 10, t: r.top - 10, r: r.right + 10, b: r.bottom + 10 }));
+        const avoid = rects.map(r => ({ l: r.left - 10, t: r.top - 10, r: r.right + 10, b: r.bottom + 10, weight: 1 }));
+        const activeEl = document.activeElement;
+        if (activeEl && activeEl !== document.body && !tourCardEl.contains(activeEl)) {
+          const ar = activeEl.getBoundingClientRect();
+          if (ar.width > 0 && ar.height > 0) {
+            avoid.push({ l: ar.left - 14, t: ar.top - 14, r: ar.right + 14, b: ar.bottom + 14, weight: 100 });
+          }
+        }
         const gisSend = document.getElementById('gis-btn-send-alert');
         if (gisSend) {
           const gr = gisSend.getBoundingClientRect();
-          if (gr.width > 0 && gr.height > 0) avoid.push({ l: gr.left - 12, t: gr.top - 12, r: gr.right + 12, b: gr.bottom + 12 });
+          if (gr.width > 0 && gr.height > 0) avoid.push({ l: gr.left - 12, t: gr.top - 12, r: gr.right + 12, b: gr.bottom + 12, weight: 2 });
         }
         document.querySelectorAll('.modal-backdrop.open .modal-sheet').forEach(sh => {
           const r = sh.getBoundingClientRect();
-          avoid.push({ l: r.left - 6, t: r.top - 6, r: r.right + 6, b: r.bottom + 6 });
+          avoid.push({ l: r.left - 6, t: r.top - 6, r: r.right + 6, b: r.bottom + 6, weight: 5 });
         });
         const cands = [
           [vw - W - M, vh - H - M], [vw - W - M, top0], [M, vh - H - M], [M, top0],
@@ -15848,12 +16002,17 @@
           avoid.forEach(a => {
             const ox = Math.max(0, Math.min(x + W, a.r) - Math.max(x, a.l));
             const oy = Math.max(0, Math.min(y + H, a.b) - Math.max(y, a.t));
-            score += ox * oy;
+            score += ox * oy * (a.weight || 1);
           });
           if (!best || score < best.score) best = { x, y, score };
         });
+        if (instant) tourCardEl.style.transition = 'none';
         tourCardEl.style.left = best.x + 'px';
         tourCardEl.style.top = best.y + 'px';
+        if (instant) {
+          void tourCardEl.offsetWidth;
+          requestAnimationFrame(() => { if (tourCardEl) tourCardEl.style.transition = ''; });
+        }
       }
 
       function tourRelayoutSoon() {
@@ -16001,13 +16160,14 @@
       }
 
       function installTourListeners() {
-        document.addEventListener('keydown', (e) => {
-          if (!state.tourActive || state.tourPaused || !tourCardVisible()) return;
+        window.addEventListener('keydown', (e) => {
+          if (!tourCardVisible()) return;
           if (e.key === 'Escape') {
             e.preventDefault(); e.stopImmediatePropagation();
             tourEnd();
             return;
           }
+          if (!state.tourActive || state.tourPaused) return;
           if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
           if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
           const t = e.target, tag = (t && t.tagName) ? t.tagName.toLowerCase() : '';
@@ -16021,6 +16181,11 @@
             tourGo(state.tourStep - 1);
           }
         }, true);
+        document.addEventListener('focusin', (e) => {
+          if (tourCardVisible() && tourCardEl && !tourCardEl.contains(e.target)) {
+            tourLayout(false, { instant: true });
+          }
+        }, true);
         window.addEventListener('resize', tourRelayoutSoon);
         document.addEventListener('scroll', tourRelayoutSoon, true);
         document.addEventListener('click', () => { if (state.tourActive && !state.tourPaused && tourCardVisible()) setTimeout(() => tourLayout(false), 160); }, true);
@@ -16029,7 +16194,10 @@
       function closeLiveDesktopPopup() {
         stopAlertSound();
         const overlay = document.getElementById('desktop-popup-overlay');
-        if (overlay) overlay.classList.remove('open');
+        if (overlay) {
+          overlay.classList.remove('open');
+          onDialogClosed(overlay);
+        }
       }
 
       function buildPopupDesktopPayload(pop, sourceLabel, fieldValues) {
@@ -16090,6 +16258,8 @@
           </div>
         `;
         overlay.classList.add('open');
+        onDialogOpened(overlay);
+        announceAssertive(`Live On-Screen Notification Alert: ${payload.title}. ${payload.body}`);
         slot.querySelectorAll('[data-live-pop-resp]').forEach(b => {
           b.addEventListener('click', () => {
             const resp = b.getAttribute('data-live-pop-resp');
@@ -16843,7 +17013,8 @@
               <span class="page-sub">Multi-modal authoring · Voice Pronunciation Coach · Sticky audience verification</span>
             </div>
             <div class="page-actions">
-              <select id="comp-load-tpl" class="field-select" style="width:190px;height:30px;">
+              <label for="comp-load-tpl" class="sr-only">Load Alert Template</label>
+              <select id="comp-load-tpl" class="field-select" aria-label="Load Alert Template" style="width:190px;height:30px;">
                 <option value="" ${!C.selectedTemplateVal ? 'selected' : ''}>Use Template (optional)…</option>
                 ${state.templates.map(t => `<option value="tpl:${t.id}" ${C.selectedTemplateVal === 'tpl:' + t.id ? 'selected' : ''}>${esc(t.name)}</option>`).join('')}
                 ${QRCS.slice(0, 6).map(q => `<option value="qrc:${q.id}" ${C.selectedTemplateVal === 'qrc:' + q.id ? 'selected' : ''}>QRC ${q.qrcId} · ${esc(q.title)}</option>`).join('')}
@@ -18367,7 +18538,8 @@
               <span class="page-sub">${esc(inc.title)} (${esc(inc.id)}) · GAOI: ${esc(state.acctGaoI)} · 48-Hr Duty-Status Window: 47h 53m remaining ${state.acctSuspended ? '· ⏸ REPORTING SUSPENDED' : ''}</span>
             </div>
             <div class="page-actions">
-              <select id="acct-gaoi-sel" class="field-select" style="width:165px;height:28px;">
+              <label for="acct-gaoi-sel" class="sr-only">Geographic Area of Interest</label>
+              <select id="acct-gaoi-sel" class="field-select" aria-label="Geographic Area of Interest" style="width:165px;height:28px;">
                 ${['Base Perimeter', '50-Mile North Texas GAOI', '100-Mile Commuter Ring'].map(g => `<option ${state.acctGaoI === g ? 'selected' : ''}>${g}</option>`).join('')}
               </select>
               <button type="button" class="btn-custom-alert" id="btn-acct-response-map">📍 View Response Map</button>
@@ -18688,9 +18860,11 @@
               <button type="button" class="subtab-btn ${!isHistTab ? 'active' : ''}" data-ev-tab="active" style="${!isHistTab && isExMode ? 'background:var(--ex-bg-soft);border-color:var(--ex-accent);color:var(--ex-ink);' : ''}">${isExMode ? `⬡ EXERCISE Events Log (${modeEntriesAll.length})` : `● Live Operations Log (${modeEntriesAll.length})`}</button>
               <button type="button" class="subtab-btn ${isHistTab ? 'active' : ''}" data-ev-tab="historical">◷ Historical Logs (${histAll.length})</button>
               <div style="margin-left:auto;display:flex;gap:6px;flex-wrap:wrap;">
-                <input id="ev-search-inp" class="search-input" style="width:180px;padding-left:9px;" placeholder="${isHistTab ? `Search ${isExMode ? 'Exercise' : 'Live Ops'} archived logs...` : `Search ${isExMode ? 'Exercise' : 'Live Ops'} log...`}" value="${esc(state.eventsSearch)}" />
+                <label for="ev-search-inp" class="sr-only">Search Events Log</label>
+                <input id="ev-search-inp" class="search-input" aria-label="Search Events Log" style="width:180px;padding-left:9px;" placeholder="${isHistTab ? `Search ${isExMode ? 'Exercise' : 'Live Ops'} archived logs...` : `Search ${isExMode ? 'Exercise' : 'Live Ops'} log...`}" value="${esc(state.eventsSearch)}" />
                 ${!isHistTab ? `
-                  <select id="ev-cat-filter" class="field-select" style="width:165px;height:28px;">
+                  <label for="ev-cat-filter" class="sr-only">Filter Events by Category</label>
+                  <select id="ev-cat-filter" class="field-select" aria-label="Filter Events by Category" style="width:165px;height:28px;">
                     <option value="all">All Categories (16)</option>
                     ${EVENT_CATEGORIES.map(c => `<option value="${esc(c)}" ${state.eventsCatFilter === c ? 'selected' : ''}>${esc(c)}</option>`).join('')}
                   </select>
@@ -23138,12 +23312,18 @@
           const p0 = gisLatLngToContainerPx(gisDraftPoly[0].lat, gisDraftPoly[0].lng);
           const closeH = document.createElement('div');
           closeH.className = 'gis-handle gis-handle-vertex selected';
+          closeH.setAttribute('role', 'button');
+          closeH.setAttribute('tabindex', '0');
+          closeH.setAttribute('aria-label', 'Close polygon');
           closeH.setAttribute('data-gis-handle', 'poly-close');
-          closeH.title = 'Click to close polygon';
+          closeH.title = 'Click or press Enter to close polygon';
           closeH.style.left = `${p0.x}px`;
           closeH.style.top = `${p0.y}px`;
           closeH.style.cursor = 'pointer';
           closeH.addEventListener('mousedown', (ev) => { ev.stopPropagation(); ev.preventDefault(); finishDraftPolygon(); });
+          closeH.addEventListener('keydown', (ev) => {
+            if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); ev.stopPropagation(); finishDraftPolygon(); }
+          });
           layer.appendChild(closeH);
           return;
         }
@@ -23159,26 +23339,49 @@
 
           const cHandle = document.createElement('div');
           cHandle.className = 'gis-handle gis-handle-center';
+          cHandle.setAttribute('role', 'button');
           cHandle.setAttribute('data-gis-handle', 'center');
           cHandle.setAttribute('data-zone-id', z.id);
           cHandle.setAttribute('tabindex', '0');
-          cHandle.setAttribute('aria-label', 'Drag to move ring center');
-          cHandle.title = 'Drag to move ring center';
+          cHandle.setAttribute('aria-label', 'Move ring center (drag or use arrow keys)');
+          cHandle.title = 'Drag or press arrow keys to move ring center';
           cHandle.style.left = `${cPx.x}px`;
           cHandle.style.top = `${cPx.y}px`;
           cHandle.addEventListener('mousedown', (ev) => startGisHandleDrag('center', z, -1, ev));
+          cHandle.addEventListener('keydown', (ev) => {
+            if (!['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(ev.key)) return;
+            ev.preventDefault();
+            ev.stopPropagation();
+            const stepM = ev.shiftKey ? 500 : 100;
+            const dLatM = ev.key === 'ArrowUp' ? stepM : (ev.key === 'ArrowDown' ? -stepM : 0);
+            const dLngM = ev.key === 'ArrowRight' ? stepM : (ev.key === 'ArrowLeft' ? -stepM : 0);
+            nudgeActiveGisZone(dLatM, dLngM);
+          });
           layer.appendChild(cHandle);
 
           const rHandle = document.createElement('div');
           rHandle.className = 'gis-handle gis-handle-resize';
+          rHandle.setAttribute('role', 'button');
           rHandle.setAttribute('data-gis-handle', 'resize');
           rHandle.setAttribute('data-zone-id', z.id);
           rHandle.setAttribute('tabindex', '0');
-          rHandle.setAttribute('aria-label', 'Drag to resize ring radius');
-          rHandle.title = 'Drag to resize ring radius';
+          rHandle.setAttribute('aria-label', 'Resize ring radius (drag or use arrow keys)');
+          rHandle.title = 'Drag or press Left/Right arrow keys to resize ring radius';
           rHandle.style.left = `${ePx.x}px`;
           rHandle.style.top = `${ePx.y}px`;
           rHandle.addEventListener('mousedown', (ev) => startGisHandleDrag('resize', z, -1, ev));
+          rHandle.addEventListener('keydown', (ev) => {
+            if (!['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(ev.key)) return;
+            ev.preventDefault();
+            ev.stopPropagation();
+            const deltaM = (ev.key === 'ArrowRight' || ev.key === 'ArrowUp') ? (ev.shiftKey ? 500 : 100) : (ev.shiftKey ? -500 : -100);
+            pushGisUndoSnapshot();
+            convertPresetToCustomIfEdited(z);
+            z.radiusM = Math.max(50, Math.min(50000, Math.round((z.radiusM || 500) + deltaM)));
+            persistOperationalState();
+            updateGisLiveVisuals({ fromDrag: false, refreshLabels: true });
+            announceGis(`Resized ${z.name} radius to ${z.radiusM} meters.`);
+          });
           layer.appendChild(rHandle);
         } else if (z.kind === 'rect' && Array.isArray(z.path) && z.path.length === 4) {
           const cursors = ['nwse-resize', 'nesw-resize', 'nwse-resize', 'nesw-resize'];
@@ -23186,16 +23389,37 @@
             const p = gisLatLngToContainerPx(pt.lat, pt.lng);
             const h = document.createElement('div');
             h.className = 'gis-handle gis-handle-corner';
+            h.setAttribute('role', 'button');
             h.setAttribute('data-gis-handle', 'corner');
             h.setAttribute('data-corner-idx', String(idx));
             h.setAttribute('data-zone-id', z.id);
             h.setAttribute('tabindex', '0');
-            h.setAttribute('aria-label', 'Drag corner to resize rectangle');
-            h.title = 'Drag corner to resize rectangle';
+            h.setAttribute('aria-label', `Resize rectangle corner ${idx + 1} (drag or use arrow keys)`);
+            h.title = 'Drag or press arrow keys to resize rectangle corner';
             h.style.cursor = cursors[idx];
             h.style.left = `${p.x}px`;
             h.style.top = `${p.y}px`;
             h.addEventListener('mousedown', (ev) => startGisHandleDrag('corner', z, idx, ev));
+            h.addEventListener('keydown', (ev) => {
+              if (!['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(ev.key)) return;
+              ev.preventDefault();
+              ev.stopPropagation();
+              const stepM = ev.shiftKey ? 500 : 100;
+              const dLat = (ev.key === 'ArrowUp' ? stepM : (ev.key === 'ArrowDown' ? -stepM : 0)) / GIS_METERS_PER_DEG_LAT;
+              const dLng = (ev.key === 'ArrowRight' ? stepM : (ev.key === 'ArrowLeft' ? -stepM : 0)) / GIS_METERS_PER_DEG_LNG;
+              pushGisUndoSnapshot();
+              convertPresetToCustomIfEdited(z);
+              const opp = (idx + 2) % 4;
+              const oppPt = z.path[opp];
+              const newLat = Number((pt.lat + dLat).toFixed(6));
+              const newLng = Number((pt.lng + dLng).toFixed(6));
+              const minLat = Math.min(newLat, oppPt.lat), maxLat = Math.max(newLat, oppPt.lat);
+              const minLng = Math.min(newLng, oppPt.lng), maxLng = Math.max(newLng, oppPt.lng);
+              z.path = [{ lat: maxLat, lng: minLng }, { lat: maxLat, lng: maxLng }, { lat: minLat, lng: maxLng }, { lat: minLat, lng: minLng }];
+              persistOperationalState();
+              updateGisLiveVisuals({ fromDrag: false, refreshLabels: true });
+              announceGis(`Resized rectangle ${z.name}.`);
+            });
             layer.appendChild(h);
           });
         } else if (Array.isArray(z.path) && z.path.length >= 3) {
@@ -23207,27 +23431,42 @@
             const mp = gisLatLngToContainerPx((a.lat + b.lat) / 2, (a.lng + b.lng) / 2);
             const mh = document.createElement('div');
             mh.className = 'gis-handle gis-handle-midpoint';
+            mh.setAttribute('role', 'button');
             mh.setAttribute('data-gis-handle', 'midpoint');
             mh.setAttribute('data-edge-idx', String(i));
             mh.setAttribute('data-zone-id', z.id);
             mh.setAttribute('tabindex', '0');
-            mh.setAttribute('aria-label', 'Drag midpoint to insert vertex');
-            mh.title = 'Drag to insert vertex';
+            mh.setAttribute('aria-label', `Insert vertex at edge ${i + 1} midpoint (drag or press Enter)`);
+            mh.title = 'Drag or press Enter to insert vertex';
             mh.style.left = `${mp.x}px`;
             mh.style.top = `${mp.y}px`;
             mh.addEventListener('mousedown', (ev) => startGisHandleDrag('midpoint', z, i, ev));
+            mh.addEventListener('keydown', (ev) => {
+              if (ev.key !== 'Enter' && ev.key !== ' ') return;
+              ev.preventDefault();
+              ev.stopPropagation();
+              pushGisUndoSnapshot();
+              convertPresetToCustomIfEdited(z);
+              const midPt = { lat: Number(((a.lat + b.lat) / 2).toFixed(6)), lng: Number(((a.lng + b.lng) / 2).toFixed(6)) };
+              z.path.splice(i + 1, 0, midPt);
+              gisSelectedVertexIdx = i + 1;
+              persistOperationalState();
+              updateGisLiveVisuals({ fromDrag: false, rebuildHandles: true, refreshLabels: true });
+              announceGis(`Inserted vertex ${i + 2} on ${z.name}.`);
+            });
             layer.appendChild(mh);
           }
           z.path.forEach((pt, idx) => {
             const p = vPx[idx];
             const vh = document.createElement('div');
             vh.className = `gis-handle gis-handle-vertex ${gisSelectedVertexIdx === idx ? 'selected' : ''}`;
+            vh.setAttribute('role', 'button');
             vh.setAttribute('data-gis-handle', 'vertex');
             vh.setAttribute('data-vertex-idx', String(idx));
             vh.setAttribute('data-zone-id', z.id);
             vh.setAttribute('tabindex', '0');
-            vh.setAttribute('aria-label', `Vertex ${idx + 1}`);
-            vh.title = 'Drag vertex · Right-click or Delete to remove';
+            vh.setAttribute('aria-label', `Vertex ${idx + 1} (drag, arrow keys to move, Delete to remove)`);
+            vh.title = 'Drag or arrow keys to move vertex · Right-click or Delete to remove';
             vh.style.left = `${p.x}px`;
             vh.style.top = `${p.y}px`;
             vh.addEventListener('mousedown', (ev) => {
@@ -23237,6 +23476,26 @@
                 el.classList.toggle('selected', Number(el.getAttribute('data-vertex-idx')) === idx);
               });
               startGisHandleDrag('vertex', z, idx, ev);
+            });
+            vh.addEventListener('keydown', (ev) => {
+              if (ev.key === 'Delete' || ev.key === 'Backspace') {
+                ev.preventDefault();
+                ev.stopPropagation();
+                removePolygonVertex(z, idx);
+                return;
+              }
+              if (!['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(ev.key)) return;
+              ev.preventDefault();
+              ev.stopPropagation();
+              const stepM = ev.shiftKey ? 500 : 100;
+              const dLat = (ev.key === 'ArrowUp' ? stepM : (ev.key === 'ArrowDown' ? -stepM : 0)) / GIS_METERS_PER_DEG_LAT;
+              const dLng = (ev.key === 'ArrowRight' ? stepM : (ev.key === 'ArrowLeft' ? -stepM : 0)) / GIS_METERS_PER_DEG_LNG;
+              pushGisUndoSnapshot();
+              convertPresetToCustomIfEdited(z);
+              z.path[idx] = { lat: Number((z.path[idx].lat + dLat).toFixed(6)), lng: Number((z.path[idx].lng + dLng).toFixed(6)) };
+              persistOperationalState();
+              updateGisLiveVisuals({ fromDrag: false, refreshLabels: true });
+              announceGis(`Moved vertex ${idx + 1} of ${z.name}.`);
             });
             vh.addEventListener('contextmenu', (ev) => {
               ev.preventDefault();
@@ -23829,6 +24088,15 @@
                     <span class="tabular" id="gis-insp-area">${formatAreaDual(getZoneAreaKm2(activeZone))}</span>
                     <span class="tabular" id="gis-insp-center">${formatCoordReadout(activeCenter.lat, activeCenter.lng)}</span>
                   </div>
+                  <div class="gis-nudge-row" role="group" aria-label="Move active zone position without dragging">
+                    <span>Move center</span>
+                    <div class="gis-nudge-btns">
+                      <button type="button" class="gis-nudge-btn" data-gis-nudge="n" aria-label="Move zone north 100 meters" title="Move north 100 m">N</button>
+                      <button type="button" class="gis-nudge-btn" data-gis-nudge="s" aria-label="Move zone south 100 meters" title="Move south 100 m">S</button>
+                      <button type="button" class="gis-nudge-btn" data-gis-nudge="w" aria-label="Move zone west 100 meters" title="Move west 100 m">W</button>
+                      <button type="button" class="gis-nudge-btn" data-gis-nudge="e" aria-label="Move zone east 100 meters" title="Move east 100 m">E</button>
+                    </div>
+                  </div>
                 ` : `
                   <div style="font-size:12px;color:var(--ink-muted);">Select a preset below or use a drawing tool on the map.</div>
                 `}
@@ -23975,7 +24243,7 @@
                     <button type="button" class="gis-icon-btn danger" id="gis-btn-clear" ${G.zones.length === 0 ? 'disabled' : ''} aria-label="Clear all zones" title="Clear all zones (undoable)">${gisSvgIcon('clear')}</button>
                     <span class="gis-tool-sep" aria-hidden="true"></span>
                     <button type="button" class="gis-icon-btn" id="gis-btn-layers" aria-expanded="${G.layersOpen ? 'true' : 'false'}" aria-controls="gis-layers-panel" aria-label="Layers and legend (L)" title="Layers and legend (L)">${gisSvgIcon('layers')}</button>
-                    <button type="button" class="gis-icon-btn" id="gis-btn-feeds" aria-expanded="${window.GisFeeds && window.GisFeeds.isPanelOpen() ? 'true' : 'false'}" aria-controls="gis-feeds-panel" aria-label="Base GIS layers and dynamic feeds" title="Base GIS layers and dynamic feeds">${gisSvgIcon('feeds')}<span class="gis-feeds-btn-badge" aria-hidden="true"></span></button>
+                    <button type="button" class="gis-icon-btn" id="gis-btn-feeds" aria-expanded="${window.GisFeeds && window.GisFeeds.isPanelOpen() ? 'true' : 'false'}" aria-controls="gis-feeds-panel" title="Base GIS layers and dynamic feeds">${gisSvgIcon('feeds')}<span class="sr-only">Base GIS layers and dynamic feeds</span><span class="gis-feeds-btn-badge"></span></button>
                     <button type="button" class="gis-icon-btn" id="btn-gis-open-map-settings" aria-label="Map & GIS Settings" title="Map & GIS Settings (Administration → Settings)">${gisSvgIcon('settings')}</button>
                   </div>
 
@@ -24104,11 +24372,13 @@
                     : G.zones.map(z => {
                         const isAct = z.id === G.activeZoneId;
                         return `
-                          <div class="gis-zone-chip ${isAct ? 'active' : ''}" data-gis-zone-chip="${esc(z.id)}" role="button" tabindex="0" aria-pressed="${isAct ? 'true' : 'false'}">
-                            ${zoneTypeIcon(z)}
-                            ${isEx ? '<span class="gis-chip-ex-tag">EXERCISE</span>' : ''}
-                            <span class="gis-zone-chip-name">${esc(z.name)}</span>
-                            <span class="gis-zone-chip-area tabular">${formatAreaShort(getZoneAreaKm2(z))}</span>
+                          <div class="gis-zone-chip ${isAct ? 'active' : ''}" data-gis-zone-chip="${esc(z.id)}">
+                            <button type="button" class="gis-zone-chip-select" data-gis-zone-select="${esc(z.id)}" aria-pressed="${isAct ? 'true' : 'false'}">
+                              ${zoneTypeIcon(z)}
+                              ${isEx ? '<span class="gis-chip-ex-tag">EXERCISE</span>' : ''}
+                              <span class="gis-zone-chip-name">${esc(z.name)}</span>
+                              <span class="gis-zone-chip-area tabular">${formatAreaShort(getZoneAreaKm2(z))}</span>
+                            </button>
                             <button type="button" class="gis-zone-chip-rm" data-gis-zone-remove="${esc(z.id)}" aria-label="Remove ${esc(z.name)}">×</button>
                           </div>
                         `;
@@ -24734,21 +25004,22 @@
           });
         }
 
-        // Zone Chips
-        el.querySelectorAll('[data-gis-zone-chip]').forEach(chip => {
-          const zid = chip.getAttribute('data-gis-zone-chip');
-          chip.addEventListener('click', (ev) => {
-            if (ev.target.closest('[data-gis-zone-remove]')) return;
-            if (G.activeZoneId !== zid) {
-              G.activeZoneId = zid;
-              gisSelectedVertexIdx = null;
-              persistOperationalState();
-              VIEW_RENDERERS['gis']();
-            }
+        // Single-pointer Move Center controls (WCAG 2.5.7 Dragging Movements alternative)
+        el.querySelectorAll('[data-gis-nudge]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const dir = btn.getAttribute('data-gis-nudge');
+            const stepM = 100;
+            const dLatM = dir === 'n' ? stepM : (dir === 's' ? -stepM : 0);
+            const dLngM = dir === 'e' ? stepM : (dir === 'w' ? -stepM : 0);
+            nudgeActiveGisZone(dLatM, dLngM);
           });
-          chip.addEventListener('keydown', (ev) => {
-            if ((ev.key === 'Enter' || ev.key === ' ') && !ev.target.closest('[data-gis-zone-remove]')) {
-              ev.preventDefault();
+        });
+
+        // Zone Chips
+        el.querySelectorAll('[data-gis-zone-select]').forEach(btn => {
+          const zid = btn.getAttribute('data-gis-zone-select');
+          btn.addEventListener('click', () => {
+            if (G.activeZoneId !== zid) {
               G.activeZoneId = zid;
               gisSelectedVertexIdx = null;
               persistOperationalState();
@@ -29552,6 +29823,7 @@
             await copyTextWithFallback(targetUrl);
             const badge = document.getElementById('install-mobile-copied-badge');
             if (badge) badge.hidden = false;
+            announce('Mobile Web App link copied to clipboard.');
             showToast(`Copied mobile web app link (${targetUrl}).`, 'ok');
           });
         }
@@ -29562,6 +29834,7 @@
             await copyTextWithFallback(code);
             const badge = document.getElementById('install-mobile-code-copied-badge');
             if (badge) badge.hidden = false;
+            announce(`Registration code ${code} copied to clipboard.`);
             showToast(`Copied registration code (${code}).`, 'ok');
           });
         }
@@ -29628,6 +29901,7 @@
           btn403SignOut.addEventListener('click', () => {
             const box = document.getElementById('gate-403-signedout');
             if (box) box.style.display = 'block';
+            announce('CAC session signed out cleanly.');
             showToast('CAC session signed out cleanly (A1C D. Ramirez).', 'ok');
           });
         }
@@ -29700,13 +29974,19 @@
         document.getElementById('btn-fpcon-cancel').addEventListener('click', cancelFpconPrompt);
         document.getElementById('btn-fpcon-close-x').addEventListener('click', cancelFpconPrompt);
         const commitFpcon = (thenOpenLaunch) => {
-          const reason = document.getElementById('fpcon-reason').value.trim();
+          const reasonInp = document.getElementById('fpcon-reason');
+          const reason = reasonInp.value.trim();
           const dirBy = document.getElementById('fpcon-directed-by').value.trim() || '82 TRW/CC';
           if (!reason) {
-            document.getElementById('fpcon-err').style.display = 'block';
-            document.getElementById('fpcon-reason').focus();
+            const errEl = document.getElementById('fpcon-err');
+            errEl.style.display = 'block';
+            reasonInp.setAttribute('aria-invalid', 'true');
+            announceAssertive(errEl.textContent || 'Reason / Directive Reference is required before updating FPCON.');
+            reasonInp.focus();
             return;
           }
+          reasonInp.setAttribute('aria-invalid', 'false');
+          document.getElementById('fpcon-err').style.display = 'none';
           const isEx = state.mode === 'exercise';
           setCurrentFpcon(pendingFpconNext);
           fpconSel.value = pendingFpconNext;

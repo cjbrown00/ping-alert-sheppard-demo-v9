@@ -549,7 +549,7 @@ function createRelayServer(options) {
     res.setHeader('Content-Type', contentType);
     if (baseName === 'sw.js') {
       res.setHeader('Cache-Control', 'no-cache');
-      res.setHeader('Service-Worker-Allowed', '/mobile/');
+      res.setHeader('Service-Worker-Allowed', pathname.startsWith('/desktop/') ? '/desktop/' : '/mobile/');
     } else if (ext === '.html' || ext === '.webmanifest') {
       res.setHeader('Cache-Control', 'no-cache');
     } else {

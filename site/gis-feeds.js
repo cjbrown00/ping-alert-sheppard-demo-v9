@@ -1891,6 +1891,7 @@
     if (tbBtn) {
       tbBtn.setAttribute('aria-expanded', String(panelOpen));
       tbBtn.setAttribute('aria-pressed', String(panelOpen));
+      tbBtn.removeAttribute('aria-label');
       const badge = tbBtn.querySelector('.gis-feeds-btn-badge');
       if (badge) {
         badge.textContent = activeCount > 0 ? String(activeCount) : '';

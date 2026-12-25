@@ -466,6 +466,30 @@
     }
   }
 
+  function announceMobileAlert(msg) {
+    var node = document.getElementById('pa-live-alert');
+    if (!node) return;
+    node.textContent = '';
+    window.setTimeout(function () { node.textContent = String(msg || ''); }, 20);
+  }
+
+  function announceMobileStatus(msg) {
+    var node = document.getElementById('pa-live-status');
+    if (!node) return;
+    node.textContent = '';
+    window.setTimeout(function () { node.textContent = String(msg || ''); }, 20);
+  }
+
+  function setMobileBackgroundInert(isInert) {
+    ['mob-app-shell', 'mob-skip-link'].forEach(function (id) {
+      var node = document.getElementById(id);
+      if (!node) return;
+      node.inert = !!isInert;
+      if (isInert) node.setAttribute('aria-hidden', 'true');
+      else node.removeAttribute('aria-hidden');
+    });
+  }
+
   function openInstallSheet(opener) {
     if (!el.installSheet) return;
     state.sheetOpener = opener || document.activeElement;
@@ -485,6 +509,7 @@
     if (el.installStepsAndroid) el.installStepsAndroid.classList.toggle('is-highlighted', android);
 
     el.installSheet.classList.remove('hidden');
+    setMobileBackgroundInert(true);
     if (el.installSheetClose) {
       el.installSheetClose.focus();
     } else if (el.installSheetPanel) {
@@ -495,6 +520,7 @@
   function closeInstallSheet() {
     if (!el.installSheet || el.installSheet.classList.contains('hidden')) return;
     el.installSheet.classList.add('hidden');
+    setMobileBackgroundInert(false);
     var opener = state.sheetOpener;
     state.sheetOpener = null;
     if (opener && typeof opener.focus === 'function' && document.contains(opener)) {
@@ -510,9 +536,11 @@
       if (ok) {
         el.installCopyStatus.classList.add('is-ok');
         el.installCopyStatus.textContent = 'Link copied to clipboard.';
+        announceMobileStatus('Link copied to clipboard.');
       } else {
         el.installCopyStatus.classList.add('is-warn');
         el.installCopyStatus.textContent = 'Copy unavailable — select and copy the link above.';
+        announceMobileStatus('Copy unavailable — select and copy the link above.');
       }
     }
 
@@ -738,11 +766,16 @@
   function showPairError(msg) {
     if (!msg) {
       el.pairErr.textContent = '';
+      el.pairErr.removeAttribute('role');
       el.pairErr.classList.add('hidden');
+      if (el.codeInput) el.codeInput.setAttribute('aria-invalid', 'false');
       return;
     }
     el.pairErr.textContent = msg;
+    el.pairErr.setAttribute('role', 'alert');
     el.pairErr.classList.remove('hidden');
+    if (el.codeInput) el.codeInput.setAttribute('aria-invalid', 'true');
+    announceMobileAlert(msg);
   }
 
   var MOBILE_TONE_FILES = {
@@ -963,7 +996,7 @@
             '<button id="mob-btn-switch-base" class="mob-btn mob-btn-secondary" type="button">Switch Base</button>' +
             '<button id="mob-btn-unlink-device" class="mob-btn mob-btn-ghost" type="button">Unlink This Device</button>' +
           '</div>' +
-          '<div id="mob-self-service-status" class="mob-mdm-note hidden" role="status" aria-live="polite"></div>';
+          '<div id="mob-self-service-status" class="mob-mdm-note hidden"></div>';
         el.btnSwitchBase = document.getElementById('mob-btn-switch-base');
         el.btnUnlinkDevice = document.getElementById('mob-btn-unlink-device');
         el.selfServiceStatus = document.getElementById('mob-self-service-status');
@@ -2353,9 +2386,29 @@
   }
 
   document.addEventListener('keydown', function (ev) {
-    if (ev.key === 'Escape' && el.installSheet && !el.installSheet.classList.contains('hidden')) {
+    if (!el.installSheet || el.installSheet.classList.contains('hidden')) return;
+    if (ev.key === 'Escape') {
       ev.preventDefault();
       closeInstallSheet();
+      return;
+    }
+    if (ev.key === 'Tab') {
+      var focusables = Array.prototype.slice.call(
+        el.installSheet.querySelectorAll('a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])')
+      ).filter(function (node) { return node.offsetParent !== null; });
+      if (focusables.length === 0) return;
+      var first = focusables[0];
+      var last = focusables[focusables.length - 1];
+      if (!el.installSheet.contains(document.activeElement)) {
+        ev.preventDefault();
+        (ev.shiftKey ? last : first).focus();
+      } else if (ev.shiftKey && document.activeElement === first) {
+        ev.preventDefault();
+        last.focus();
+      } else if (!ev.shiftKey && document.activeElement === last) {
+        ev.preventDefault();
+        first.focus();
+      }
     }
   });
 

@@ -217,6 +217,11 @@
       '  resize: vertical;',
       '}',
       '.pa-fb-textarea:focus, .pa-fb-input:focus { outline: 2px solid var(--fb-accent); outline-offset: 1px; }',
+      '@media (forced-colors: active) {',
+      '  .pa-fb-modal :is(a, button, input, textarea, summary):focus-visible { outline: 2px solid Highlight; outline-offset: 2px; }',
+      '  .pa-fb-modal :is(button, .pa-fb-cat-btn, .pa-fb-rate-btn, .pa-fb-btn-primary, .pa-fb-btn-sec) { border: 1px solid ButtonText; }',
+      '  .pa-fb-cat-btn.is-selected, .pa-fb-rate-btn.is-selected { background-color: Highlight; color: HighlightText; border-color: Highlight; }',
+      '}',
       '.pa-fb-check-row {',
       '  display: flex;',
       '  align-items: flex-start;',
@@ -868,11 +873,22 @@
     }
   }
 
+  function setFeedbackBackgroundInert(isInert) {
+    ['app-shell', 'gate-screen', 'receiver-app', 'mob-app-shell'].forEach(function (id) {
+      var node = document.getElementById(id);
+      if (!node) return;
+      node.inert = !!isInert;
+      if (isInert) node.setAttribute('aria-hidden', 'true');
+      else node.removeAttribute('aria-hidden');
+    });
+  }
+
   function openModal() {
     lastFocusedEl = document.activeElement;
     resetForm();
     var root = buildModal();
     root.classList.add('is-open');
+    setFeedbackBackgroundInert(true);
     var firstCat = root.querySelector('[data-fb-category]');
     if (firstCat) {
       try { firstCat.focus(); } catch (_) {}
@@ -882,6 +898,7 @@
   function closeModal() {
     if (!modalEl) return;
     modalEl.classList.remove('is-open');
+    setFeedbackBackgroundInert(false);
     if (lastFocusedEl && typeof lastFocusedEl.focus === 'function') {
       try { lastFocusedEl.focus(); } catch (_) {}
     }

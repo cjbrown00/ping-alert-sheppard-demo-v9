@@ -22,8 +22,12 @@
   <link rel="stylesheet" href="./desktop.css" />
 </head>
 <body>
+  <a href="#gate-screen" class="skip-link" id="skip-to-main">Skip to main content</a>
+  <div id="pa-live-alert" class="sr-only" role="alert" aria-atomic="true"></div>
+  <div id="pa-live-status" class="sr-only" role="status" aria-live="polite" aria-atomic="true"></div>
+
   <!-- ACCESS GATE (Shown until unlocked via sessionStorage or access code) -->
-  <main id="gate-screen" class="gate-screen" aria-labelledby="gate-heading">
+  <div id="gate-screen" class="gate-screen" role="main" tabindex="-1" aria-labelledby="gate-heading">
     <div class="gate-card">
       <div class="gate-brand">
         <div class="shield-badge" aria-hidden="true">
@@ -54,6 +58,8 @@
               autocapitalize="none"
               spellcheck="false"
               placeholder="Enter access code"
+              aria-describedby="gate-error"
+              aria-invalid="false"
               required
             />
             <button
@@ -66,7 +72,7 @@
           </div>
         </div>
 
-        <div id="gate-error" class="inline-alert inline-alert-crit" role="alert" hidden></div>
+        <div id="gate-error" class="inline-alert inline-alert-crit" hidden></div>
 
         <button type="submit" id="gate-submit" class="btn-primary btn-full">
           Unlock Workstation Receiver
@@ -78,7 +84,7 @@
         <button type="button" id="gate-theme-toggle" class="btn-ghost btn-compact">Watch-Floor Dark</button>
       </div>
     </div>
-  </main>
+  </div>
 
   <!-- MAIN RECEIVER APPLICATION (Hidden until unlocked) -->
   <div id="receiver-app" class="receiver-app" hidden>
@@ -108,9 +114,9 @@
       </div>
     </header>
 
-    <main class="main-container">
+    <div id="main-content" class="main-container" tabindex="-1">
       <!-- ALL CLEAR BANNER (Shown when console transmits All Clear) -->
-      <section id="all-clear-banner" class="all-clear-banner" role="status" aria-live="polite" hidden>
+      <section id="all-clear-banner" class="all-clear-banner" hidden>
         <div class="all-clear-body">
           <span class="all-clear-tag">ALL CLEAR</span>
           <div>
@@ -183,7 +189,7 @@
             </button>
             <span id="install-state-badge" class="pill" hidden>Installed</span>
           </div>
-          <div id="notif-inline-notice" class="inline-notice" role="status" aria-live="polite" hidden></div>
+          <div id="notif-inline-notice" class="inline-notice" hidden></div>
         </div>
 
         <!-- Audio Alerts -->
@@ -244,16 +250,17 @@
             <button type="button" id="btn-clear-log" class="btn-secondary btn-compact">Clear Log</button>
           </div>
         </div>
-        <div class="table-wrap">
+        <div class="table-wrap" tabindex="0" role="region" aria-label="Recent received alerts table">
           <table class="log-table" aria-label="Recent received alerts">
+            <caption class="sr-only">Recent received workstation alerts</caption>
             <thead>
               <tr>
-                <th>Time (Zulu)</th>
-                <th>Priority</th>
-                <th>Display Mode</th>
-                <th>Title</th>
-                <th>Source</th>
-                <th>Acknowledgement Status</th>
+                <th scope="col">Time (Zulu)</th>
+                <th scope="col">Priority</th>
+                <th scope="col">Display Mode</th>
+                <th scope="col">Title</th>
+                <th scope="col">Source</th>
+                <th scope="col">Acknowledgement Status</th>
               </tr>
             </thead>
             <tbody id="alert-log-body">
@@ -264,7 +271,7 @@
           </table>
         </div>
       </section>
-    </main>
+    </div>
   </div>
 
   <!-- INSTALL DESKTOP APP INSTRUCTIONS DIALOG -->
@@ -304,7 +311,6 @@
     class="takeover-overlay"
     role="alertdialog"
     aria-modal="true"
-    aria-live="assertive"
     aria-labelledby="takeover-title"
     aria-describedby="takeover-body"
     hidden
@@ -340,7 +346,7 @@
             <div id="takeover-responses" class="response-buttons"></div>
           </div>
 
-          <div id="takeover-ack-status" class="ack-status-box" role="status" aria-live="polite" hidden></div>
+          <div id="takeover-ack-status" class="ack-status-box" hidden></div>
           <div id="takeover-ack-counts" class="ack-counts-bar tabular" hidden></div>
 
           <div class="takeover-footer">
@@ -357,7 +363,6 @@
     id="popup-card"
     class="popup-card"
     role="alertdialog"
-    aria-live="assertive"
     aria-labelledby="popup-title"
     aria-describedby="popup-body"
     hidden
@@ -384,7 +389,7 @@
         <button type="button" id="btn-popup-play-sound" class="btn-secondary btn-compact">Enable Sound</button>
       </div>
       <div id="popup-responses" class="response-buttons"></div>
-      <div id="popup-ack-status" class="ack-status-box" role="status" aria-live="polite" hidden></div>
+      <div id="popup-ack-status" class="ack-status-box" hidden></div>
       <div id="popup-ack-counts" class="ack-counts-bar tabular" hidden></div>
       <div class="popup-footer">
         <button type="button" id="btn-popup-dismiss" class="btn-secondary btn-compact" hidden>Dismiss</button>
@@ -396,8 +401,8 @@
   <div
     id="ticker-bar"
     class="ticker-bar sev-p3"
-    role="alert"
-    aria-live="assertive"
+    role="region"
+    aria-label="Active bottom ticker alert"
     hidden
   >
     <div class="ticker-main">
@@ -410,7 +415,7 @@
     </div>
     <div class="ticker-actions">
       <div id="ticker-responses" class="ticker-response-buttons"></div>
-      <span id="ticker-ack-status" class="ticker-ack-status" role="status" aria-live="polite" hidden></span>
+      <span id="ticker-ack-status" class="ticker-ack-status" hidden></span>
       <span id="ticker-ack-counts" class="ticker-ack-counts tabular" hidden></span>
       <button type="button" id="btn-ticker-dismiss" class="btn-ticker-dismiss" hidden>Dismiss</button>
     </div>

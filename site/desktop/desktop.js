@@ -564,6 +564,30 @@
     }
   }
 
+  function announceDesktopAlert(msg) {
+    const el = document.getElementById('pa-live-alert');
+    if (!el) return;
+    el.textContent = '';
+    window.setTimeout(() => { el.textContent = String(msg || ''); }, 20);
+  }
+
+  function announceDesktopStatus(msg) {
+    const el = document.getElementById('pa-live-status');
+    if (!el) return;
+    el.textContent = '';
+    window.setTimeout(() => { el.textContent = String(msg || ''); }, 20);
+  }
+
+  function setDesktopBackgroundInert(isInert) {
+    ['gate-screen', 'receiver-app', 'skip-to-main'].forEach(id => {
+      const node = document.getElementById(id);
+      if (!node) return;
+      node.inert = !!isInert;
+      if (isInert) node.setAttribute('aria-hidden', 'true');
+      else node.removeAttribute('aria-hidden');
+    });
+  }
+
   function openInstallModal() {
     const modal = document.getElementById('install-modal');
     if (!modal) return;
@@ -575,6 +599,7 @@
     }
     state.previousFocus = document.activeElement;
     modal.hidden = false;
+    setDesktopBackgroundInert(true);
     const closeBtn = document.getElementById('btn-install-modal-done');
     if (closeBtn) closeBtn.focus();
   }
@@ -583,6 +608,7 @@
     const modal = document.getElementById('install-modal');
     if (!modal || modal.hidden) return;
     modal.hidden = true;
+    setDesktopBackgroundInert(false);
     if (state.previousFocus && typeof state.previousFocus.focus === 'function') {
       state.previousFocus.focus();
     }
@@ -1347,10 +1373,31 @@
   function setupKeyboardHandling() {
     document.addEventListener('keydown', ev => {
       const installModal = document.getElementById('install-modal');
-      if (installModal && !installModal.hidden && ev.key === 'Escape') {
-        ev.preventDefault();
-        closeInstallModal();
-        return;
+      if (installModal && !installModal.hidden) {
+        if (ev.key === 'Escape') {
+          ev.preventDefault();
+          closeInstallModal();
+          return;
+        }
+        if (ev.key === 'Tab') {
+          const focusables = [...installModal.querySelectorAll('a[href], button:not([hidden]):not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])')]
+            .filter(el => el.offsetParent !== null);
+          if (focusables.length > 0) {
+            const first = focusables[0];
+            const last = focusables[focusables.length - 1];
+            if (!installModal.contains(document.activeElement)) {
+              ev.preventDefault();
+              (ev.shiftKey ? last : first).focus();
+            } else if (ev.shiftKey && document.activeElement === first) {
+              ev.preventDefault();
+              last.focus();
+            } else if (!ev.shiftKey && document.activeElement === last) {
+              ev.preventDefault();
+              first.focus();
+            }
+          }
+          return;
+        }
       }
 
       const takeover = document.getElementById('takeover-overlay');
@@ -1410,7 +1457,14 @@
     state.unlocked = true;
     const gate = document.getElementById('gate-screen');
     const app = document.getElementById('receiver-app');
-    if (gate) gate.hidden = true;
+    const mainEl = document.getElementById('main-content');
+    const skipLink = document.getElementById('skip-to-main');
+    if (gate) {
+      gate.hidden = true;
+      gate.removeAttribute('role');
+    }
+    if (mainEl) mainEl.setAttribute('role', 'main');
+    if (skipLink) skipLink.setAttribute('href', '#main-content');
     if (app) app.hidden = false;
 
     renderWorkstationId();
@@ -1471,28 +1525,46 @@
     }
 
     if (gateForm && codeInput) {
+      codeInput.addEventListener('input', () => {
+        if (gateErr && !gateErr.hidden) {
+          gateErr.hidden = true;
+          gateErr.removeAttribute('role');
+          codeInput.setAttribute('aria-invalid', 'false');
+        }
+      });
       gateForm.addEventListener('submit', ev => {
         ev.preventDefault();
         const val = (codeInput.value || '').trim();
         if (!val) {
-          gateErr.textContent = 'Access code is required.';
+          const msg = 'Access code is required.';
+          gateErr.textContent = msg;
+          gateErr.setAttribute('role', 'alert');
           gateErr.hidden = false;
+          codeInput.setAttribute('aria-invalid', 'true');
+          announceDesktopAlert(msg);
           codeInput.focus();
           return;
         }
         if (val.toUpperCase() !== EXPECTED_CODE_UPPER) {
-          gateErr.textContent = 'Access code not recognized. Check the evaluation access package.';
+          const msg = 'Access code not recognized. Check the evaluation access package.';
+          gateErr.textContent = msg;
+          gateErr.setAttribute('role', 'alert');
           gateErr.hidden = false;
+          codeInput.setAttribute('aria-invalid', 'true');
+          announceDesktopAlert(msg);
           codeInput.focus();
           codeInput.select();
           return;
         }
         gateErr.hidden = true;
+        gateErr.removeAttribute('role');
+        codeInput.setAttribute('aria-invalid', 'false');
         state.accessCode = val;
         try {
           window.sessionStorage.setItem(AUTH_SESSION_KEY, '1');
           window.sessionStorage.setItem(CODE_SESSION_KEY, val);
         } catch (_) {}
+        announceDesktopStatus('Workstation Receiver unlocked.');
         unlockReceiver();
       });
     }

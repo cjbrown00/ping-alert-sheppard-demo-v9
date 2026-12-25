@@ -186,10 +186,39 @@
       overflow-x: hidden;
     }
 
-    /* Accessible Focus Ring (>= 3:1 in both themes) */
-    :focus-visible {
+    /* Accessible Focus Ring (>= 3:1 in both themes, resilient in Forced Colors) */
+    :is(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
       outline: 2px solid var(--cobalt-focus);
       outline-offset: 2px;
+      box-shadow: 0 0 0 3px var(--cobalt-soft);
+    }
+
+    .skip-link {
+      position: fixed;
+      top: 8px;
+      left: 8px;
+      z-index: 9999;
+      padding: 8px 14px;
+      border-radius: 6px;
+      background: #0F2942;
+      color: #FFFFFF;
+      border: 2px solid #FFFFFF;
+      font-weight: 700;
+      font-size: 13px;
+      text-decoration: none;
+      white-space: nowrap;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.28);
+    }
+    .skip-link:not(:focus):not(:focus-visible) {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      clip-path: inset(50%);
+      border: 0;
     }
 
     .sr-only {
@@ -1206,6 +1235,93 @@
       }
     }
 
+    @media (max-width: 640px) {
+      .topbar {
+        height: auto;
+        flex: 0 0 auto;
+        flex-wrap: wrap;
+        padding: 8px 12px;
+        gap: 8px;
+      }
+
+      .brand-lockup {
+        gap: 8px;
+        max-width: 100%;
+      }
+
+      .brand-wordmark {
+        font-size: 12.5px;
+        letter-spacing: 0.1em;
+        white-space: normal;
+      }
+
+      .topbar-actions {
+        flex-wrap: wrap;
+        flex-shrink: 1;
+        max-width: 100%;
+        gap: 6px;
+      }
+
+      .status-pill {
+        white-space: normal;
+        height: auto;
+        min-height: 30px;
+        padding: 4px 10px;
+        max-width: 100%;
+      }
+
+      .theme-toggle {
+        max-width: 100%;
+      }
+
+      .portal-main {
+        padding: 8px;
+      }
+
+      .proposal-panel {
+        overflow: hidden;
+        padding: 14px 12px;
+      }
+
+      .signin-panel {
+        padding: 14px 12px;
+      }
+
+      .proposal-headline {
+        font-size: 18px;
+      }
+
+      .proposal-badges,
+      .package-items {
+        flex-wrap: wrap;
+      }
+
+      .rfi-badge,
+      .env-badge,
+      .package-label {
+        max-width: 100%;
+        white-space: normal;
+      }
+    }
+
+    @media (forced-colors: active) {
+      :is(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+        outline: 2px solid Highlight;
+        outline-offset: 2px;
+      }
+      :is(button, .btn-primary, .theme-toggle, .visibility-btn, .status-pill, .rfi-badge, .env-badge, .package-label) {
+        border: 1px solid ButtonText;
+      }
+      [aria-pressed="true"] {
+        background-color: Highlight;
+        color: HighlightText;
+        border-color: Highlight;
+      }
+      svg {
+        stroke: currentColor;
+      }
+    }
+
     /* Respect Reduced Motion Preference */
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after {
@@ -1218,6 +1334,9 @@
   </style>
 </head>
 <body>
+  <a href="#main-content" class="skip-link">Skip to main content</a>
+  <div id="pa-live-alert" class="sr-only" role="alert" aria-atomic="true"></div>
+  <div id="pa-live-status" class="sr-only" role="status" aria-live="polite" aria-atomic="true"></div>
   <div class="page-shell">
     <!-- Top Institutional Header Bar -->
     <header class="topbar">
@@ -1263,7 +1382,7 @@
     </header>
 
     <!-- Main Split-Screen Evaluation Workspace -->
-    <main class="portal-main" id="main-content">
+    <main class="portal-main" id="main-content" tabindex="-1">
       <div class="split-frame">
         <!-- Left Panel: Motorola Solutions Proposal & Evaluation Brief -->
         <aside class="proposal-panel" aria-label="Motorola Solutions Proposal Overview">
@@ -1421,7 +1540,7 @@
                   </button>
                 </div>
 
-                <div id="access-code-error" class="field-error" role="alert" hidden>
+                <div id="access-code-error" class="field-error" hidden>
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                     <circle cx="12" cy="12" r="10"></circle>
                     <line x1="12" y1="8" x2="12" y2="12"></line>
@@ -1433,7 +1552,7 @@
               </div>
 
               <label class="checkbox-row" for="launch-tour">
-                <input type="checkbox" id="launch-tour" name="launchTour" class="checkbox-input" checked>
+                <input type="checkbox" id="launch-tour" name="launchTour" class="checkbox-input">
                 <span class="checkbox-label">Launch directly into 12-Stop Guided Product Tour</span>
               </label>
 
@@ -1448,7 +1567,7 @@
             </form>
 
             <!-- Authenticated Transition State -->
-            <div id="signin-success" class="success-panel" role="status" aria-live="polite" hidden>
+            <div id="signin-success" class="success-panel" hidden>
               <div class="success-header">
                 <span class="success-icon" aria-hidden="true">
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
@@ -1587,12 +1706,30 @@
         }
       }
 
+      var paLiveAlert = document.getElementById('pa-live-alert');
+      var paLiveStatus = document.getElementById('pa-live-status');
+
+      function announceAlert(msg) {
+        if (!paLiveAlert) return;
+        paLiveAlert.textContent = '';
+        window.setTimeout(function () { paLiveAlert.textContent = String(msg || ''); }, 20);
+      }
+
+      function announceStatus(msg) {
+        if (!paLiveStatus) return;
+        paLiveStatus.textContent = '';
+        window.setTimeout(function () { paLiveStatus.textContent = String(msg || ''); }, 20);
+      }
+
       function setError(message) {
         if (message) {
           errorText.textContent = message;
+          errorBox.setAttribute('role', 'alert');
           setHidden(errorBox, false);
           codeInput.setAttribute('aria-invalid', 'true');
+          announceAlert(message);
         } else {
+          errorBox.removeAttribute('role');
           setHidden(errorBox, true);
           codeInput.setAttribute('aria-invalid', 'false');
         }
@@ -1649,6 +1786,7 @@
 
         setHidden(form, true);
         setHidden(successPanel, false);
+        announceStatus('Authenticated — Launching Sheppard Command Evaluation Portal.');
         successHeading.focus();
 
         window.setTimeout(function () {

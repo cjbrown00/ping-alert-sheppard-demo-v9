@@ -33,7 +33,10 @@
   <link rel="stylesheet" href="./mobile.css" />
 </head>
 <body>
-  <div class="mob-app">
+  <a href="#mob-main" class="skip-link" id="mob-skip-link">Skip to main content</a>
+  <div id="pa-live-alert" class="sr-only" role="alert" aria-atomic="true"></div>
+  <div id="pa-live-status" class="sr-only" role="status" aria-live="polite" aria-atomic="true"></div>
+  <div class="mob-app" id="mob-app-shell">
     <header class="mob-header">
       <div class="mob-brand">
         <span class="mob-radar" aria-hidden="true">
@@ -54,16 +57,16 @@
         <span id="mob-ownership-badge" class="mob-own-badge mob-own-byod">BYOD</span>
         <span id="mob-conn-badge" class="mob-status-badge mob-status-idle">Not Paired</span>
         <span id="mob-installed-badge" class="mob-status-badge mob-status-live hidden">Installed</span>
-        <button id="mob-install-app-btn" class="mob-btn-ghost mob-hdr-btn" type="button" aria-label="Install Ping Alert app">Install App</button>
+        <button id="mob-install-app-btn" class="mob-btn-ghost mob-hdr-btn" type="button" aria-label="Install App — Ping Alert">Install App</button>
         <button id="mob-feedback-btn" class="mob-btn-ghost mob-hdr-btn" type="button" aria-label="Open System Feedback">Feedback</button>
         <button id="mob-theme-toggle" class="mob-btn-ghost mob-hdr-btn" type="button" aria-pressed="false" aria-label="Switch to Watch-Floor Dark" title="Switch to Watch-Floor Dark">Dark</button>
         <button id="mob-leave-btn" class="mob-btn-ghost mob-hdr-btn hidden" type="button" aria-label="Leave registration session">Leave</button>
       </div>
     </header>
 
-    <main class="mob-main">
+    <main class="mob-main" id="mob-main" tabindex="-1">
       <!-- In-app notification fallback / install feedback banner -->
-      <aside id="mob-notify-fallback" class="mob-notify-fallback hidden" role="alert" aria-live="assertive">
+      <aside id="mob-notify-fallback" class="mob-notify-fallback hidden" aria-label="In-app notification banner">
         <div class="mob-notify-fallback-body">
           <strong id="mob-notify-fallback-title" class="mob-notify-fallback-title">Ping Alert — Test Alert</strong>
           <p id="mob-notify-fallback-msg" class="mob-notify-fallback-msg">Test alert from Ping Alert. Notifications are working on this device.</p>
@@ -82,7 +85,7 @@
         <p class="mob-body-copy">Enter the 6-character registration code shown on the Command Post console to pair this device. Zero personal information or account login is required.</p>
         <form id="mob-pair-form" class="mob-form" novalidate>
           <label for="mob-code-input" class="mob-label">6-Character Registration Code</label>
-          <input id="mob-code-input" class="mob-code-input" type="text" maxlength="6" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false" placeholder="e.g. A7K9P2" inputmode="text" />
+          <input id="mob-code-input" class="mob-code-input" type="text" maxlength="6" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false" placeholder="e.g. A7K9P2" inputmode="text" aria-describedby="mob-pair-err" aria-invalid="false" />
           <p id="mob-demo-code-hint" class="mob-demo-code-hint">Demo registration code: <span class="mob-demo-code-val">A7K9P2</span></p>
           <div class="mob-mdm-setup-box" role="group" aria-label="Simulate device enrollment">
             <div class="mob-mdm-setup-head">
@@ -95,7 +98,7 @@
             </div>
             <p id="mob-setup-mdm-note" class="mob-mdm-note">BYOD detected (no MDM managed-app-config). Location tracking is user-controlled.</p>
           </div>
-          <div id="mob-pair-err" class="mob-error hidden" role="alert"></div>
+          <div id="mob-pair-err" class="mob-error hidden"></div>
           <button id="mob-pair-btn" class="mob-btn mob-btn-primary" type="submit">Continue</button>
         </form>
       </section>
@@ -110,7 +113,7 @@
         <h2 class="mob-section-title">Choose Your Enrollment Role</h2>
         <p class="mob-body-copy">Select how you want to experience alerts on this device. No personal information, email, phone number, or real credentials are collected.</p>
 
-        <div id="mob-onboard-pending-role" class="mob-pending-alert hidden" role="alert">
+        <div id="mob-onboard-pending-role" class="mob-pending-alert hidden">
           An active alert is waiting — complete setup to view and acknowledge.
         </div>
 
@@ -146,7 +149,7 @@
         <h2 class="mob-section-title">Critical Alerts &amp; Notifications</h2>
         <p class="mob-body-copy mob-step2-lead">Configure how Ping Alert notifies you during emergencies. Opt-in is optional and never blocks testing.</p>
 
-        <div id="mob-onboard-pending-banner" class="mob-pending-alert hidden" role="alert">
+        <div id="mob-onboard-pending-banner" class="mob-pending-alert hidden">
           An active alert is waiting — tap Continue to view instructions and acknowledge immediately.
         </div>
 
@@ -198,7 +201,7 @@
         </article>
 
         <!-- Active alert card -->
-        <article id="mob-alert-card" class="mob-alert-card hidden" role="alert" aria-live="assertive">
+        <article id="mob-alert-card" class="mob-alert-card hidden" aria-label="Active emergency alert">
           <div class="mob-ex-watermark" aria-hidden="true">EXERCISE</div>
           <div id="mob-alert-banner" class="mob-banner mob-banner-live">EMERGENCY ALERT</div>
           <div class="mob-alert-body">
@@ -228,7 +231,7 @@
               <button id="mob-btn-safe" class="mob-btn mob-btn-safe" type="button">Acknowledge</button>
               <button id="mob-btn-assist" class="mob-btn mob-btn-assist hidden" type="button">Need Assistance</button>
             </div>
-            <div id="mob-ack-status" class="mob-ack-status hidden" role="status" aria-live="polite"></div>
+            <div id="mob-ack-status" class="mob-ack-status hidden"></div>
           </div>
         </article>
 
@@ -321,8 +324,8 @@
                 <input id="mob-addr-zip" class="mob-text-input" type="text" maxlength="5" inputmode="numeric" autocorrect="off" spellcheck="false" placeholder="76311" />
               </div>
             </div>
-            <div id="mob-addr-err" class="mob-error hidden" role="alert"></div>
-            <div id="mob-addr-saved" class="mob-status-callout is-ok hidden" role="status"></div>
+            <div id="mob-addr-err" class="mob-error hidden"></div>
+            <div id="mob-addr-saved" class="mob-status-callout is-ok hidden"></div>
             <button id="mob-addr-save-btn" class="mob-btn mob-btn-primary" type="submit">Save Home Address</button>
           </form>
 
@@ -370,7 +373,7 @@
         </section>
 
         <!-- All Clear stand-down card -->
-        <article id="mob-allclear-card" class="mob-allclear-card hidden" role="status" aria-live="polite">
+        <article id="mob-allclear-card" class="mob-allclear-card hidden" aria-label="All clear stand-down notice">
           <div id="mob-allclear-banner" class="mob-banner mob-banner-clear">ALL CLEAR — STAND DOWN</div>
           <div class="mob-alert-body">
             <h2 id="mob-allclear-title" class="mob-alert-title">Stand-Down Issued</h2>
@@ -391,7 +394,7 @@
             <button id="mob-btn-install" class="mob-btn mob-btn-secondary" type="button">Install App</button>
             <button id="mob-btn-push" class="mob-btn mob-btn-primary" type="button">Enable Notifications</button>
           </div>
-          <div id="mob-push-status" class="mob-status-callout hidden" role="status" aria-live="polite"></div>
+          <div id="mob-push-status" class="mob-status-callout hidden"></div>
         </aside>
       </section>
     </main>
@@ -455,7 +458,7 @@
         <span class="mob-label">App Link</span>
         <code id="mob-install-url" class="mob-sheet-url">/mobile/</code>
         <button id="mob-install-copy-link" class="mob-btn mob-btn-primary" type="button">Copy Link</button>
-        <div id="mob-install-copy-status" class="mob-status-callout is-ok hidden" role="status" aria-live="polite"></div>
+        <div id="mob-install-copy-status" class="mob-status-callout is-ok hidden"></div>
       </div>
     </div>
   </div>
