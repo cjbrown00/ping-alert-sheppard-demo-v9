@@ -27,6 +27,7 @@ const VIEW_TITLES = {
   directory: 'Users & Groups',
   'admin-settings': 'Administration · Settings',
   'admin-map-gis': 'Administration · Map & GIS',
+  'admin-feedback': 'Administration · Feedback Inbox',
   'admin-licenses': 'Administration · Licenses',
   'admin-permissions': 'Administration · Permissions',
   'admin-monitoring': 'Administration · Monitoring',

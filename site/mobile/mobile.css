@@ -1583,3 +1583,23 @@ html[data-theme="dark"] .mob-code-input:focus {
     grid-template-columns: 1fr;
   }
 }
+
+/* System Feedback button added to the header: keep the narrow-phone (<= 375px) header actions on one row
+   so Safe / Need Assistance stay above the bottom navigation. */
+@media (max-width: 375px) {
+  .mob-header {
+    padding-left: calc(4px + env(safe-area-inset-left, 0px));
+    padding-right: calc(4px + env(safe-area-inset-right, 0px));
+  }
+  .mob-header-actions { gap: 3px; }
+  .mob-hdr-btn {
+    padding: 4px 4px;
+    font-size: 11px;
+    min-width: 0;
+  }
+  .mob-own-badge,
+  .mob-status-badge {
+    padding: 2px 4px;
+    font-size: 11px;
+  }
+}

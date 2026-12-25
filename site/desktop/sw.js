@@ -6,13 +6,14 @@
  */
 
 /* Ping Alert Workstation Receiver Service Worker */
-const CACHE_NAME = 'ping-alert-desktop-v4';
+const CACHE_NAME = 'ping-alert-desktop-v5';
 const APP_SHELL = [
   './',
   './index.html',
   './desktop.css',
   './desktop.js',
   './manifest.webmanifest',
+  '../feedback-widget.js',
   '../mobile/icons/icon-192.png',
   '../mobile/icons/icon-512.png',
   '../mobile/icons/icon-maskable-512.png',
@@ -51,6 +52,7 @@ function isAllowedAssetPath(pathname, scopePath) {
   if (pathname.startsWith(scopePath)) return true;
   if (pathname.includes('/mobile/icons/')) return true;
   if (pathname.includes('/sounds/')) return true;
+  if (pathname.endsWith('/feedback-widget.js')) return true;
   return false;
 }
 

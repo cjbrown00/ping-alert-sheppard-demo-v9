@@ -6,13 +6,14 @@
  */
 
 /* Ping Alert Recipient PWA Service Worker */
-const CACHE_NAME = 'ping-alert-mobile-v10-4';
+const CACHE_NAME = 'ping-alert-mobile-v10-5';
 const APP_SHELL = [
   './',
   './index.html',
   './mobile.css',
   './mobile.js',
   './manifest.webmanifest',
+  '../feedback-widget.js',
   './icons/icon.svg',
   './icons/icon-192.png',
   './icons/icon-512.png',

@@ -504,7 +504,8 @@
       font-weight: 500;
     }
     .btn-signout:hover { background: var(--bg-subtle); color: var(--ink-primary); border-color: var(--cobalt-focus); }
-    .sidebar-footer-actions .btn-sidebar-manual {
+    .sidebar-footer-actions .btn-sidebar-manual,
+    .sidebar-footer-actions .btn-sidebar-feedback {
       flex: 1 0 100%;
       display: inline-flex;
       align-items: center;
@@ -515,7 +516,8 @@
       font-weight: 600;
       white-space: nowrap;
     }
-    .sidebar-footer-actions .btn-sidebar-manual svg { width: 13px; height: 13px; flex-shrink: 0; }
+    .sidebar-footer-actions .btn-sidebar-manual svg,
+    .sidebar-footer-actions .btn-sidebar-feedback svg { width: 13px; height: 13px; flex-shrink: 0; }
 
     .btn-topbar-signout {
       display: none;
@@ -943,6 +945,172 @@
     .btn-header-manual:hover { border-color: var(--cobalt-focus); background: var(--bg-subtle); color: var(--cobalt-ink); }
     .btn-header-manual:focus-visible { outline: 2px solid var(--cobalt-focus); outline-offset: 2px; }
     .btn-header-manual .manual-ico { width: 13px; height: 13px; flex-shrink: 0; }
+    .btn-header-feedback .feedback-ico { width: 13px; height: 13px; flex-shrink: 0; }
+
+    /* Administration · Feedback Inbox (PMO) */
+    .fbi-gov-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 700;
+      background: var(--cobalt-soft);
+      border: 1px solid var(--cobalt-border);
+      color: var(--cobalt-ink);
+    }
+    .fbi-routing-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+      margin-top: 10px;
+    }
+    @media (max-width: 900px) { .fbi-routing-grid { grid-template-columns: 1fr; } }
+    .fbi-demo-toggle {
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+      padding: 10px 12px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--warn-border);
+      background: var(--warn-bg);
+      color: var(--ink-primary);
+      margin-top: 10px;
+    }
+    .fbi-demo-toggle input { margin-top: 2px; flex-shrink: 0; }
+    .fbi-demo-helper { display: block; font-size: 11.5px; color: var(--warn-ink); margin-top: 2px; }
+    .fbi-routing-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-top: 12px;
+    }
+    .fbi-routing-status { font-size: 12px; font-weight: 600; color: var(--ok-ink); }
+    .fbi-routing-status.is-err { color: var(--crit-ink); }
+    .fbi-kpi-row {
+      display: grid;
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+      gap: 8px;
+      margin: 12px 0;
+    }
+    @media (max-width: 1120px) { .fbi-kpi-row { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+    .fbi-kpi-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .fbi-kpi-label { font-size: 11px; font-weight: 600; color: var(--ink-muted); text-transform: uppercase; letter-spacing: 0.03em; }
+    .fbi-kpi-val { font-size: 20px; font-weight: 800; color: var(--ink-primary); font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+    .fbi-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      padding: 10px 12px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      margin-bottom: 12px;
+    }
+    .fbi-filters { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; flex: 1 1 420px; }
+    .fbi-filters .field-select,
+    .fbi-filters .field-input { width: auto; min-width: 128px; height: 32px; }
+    .fbi-filters #fbi-search { flex: 1 1 180px; min-width: 160px; }
+    .fbi-exports { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .fbi-list { display: flex; flex-direction: column; gap: 10px; }
+    .fbi-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .fbi-card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .fbi-card-badges { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .fbi-cat-badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      border: 1px solid transparent;
+    }
+    .fb-cat-good { background: var(--ok-bg); color: var(--ok-ink); border-color: var(--ok-border); }
+    .fb-cat-bad { background: var(--crit-bg); color: var(--crit-ink); border-color: var(--crit-border); }
+    .fb-cat-ugly { background: var(--warn-bg); color: var(--warn-ink); border-color: var(--warn-border); }
+    .fb-cat-idea { background: var(--cobalt-soft); color: var(--cobalt-ink); border-color: var(--cobalt-border); }
+    .fbi-tag {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 8px;
+      border-radius: 6px;
+      font-size: 11px;
+      font-weight: 600;
+      background: var(--bg-subtle);
+      color: var(--ink-secondary);
+      border: 1px solid var(--border);
+    }
+    .fbi-status-badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-subtle);
+      color: var(--ink-primary);
+    }
+    .fbi-status-reviewed { background: var(--cobalt-soft); color: var(--cobalt-ink); border-color: var(--cobalt-border); }
+    .fbi-status-exported { background: var(--ok-bg); color: var(--ok-ink); border-color: var(--ok-border); }
+    .fbi-msg {
+      margin: 0;
+      font-size: 13px;
+      color: var(--ink-primary);
+      white-space: pre-wrap;
+      word-break: break-word;
+      line-height: 1.45;
+    }
+    .fbi-card-foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      padding-top: 6px;
+      border-top: 1px solid var(--border);
+      font-size: 11.5px;
+      color: var(--ink-muted);
+    }
+    .fbi-contact-block { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; color: var(--ink-secondary); }
+    .fbi-card-actions { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .fbi-empty {
+      padding: 24px 16px;
+      text-align: center;
+      background: var(--bg-card);
+      border: 1px dashed var(--border-strong);
+      border-radius: var(--radius-md);
+      color: var(--ink-muted);
+      font-size: 13px;
+    }
 
     .btn-theme {
       width: 32px;
@@ -4232,6 +4400,13 @@
     @media (min-width: 1440px) { #view-gis { --gis-rail-w: 316px; } }
     @media (max-width: 1365px) {
       #home-qrc-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      .topbar { padding: 0 10px; gap: 6px; }
+      .topbar-right { gap: 5px; }
+      .btn-header-tour { padding: 0 8px; }
+      .btn-header-manual { padding: 0 7px; }
+      .btn-header-feedback { padding: 0 7px; }
+      .sync-pill { padding: 0 8px; }
+      .clock-pill { padding: 0 6px; }
     }
     @media (max-width: 1279px) {
       #view-gis { --gis-rail-w: 272px; }
@@ -4239,6 +4414,8 @@
       .gis-metric-sep { display: none; }
       #gis-tool-bar .gis-icon-btn { width: 32px; height: 32px; min-width: 32px; min-height: 32px; }
       #gis-basemap-bar .gis-style-btn { padding: 0 7px; }
+      .btn-header-manual .manual-ico,
+      .btn-header-feedback .feedback-ico { display: none; }
     }
     @media (max-width: 1120px) {
       .app-shell { grid-template-columns: 60px minmax(0, 1fr); }
@@ -4266,21 +4443,25 @@
       }
       .app-shell .brand-lockup { justify-content: center; gap: 0; }
       .app-shell .btn-collapse { width: 28px; height: 26px; }
-      .topbar { padding: 0 10px; gap: 6px; }
-      .topbar-left { min-width: 0; }
+      .topbar { padding: 0 8px; gap: 5px; }
+      .topbar-left { min-width: 0; gap: 6px; }
       .topbar-title-wrap { min-width: 0; overflow: hidden; }
       .topbar-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-      .topbar-right { gap: 5px; }
+      .topbar-right { gap: 4px; }
       .topbar-subtitle { display: none; }
       .clock-local, .clock-sep { display: none; }
-      .mode-btn { padding: 0 7px; }
-      .btn-header-tour { padding: 0 7px; font-size: 11px; }
-      .btn-header-manual { padding: 0 7px; font-size: 11px; }
-      .btn-custom-alert { padding: 0 8px; }
+      .mode-btn { padding: 0 6px; font-size: 11px; }
+      .btn-header-tour { padding: 0 6px; font-size: 11px; }
+      .btn-header-tour .tour-ico { display: none; }
+      .btn-header-manual { padding: 0 6px; font-size: 11px; }
+      .btn-header-manual .manual-ico { display: none; }
+      .btn-header-feedback { padding: 0 6px; font-size: 11px; }
+      .btn-header-feedback .feedback-ico { display: none; }
+      .btn-custom-alert { padding: 0 7px; font-size: 11px; }
       .sync-pill { padding: 0 6px; font-size: 11px; }
-      .clock-pill { padding: 0 6px; font-size: 11px; }
+      .clock-pill { padding: 0 5px; font-size: 11px; }
       .btn-topbar-signout { padding: 0 6px; font-size: 11px; }
-      .fpcon-select { max-width: 120px; }
+      .fpcon-select { max-width: 102px; padding: 0 18px 0 6px; font-size: 11px; }
       .main-grid, .split-2, .split-50, .split-30-70, .split-70-30 { grid-template-columns: 1fr; }
       .grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
       .grid-3 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -5276,6 +5457,7 @@
         <div class="admin-subnav" id="admin-subnav">
           <button class="nav-item nav-sub" data-view="admin-settings"><span class="nav-label">Settings</span></button>
           <button class="nav-item nav-sub" data-view="admin-map-gis" id="nav-admin-map-gis"><span class="nav-label">Map &amp; GIS</span></button>
+          <button class="nav-item nav-sub" data-view="admin-feedback" id="nav-admin-feedback"><span class="nav-label">Feedback Inbox</span></button>
           <button class="nav-item nav-sub" data-view="admin-licenses"><span class="nav-label">Licenses</span></button>
           <button class="nav-item nav-sub" data-view="admin-permissions"><span class="nav-label">Permissions</span></button>
           <button class="nav-item nav-sub" data-view="admin-monitoring"><span class="nav-label">Monitoring</span></button>
@@ -5313,6 +5495,12 @@
             </svg>
             <span>User's Manual</span>
           </a>
+          <button type="button" class="btn-signout btn-sidebar-feedback" id="btn-sidebar-feedback" title="Submit System Feedback">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
+            </svg>
+            <span>System Feedback</span>
+          </button>
           <button class="btn-signout" id="btn-mobile-quick" title="Open Mobile Companion Simulator">Mobile</button>
           <button class="btn-signout" id="btn-sidebar-signout" title="Sign Out of CAC Session">Sign Out</button>
         </div>
@@ -5385,6 +5573,14 @@
             </svg>
             <span>User's Manual</span>
           </a>
+
+          <!-- System Feedback -->
+          <button type="button" class="btn-header-manual btn-header-feedback" id="btn-header-feedback" title="Open System Feedback" aria-label="Open System Feedback">
+            <svg class="feedback-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
+            </svg>
+            <span>Feedback</span>
+          </button>
 
           <!-- Daylight Light (Default) / Watch-Floor Dark Toggle -->
           <button class="btn-theme" id="btn-theme-toggle" title="Switch Daylight Light / Watch-Floor Dark theme" aria-label="Toggle color theme">
@@ -5467,6 +5663,7 @@
         <section class="view-section" id="view-directory" aria-label="Users, Units and Endpoints"></section>
         <section class="view-section" id="view-admin-settings" aria-label="System Settings"></section>
         <section class="view-section" id="view-admin-map-gis" aria-label="Map and GIS Settings"></section>
+        <section class="view-section" id="view-admin-feedback" aria-label="Administration Feedback Inbox"></section>
         <section class="view-section" id="view-admin-licenses" aria-label="Licenses"></section>
         <section class="view-section" id="view-admin-permissions" aria-label="Permissions"></section>
         <section class="view-section" id="view-admin-monitoring" aria-label="System Monitoring"></section>
@@ -7230,6 +7427,7 @@
         'scheduled':           ['Scheduled Alerts', 'Mode-isolated one-time and recurring operational runs'],
         'directory':           ['Users, Units & Endpoints', 'Authoritative AD + DEERS/MilPDS roster, groups & physical MNS hardware'],
         'admin-map-gis':       ['Administration · Map & GIS', 'GIS feed catalog, default basemap & failover, installation center, units, coordinates & overlays'],
+        'admin-feedback':      ['Administration · Feedback Inbox', 'Program Office (PMO) feedback triage, Air Force boundary routing & sanitized exports'],
         'admin-settings':      ['Administration · System Settings', 'Watch-floor safety guardrails, TPI default, ASVS L2 sessions & crypto'],
         'admin-licenses':      ['Administration · Licenses & Entitlements', 'Sheppard AFB 82 TRW / 80 FTW seat pools & feature quotas'],
         'admin-permissions':   ['Administration · CAC-Bound Permissions', '8-Role RBAC governance (incl. 82 TRW/CC), Super User guardrails & SHA-256 audit logs'],
@@ -26847,6 +27045,530 @@
 
       };
 
+      /* --- ADMINISTRATION · FEEDBACK INBOX (PMO) --- */
+      const FBI_LOCAL_ITEMS_KEY = 'ping-alert-feedback-local-v1';
+      const FBI_LOCAL_CONFIG_KEY = 'ping-alert-feedback-config-local-v1';
+      const FBI_DEFAULT_CONFIG = {
+        pmoOrgBox: 'aflcmc.hnit.emns.feedback@us.af.mil',
+        vendorForwardingPolicy: 'pmo-sanitized-export-only',
+        demoEmailCopyEnabled: true,
+        demoEmailRecipient: 'cjbrown00@me.com'
+      };
+      const FBI_CAT_META = {
+        good: { label: 'The Good', cls: 'fb-cat-good' },
+        bad:  { label: 'The Bad',  cls: 'fb-cat-bad' },
+        ugly: { label: 'The Ugly', cls: 'fb-cat-ugly' },
+        idea: { label: 'Suggestion', cls: 'fb-cat-idea' }
+      };
+      const FBI_SURF_LABELS = {
+        console: 'Console',
+        desktop: 'Desktop Receiver',
+        mobile: 'Mobile PWA'
+      };
+      const fbiState = {
+        items: [],
+        config: { ...FBI_DEFAULT_CONFIG },
+        backendAvailable: false,
+        filterCategory: 'all',
+        filterSurface: 'all',
+        filterStatus: 'all',
+        search: '',
+        routingStatusMsg: '',
+        routingStatusErr: false,
+        loadSeq: 0
+      };
+
+      function fbiReadLocalConfig() {
+        try {
+          const raw = window.localStorage.getItem(FBI_LOCAL_CONFIG_KEY);
+          if (raw) {
+            const p = JSON.parse(raw);
+            if (p && typeof p === 'object') {
+              return {
+                pmoOrgBox: typeof p.pmoOrgBox === 'string' && p.pmoOrgBox.trim() ? p.pmoOrgBox.trim() : FBI_DEFAULT_CONFIG.pmoOrgBox,
+                vendorForwardingPolicy: p.vendorForwardingPolicy === 'pmo-review-required' ? 'pmo-review-required' : 'pmo-sanitized-export-only',
+                demoEmailCopyEnabled: typeof p.demoEmailCopyEnabled === 'boolean' ? p.demoEmailCopyEnabled : FBI_DEFAULT_CONFIG.demoEmailCopyEnabled,
+                demoEmailRecipient: typeof p.demoEmailRecipient === 'string' && p.demoEmailRecipient.trim() ? p.demoEmailRecipient.trim() : FBI_DEFAULT_CONFIG.demoEmailRecipient
+              };
+            }
+          }
+        } catch (_) {}
+        return { ...FBI_DEFAULT_CONFIG };
+      }
+
+      function fbiWriteLocalConfig(cfg) {
+        try { window.localStorage.setItem(FBI_LOCAL_CONFIG_KEY, JSON.stringify(cfg)); } catch (_) {}
+      }
+
+      function fbiReadLocalItems() {
+        try {
+          const raw = window.localStorage.getItem(FBI_LOCAL_ITEMS_KEY);
+          if (raw) {
+            const p = JSON.parse(raw);
+            if (Array.isArray(p)) return p;
+          }
+        } catch (_) {}
+        return [];
+      }
+
+      function fbiWriteLocalItems(items) {
+        try { window.localStorage.setItem(FBI_LOCAL_ITEMS_KEY, JSON.stringify(items)); } catch (_) {}
+      }
+
+      function fbiRedactPii(text) {
+        let s = String(text == null ? '' : text);
+        s = s.replace(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi, '[redacted]');
+        s = s.replace(/(?:\+?\d{1,3}[\s.-]?)?(?:\(\d{3}\)|\d{3})[\s.-]?\d{3}[\s.-]?\d{4}\b/g, '[redacted]');
+        s = s.replace(/(?:\bDSN\s*)?\b\d{3}-\d{4}\b/gi, '[redacted]');
+        return s;
+      }
+
+      function fbiCsvCell(v) {
+        let s = v === null || v === undefined ? '' : String(v);
+        if (/^[=+\-@\t\r]/.test(s)) s = "'" + s;
+        if (/[",\r\n]/.test(s)) s = '"' + s.replace(/"/g, '""') + '"';
+        return s;
+      }
+
+      function fbiBuildLocalCsv(items, sanitized) {
+        const baseCols = ['id', 'createdAt', 'category', 'rating', 'surface', 'screen', 'message', 'anonymous', 'status', 'pmoTargetBox'];
+        const cols = sanitized ? baseCols : baseCols.concat(['contactName', 'contactUnit', 'contactInfo']);
+        const rows = [cols.map(fbiCsvCell).join(',')];
+        items.forEach(it => {
+          const msg = sanitized ? fbiRedactPii(it.message) : (it.message || '');
+          const scr = sanitized ? fbiRedactPii(it.screen) : (it.screen || '');
+          const row = [
+            it.id || '',
+            it.createdAt || '',
+            it.category || '',
+            it.rating === null || it.rating === undefined ? '' : String(it.rating),
+            it.surface || '',
+            scr,
+            msg,
+            it.anonymous ? 'true' : 'false',
+            it.status || 'new',
+            it.pmoTargetBox || fbiState.config.pmoOrgBox || ''
+          ];
+          if (!sanitized) {
+            const oc = it.optionalContact && typeof it.optionalContact === 'object' ? it.optionalContact : null;
+            row.push(oc ? (oc.name || '') : '', oc ? (oc.unit || '') : '', oc ? (oc.contact || '') : '');
+          }
+          rows.push(row.map(fbiCsvCell).join(','));
+        });
+        return rows.join('\r\n') + '\r\n';
+      }
+
+      function fbiTriggerBlobDownload(blob, filename) {
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+      }
+
+      function fbiFormatTs(iso) {
+        if (!iso) return '—';
+        try {
+          const d = new Date(iso);
+          if (isNaN(d.getTime())) return String(iso);
+          return d.toISOString().replace('T', ' ').replace(/\.\d+Z$/, 'Z');
+        } catch (_) {
+          return String(iso);
+        }
+      }
+
+      async function fbiLoadData() {
+        const seq = ++fbiState.loadSeq;
+        const apiUrl = new URL('/api/alerts/feedback', window.location.origin).toString();
+        try {
+          const res = await window.fetch(apiUrl, { headers: { Accept: 'application/json' }, cache: 'no-store' });
+          const ct = (res.headers.get('content-type') || '').toLowerCase();
+          if (res.ok && ct.indexOf('application/json') !== -1) {
+            const data = await res.json();
+            if (seq !== fbiState.loadSeq) return;
+            if (data && data.ok) {
+              fbiState.backendAvailable = true;
+              fbiState.config = { ...FBI_DEFAULT_CONFIG, ...(data.config || {}) };
+              fbiState.items = Array.isArray(data.items) ? data.items : [];
+              fbiUpdateDom();
+              return;
+            }
+          }
+        } catch (_) {}
+        if (seq !== fbiState.loadSeq) return;
+        fbiState.backendAvailable = false;
+        fbiState.config = fbiReadLocalConfig();
+        fbiState.items = fbiReadLocalItems();
+        fbiUpdateDom();
+      }
+
+      function fbiFilteredItems() {
+        const q = (fbiState.search || '').trim().toLowerCase();
+        return fbiState.items.filter(it => {
+          if (fbiState.filterCategory !== 'all' && it.category !== fbiState.filterCategory) return false;
+          if (fbiState.filterSurface !== 'all' && it.surface !== fbiState.filterSurface) return false;
+          if (fbiState.filterStatus !== 'all' && (it.status || 'new') !== fbiState.filterStatus) return false;
+          if (q) {
+            const oc = it.optionalContact || {};
+            const hay = [it.id, it.message, it.screen, it.surface, it.category, it.status, oc.name, oc.unit, oc.contact]
+              .map(v => String(v || '').toLowerCase()).join(' ');
+            if (hay.indexOf(q) === -1) return false;
+          }
+          return true;
+        });
+      }
+
+      function fbiUpdateDom() {
+        const root = document.getElementById('view-admin-feedback');
+        if (!root) return;
+        const pmoBoxEl = document.getElementById('fbi-pmo-box');
+        const polEl = document.getElementById('fbi-vendor-policy');
+        const demoChk = document.getElementById('fbi-demo-email');
+        const stEl = document.getElementById('fbi-routing-status');
+        if (pmoBoxEl && document.activeElement !== pmoBoxEl) pmoBoxEl.value = fbiState.config.pmoOrgBox || FBI_DEFAULT_CONFIG.pmoOrgBox;
+        if (polEl && document.activeElement !== polEl) polEl.value = fbiState.config.vendorForwardingPolicy || 'pmo-sanitized-export-only';
+        if (demoChk) demoChk.checked = !!fbiState.config.demoEmailCopyEnabled;
+        if (stEl) {
+          stEl.textContent = fbiState.routingStatusMsg || '';
+          stEl.classList.toggle('is-err', !!fbiState.routingStatusErr);
+        }
+
+        const all = fbiState.items;
+        const total = all.length;
+        const cGood = all.filter(i => i.category === 'good').length;
+        const cBad = all.filter(i => i.category === 'bad').length;
+        const cUgly = all.filter(i => i.category === 'ugly').length;
+        const cIdea = all.filter(i => i.category === 'idea').length;
+        const cAnon = all.filter(i => i.anonymous !== false).length;
+        const anonPct = total ? Math.round((cAnon / total) * 100) + '%' : '0%';
+
+        const setTxt = (id, v) => { const n = document.getElementById(id); if (n) n.textContent = String(v); };
+        setTxt('fbi-kpi-total', total);
+        setTxt('fbi-kpi-good', cGood);
+        setTxt('fbi-kpi-bad', cBad);
+        setTxt('fbi-kpi-ugly', cUgly);
+        setTxt('fbi-kpi-idea', cIdea);
+        setTxt('fbi-kpi-anon', anonPct);
+
+        const listEl = document.getElementById('fbi-list');
+        if (!listEl) return;
+        const shown = fbiFilteredItems();
+        if (!shown.length) {
+          listEl.innerHTML = `<div class="fbi-empty">${total === 0 ? 'No system feedback entries yet. Click "+ Submit Feedback" to add the first item.' : 'No feedback entries match the current filters.'}</div>`;
+          return;
+        }
+
+        listEl.innerHTML = shown.map(it => {
+          const cat = FBI_CAT_META[it.category] || { label: it.category || 'Feedback', cls: 'fb-cat-idea' };
+          const surfLbl = FBI_SURF_LABELS[it.surface] || 'Console';
+          const scrLbl = it.screen || 'Not shared';
+          const st = it.status || 'new';
+          const stCls = st === 'reviewed' ? 'fbi-status-reviewed' : (st === 'exported' ? 'fbi-status-exported' : '');
+          const ratingHtml = (typeof it.rating === 'number' && it.rating >= 1 && it.rating <= 5)
+            ? `<span class="fbi-tag" aria-label="Rating ${it.rating} of 5">★ ${it.rating}/5</span>` : '';
+          const oc = it.optionalContact && typeof it.optionalContact === 'object' ? it.optionalContact : null;
+          let identityHtml = '<span class="fbi-tag">Anonymous</span>';
+          if (it.anonymous === false && oc) {
+            const parts = [];
+            if (oc.name) parts.push(`<strong>${esc(oc.name)}</strong>`);
+            if (oc.unit) parts.push(esc(oc.unit));
+            if (oc.contact) parts.push(esc(oc.contact));
+            identityHtml = `<span class="fbi-contact-block">Contact: ${parts.join(' · ')}</span>`;
+          }
+          return `
+            <article class="fbi-card" data-fb-id="${esc(it.id)}">
+              <div class="fbi-card-head">
+                <div class="fbi-card-badges">
+                  <span class="fbi-cat-badge ${cat.cls}">${esc(cat.label)}</span>
+                  <span class="fbi-tag">${esc(surfLbl)} · ${esc(scrLbl)}</span>
+                  ${ratingHtml}
+                  <span class="fbi-tag tabular">${esc(it.id)}</span>
+                </div>
+                <div class="fbi-card-badges">
+                  <span class="tabular" style="font-size:11.5px;color:var(--ink-muted);">${esc(fbiFormatTs(it.createdAt))}</span>
+                  <span class="fbi-status-badge ${stCls}">${esc(st)}</span>
+                </div>
+              </div>
+              <p class="fbi-msg">${esc(it.message)}</p>
+              <div class="fbi-card-foot">
+                <div>${identityHtml}</div>
+                <div class="fbi-card-actions">
+                  <button type="button" class="btn-std" data-fb-action="reviewed" data-fb-target="${esc(it.id)}" ${st === 'reviewed' ? 'disabled' : ''}>Mark Reviewed</button>
+                  <button type="button" class="btn-std" data-fb-action="exported" data-fb-target="${esc(it.id)}" ${st === 'exported' ? 'disabled' : ''}>Mark Exported</button>
+                  <button type="button" class="btn-std" data-fb-action="delete" data-fb-target="${esc(it.id)}">Delete</button>
+                </div>
+              </div>
+            </article>
+          `;
+        }).join('');
+      }
+
+      async function fbiSaveRouting() {
+        const pmoBoxEl = document.getElementById('fbi-pmo-box');
+        const polEl = document.getElementById('fbi-vendor-policy');
+        const demoChk = document.getElementById('fbi-demo-email');
+        const pmoOrgBox = pmoBoxEl ? pmoBoxEl.value.trim() : '';
+        const vendorForwardingPolicy = polEl ? polEl.value : 'pmo-sanitized-export-only';
+        const demoEmailCopyEnabled = demoChk ? !!demoChk.checked : true;
+
+        if (!pmoOrgBox || !/^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/.test(pmoOrgBox) || pmoOrgBox.length > 200) {
+          fbiState.routingStatusMsg = 'Enter a valid PMO org box email address.';
+          fbiState.routingStatusErr = true;
+          fbiUpdateDom();
+          return;
+        }
+
+        const payload = {
+          pmoOrgBox,
+          vendorForwardingPolicy,
+          demoEmailCopyEnabled,
+          demoEmailRecipient: fbiState.config.demoEmailRecipient || FBI_DEFAULT_CONFIG.demoEmailRecipient
+        };
+
+        const apiUrl = new URL('/api/alerts/feedback/config', window.location.origin).toString();
+        try {
+          const res = await window.fetch(apiUrl, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+            body: JSON.stringify(payload)
+          });
+          const ct = (res.headers.get('content-type') || '').toLowerCase();
+          const isJson = ct.indexOf('application/json') !== -1;
+          if (res.status === 400) {
+            const errData = isJson ? await res.json().catch(() => null) : null;
+            fbiState.routingStatusMsg = (errData && errData.error) || 'Invalid routing settings.';
+            fbiState.routingStatusErr = true;
+            fbiUpdateDom();
+            return;
+          }
+          if (res.ok && isJson) {
+            const data = await res.json();
+            if (data && data.ok && data.config) {
+              fbiState.backendAvailable = true;
+              fbiState.config = { ...FBI_DEFAULT_CONFIG, ...data.config };
+              fbiWriteLocalConfig(fbiState.config);
+              fbiState.routingStatusMsg = 'Routing settings saved to PMO configuration.';
+              fbiState.routingStatusErr = false;
+              fbiUpdateDom();
+              return;
+            }
+          }
+          if (res.status === 404 || res.status === 405 || res.status === 501 || !isJson) {
+            throw new Error('fallback');
+          }
+          fbiState.routingStatusMsg = 'Unable to save routing settings.';
+          fbiState.routingStatusErr = true;
+          fbiUpdateDom();
+        } catch (_) {
+          fbiState.backendAvailable = false;
+          fbiState.config = { ...fbiState.config, ...payload };
+          fbiWriteLocalConfig(fbiState.config);
+          fbiState.routingStatusMsg = 'Routing settings saved locally.';
+          fbiState.routingStatusErr = false;
+          fbiUpdateDom();
+        }
+      }
+
+      async function fbiUpdateStatus(id, status) {
+        if (!id) return;
+        const apiUrl = new URL('/api/alerts/feedback/' + encodeURIComponent(id), window.location.origin).toString();
+        if (fbiState.backendAvailable) {
+          try {
+            const res = await window.fetch(apiUrl, {
+              method: 'PATCH',
+              headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+              body: JSON.stringify({ status })
+            });
+            const ct = (res.headers.get('content-type') || '').toLowerCase();
+            if (res.ok && ct.indexOf('application/json') !== -1) {
+              const data = await res.json();
+              if (data && data.ok && data.item) {
+                fbiState.items = fbiState.items.map(it => it.id === id ? data.item : it);
+                fbiUpdateDom();
+                return;
+              }
+            }
+          } catch (_) {}
+        }
+        fbiState.items = fbiState.items.map(it => it.id === id ? { ...it, status } : it);
+        fbiWriteLocalItems(fbiState.items);
+        fbiUpdateDom();
+      }
+
+      async function fbiDeleteItem(id) {
+        if (!id) return;
+        const apiUrl = new URL('/api/alerts/feedback/' + encodeURIComponent(id), window.location.origin).toString();
+        if (fbiState.backendAvailable) {
+          try {
+            const res = await window.fetch(apiUrl, { method: 'DELETE', headers: { Accept: 'application/json' } });
+            if (res.ok) {
+              fbiState.items = fbiState.items.filter(it => it.id !== id);
+              fbiUpdateDom();
+              return;
+            }
+          } catch (_) {}
+        }
+        fbiState.items = fbiState.items.filter(it => it.id !== id);
+        fbiWriteLocalItems(fbiState.items);
+        fbiUpdateDom();
+      }
+
+      async function fbiExportCsv(sanitized) {
+        const defaultName = sanitized ? 'ping-alert-feedback-sanitized.csv' : 'ping-alert-feedback-pmo-full.csv';
+        if (fbiState.backendAvailable) {
+          try {
+            const apiUrl = new URL('/api/alerts/feedback/export.csv?sanitized=' + (sanitized ? '1' : '0'), window.location.origin).toString();
+            const res = await window.fetch(apiUrl, { cache: 'no-store' });
+            const ct = (res.headers.get('content-type') || '').toLowerCase();
+            if (res.ok && ct.indexOf('text/csv') !== -1) {
+              const cd = res.headers.get('content-disposition') || '';
+              const m = /filename="([^"]+)"/i.exec(cd);
+              const fname = (m && m[1]) ? m[1] : defaultName;
+              const blob = await res.blob();
+              fbiTriggerBlobDownload(blob, fname);
+              return;
+            }
+          } catch (_) {}
+        }
+        const csv = fbiBuildLocalCsv(fbiState.items, sanitized);
+        const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
+        fbiTriggerBlobDownload(blob, defaultName);
+      }
+
+      window.addEventListener('pa-feedback-submitted', () => {
+        if (state.currentView === 'admin-feedback') fbiLoadData();
+      });
+
+      VIEW_RENDERERS['admin-feedback'] = function () {
+        const el = document.getElementById('view-admin-feedback');
+        if (!el) return;
+        fbiState.config = fbiState.backendAvailable ? fbiState.config : fbiReadLocalConfig();
+        fbiState.items = fbiState.backendAvailable ? fbiState.items : fbiReadLocalItems();
+
+        el.innerHTML = `
+          <div class="page-header">
+            <div class="page-title-block">
+              <h1 class="page-title">Feedback Inbox</h1>
+              <span class="page-sub">AFLCMC/HNIT EMNS Program Office (PMO) feedback triage, Air Force boundary routing &amp; sanitized vendor handoff exports</span>
+            </div>
+            <div class="page-actions">
+              <button type="button" class="btn-custom-alert" id="fbi-submit-feedback">+ Submit Feedback</button>
+            </div>
+          </div>
+
+          <section class="card" aria-labelledby="fbi-routing-title">
+            <div class="card-head">
+              <div>
+                <h2 class="card-title" id="fbi-routing-title">PMO Routing &amp; Governance</h2>
+                <span class="page-sub">Configure the Air Force organizational inbox and vendor export policy</span>
+              </div>
+              <span class="fbi-gov-badge">Air Force PMO Boundary · No Direct Vendor Exfiltration</span>
+            </div>
+            <div class="fbi-routing-grid">
+              <div class="field-item">
+                <label for="fbi-pmo-box">Program Office (PMO) Org Box</label>
+                <input id="fbi-pmo-box" class="field-input" type="email" maxlength="200" value="${esc(fbiState.config.pmoOrgBox || FBI_DEFAULT_CONFIG.pmoOrgBox)}" />
+              </div>
+              <div class="field-item">
+                <label for="fbi-vendor-policy">Vendor Forwarding Policy</label>
+                <select id="fbi-vendor-policy" class="field-select">
+                  <option value="pmo-sanitized-export-only" ${fbiState.config.vendorForwardingPolicy !== 'pmo-review-required' ? 'selected' : ''}>PMO Sanitized Export Only (Recommended)</option>
+                  <option value="pmo-review-required" ${fbiState.config.vendorForwardingPolicy === 'pmo-review-required' ? 'selected' : ''}>PMO Review Required Before External Sharing</option>
+                </select>
+              </div>
+            </div>
+            <label class="fbi-demo-toggle" for="fbi-demo-email">
+              <input id="fbi-demo-email" type="checkbox" ${fbiState.config.demoEmailCopyEnabled ? 'checked' : ''} />
+              <span>
+                <strong>Demo Mode — Email copies to Evaluator Lead (cjbrown00@me.com)</strong>
+                <span class="fbi-demo-helper">Demo-Only Evaluator Forwarding — automatically disabled in production Air Force deployments inside the NIPRNet / Air Force boundary.</span>
+              </span>
+            </label>
+            <div class="fbi-routing-actions">
+              <button type="button" class="btn-custom-alert" id="fbi-save-routing">Save Routing Settings</button>
+              <span id="fbi-routing-status" class="fbi-routing-status" role="status" aria-live="polite"></span>
+            </div>
+          </section>
+
+          <div class="fbi-kpi-row" aria-label="Feedback summary metrics">
+            <div class="fbi-kpi-card"><span class="fbi-kpi-label">Total</span><span class="fbi-kpi-val" id="fbi-kpi-total">0</span></div>
+            <div class="fbi-kpi-card"><span class="fbi-kpi-label">The Good</span><span class="fbi-kpi-val" id="fbi-kpi-good">0</span></div>
+            <div class="fbi-kpi-card"><span class="fbi-kpi-label">The Bad</span><span class="fbi-kpi-val" id="fbi-kpi-bad">0</span></div>
+            <div class="fbi-kpi-card"><span class="fbi-kpi-label">The Ugly</span><span class="fbi-kpi-val" id="fbi-kpi-ugly">0</span></div>
+            <div class="fbi-kpi-card"><span class="fbi-kpi-label">Suggestions</span><span class="fbi-kpi-val" id="fbi-kpi-idea">0</span></div>
+            <div class="fbi-kpi-card"><span class="fbi-kpi-label">Anonymous %</span><span class="fbi-kpi-val" id="fbi-kpi-anon">0%</span></div>
+          </div>
+
+          <div class="fbi-toolbar">
+            <div class="fbi-filters">
+              <select id="fbi-filter-category" class="field-select" aria-label="Filter by category">
+                <option value="all" ${fbiState.filterCategory === 'all' ? 'selected' : ''}>All Categories</option>
+                <option value="good" ${fbiState.filterCategory === 'good' ? 'selected' : ''}>The Good</option>
+                <option value="bad" ${fbiState.filterCategory === 'bad' ? 'selected' : ''}>The Bad</option>
+                <option value="ugly" ${fbiState.filterCategory === 'ugly' ? 'selected' : ''}>The Ugly</option>
+                <option value="idea" ${fbiState.filterCategory === 'idea' ? 'selected' : ''}>Suggestion</option>
+              </select>
+              <select id="fbi-filter-surface" class="field-select" aria-label="Filter by surface">
+                <option value="all" ${fbiState.filterSurface === 'all' ? 'selected' : ''}>All Surfaces</option>
+                <option value="console" ${fbiState.filterSurface === 'console' ? 'selected' : ''}>Console</option>
+                <option value="desktop" ${fbiState.filterSurface === 'desktop' ? 'selected' : ''}>Desktop Receiver</option>
+                <option value="mobile" ${fbiState.filterSurface === 'mobile' ? 'selected' : ''}>Mobile PWA</option>
+              </select>
+              <select id="fbi-filter-status" class="field-select" aria-label="Filter by status">
+                <option value="all" ${fbiState.filterStatus === 'all' ? 'selected' : ''}>All Statuses</option>
+                <option value="new" ${fbiState.filterStatus === 'new' ? 'selected' : ''}>New</option>
+                <option value="reviewed" ${fbiState.filterStatus === 'reviewed' ? 'selected' : ''}>Reviewed</option>
+                <option value="exported" ${fbiState.filterStatus === 'exported' ? 'selected' : ''}>Exported</option>
+              </select>
+              <input id="fbi-search" class="field-input" type="search" placeholder="Search feedback, ID, screen, or contact..." value="${esc(fbiState.search)}" aria-label="Search feedback" />
+            </div>
+            <div class="fbi-exports">
+              <button type="button" class="btn-std" id="fbi-export-sanitized">Export Sanitized CSV (Vendor Handoff)</button>
+              <button type="button" class="btn-std" id="fbi-export-full">Export Full CSV (PMO Internal)</button>
+            </div>
+          </div>
+
+          <div id="fbi-list" class="fbi-list" aria-live="polite"></div>
+        `;
+
+        const saveBtn = document.getElementById('fbi-save-routing');
+        if (saveBtn) saveBtn.addEventListener('click', fbiSaveRouting);
+
+        const catSel = document.getElementById('fbi-filter-category');
+        if (catSel) catSel.addEventListener('change', e => { fbiState.filterCategory = e.target.value; fbiUpdateDom(); });
+
+        const surfSel = document.getElementById('fbi-filter-surface');
+        if (surfSel) surfSel.addEventListener('change', e => { fbiState.filterSurface = e.target.value; fbiUpdateDom(); });
+
+        const stSel = document.getElementById('fbi-filter-status');
+        if (stSel) stSel.addEventListener('change', e => { fbiState.filterStatus = e.target.value; fbiUpdateDom(); });
+
+        const srchInp = document.getElementById('fbi-search');
+        if (srchInp) srchInp.addEventListener('input', e => { fbiState.search = e.target.value; fbiUpdateDom(); });
+
+        const expSan = document.getElementById('fbi-export-sanitized');
+        if (expSan) expSan.addEventListener('click', () => fbiExportCsv(true));
+
+        const expFull = document.getElementById('fbi-export-full');
+        if (expFull) expFull.addEventListener('click', () => fbiExportCsv(false));
+
+        const listEl = document.getElementById('fbi-list');
+        if (listEl) listEl.addEventListener('click', e => {
+          const btn = e.target.closest('[data-fb-action]');
+          if (!btn) return;
+          const act = btn.getAttribute('data-fb-action');
+          const id = btn.getAttribute('data-fb-target');
+          if (act === 'reviewed' || act === 'exported') fbiUpdateStatus(id, act);
+          else if (act === 'delete') fbiDeleteItem(id);
+        });
+
+        fbiUpdateDom();
+        fbiLoadData();
+      };
+
       /* --- 14. ADMIN · LICENSES (Seat Pools & Entitlements — ZERO pricing / dollar figures) --- */
       VIEW_RENDERERS['admin-licenses'] = function () {
         const el = document.getElementById('view-admin-licenses');
@@ -29351,5 +30073,6 @@
       } catch (e) { /* ignore */ }
     })();
   </script>
+  <script src="./feedback-widget.js"></script>
 </body>
 </html>
