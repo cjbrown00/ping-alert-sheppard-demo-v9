@@ -79,6 +79,9 @@ def console_loaded(page):
 
 def real_sign_in(page, base):
     page.goto(f"{base}/", wait_until="domcontentloaded")
+    default_tour = page.locator("#launch-tour").is_checked()
+    record(default_tour, "a) Fresh / has 'Launch directly into 12-Stop Guided Product Tour' (#launch-tour) checked by default",
+           f"is_checked={default_tour}")
     page.fill("#access-code", ACCESS_CODE)
     page.click("#signin-submit")
     page.wait_for_url("**/console.html*", timeout=20000)
